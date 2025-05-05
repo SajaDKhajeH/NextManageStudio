@@ -3,10 +3,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Studio.Infrastructure.Persistence.Context;
 
-public partial class ApplicationUnitOfWork(ApplicationDbContext applicationDbContext)
+public partial class ApplicationUnitOfWork(StudioDbContext studioDbContext)
     : IApplicationUnitOfWork
 {
-    private readonly ApplicationDbContext _context = applicationDbContext;
+    private readonly StudioDbContext _context = studioDbContext;
 
     public async Task<Result> SaveChangesAsync(CancellationToken cancellationToken = default)
     {

@@ -12,10 +12,10 @@ public static class ConfigureServices
     public static IServiceCollection RegisterPersistenceServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<AuditableEntityInterceptor>();
-
-        services.AddDbContext<ApplicationDbContext>(options =>
-             options.UseSqlServer(configuration.GetConnectionString("ApplicationDbContext"),
-                 builder => builder.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName)));
+        var cs = configuration.GetConnectionString("StudioConnectionString")?.ToString();
+        services.AddDbContext<StudioDbContext>(options =>
+             options.UseSqlServer(cs,
+                 builder => builder.MigrationsAssembly(typeof(StudioDbContext).Assembly.FullName)));
 
         services.AddScoped<IApplicationUnitOfWork, ApplicationUnitOfWork>();
 

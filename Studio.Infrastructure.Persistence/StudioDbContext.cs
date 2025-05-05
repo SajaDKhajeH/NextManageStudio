@@ -3,7 +3,7 @@ using System.Reflection;
 
 namespace Studio.Infrastructure.Persistence;
 
-public partial class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+public partial class StudioDbContext(DbContextOptions<StudioDbContext> options)
     : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
