@@ -1,8 +1,18 @@
-﻿namespace Studio.Application.Users.Commands.CreateUser;
+﻿using Studio.Domain.Enums;
 
-public record CreateUserCommand : IRequest<Result<Guid>>
-{
-    public string FirstName { get; set; }
-    public string LastName { get; set; }
-    public string Email { get; set; }
-}
+namespace Studio.Application.Users.Commands.CreateUser;
+
+public record CreateUserCommand(
+     string FirstName,
+     string LastName,
+     bool Active,
+     Gender Gender,
+     string Mobile,
+     string TelNumber,
+     string UserName,
+     string Password,
+     int? MaxDiscount,
+     short Role,
+     string Desc,
+     string Address
+    ) : IRequest<Result<Guid>>;

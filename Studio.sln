@@ -21,8 +21,6 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Studio.Infrastructure", "St
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Presentation", "Presentation", "{20B1EDD2-918B-4E10-8992-49785AF45F97}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Studio.Presentation", "Studio.Presentation\Studio.Presentation.csproj", "{C988AA77-E4B0-43FE-AB7B-823D76CDA0EF}"
-EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Shared", "Shared", "{8E5D1AC6-3A51-4675-8399-5E8AE25B8D77}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Studio.Api", "Studio.Api\Studio.Api.csproj", "{63260676-0130-4651-A425-05CB5754BA0B}"

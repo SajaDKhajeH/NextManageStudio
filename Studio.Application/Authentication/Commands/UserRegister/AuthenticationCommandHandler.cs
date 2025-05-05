@@ -11,7 +11,6 @@ public class AuthenticationCommandHandler(IStudioUnitOfWork unitOfWork)
     {
         var model = new User
         {
-            Email = request.Email,
             Password = request.Password,
             FirstName = request.FirstName,
             LastName = request.LastName,

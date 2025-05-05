@@ -5,8 +5,14 @@ namespace Studio.Application.Authentication.Commands.UserRegister;
 public record UserRegisterCommand(
      string FirstName,
      string LastName,
-     string Email,
+     bool Active,
+     Gender Gender,
+     string Mobile,
+     string TelNumber,
      string UserName,
      string Password,
-     Gender Gender
+     int? MaxDiscount,
+     short Role,
+     string Desc,
+     string Address
 ) : IRequest<Guid>;

@@ -13,7 +13,16 @@ public class CreateUserCommandHandler(IStudioUnitOfWork applicationUnitOfWork)
         {
             FirstName = request.FirstName,
             LastName = request.LastName,
-            Email = request.Email
+            Gender = request.Gender,
+            UserName = request.UserName,
+            Password = request.Password,
+            Active = request.Active,
+            Address = request.Address,
+            Desc = request.Desc,
+            Mobile = request.Mobile,
+            MaxPercentForSetDiscount = request.MaxDiscount,
+            Tel = request.TelNumber,
+            Roles = new List<Role>() { new Role { Id = request.Role } }
         };
         _uow.Users.Add(user);
         var res = await _uow.SaveChangesAsync(cancellationToken);

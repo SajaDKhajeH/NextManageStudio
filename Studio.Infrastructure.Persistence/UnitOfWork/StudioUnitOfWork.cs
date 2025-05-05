@@ -3,7 +3,7 @@ using Studio.Application.Common;
 
 namespace Studio.Infrastructure.Persistence.Context;
 
-public partial class ApplicationUnitOfWork(StudioDbContext studioDbContext)
+public partial class StudioUnitOfWork(StudioDbContext studioDbContext)
     : IStudioUnitOfWork
 {
     private readonly StudioDbContext _context = studioDbContext;
