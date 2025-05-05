@@ -16,7 +16,7 @@ public static class ConfigureServices
              options.UseSqlServer(configuration.GetConnectionString("StudioConnectionString"),
                  builder => builder.MigrationsAssembly(typeof(StudioDbContext).Assembly.FullName)));
 
-        services.AddScoped<IApplicationUnitOfWork, ApplicationUnitOfWork>();
+        services.AddScoped<IStudioUnitOfWork, ApplicationUnitOfWork>();
 
         return services;
     }

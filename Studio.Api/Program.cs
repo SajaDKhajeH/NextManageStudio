@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Localization;
 using Studio.Api;
+using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,12 +13,24 @@ builder.Services.AddControllers();
                     .RegisterPersistenceServices(builder.Configuration)
                     .RegisterApiServices();
 }
+// Add Localization Services
+//builder.Services.AddLocalization(options => options.ResourcesPath = "Resources"); // Resource files location
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+
+var supportedCultures = new[] { new CultureInfo("en"), new CultureInfo("fa") };
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture("fa","fa"),
+    SupportedCultures = supportedCultures,
+    SupportedUICultures = supportedCultures
+});
+
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

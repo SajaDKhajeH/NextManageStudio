@@ -2,12 +2,12 @@
 
 namespace Studio.Application.Users.Commands.CreateUser;
 
-public class CreateUserCommandHandler(IApplicationUnitOfWork applicationUnitOfWork)
-    : IRequestHandler<CreateUserCommand, Guid>
+public class CreateUserCommandHandler(IStudioUnitOfWork applicationUnitOfWork)
+    : IRequestHandler<CreateUserCommand, Result<Guid>>
 {
-    private readonly IApplicationUnitOfWork _uow = applicationUnitOfWork;
+    private readonly IStudioUnitOfWork _uow = applicationUnitOfWork;
 
-    public async Task<Guid> Handle(CreateUserCommand request, CancellationToken cancellationToken = default)
+    public async Task<Result<Guid>> Handle(CreateUserCommand request, CancellationToken cancellationToken = default)
     {
         var user = new User
         {
@@ -16,7 +16,9 @@ public class CreateUserCommandHandler(IApplicationUnitOfWork applicationUnitOfWo
             Email = request.Email
         };
         _uow.Users.Add(user);
-        await _uow.SaveChangesAsync(cancellationToken);
-        return user.Id;
+        var res = await _uow.SaveChangesAsync(cancellationToken);
+        if (!res.IsSuccess)
+            return res.Failed<Guid>();
+        return Result<Guid>.Success(user.Id);
     }
 }

@@ -2,10 +2,10 @@
 
 namespace Studio.Application.Authentication.Commands.UserRegister;
 
-public class AuthenticationCommandHandler(IApplicationUnitOfWork unitOfWork)
+public class AuthenticationCommandHandler(IStudioUnitOfWork unitOfWork)
     : IRequestHandler<UserRegisterCommand, Guid>
 {
-    private readonly IApplicationUnitOfWork _uow = unitOfWork;
+    private readonly IStudioUnitOfWork _uow = unitOfWork;
 
     public async Task<Guid> Handle(UserRegisterCommand request, CancellationToken cancellationToken = default)
     {

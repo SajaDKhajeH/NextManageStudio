@@ -1,7 +1,6 @@
-﻿using Studio.Application.Authentication;
-using Studio.Application.Common.Behaviours;
-using FluentValidation;
+﻿using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using Studio.Application.Common.Behaviours;
 using System.Reflection;
 
 namespace Studio.Application;
@@ -16,7 +15,8 @@ public static class ConfigureServices
             cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly());
             cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(ValidationBehaviour<,>));
         });
-
+        
+        services.AddLocalization(options => options.ResourcesPath = "Resources");
         //  services.AddScoped<IAuthenticationService, AuthenticationService>();
         return services;
     }

@@ -12,7 +12,7 @@ public interface IUnitOfWork : IDisposable, IAsyncDisposable
     public Task<Result> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 
-public interface IApplicationUnitOfWork : IUnitOfWork
+public interface IStudioUnitOfWork : IUnitOfWork
 {
     public DbSet<User> Users { get; }
 }

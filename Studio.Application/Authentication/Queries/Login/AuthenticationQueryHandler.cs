@@ -1,9 +1,9 @@
 ﻿namespace Studio.Application.Authentication.Queries.Login;
 
-public class AuthenticationQueryHandler(IApplicationUnitOfWork unitOfWork)
+public class AuthenticationQueryHandler(IStudioUnitOfWork unitOfWork)
     : IRequestHandler<LoginQuery, UserDto>
 {
-    private readonly IApplicationUnitOfWork _uow = unitOfWork;
+    private readonly IStudioUnitOfWork _uow = unitOfWork;
 
     public async Task<UserDto> Handle(LoginQuery request,
                                       CancellationToken cancellationToken = default)

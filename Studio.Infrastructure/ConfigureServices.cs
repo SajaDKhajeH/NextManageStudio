@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using Studio.Application.Common.Interfaces;
 using System.Reflection;
 
 namespace Studio.Infrastructure;
@@ -13,6 +14,8 @@ public static class ConfigureServices
         {
             cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly());
         });
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUserService, CurrentUserService>(); 
         return services;
     }
 }

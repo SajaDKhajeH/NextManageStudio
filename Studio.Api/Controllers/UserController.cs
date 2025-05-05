@@ -1,6 +1,7 @@
 ﻿using Studio.Application.Users.Commands.CreateUser;
 using Studio.Application.Users.Queries.GetUser;
 using Microsoft.AspNetCore.Mvc;
+using Studio.Application.Common;
 
 namespace Studio.Api.Controllers;
 
@@ -11,6 +12,6 @@ public class UserController : BaseController
      => await Mediator.Send(query);
 
     [HttpPost]
-    public async Task<ActionResult<Guid>> Create(CreateUserCommand command)
+    public async Task<ActionResult<Result<Guid>>> Create(CreateUserCommand command)
        => await Mediator.Send(command);
 }

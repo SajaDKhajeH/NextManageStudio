@@ -3,4 +3,7 @@
 public abstract class BaseEntity
 {
     public Guid Id { get; set; }
+    public bool Deleted { get; set; }
+    public long? DeletedBy { get; set; }
+    public DateTime? DeletedTime { get; set; }
 }

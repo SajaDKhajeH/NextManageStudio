@@ -4,7 +4,7 @@ using Studio.Application.Common;
 namespace Studio.Infrastructure.Persistence.Context;
 
 public partial class ApplicationUnitOfWork(StudioDbContext studioDbContext)
-    : IApplicationUnitOfWork
+    : IStudioUnitOfWork
 {
     private readonly StudioDbContext _context = studioDbContext;
 
@@ -17,11 +17,13 @@ public partial class ApplicationUnitOfWork(StudioDbContext studioDbContext)
         }
         catch (DbUpdateConcurrencyException e)
         {
+            Console.WriteLine(e);
             //If you want to do something
             return Result.Failure(e.Message);
         }
         catch (DbUpdateException e)
         {
+            Console.WriteLine(e);
             return Result.Failure(e.Message);
         }
     }

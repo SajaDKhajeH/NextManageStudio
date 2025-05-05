@@ -1,6 +1,6 @@
 ﻿namespace Studio.Application.Users.Commands.CreateUser;
 
-public record CreateUserCommand : IRequest<Guid>
+public record CreateUserCommand : IRequest<Result<Guid>>
 {
     public string FirstName { get; set; }
     public string LastName { get; set; }

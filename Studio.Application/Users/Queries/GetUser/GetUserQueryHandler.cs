@@ -1,9 +1,9 @@
 ﻿namespace Studio.Application.Users.Queries.GetUser;
 
-public class GetUserQueryHandler(IApplicationUnitOfWork applicationUnitOfWork)
+public class GetUserQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
     : IRequestHandler<GetUserQuery, GetUserDto>
 {
-    private readonly IApplicationUnitOfWork _uow = applicationUnitOfWork;
+    private readonly IStudioUnitOfWork _uow = applicationUnitOfWork;
 
     public async Task<GetUserDto> Handle(GetUserQuery request,
                                          CancellationToken cancellationToken = default)
