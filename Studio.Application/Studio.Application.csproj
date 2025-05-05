@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Studio.Domain\Studio.Domain.csproj" />
+    <ProjectReference Include="..\Studio.Shared\Studio.Shared.csproj" />
   </ItemGroup>
 
   <ItemGroup>

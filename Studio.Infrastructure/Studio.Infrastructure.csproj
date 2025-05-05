@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Studio.Application\Studio.Application.csproj" />
+    <ProjectReference Include="..\Studio.Shared\Studio.Shared.csproj" />
   </ItemGroup>
 
 </Project>

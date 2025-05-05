@@ -23,7 +23,5 @@ public class UserConfig : IEntityTypeConfiguration<User>
         builder.Property(u => u.Password)
             .HasMaxLength(50)
             .IsRequired();
-
-        builder.HasQueryFilter(u => !u.Deleted);
     }
 }

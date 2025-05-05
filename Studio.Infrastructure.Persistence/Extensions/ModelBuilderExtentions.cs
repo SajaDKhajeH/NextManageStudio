@@ -1,4 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Studio.Domain.Entities;
+using Studio.Shared.Tenancy;
 using System.Reflection;
 
 namespace Studio.Infrastructure.Persistence.Extensions;
@@ -15,5 +17,9 @@ public static class ModelBuilderExtentions
         {
             modelBuilder.Entity(type);
         }
+    }
+    public static void AddGlobalFilters(this ModelBuilder modelBuilder, int tenantId)
+    {
+        modelBuilder.Entity<User>().HasQueryFilter(p => p.TenantId == tenantId);
     }
 }

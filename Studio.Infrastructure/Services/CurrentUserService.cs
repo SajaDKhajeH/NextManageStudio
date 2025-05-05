@@ -2,7 +2,7 @@
 using Studio.Application.Common.Interfaces;
 using System.Security.Claims;
 
-namespace Studio.Infrastructure
+namespace Studio.Infrastructure.Services
 {
     public class CurrentUserService : ICurrentUserService
     {
@@ -22,7 +22,7 @@ namespace Studio.Infrastructure
                     return null;
 
                 var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-                return userIdClaim != null ? long.Parse(userIdClaim.Value) : (long?)null;
+                return userIdClaim != null ? long.Parse(userIdClaim.Value) : null;
             }
         }
     }

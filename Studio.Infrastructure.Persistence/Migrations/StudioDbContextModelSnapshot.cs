@@ -95,6 +95,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<string>("Tel")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
                     b.Property<string>("UserName")
                         .IsRequired()
                         .HasMaxLength(50)
