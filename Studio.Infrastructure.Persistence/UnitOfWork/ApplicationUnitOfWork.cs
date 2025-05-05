@@ -1,5 +1,5 @@
-﻿using Studio.Application.Common;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
+using Studio.Application.Common;
 
 namespace Studio.Infrastructure.Persistence.Context;
 
