@@ -1,5 +1,4 @@
 ﻿using Studio.Domain.Entities;
-using Studio.Domain.Enums;
 
 namespace Studio.Application.Roles.Commands.AssignRole
 {
@@ -16,9 +15,7 @@ namespace Studio.Application.Roles.Commands.AssignRole
                 RoleId = (byte)Enum.Parse(typeof(Domain.Enums.Roles), r)
             }).ToList();
             var res = await _uow.SaveChangesAsync(cancellationToken);
-            if (!res.IsSuccess)
-                return res.Failed<Guid>();
-            return Result<Guid>.Success(user.Id);
+            return res;
         }
     }
 }

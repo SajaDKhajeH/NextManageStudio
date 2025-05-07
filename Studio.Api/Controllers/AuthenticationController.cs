@@ -12,7 +12,7 @@ public class AuthenticationController : BaseController
        => await Mediator.Send(userRegisterCommand, cancellationToken);
 
     [HttpPost]
-    public async Task<ActionResult<UserDto>> Login([FromBody] LoginQuery loginQuery,
+    public async Task<ActionResult<LoginUserDto>> Login([FromBody] LoginQuery loginQuery,
         CancellationToken cancellationToken  = default)
        => await Mediator.Send(loginQuery, cancellationToken);
 }
