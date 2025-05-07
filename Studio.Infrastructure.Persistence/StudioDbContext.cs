@@ -19,11 +19,11 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         //for migration
-        //var tenantContext = tenantService.CurrentTenant;
-        //modelBuilder.AddGlobalFilters(1);
+        modelBuilder.AddGlobalFilters(1);
 
-        var tenantContext = tenantService.CurrentTenant;
-        modelBuilder.AddGlobalFilters(tenantContext.TenantId);
+        //TODO:
+        //var tenantContext = tenantService.CurrentTenant;
+        //modelBuilder.AddGlobalFilters(tenantContext.TenantId);
 
 
         modelBuilder.HasDefaultSchema("base");

@@ -12,7 +12,6 @@ public record CreateUserCommand(
      string UserName,
      string Password,
      int? MaxDiscount,
-     short Role,
      string Desc,
      string Address
     ) : IRequest<Result<Guid>>;

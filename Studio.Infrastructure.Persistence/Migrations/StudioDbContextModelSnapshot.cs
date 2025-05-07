@@ -31,8 +31,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Name")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<byte>("RoleId")
+                        .HasColumnType("tinyint");
 
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uniqueidentifier");

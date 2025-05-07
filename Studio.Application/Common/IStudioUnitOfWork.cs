@@ -15,5 +15,5 @@ public interface IUnitOfWork : IDisposable, IAsyncDisposable
 public interface IStudioUnitOfWork : IUnitOfWork
 {
     public DbSet<User> Users { get; }
-    public DbSet<Role> Roles { get; }
+    public DbSet<Domain.Entities.Role> Roles { get; }
 }

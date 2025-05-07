@@ -21,8 +21,7 @@ public class CreateUserCommandHandler(IStudioUnitOfWork applicationUnitOfWork)
             Desc = request.Desc,
             Mobile = request.Mobile,
             MaxPercentForSetDiscount = request.MaxDiscount,
-            Tel = request.TelNumber,
-            Roles = new List<Role>() { new Role { Id = request.Role } }
+            Tel = request.TelNumber
         };
         _uow.Users.Add(user);
         var res = await _uow.SaveChangesAsync(cancellationToken);
