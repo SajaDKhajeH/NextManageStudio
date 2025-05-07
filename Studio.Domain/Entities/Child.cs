@@ -1,0 +1,11 @@
+﻿namespace Studio.Domain.Entities;
+
+public class Child : BaseEntity
+{
+    public string FirstName { get; set; }
+    public Gender Gender { get; set; }
+    public string BirthDate { get; set; }
+    public DateTime? BirthDateMiladi { get; set; }
+    public int HospitalId { get; set; }
+    public Guid FamilyId { get; set; }
+}

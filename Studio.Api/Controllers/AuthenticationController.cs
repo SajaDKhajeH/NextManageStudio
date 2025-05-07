@@ -1,6 +1,6 @@
-﻿using Studio.Application.Authentication.Commands.UserRegister;
-using Studio.Application.Authentication.Queries.Login;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
+using Studio.Application.Features.Authentication.Commands.UserRegister;
+using Studio.Application.Features.Authentication.Queries.Login;
 
 namespace Studio.Api.Controllers;
 

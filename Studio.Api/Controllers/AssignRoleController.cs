@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common;
-using Studio.Application.Roles.Commands.AssignRole;
+using Studio.Application.Features.Roles.Commands.AssignRole;
 
 namespace Studio.Api.Controllers;
 

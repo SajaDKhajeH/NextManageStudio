@@ -13,16 +13,16 @@ namespace Studio.Infrastructure.Services
             _httpContextAccessor = httpContextAccessor;
         }
 
-        public long? UserId
+        public long UserId
         {
             get
             {
                 var user = _httpContextAccessor.HttpContext?.User;
                 if (user == null)
-                    return null;
+                    return 0;
 
                 var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
-                return userIdClaim != null ? long.Parse(userIdClaim.Value) : null;
+                return userIdClaim != null ? long.Parse(userIdClaim.Value) : 0;
             }
         }
     }

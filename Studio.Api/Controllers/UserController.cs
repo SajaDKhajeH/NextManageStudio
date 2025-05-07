@@ -1,10 +1,10 @@
-﻿using Studio.Application.Users.Commands.CreateUser;
-using Studio.Application.Users.Queries.GetUser;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common;
-using Studio.Application.Users.Queries.GetUsers;
 using Studio.Shared.Dtos;
-using Studio.Application.Users.Commands.DeleteUser;
+using Studio.Application.Features.Users.Commands.CreateUser;
+using Studio.Application.Features.Users.Commands.DeleteUser;
+using Studio.Application.Features.Users.Queries.GetUser;
+using Studio.Application.Features.Users.Queries.GetUsers;
 
 namespace Studio.Api.Controllers;
 
