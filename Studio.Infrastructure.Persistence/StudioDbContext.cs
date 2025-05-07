@@ -14,6 +14,8 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         optionsBuilder.AddInterceptors(new SoftDeleteInterceptor(currentUserService));
+        optionsBuilder.AddInterceptors(new CreationInfoInterceptor(currentUserService));
+        optionsBuilder.AddInterceptors(new ModifyInfoInterceptor(currentUserService));
         optionsBuilder.AddInterceptors(new SetTenantIdInterceptor(tenantService));
     }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
