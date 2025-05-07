@@ -20,6 +20,6 @@ public static class ModelBuilderExtentions
     }
     public static void AddGlobalFilters(this ModelBuilder modelBuilder, int tenantId)
     {
-        modelBuilder.Entity<User>().HasQueryFilter(p => p.TenantId == tenantId);
+        modelBuilder.Entity<User>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
     }
 }
