@@ -26,7 +26,7 @@ internal class SmsAdapter : ISmsAdapter
         _retryPolicy = Policy<Result>.Handle<Exception>().RetryAsync(2);
 
         _fallbackPolicy = Policy<Result>.Handle<Exception>().FallbackAsync
-            (Result.Failure("Error on Sending message"));
+            (Result.Failed("Error on Sending message"));
 
         _httpClient = httpClientFactory.CreateClient();
     }

@@ -8,7 +8,7 @@ public class CategoryConfig : IEntityTypeConfiguration<Category>
 {
     public void Configure(EntityTypeBuilder<Category> builder)
     {
-        builder.Property(dt => dt.Title)
+        builder.Property(c => c.Title)
             .HasMaxLength(255)
             .IsRequired();
     }

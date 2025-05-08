@@ -25,4 +25,6 @@ public class Invoice : BaseEntity
     public bool IsArchive { get; set; }
     public bool Delivered { get; set; }
     public long LastChangeId { get; set; }
+    public InvoiceChange LastChange { get; set; }
+    public ICollection<InvoiceDetail> InvoiceDetails {  get; set; } 
 }

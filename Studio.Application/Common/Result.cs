@@ -18,7 +18,7 @@ public class Result
         Message = message;
     }
 
-    public static Result Failure(string msg)
+    public static Result Failed(string msg)
          => new(msg);
 
     public static Result Ok()

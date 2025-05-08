@@ -19,12 +19,12 @@ public partial class StudioUnitOfWork(StudioDbContext studioDbContext)
         {
             Console.WriteLine(e);
             //If you want to do something
-            return Result.Failure(e.Message);
+            return Result.Failed(e.Message);
         }
         catch (DbUpdateException e)
         {
             Console.WriteLine(e);
-            return Result.Failure(e.Message);
+            return Result.Failed(e.Message);
         }
     }
 

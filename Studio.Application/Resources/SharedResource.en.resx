@@ -126,7 +126,10 @@
   <data name="UserHasNoRoles" xml:space="preserve">
     <value>UserHasNoRoles</value>
   </data>
-  <data name="WelcomeMessage" xml:space="preserve">
-    <value>به اپلیکیشن خوش آمدید</value>
+  <data name="FirstNameRequired" xml:space="preserve">
+    <value>FirstNameRequired</value>
+  </data>
+  <data name="FirstNameMaxLength" xml:space="preserve">
+    <value>FirstNameMaxLength</value>
   </data>
 </root>

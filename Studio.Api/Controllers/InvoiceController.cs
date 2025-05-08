@@ -1,0 +1,29 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Studio.Application.Common;
+using Studio.Application.Features.Invoices.Commands.CreateInvoice;
+using Studio.Application.Features.Invoices.Commands.DeleteInvoice;
+using Studio.Application.Features.Invoices.Commands.UpdateDeliveredStatus;
+using Studio.Application.Features.Invoices.Queries.GetInvoices;
+using Studio.Application.Features.Invoices.Queries;
+using Studio.Shared.Dtos;
+
+namespace Studio.Api.Controllers;
+
+public class InvoiceController : BaseController
+{
+    [HttpPost]
+    [Authorize("Admin")]
+    public async Task<ActionResult<Result<Guid>>> Create(CreateInvoiceCommand command)
+    => await Mediator.Send(command);
+    [HttpDelete]
+    [Authorize("Admin")]
+    public async Task<ActionResult<Result>> Delete(DeleteInvoiceCommand command)
+    => await Mediator.Send(command);
+    [HttpPut("UpdateDeliveredStatus")]
+    public async Task<ActionResult<Result>> UpdateDeliveredStatus(UpdateInvoiceDeliveredStatusCommand command)
+    => await Mediator.Send(command);
+    [HttpGet("GetInvoices")]
+    public async Task<ActionResult<PaginatedResultDto<InvoiceDto>>> GetInvoices([FromQuery] GetInvoicesQuery query)
+    => await Mediator.Send(query);
+}
