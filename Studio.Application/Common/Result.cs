@@ -1,42 +1,48 @@
-﻿using System.Net.Http.Headers;
-
-namespace Studio.Application.Common;
+﻿namespace Studio.Application.Common;
 
 public class Result
 {
-    
-    public bool IsSuccess { get; init; }
+
+    public bool Success { get; init; }
     public bool IsFailure
-        => !IsSuccess;
+        => !Success;
 
     public string Message { get; init; }
 
     public Result()
-      => IsSuccess = true;
+      => Success = true;
 
     public Result(string message)
     {
-        IsSuccess = false;
+        Success = false;
         Message = message;
     }
 
     public static Result Failure(string msg)
          => new(msg);
 
-    public static Result Success()
+    public static Result Ok()
         => new();
 }
 public class Result<T> : Result
 {
-    public static Result<T> Success(T data)
+    public static Result<T> Ok(T data)
     {
         return new Result<T>()
         {
-            IsSuccess = true,
+            Success = true,
             Data = data
         };
     }
     public T Data { get; init; }
+    public static new Result<T> Failure(string msg)
+    {
+        return new Result<T>()
+        {
+            Success = false,
+            Message = msg
+        };
+    }
 }
 public static class ResultExtentions
 {
@@ -44,7 +50,7 @@ public static class ResultExtentions
     {
         return new Result<T>
         {
-            IsSuccess = false,
+            Success = false,
             Message = operationResult.Message
         };
     }

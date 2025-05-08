@@ -25,8 +25,8 @@ public class CreateUserCommandHandler(IStudioUnitOfWork applicationUnitOfWork)
         };
         _uow.Users.Add(user);
         var res = await _uow.SaveChangesAsync(cancellationToken);
-        if (!res.IsSuccess)
+        if (!res.Success)
             return res.Failed<Guid>();
-        return Result<Guid>.Success(user.Id);
+        return Result<Guid>.Ok(user.Id);
     }
 }

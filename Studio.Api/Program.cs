@@ -11,7 +11,7 @@ builder.Services.AddControllers();
     builder.Services.RegisterApplicationServices()
                     .RegisterInfrastructureServices()
                     .RegisterPersistenceServices(builder.Configuration)
-                    .RegisterApiServices();
+                    .RegisterApiServices(builder.Configuration);
 }
 // Add Localization Services
 //builder.Services.AddLocalization(options => options.ResourcesPath = "Resources"); // Resource files location
@@ -22,6 +22,7 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
+app.UseCors("haha");
 
 var supportedCultures = new[] { new CultureInfo("en"), new CultureInfo("fa") };
 app.UseRequestLocalization(new RequestLocalizationOptions
@@ -41,6 +42,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseRouting();
 app.UseHttpsRedirection();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.Run();

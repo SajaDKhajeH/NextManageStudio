@@ -1,18 +1,29 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Helpers;
+using Studio.Application.Common;
 using Studio.Application.Features.Authentication.Commands.UserRegister;
 using Studio.Application.Features.Authentication.Queries.Login;
 
 namespace Studio.Api.Controllers;
 
-public class AuthenticationController : BaseController
+public class AuthenticationController(JwtTokenHelper _jwtTokenHelper) : BaseController
 {
     [HttpPost]
     public async Task<ActionResult<Guid>> Register([FromBody] UserRegisterCommand userRegisterCommand,
-        CancellationToken cancellationToken  = default)
+        CancellationToken cancellationToken = default)
        => await Mediator.Send(userRegisterCommand, cancellationToken);
 
     [HttpPost]
-    public async Task<ActionResult<LoginUserDto>> Login([FromBody] LoginQuery loginQuery,
-        CancellationToken cancellationToken  = default)
-       => await Mediator.Send(loginQuery, cancellationToken);
+    public async Task<ActionResult<Result>> Login([FromBody] LoginQuery loginQuery,
+        CancellationToken cancellationToken = default)
+    {
+        var res = await Mediator.Send(loginQuery, cancellationToken);
+        if (res.Success)
+        {
+            var user = res.Data;
+            var token = _jwtTokenHelper.GenerateToken(user.Id, loginQuery.Username, user.Roles);
+            res.Data.Token = token;
+        }
+        return res;
+    }
 }

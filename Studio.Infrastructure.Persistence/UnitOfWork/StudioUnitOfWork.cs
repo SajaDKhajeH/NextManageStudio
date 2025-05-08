@@ -13,7 +13,7 @@ public partial class StudioUnitOfWork(StudioDbContext studioDbContext)
         try
         {
             await _context.SaveChangesAsync(cancellationToken);
-            return Result.Success();
+            return Result.Ok();
         }
         catch (DbUpdateConcurrencyException e)
         {

@@ -2,9 +2,9 @@
 
 public enum Roles : byte
 {
-    DesignSupervisor = 1,
-    Admin = 2,
-    Secretary = 3,
-    Designer = 4,
-    Photographer = 5
+    Admin = 1,
+    DesignSupervisor = 2,
+    Designer = 3,
+    Photographer = 4,
+    Secretary = 5
 }

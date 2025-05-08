@@ -1,13 +1,15 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common;
-using Studio.Shared.Dtos;
 using Studio.Application.Features.Users.Commands.CreateUser;
 using Studio.Application.Features.Users.Commands.DeleteUser;
 using Studio.Application.Features.Users.Queries.GetUser;
 using Studio.Application.Features.Users.Queries.GetUsers;
+using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
 
+[Authorize("Admin")]
 public class UserController : BaseController
 {
     [HttpGet]
