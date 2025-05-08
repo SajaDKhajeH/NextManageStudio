@@ -12,4 +12,8 @@ public partial class StudioUnitOfWork
     public DbSet<Person> Persons => _context.Set<Person>();
     public DbSet<Family> Families => _context.Set<Family>();
     public DbSet<Child> Children => _context.Set<Child>();
+    public DbSet<Invoice> Invoices => _context.Set<Invoice>();
+    public DbSet<InvoiceDetail> InvoiceDetails => _context.Set<InvoiceDetail>();
+    public DbSet<InvoiceChange> InvoiceChanges => _context.Set<InvoiceChange>();
+    public DbSet<Product> Products => _context.Set<Product>();
 }
