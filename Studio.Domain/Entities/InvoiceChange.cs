@@ -2,7 +2,7 @@
 
 public class InvoiceChange 
 {
-    public Guid Id { get; set; }
+    public long Id { get; set; }
     public Guid InvoiceId { get; set; }
     public Invoice Invoice { get; set; }
     public string ChangeText { get; set; }

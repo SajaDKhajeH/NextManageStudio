@@ -1,5 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Studio.Domain.Entities;
+﻿using Studio.Domain.Entities;
 
 namespace Studio.Application.Common;
 
@@ -16,10 +15,10 @@ public interface IUnitOfWork : IDisposable, IAsyncDisposable
 public interface IStudioUnitOfWork : IUnitOfWork
 {
     public DbSet<User> Users { get; }
-    //public DbSet<Item> Items { get; }
+    public DbSet<Item> Items { get; }
     public DbSet<Category> Categories { get; }
-    //public DbSet<Role> Roles { get; }
-    //public DbSet<Person> Persons { get; }
+    public DbSet<Role> Roles { get; }
+    public DbSet<Person> Persons { get; }
     public DbSet<Family> Families { get; }
     public DbSet<Child> Children { get; }
     public DbSet<Invoice> Invoices { get; }

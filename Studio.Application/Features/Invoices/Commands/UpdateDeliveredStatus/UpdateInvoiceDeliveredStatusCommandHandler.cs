@@ -25,7 +25,6 @@ public class UpdateInvoiceDeliveredStatusCommandHandler(IStudioUnitOfWork applic
         // ایجاد رکورد جدید در InvoiceChange
         var invoiceChange = new InvoiceChange
         {
-            Id = Guid.NewGuid(),
             InvoiceId = invoice.Id,
             ChangeText = "request.ChangeText",
             CreationTime = DateTime.UtcNow,
