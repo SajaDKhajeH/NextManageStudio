@@ -7,7 +7,7 @@ public class InvoiceDto
     public string FactorDate { get; set; }
     public decimal ModPrice { get; set; }
     public bool ForceDesign { get; set; }
-    public Guid DesignerId { get; set; }
+    public Guid? DesignerId { get; set; }
     public string DesignerName { get; set; }
     public string StatusTitle { get; set; }
     public int StatusPriority { get; set; }

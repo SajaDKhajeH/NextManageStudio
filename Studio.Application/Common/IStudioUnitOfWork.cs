@@ -1,4 +1,5 @@
-﻿using Studio.Domain.Entities;
+﻿using Microsoft.EntityFrameworkCore.Storage;
+using Studio.Domain.Entities;
 
 namespace Studio.Application.Common;
 
@@ -10,6 +11,7 @@ public interface IUnitOfWork : IDisposable, IAsyncDisposable
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
     public Task<Result> SaveChangesAsync(CancellationToken cancellationToken = default);
+    public Task<IDbContextTransaction> BeginTransactionAsync();
 }
 
 public interface IStudioUnitOfWork : IUnitOfWork

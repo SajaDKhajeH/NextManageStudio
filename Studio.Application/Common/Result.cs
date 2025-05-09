@@ -35,7 +35,7 @@ public class Result<T> : Result
         };
     }
     public T Data { get; init; }
-    public static new Result<T> Failure(string msg)
+    public static new Result<T> Failed(string msg)
     {
         return new Result<T>()
         {

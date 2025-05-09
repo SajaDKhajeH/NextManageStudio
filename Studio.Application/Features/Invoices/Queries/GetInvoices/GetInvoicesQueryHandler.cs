@@ -59,7 +59,7 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
         var totalCount = await factorsQuery.CountAsync();
         var items = await factorsQuery
         .OrderByDescending(f => f.IsForceDesign) // ترتیب براساس طراحی فورس
-        .ThenBy(f => f.LastChange.CreationTime)           // سپس براساس تاریخ آخرین تغییر
+        //.ThenBy(f => f.LastChange.CreationTime)           // سپس براساس تاریخ آخرین تغییر
         .Skip(request.PageIndex * request.PageSize)
         .Take(request.PageSize)
         .Select(f => new InvoiceDto
@@ -70,7 +70,7 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
             //ModPrice = f.ModPrice ?? 0,
             ForceDesign = f.IsForceDesign ,
             DesignerId = f.DesignerId,
-            DesignerName = _uow.Users.FirstOrDefault(p => p.Id == f.DesignerId).FirstName + _uow.Users.FirstOrDefault(p => p.Id == f.DesignerId).LastName,
+            //DesignerName = _uow.Users.FirstOrDefault(p => p.Id == f.DesignerId).FirstName + _uow.Users.FirstOrDefault(p => p.Id == f.DesignerId).LastName,
             //StatusTitle = factorStatus.FirstOrDefault(s => s.D_ID == f.StatusId)?.D_Title ?? "Unknown",
             //StatusPriority = factorStatus.FirstOrDefault(s => s.D_ID == f.StatusId)?.D_Priority ?? 0
         })

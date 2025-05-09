@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Studio.Application.Common;
 
 namespace Studio.Infrastructure.Persistence.Context;
@@ -38,5 +39,10 @@ public partial class StudioUnitOfWork(StudioDbContext studioDbContext)
     {
         await _context.DisposeAsync();
         GC.SuppressFinalize(this);
+    }
+
+    public Task<IDbContextTransaction> BeginTransactionAsync()
+    {
+        return _context.Database.BeginTransactionAsync();
     }
 }

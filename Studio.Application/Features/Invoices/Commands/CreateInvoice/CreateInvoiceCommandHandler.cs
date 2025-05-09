@@ -55,7 +55,7 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork applicationUnitOfWork
         var result = await _uow.SaveChangesAsync(cancellationToken);
 
         if (!result.Success)
-            return Result<Guid>.Failure(result.Message);
+            return Result<Guid>.Failed(result.Message);
 
         return Result<Guid>.Ok(invoice.Id);
     }

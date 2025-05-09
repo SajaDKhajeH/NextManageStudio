@@ -22,15 +22,15 @@ public class AuthenticationQueryHandler(IStudioUnitOfWork unitOfWork, IStringLoc
                                   }).FirstOrDefaultAsync(cancellationToken);
         if (user == null)
         {
-            return Result<LoginUserDto>.Failure(localizer["LoginFailed"]);
+            return Result<LoginUserDto>.Failed(localizer["LoginFailed"]);
         }
         if (!user.Active)
         {
-            return Result<LoginUserDto>.Failure(localizer["DeactivateUser"]);
+            return Result<LoginUserDto>.Failed(localizer["DeactivateUser"]);
         }
         if (!user.Roles.Any())
         {
-            return Result<LoginUserDto>.Failure(localizer["UserHasNoRoles"]);
+            return Result<LoginUserDto>.Failed(localizer["UserHasNoRoles"]);
         }
         var loginUserDto = new LoginUserDto
         {
