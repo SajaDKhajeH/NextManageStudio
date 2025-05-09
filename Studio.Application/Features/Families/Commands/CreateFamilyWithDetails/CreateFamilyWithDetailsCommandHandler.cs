@@ -1,5 +1,4 @@
-﻿using Studio.Application.Common;
-using Studio.Domain.Entities;
+﻿using Studio.Domain.Entities;
 
 namespace Studio.Application.Features.Families.Commands.CreateFamilyWithDetails;
 
@@ -14,6 +13,30 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork application
 
         try
         {
+            // بررسی اعتبار شماره موبایل مادر
+            if (!string.IsNullOrEmpty(request.Mother?.Mobile))
+            {
+                var isMotherMobileExists = await _uow.Families.AnyAsync(f =>
+                f.Mother.Mobile == request.Mother.Mobile);
+
+                if (isMotherMobileExists)
+                {
+                    return Result<Guid>.Failed("Mother's Mobile has already been registered.");
+                }
+            }
+
+            // بررسی اعتبار شماره موبایل پدر
+            if (!string.IsNullOrEmpty(request.Father.Mobile))
+            {
+                var isFatherMobileExists = await _uow.Families.AnyAsync(f =>
+                f.Father.Mobile == request.Father.Mobile );
+
+                if (isFatherMobileExists)
+                {
+                    return Result<Guid>.Failed("Father's Mobile has already been registered.");
+                }
+            }
+
             // ثبت اطلاعات پدر
             var father = new Person
             {

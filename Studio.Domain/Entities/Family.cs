@@ -3,7 +3,9 @@
 public class Family : BaseEntity
 {
     public Guid FatherId { get; set; }
+    public Person Father { get; set; }
     public Guid MotherId { get; set; }
+    public Person Mother { get; set; }
     public string Title { get; set; }
     public string MarriageDate { get; set; }
     public DateTime? MarriageDateMiladi { get; set; }
