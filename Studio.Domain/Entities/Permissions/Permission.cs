@@ -2,10 +2,12 @@
 
 public class Permission
 {
-    public int Id { get; set; }
+    public long Id { get; set; }
     public int TenantId { get; set; }
+    public short PageId { get; set; }
     public Page Page { get; set; }
+    public Guid UserId { get; set; }
     public User User { get; set; }
-    public long CreationBy { get; set; }
+    public Guid CreationBy { get; set; }
     public DateTime CreationTime { get; set; }
 }

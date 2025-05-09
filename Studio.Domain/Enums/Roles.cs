@@ -2,6 +2,7 @@
 
 public enum Roles : byte
 {
+    Unknown = 0,
     Admin = 1,
     DesignSupervisor = 2,
     Designer = 3,

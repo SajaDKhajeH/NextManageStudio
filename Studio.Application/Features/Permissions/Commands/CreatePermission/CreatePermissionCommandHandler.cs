@@ -1,32 +1,35 @@
 ﻿using Studio.Application.Common;
+using Studio.Application.Common.Interfaces;
 using Studio.Domain.Entities.Permissions;
 
 namespace Studio.Application.Features.Permissions.Commands.CreatePermission;
 
-public class CreatePermissionCommandHandler
+public class CreatePermissionCommandHandler(ITenantService tenantService,
+    ICurrentUserService currentUserService,
+    IStudioUnitOfWork unitOfWork)
       : IRequestHandler<CreatePermissionCommand, Result>
 {
-    private readonly IStudioUnitOfWork _unitOfWork;
+    private readonly IStudioUnitOfWork _uow = unitOfWork;
 
-    public CreatePermissionCommandHandler(IStudioUnitOfWork unitOfWork)
-    {
-        _unitOfWork = unitOfWork;
-    }
 
     public async Task<Result> Handle(CreatePermissionCommand request,
                                            CancellationToken cancellationToken)
     {
-        var permission = new Permission
+        var tenantId = tenantService.CurrentTenant.TenantId;
+        var userId = currentUserService.UserId;
+        var createPermissions = request.PageIds.Select(x => new Permission
         {
-            //PageId = request.PageId,
-            //PersonId = request.PersonId,
-            //CauserId = request.CauserId,
-            //CreationTime = DateTime.UtcNow
-        };
-
-        _unitOfWork.Permissions.Add(permission);
-
-        var result = await _unitOfWork.SaveChangesAsync(cancellationToken);
+            TenantId = tenantId,
+            CreationBy = userId,
+            CreationTime = DateTime.Now,
+            PageId = x,
+            UserId = request.PersonId
+        });
+        var deletePermissions = _uow.Permissions.Where(x => x.TenantId == tenantId && x.UserId == request.PersonId);
+        _uow.Permissions.RemoveRange(deletePermissions);
+        _uow.Permissions.AddRange(createPermissions);
+        await _uow.SaveChangesAsync(cancellationToken);
+        var result = await _uow.SaveChangesAsync(cancellationToken);
         return result;
     }
 }

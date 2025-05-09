@@ -12,7 +12,7 @@ using Studio.Infrastructure.Persistence;
 namespace Studio.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(StudioDbContext))]
-    [Migration("20250509105442_seed")]
+    [Migration("20250509134823_seed")]
     partial class seed
     {
         /// <inheritdoc />
@@ -84,8 +84,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("BirthDateMiladi")
                         .HasColumnType("datetime2");
 
-                    b.Property<long>("CreatedBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
                         .HasColumnType("datetime2");
@@ -93,8 +93,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Deleted")
                         .HasColumnType("bit");
 
-                    b.Property<long?>("DeletedBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2");
@@ -116,8 +116,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<long?>("ModifieddBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("ModifieddBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
@@ -137,8 +137,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<long>("CreatedBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
                         .HasColumnType("datetime2");
@@ -146,8 +146,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Deleted")
                         .HasColumnType("bit");
 
-                    b.Property<long?>("DeletedBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2");
@@ -173,8 +173,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<long?>("ModifieddBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("ModifieddBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("MotherId")
                         .HasColumnType("uniqueidentifier");
@@ -204,8 +204,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<long>("CreatedBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
                         .HasColumnType("datetime2");
@@ -221,8 +221,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Deleted")
                         .HasColumnType("bit");
 
-                    b.Property<long?>("DeletedBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2");
@@ -263,8 +263,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<long?>("ModifieddBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("ModifieddBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("PaidPrice")
                         .HasColumnType("decimal(18,2)");
@@ -345,8 +345,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int>("Count")
                         .HasColumnType("int");
 
-                    b.Property<long>("CreatedBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
                         .HasColumnType("datetime2");
@@ -354,8 +354,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Deleted")
                         .HasColumnType("bit");
 
-                    b.Property<long?>("DeletedBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2");
@@ -373,8 +373,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<long?>("ModifieddBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("ModifieddBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(18,2)");
@@ -414,8 +414,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<short>("CategoryId")
                         .HasColumnType("smallint");
 
-                    b.Property<long>("CreatedBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
                         .HasColumnType("datetime2");
@@ -423,8 +423,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Deleted")
                         .HasColumnType("bit");
 
-                    b.Property<long?>("DeletedBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2");
@@ -432,8 +432,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<long?>("ModifieddBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("ModifieddBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<short>("Priority")
                         .ValueGeneratedOnAdd()
@@ -609,14 +609,14 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Studio.Domain.Entities.Permissions.Permission", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<long>("CreationBy")
                         .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("CreationBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
                         .ValueGeneratedOnAdd()
@@ -656,8 +656,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("BirthDateMiladi")
                         .HasColumnType("datetime2");
 
-                    b.Property<long>("CreatedBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
                         .HasColumnType("datetime2");
@@ -665,8 +665,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Deleted")
                         .HasColumnType("bit");
 
-                    b.Property<long?>("DeletedBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2");
@@ -699,8 +699,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<long?>("ModifieddBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("ModifieddBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
@@ -720,8 +720,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<long>("CreatedBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
                         .HasColumnType("datetime2");
@@ -729,8 +729,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Deleted")
                         .HasColumnType("bit");
 
-                    b.Property<long?>("DeletedBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2");
@@ -738,8 +738,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<long?>("ModifieddBy")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("ModifieddBy")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
@@ -780,6 +780,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Id = 1,
                             RoleId = (byte)1,
                             UserId = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf")
+                        },
+                        new
+                        {
+                            Id = 2,
+                            RoleId = (byte)5,
+                            UserId = new Guid("98377e94-9a06-4592-8b76-45b4536839c8")
                         });
                 });
 
@@ -818,20 +824,38 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
-                            CreatedBy = 0L,
-                            CreationTime = new DateTime(2025, 5, 9, 14, 24, 42, 383, DateTimeKind.Local).AddTicks(4453),
+                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreationTime = new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified),
                             Deleted = false,
                             FirstName = "مدیر",
                             Gender = (byte)2,
                             LastName = "سیستم",
                             Mobile = "",
-                            TenantId = 0,
+                            TenantId = 1,
                             Active = true,
                             Address = "",
                             Desc = "",
                             Password = "1",
                             Tel = "",
                             UserName = "admin"
+                        },
+                        new
+                        {
+                            Id = new Guid("98377e94-9a06-4592-8b76-45b4536839c8"),
+                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreationTime = new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified),
+                            Deleted = false,
+                            FirstName = "منشی",
+                            Gender = (byte)1,
+                            LastName = "سیس دار",
+                            Mobile = "",
+                            TenantId = 1,
+                            Active = true,
+                            Address = "",
+                            Desc = "",
+                            Password = "1",
+                            Tel = "",
+                            UserName = "m"
                         });
                 });
 
@@ -923,7 +947,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Studio.Domain.Entities.Permissions.Permission", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.Permissions.Page", "Page")
-                        .WithMany()
+                        .WithMany("Permissions")
                         .HasForeignKey("PageId");
 
                     b.HasOne("Studio.Domain.Entities.User", "User")
@@ -962,6 +986,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Studio.Domain.Entities.InvoiceChange", b =>
                 {
                     b.Navigation("Invoice");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Permissions.Page", b =>
+                {
+                    b.Navigation("Permissions");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.User", b =>

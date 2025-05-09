@@ -24,7 +24,7 @@ public class JwtTokenHelper
 
         var claims = new List<Claim>
         {
-            new Claim(JwtRegisteredClaimNames.UniqueName, userId.ToString()),
+            new Claim("UserId", userId.ToString()),
             new Claim(JwtRegisteredClaimNames.NameId, username)
         };
         claims.AddRange(roles.Select(x => new Claim(ClaimTypes.Role, x)));

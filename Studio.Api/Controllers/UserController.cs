@@ -1,8 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common;
+using Studio.Application.Dtos;
 using Studio.Application.Features.Users.Commands.CreateUser;
 using Studio.Application.Features.Users.Commands.DeleteUser;
+using Studio.Application.Features.Users.Queries.GetAllUsers;
 using Studio.Application.Features.Users.Queries.GetUser;
 using Studio.Application.Features.Users.Queries.GetUsers;
 using Studio.Shared.Dtos;
@@ -19,6 +21,17 @@ public class UserController : BaseController
     [HttpGet]
     public async Task<ActionResult<PaginatedResultDto<UserDto>>> GetUsers([FromQuery] GetUsersQuery query)
         => await Mediator.Send(query);
+
+    [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllUsers([FromQuery] GetAllUsersQuery query)
+    => await Mediator.Send(query);
+
+    [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllSecretaries([FromQuery] GetAllUsersQuery query)
+    {
+        query.Role = Domain.Enums.Roles.Secretary;
+        return await Mediator.Send(query); 
+    }
 
     [HttpPost]
     public async Task<ActionResult<Result<Guid>>> Create(CreateUserCommand command)

@@ -1,4 +1,4 @@
-﻿namespace Studio.Application.Features.BasicInfo.Queries.GetAllItems;
+﻿namespace Studio.Application.Dtos;
 
 public class ItemComboBoxDto
 {

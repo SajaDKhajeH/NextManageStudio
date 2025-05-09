@@ -1,5 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Studio.Shared.Dtos;
+﻿using Studio.Shared.Dtos;
 
 namespace Studio.Application.Features.Invoices.Queries.GetInvoices;
 

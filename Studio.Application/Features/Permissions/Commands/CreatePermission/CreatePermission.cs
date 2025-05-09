@@ -1,6 +1,6 @@
 ﻿namespace Studio.Application.Features.Permissions.Commands.CreatePermission;
 
 public record CreatePermissionCommand(
-    short PageId,
+    short[] PageIds,
     Guid PersonId
-) : IRequest<Result<Guid>>;
+) : IRequest<Result>;

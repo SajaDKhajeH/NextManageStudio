@@ -1,4 +1,4 @@
-﻿using Studio.Application.Features.BasicInfo.Queries.GetAllItems;
+﻿using Studio.Application.Dtos;
 
 namespace Studio.Application.Features.Items.Queries.GetAllItems;
 

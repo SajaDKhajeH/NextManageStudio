@@ -59,7 +59,11 @@ public static class ConfigureServices
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey))
     };
 });
-        services.AddAuthorization();
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy("Admin", policy =>
+                policy.RequireRole("Admin")); 
+        });
 
         services.AddSingleton<Helpers.JwtTokenHelper>();
 

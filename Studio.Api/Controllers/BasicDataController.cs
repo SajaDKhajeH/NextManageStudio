@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common;
-using Studio.Application.Features.BasicInfo.Queries.GetAllItems;
+using Studio.Application.Dtos;
 using Studio.Application.Features.BasicInfo.Queries.GetItems;
 using Studio.Application.Features.Items.Commands.CreateItem;
 using Studio.Application.Features.Items.Queries.GetAllItems;
