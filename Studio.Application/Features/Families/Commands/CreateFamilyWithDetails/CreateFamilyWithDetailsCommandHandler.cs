@@ -16,8 +16,10 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork application
             // بررسی اعتبار شماره موبایل مادر
             if (!string.IsNullOrEmpty(request.Mother?.Mobile))
             {
-                var isMotherMobileExists = await _uow.Families.AnyAsync(f =>
-                f.Mother.Mobile == request.Mother.Mobile);
+                var isMotherMobileExists = await _uow.Families.AnyAsync(
+                    //f =>
+                //f.Mother.Mobile == request.Mother.Mobile
+                );
 
                 if (isMotherMobileExists)
                 {
@@ -28,8 +30,10 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork application
             // بررسی اعتبار شماره موبایل پدر
             if (!string.IsNullOrEmpty(request.Father.Mobile))
             {
-                var isFatherMobileExists = await _uow.Families.AnyAsync(f =>
-                f.Father.Mobile == request.Father.Mobile );
+                var isFatherMobileExists = await _uow.Families.AnyAsync(
+                    //f =>
+                //f.Father.Mobile == request.Father.Mobile 
+                );
 
                 if (isFatherMobileExists)
                 {

@@ -12,6 +12,7 @@ public class FamilyConfig : IEntityTypeConfiguration<Family>
         builder.HasKey(f => f.Id);
 
         // تنظیم روابط
+
         builder
         .HasMany(f => f.Children)
         .WithOne()

@@ -12,8 +12,8 @@ using Studio.Infrastructure.Persistence;
 namespace Studio.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(StudioDbContext))]
-    [Migration("20250509085234_aqqqas")]
-    partial class aqqqas
+    [Migration("20250509105626_seed1")]
+    partial class seed1
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -39,6 +39,33 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Category", "base");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = (short)6,
+                            Title = "نحوه آشنایی"
+                        },
+                        new
+                        {
+                            Id = (short)10,
+                            Title = "موضوع عکاسی"
+                        },
+                        new
+                        {
+                            Id = (short)12,
+                            Title = " بیمارستان محل تولد"
+                        },
+                        new
+                        {
+                            Id = (short)13,
+                            Title = "نوع هزینه"
+                        },
+                        new
+                        {
+                            Id = (short)15,
+                            Title = "لوکیشن"
+                        });
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Child", b =>
@@ -428,6 +455,192 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("Item", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Permissions.Page", b =>
+                {
+                    b.Property<short>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<short>("Id"));
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(110)
+                        .HasColumnType("nvarchar(110)");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("ShowOnMenu")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(110)
+                        .HasColumnType("nvarchar(110)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Page", "base");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = (short)1,
+                            Name = "Dashboard.aspx",
+                            Priority = 1,
+                            ShowOnMenu = true,
+                            Title = "داشبورد"
+                        },
+                        new
+                        {
+                            Id = (short)2,
+                            Name = "Personnel.aspx",
+                            Priority = 2,
+                            ShowOnMenu = true,
+                            Title = "مدیریت پرسنل"
+                        },
+                        new
+                        {
+                            Id = (short)3,
+                            Name = "Family.aspx",
+                            Priority = 3,
+                            ShowOnMenu = true,
+                            Title = "مدیریت خانواده ها"
+                        },
+                        new
+                        {
+                            Id = (short)4,
+                            Name = "ManageInvoice.aspx",
+                            Priority = 4,
+                            ShowOnMenu = true,
+                            Title = "مدیریت فاکتورها"
+                        },
+                        new
+                        {
+                            Id = (short)5,
+                            Name = "RequestStatus.aspx",
+                            Priority = 5,
+                            ShowOnMenu = true,
+                            Title = "وضعیت فاکتورها"
+                        },
+                        new
+                        {
+                            Id = (short)6,
+                            Name = "FactorPaids.aspx",
+                            Priority = 6,
+                            ShowOnMenu = true,
+                            Title = "مدیریت پرداختی ها"
+                        },
+                        new
+                        {
+                            Id = (short)7,
+                            Name = "Products.aspx",
+                            Priority = 7,
+                            ShowOnMenu = true,
+                            Title = "مدیریت کالاها"
+                        },
+                        new
+                        {
+                            Id = (short)8,
+                            Name = "Cost.aspx",
+                            Priority = 8,
+                            ShowOnMenu = true,
+                            Title = "هزینه ها"
+                        },
+                        new
+                        {
+                            Id = (short)9,
+                            Name = "SendSms.aspx",
+                            Priority = 9,
+                            ShowOnMenu = true,
+                            Title = "ارسال پیامک"
+                        },
+                        new
+                        {
+                            Id = (short)10,
+                            Name = "QueueSMS.aspx",
+                            Priority = 10,
+                            ShowOnMenu = true,
+                            Title = "صف پیامک"
+                        },
+                        new
+                        {
+                            Id = (short)11,
+                            Name = "BasicData.aspx",
+                            Priority = 11,
+                            ShowOnMenu = true,
+                            Title = "اطلاعات پایه"
+                        },
+                        new
+                        {
+                            Id = (short)12,
+                            Name = "Reports.aspx",
+                            Priority = 12,
+                            ShowOnMenu = true,
+                            Title = "گزارش ها"
+                        },
+                        new
+                        {
+                            Id = (short)13,
+                            Name = "AddEditFactor.aspx",
+                            Priority = 5,
+                            ShowOnMenu = false,
+                            Title = "ثبت فاکتور"
+                        },
+                        new
+                        {
+                            Id = (short)14,
+                            Name = "OnlineAppointmentSettings.aspx",
+                            Priority = 11,
+                            ShowOnMenu = true,
+                            Title = "تنظیمات نوبت دهی آنلاین"
+                        },
+                        new
+                        {
+                            Id = (short)15,
+                            Name = "Permission.aspx",
+                            Priority = 13,
+                            ShowOnMenu = true,
+                            Title = "دسترسی ها"
+                        });
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Permissions.Permission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<long>("CreationBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<short?>("PageId")
+                        .HasColumnType("smallint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PageId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Permission", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Person", b =>
                 {
                     b.Property<Guid>("Id")
@@ -552,7 +765,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<byte>("RoleId")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid?>("UserId")
+                    b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
@@ -560,6 +773,14 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Role", "base");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            RoleId = (byte)1,
+                            UserId = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf")
+                        });
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.User", b =>
@@ -592,6 +813,26 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.HasDiscriminator().HasValue("User");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
+                            CreatedBy = 0L,
+                            CreationTime = new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified),
+                            Deleted = false,
+                            FirstName = "مدیر",
+                            Gender = (byte)2,
+                            LastName = "سیستم",
+                            Mobile = "",
+                            TenantId = 0,
+                            Active = true,
+                            Address = "",
+                            Desc = "",
+                            Password = "1",
+                            Tel = "",
+                            UserName = "admin"
+                        });
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Child", b =>
@@ -679,11 +920,28 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Category");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Permissions.Permission", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Permissions.Page", "Page")
+                        .WithMany()
+                        .HasForeignKey("PageId");
+
+                    b.HasOne("Studio.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId");
+
+                    b.Navigation("Page");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Role", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.User", null)
                         .WithMany("Roles")
-                        .HasForeignKey("UserId");
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Category", b =>

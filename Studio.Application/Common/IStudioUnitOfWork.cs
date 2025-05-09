@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore.Storage;
 using Studio.Domain.Entities;
+using Studio.Domain.Entities.Permissions;
 
 namespace Studio.Application.Common;
 
@@ -27,4 +28,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<InvoiceDetail> InvoiceDetails { get; }
     public DbSet<InvoiceChange> InvoiceChanges { get; }
     public DbSet<Product> Products { get; }
+    public DbSet<Permission> Permissions { get; }
+    public DbSet<Page> Pages { get; }
+    
 }
