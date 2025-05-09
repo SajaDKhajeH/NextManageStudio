@@ -1,0 +1,38 @@
+name: ASP.NET Build and Deploy
+
+on:
+  push:
+    branches:
+      - main # Workflow triggers on push to the "main" branch
+
+jobs:
+  build-and-deploy:
+    runs-on: windows-latest # Use Windows runner for ASP.NET projects
+    
+    steps:
+      # Step 1: Checkout code from the repository
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      # Step 2: Setup .NET environment (e.g., SDK 6 or 7)
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v3
+        with:
+          dotnet-version: "8.0" # Replace with your project's target .NET version
+
+      # Step 3: Restore dependencies with `dotnet restore`
+      - name: Restore dependencies
+        run: dotnet restore
+
+      # Step 4: Build the ASP.NET project
+      - name: Build project
+        run: dotnet build --configuration Release
+
+
+      # Step 6: Deploy to desired platform (replace this step)
+      # Example for deploying to Azure App Service
+      - name: Deploy to Azure Web App
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: "YourAzureAppName" # Replace with your Azure App name
+          publish-profile: ${{ secrets.AzurePublishProfile }}
