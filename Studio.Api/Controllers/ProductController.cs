@@ -2,6 +2,7 @@
 using Studio.Application.Common;
 using Studio.Application.Features.Products.Commands.CreateProduct;
 using Studio.Application.Features.Products.Commands.DeleteProduct;
+using Studio.Application.Features.Products.Queries.GetProduct;
 using Studio.Application.Features.Products.Queries.GetProducts;
 using Studio.Shared.Dtos;
 
@@ -19,8 +20,13 @@ public class ProductController : BaseController
         var command = new DeleteProductCommand(id);
         return await Mediator.Send(command);
     }
-
     [HttpGet]
-    public async Task<ActionResult<PaginatedResultDto<ProductDto>>> Get([FromQuery] GetProductsQuery query)
+    public async Task<ActionResult<Result<GetProductDto>>> GetProduct([FromQuery] Guid id)
+    {
+        var query = new GetProductQuery(id);
+        return await Mediator.Send(query);
+    }
+    [HttpGet]
+    public async Task<ActionResult<PaginatedResultDto<ProductDto>>> GetProducts([FromQuery] GetProductsQuery query)
     => await Mediator.Send(query);
 }
