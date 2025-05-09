@@ -12,7 +12,7 @@ public class RequestTrackingController : BaseController
     [HttpGet]
     public async Task<ActionResult<Result>> GetInvoices()
     {
-        return Result.Failed("oh oh!");
+        return Result.Failed("oh oh!!");
     }
 
     [HttpPost]
