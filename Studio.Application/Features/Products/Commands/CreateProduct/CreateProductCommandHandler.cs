@@ -2,14 +2,9 @@
 
 namespace Studio.Application.Features.Products.Commands.CreateProduct;
 
-public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand, Result<Guid>>
+public class CreateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateProductCommand, Result<Guid>>
 {
-    private readonly IStudioUnitOfWork _uow;
-
-    public CreateProductCommandHandler(IStudioUnitOfWork uow)
-    {
-        _uow = uow;
-    }
+    private readonly IStudioUnitOfWork _uow = uow;
 
     public async Task<Result<Guid>> Handle(CreateProductCommand request, CancellationToken cancellationToken)
     {
@@ -25,7 +20,6 @@ public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand,
             Priority = request.Priority,
             CheckInventory = request.CheckInventory
         };
-
         _uow.Products.Add(product);
         var result = await _uow.SaveChangesAsync(cancellationToken);
 

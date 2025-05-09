@@ -6,11 +6,7 @@ public class CreateProductCommandValidator : AbstractValidator<CreateProductComm
 {
     public CreateProductCommandValidator()
     {
-        RuleFor(p => p.Title)
-        .NotEmpty()
-        .MaximumLength(255);
-
-        RuleFor(p => p.GroupId)
-        .GreaterThan(0);
+        RuleFor(p => p.Title).NotEmpty().MaximumLength(255);
+        RuleFor(p => p.GroupId).GreaterThan(0);
     }
 }
