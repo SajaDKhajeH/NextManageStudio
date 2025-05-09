@@ -17,6 +17,7 @@ public partial class StudioUnitOfWork
     public DbSet<InvoiceDetail> InvoiceDetails => _context.Set<InvoiceDetail>();
     public DbSet<InvoiceChange> InvoiceChanges => _context.Set<InvoiceChange>();
     public DbSet<Product> Products => _context.Set<Product>();
+    public DbSet<ProductGroup> ProductGroups => _context.Set<ProductGroup>();
     public DbSet<Permission> Permissions => _context.Set<Permission>();
     public DbSet<Page> Pages => _context.Set<Page>();
 }

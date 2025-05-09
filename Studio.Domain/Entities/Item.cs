@@ -1,6 +1,6 @@
 ﻿namespace Studio.Domain.Entities;
 
-public class Item : BaseEntity
+public class Item : BaseEntity<Guid>
 {
     public Category Category { get; set; }
     public short CategoryId { get; set; }

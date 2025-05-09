@@ -620,13 +620,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETDATE()");
 
-                    b.Property<short?>("PageId")
+                    b.Property<short>("PageId")
                         .HasColumnType("smallint");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
-                    b.Property<Guid?>("UserId")
+                    b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
@@ -717,6 +717,17 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("BuyPriceInitialInventory")
+                        .HasColumnType("decimal(18, 0)");
+
+                    b.Property<bool>("CheckInventory")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<Guid>("CreatedBy")
                         .HasColumnType("uniqueidentifier");
 
@@ -732,11 +743,27 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Desc")
+                        .HasMaxLength(1001)
+                        .HasColumnType("nvarchar(1001)");
+
+                    b.Property<int>("GroupId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("InitialInventoryCount")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2");
 
                     b.Property<Guid?>("ModifieddBy")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("SalePrice")
+                        .HasColumnType("decimal(18, 0)");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
@@ -748,7 +775,122 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("GroupId");
+
                     b.ToTable("Product", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.ProductGroup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Desc")
+                        .HasMaxLength(1001)
+                        .HasColumnType("nvarchar(1001)");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ModifieddBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(1001)
+                        .HasColumnType("nvarchar(1001)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ProductGroup", "base");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 4,
+                            Active = true,
+                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
+                            Deleted = false,
+                            TenantId = 0,
+                            Title = "شاسی"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Active = true,
+                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 7, 803, DateTimeKind.Unspecified),
+                            Deleted = false,
+                            TenantId = 0,
+                            Title = "قاب"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Active = true,
+                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 15, 430, DateTimeKind.Unspecified),
+                            Deleted = false,
+                            TenantId = 0,
+                            Title = "چاپ"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Active = true,
+                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreationTime = new DateTime(2024, 12, 17, 10, 12, 18, 200, DateTimeKind.Unspecified),
+                            Deleted = false,
+                            TenantId = 0,
+                            Title = "آلبوم"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Active = true,
+                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreationTime = new DateTime(2024, 12, 17, 10, 12, 24, 717, DateTimeKind.Unspecified),
+                            Deleted = false,
+                            TenantId = 0,
+                            Title = "ترکیبی"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Active = true,
+                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreationTime = new DateTime(2024, 12, 22, 12, 10, 47, 947, DateTimeKind.Unspecified),
+                            Deleted = false,
+                            TenantId = 0,
+                            Title = "فایل ادیت شده"
+                        });
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Role", b =>
@@ -945,15 +1087,30 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("Studio.Domain.Entities.Permissions.Page", "Page")
                         .WithMany("Permissions")
-                        .HasForeignKey("PageId");
+                        .HasForeignKey("PageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("Studio.Domain.Entities.User", "User")
                         .WithMany()
-                        .HasForeignKey("UserId");
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Page");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Product", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.ProductGroup", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Group");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Role", b =>

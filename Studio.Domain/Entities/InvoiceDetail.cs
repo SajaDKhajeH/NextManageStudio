@@ -1,6 +1,6 @@
 ﻿namespace Studio.Domain.Entities;
 
-public class InvoiceDetail : BaseEntity
+public class InvoiceDetail : BaseEntity<Guid>
 {
     public Guid InvoiceId { get; set; }
     public Invoice Invoice { get; set; }

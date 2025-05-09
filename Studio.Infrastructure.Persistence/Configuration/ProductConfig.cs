@@ -8,12 +8,30 @@ public class ProductConfig : IEntityTypeConfiguration<Product>
 {
     public void Configure(EntityTypeBuilder<Product> builder)
     {
-        // تنظیم کلید اصلی
         builder.HasKey(p => p.Id);
 
-        // تنظیم فیلد‌ها
         builder.Property(p => p.Title)
         .HasMaxLength(255)
         .IsRequired();
+
+        builder.Property(p => p.SalePrice)
+        .HasColumnType("decimal(18, 0)");
+
+        builder.Property(p => p.BuyPriceInitialInventory)
+        .HasColumnType("decimal(18, 0)");
+
+        builder.Property(p => p.InitialInventoryCount);
+
+        builder.Property(p => p.CheckInventory)
+        .HasDefaultValue(false);
+
+        builder.Property(p => p.Desc)
+        .HasMaxLength(1001);
+
+        // Navigation property
+        builder.HasOne(p => p.Group)
+        .WithMany()
+        .HasForeignKey(p => p.GroupId)
+        .OnDelete(DeleteBehavior.Cascade);
     }
 }

@@ -28,6 +28,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<InvoiceDetail> InvoiceDetails { get; }
     public DbSet<InvoiceChange> InvoiceChanges { get; }
     public DbSet<Product> Products { get; }
+    public DbSet<ProductGroup> ProductGroups { get; }
     public DbSet<Permission> Permissions { get; }
     public DbSet<Page> Pages { get; }
     

@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Studio.Application.Common;
+using Studio.Domain.Entities;
 
 namespace Studio.Infrastructure.Persistence.Context;
 

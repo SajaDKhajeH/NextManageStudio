@@ -1,6 +1,15 @@
 ﻿namespace Studio.Domain.Entities;
 
-public class Product : BaseEntity
+public class Product : BaseEntity<Guid>
 {
-    public string Title { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public bool Active { get; set; } = true;
+    public decimal? SalePrice { get; set; }
+    public decimal? BuyPriceInitialInventory { get; set; }
+    public int? InitialInventoryCount { get; set; }
+    public int GroupId { get; set; }
+    public ProductGroup Group { get; set; } // Navigation property
+    public string Desc { get; set; } = string.Empty;
+    public int? Priority { get; set; }
+    public bool CheckInventory { get; set; } = false;
 }
