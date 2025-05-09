@@ -24,14 +24,14 @@ public class FamilyConfig : IEntityTypeConfiguration<Family>
         .IsRequired(); // فیلد ضروری و محدودیت طول
 
         builder.Property(f => f.MarriageDate)
-        .HasMaxLength(50)
-        .IsRequired(); // فیلد ضروری با محدودیت طول 50 کاراکتر
-
-        builder.Property(f => f.MarriageDateMiladi)
-        .IsRequired(); // این فیلد الزامی است
+        .HasMaxLength(10)
+        .IsFixedLength()
+        .IsUnicode(false)
+        .IsRequired(false); 
 
         builder.Property(f => f.Tel)
         .HasMaxLength(20)
+        .IsUnicode(false)
         .IsRequired(); // محدودیت طول و فیلد ضروری
 
         builder.Property(f => f.Desc)

@@ -26,10 +26,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Studio.Domain.Entities.Category", b =>
                 {
                     b.Property<short>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("smallint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<short>("Id"));
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -49,8 +46,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("BirthDate")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("char(10)")
+                        .IsFixedLength();
 
                     b.Property<DateTime?>("BirthDateMiladi")
                         .HasColumnType("datetime2");
@@ -75,19 +74,19 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("FirstName")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasMaxLength(59)
+                        .HasColumnType("nvarchar(59)");
 
                     b.Property<byte>("Gender")
                         .HasColumnType("tinyint");
 
-                    b.Property<int>("HospitalId")
-                        .HasColumnType("int");
+                    b.Property<Guid?>("HospitalId")
+                        .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTime>("ModifiedTime")
+                    b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<long>("ModifieddBy")
+                    b.Property<long?>("ModifieddBy")
                         .HasColumnType("bigint");
 
                     b.Property<int>("TenantId")
@@ -96,6 +95,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("FamilyId");
+
+                    b.HasIndex("HospitalId");
 
                     b.ToTable("Child", "base");
                 });
@@ -131,17 +132,18 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("MarriageDate")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("char(10)")
+                        .IsFixedLength();
 
-                    b.Property<DateTime>("MarriageDateMiladi")
+                    b.Property<DateTime?>("MarriageDateMiladi")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime>("ModifiedTime")
+                    b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<long>("ModifieddBy")
+                    b.Property<long?>("ModifieddBy")
                         .HasColumnType("bigint");
 
                     b.Property<Guid>("MotherId")
@@ -150,7 +152,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<string>("Tel")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
@@ -227,10 +230,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("LastChangeId")
                         .HasColumnType("bigint");
 
-                    b.Property<DateTime>("ModifiedTime")
+                    b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<long>("ModifieddBy")
+                    b.Property<long?>("ModifieddBy")
                         .HasColumnType("bigint");
 
                     b.Property<decimal>("PaidPrice")
@@ -337,10 +340,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsGift")
                         .HasColumnType("bit");
 
-                    b.Property<DateTime>("ModifiedTime")
+                    b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<long>("ModifieddBy")
+                    b.Property<long?>("ModifieddBy")
                         .HasColumnType("bigint");
 
                     b.Property<decimal>("Price")
@@ -396,10 +399,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime>("ModifiedTime")
+                    b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<long>("ModifieddBy")
+                    b.Property<long?>("ModifieddBy")
                         .HasColumnType("bigint");
 
                     b.Property<short>("Priority")
@@ -429,9 +432,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("BirthDate")
-                        .IsRequired()
                         .HasMaxLength(10)
-                        .HasColumnType("nchar(10)")
+                        .IsUnicode(false)
+                        .HasColumnType("char(10)")
                         .IsFixedLength();
 
                     b.Property<DateTime?>("BirthDateMiladi")
@@ -459,27 +462,28 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("FirstName")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasMaxLength(59)
+                        .HasColumnType("nvarchar(59)");
 
                     b.Property<byte>("Gender")
                         .HasColumnType("tinyint");
 
                     b.Property<string>("LastName")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasMaxLength(59)
+                        .HasColumnType("nvarchar(59)");
 
                     b.Property<string>("Mobile")
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)")
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
                         .HasDefaultValue("");
 
-                    b.Property<DateTime>("ModifiedTime")
+                    b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<long>("ModifieddBy")
+                    b.Property<long?>("ModifieddBy")
                         .HasColumnType("bigint");
 
                     b.Property<int>("TenantId")
@@ -515,10 +519,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime>("ModifiedTime")
+                    b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<long>("ModifieddBy")
+                    b.Property<long?>("ModifieddBy")
                         .HasColumnType("bigint");
 
                     b.Property<int>("TenantId")
@@ -594,6 +598,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasForeignKey("FamilyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Item", "Hospital")
+                        .WithMany()
+                        .HasForeignKey("HospitalId");
+
+                    b.Navigation("Hospital");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Invoice", b =>

@@ -13,11 +13,11 @@ public class PersonConfig : IEntityTypeConfiguration<Person>
 
         // تنظیم فیلد‌ها با محدودیت‌ها و خصوصیات داده‌ها
         builder.Property(p => p.FirstName)
-        .HasMaxLength(110) // طول حداکثر 100 کاراکتر
+        .HasMaxLength(59) // طول حداکثر 100 کاراکتر
         .IsRequired(); // مطمئن شوید که مقدار وارد شده است
 
         builder.Property(p => p.LastName)
-        .HasMaxLength(110)
+        .HasMaxLength(59)
         .IsRequired(); // فیلد ضروری است
 
         builder.Property(p => p.Gender)
@@ -25,14 +25,14 @@ public class PersonConfig : IEntityTypeConfiguration<Person>
 
         builder.Property(p => p.BirthDate)
         .HasMaxLength(10)
+        .IsUnicode(false)
         .IsFixedLength()
-        .IsRequired(); // فیلد ضروری است
-
-        builder.Property(p => p.BirthDateMiladi)
-        .IsRequired(false); // ممکن است مقدار null داشته باشد
+        .IsRequired(false); // فیلد ضروری است
 
         builder.Property(p => p.Mobile)
         .HasMaxLength(20)
+        .IsUnicode(false)
         .HasDefaultValue(string.Empty); // مقدار پیش‌فرض ""
+
     }
 }

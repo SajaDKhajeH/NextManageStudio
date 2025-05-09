@@ -28,5 +28,5 @@ public record CreateChildRequest(
  Gender Gender,
  string BirthDate,
  DateTime? BirthDateMiladi,
- int HospitalId
+ Guid HospitalId
 );

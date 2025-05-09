@@ -6,7 +6,7 @@ public class Family : BaseEntity
     public Guid MotherId { get; set; }
     public string Title { get; set; }
     public string MarriageDate { get; set; }
-    public DateTime MarriageDateMiladi { get; set; }
+    public DateTime? MarriageDateMiladi { get; set; }
     public string Tel { get; set; } = string.Empty;
     public string Desc { get; set; } = string.Empty;
     public ICollection<Child> Children { get; set; }

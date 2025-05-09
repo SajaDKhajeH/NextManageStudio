@@ -18,19 +18,17 @@ public class ChildConfig : IEntityTypeConfiguration<Child>
         .HasForeignKey(c => c.FamilyId)
         .OnDelete(DeleteBehavior.Cascade); // حذف Cascade
 
-        // تنظیم فیلد‌ها
         builder.Property(c => c.FirstName)
-        .HasMaxLength(100)
-        .IsRequired(); // فیلد ضروری و محدودیت طول
+        .HasMaxLength(59)
+        .IsRequired(); 
 
         builder.Property(c => c.BirthDate)
-        .HasMaxLength(50)
+        .HasMaxLength(10)
+        .IsUnicode(false)
+        .IsFixedLength()
         .IsRequired(); // فیلد ضروری
 
         builder.Property(c => c.BirthDateMiladi); // این فیلد می‌تواند nullable باشد
-
-        builder.Property(c => c.HospitalId)
-        .IsRequired(); // فیلد ضروری
 
         builder.Property(c => c.Gender)
         .IsRequired(); // فیلد ضروری

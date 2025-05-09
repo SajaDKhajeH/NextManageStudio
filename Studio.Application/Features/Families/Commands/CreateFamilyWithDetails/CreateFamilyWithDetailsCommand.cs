@@ -23,5 +23,5 @@ public record ChildDto(
  Gender Gender,
  string BirthDate,
  DateTime? BirthDateMiladi,
- int HospitalId
+ Guid HospitalId
 );

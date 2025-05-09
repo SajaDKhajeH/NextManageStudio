@@ -6,6 +6,7 @@ public class Child : BaseEntity
     public Gender Gender { get; set; }
     public string BirthDate { get; set; }
     public DateTime? BirthDateMiladi { get; set; }
-    public int HospitalId { get; set; }
+    public Guid? HospitalId { get; set; }
+    public Item Hospital { get; set; }
     public Guid FamilyId { get; set; }
 }

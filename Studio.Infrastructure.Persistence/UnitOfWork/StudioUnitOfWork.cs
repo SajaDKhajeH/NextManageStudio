@@ -25,6 +25,8 @@ public partial class StudioUnitOfWork(StudioDbContext studioDbContext)
         catch (DbUpdateException e)
         {
             Console.WriteLine(e);
+            if (e.InnerException != null)
+                Console.WriteLine(e.InnerException);
             return Result.Failed(e.Message);
         }
     }

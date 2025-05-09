@@ -30,5 +30,5 @@ public record UpdateChildRequest(
  Gender Gender,
  string BirthDate,
  DateTime? BirthDateMiladi,
- int HospitalId
+ Guid HospitalId
 );

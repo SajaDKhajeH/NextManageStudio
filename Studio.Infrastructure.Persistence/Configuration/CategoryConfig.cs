@@ -6,9 +6,12 @@ namespace Studio.Infrastructure.Persistence.Configuration;
 
 public class CategoryConfig : IEntityTypeConfiguration<Category>
 {
-    public void Configure(EntityTypeBuilder<Category> builder)
+    public void Configure(EntityTypeBuilder<Category> entity)
     {
-        builder.Property(c => c.Title)
+        entity.Property(e => e.Id)
+           .ValueGeneratedNever();
+
+        entity.Property(c => c.Title)
             .HasMaxLength(255)
             .IsRequired();
     }
