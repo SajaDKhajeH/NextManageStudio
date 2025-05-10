@@ -24,7 +24,7 @@ public class BasicDataController : BaseController
     [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> Hospitals([FromQuery] GetAllItemsQuery query)
     {
-        query.CategoryId = (short)Categories.Hospital;
+        query.CategoryId = (short)Categories.HospitalOfBirth;
         return await Mediator.Send(query);
     }
 }

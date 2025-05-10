@@ -928,6 +928,63 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Setting", b =>
+                {
+                    b.Property<short>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<short>("Id"));
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(127)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(127)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Setting", "base");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = (short)1,
+                            Key = "IsToman",
+                            TenantId = 1,
+                            Value = "1"
+                        },
+                        new
+                        {
+                            Id = (short)2,
+                            Key = "StudioName",
+                            TenantId = 1,
+                            Value = "Mahya"
+                        },
+                        new
+                        {
+                            Id = (short)3,
+                            Key = "KavenegarApiKey",
+                            TenantId = 1,
+                            Value = "KavenegarApiKey"
+                        },
+                        new
+                        {
+                            Id = (short)4,
+                            Key = "KavenegarSender",
+                            TenantId = 1,
+                            Value = "KavenegarSender"
+                        });
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.User", b =>
                 {
                     b.HasBaseType("Studio.Domain.Entities.Person");

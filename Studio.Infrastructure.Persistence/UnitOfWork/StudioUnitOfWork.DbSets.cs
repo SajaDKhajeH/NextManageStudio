@@ -20,4 +20,5 @@ public partial class StudioUnitOfWork
     public DbSet<ProductGroup> ProductGroups => _context.Set<ProductGroup>();
     public DbSet<Permission> Permissions => _context.Set<Permission>();
     public DbSet<Page> Pages => _context.Set<Page>();
+    public DbSet<Setting> Settings => _context.Set<Setting>();
 }

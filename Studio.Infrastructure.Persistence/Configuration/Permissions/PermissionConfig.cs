@@ -1,9 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Studio.Domain.Entities;
 using Studio.Domain.Entities.Permissions;
 
-namespace Studio.Infrastructure.Persistence.Configuration
+namespace Studio.Infrastructure.Persistence.Configuration.Permissions
 {
     public class PermissionConfig : IEntityTypeConfiguration<Permission>
     {

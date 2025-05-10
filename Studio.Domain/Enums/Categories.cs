@@ -2,5 +2,9 @@
 
 public enum Categories : short
 {
-    Hospital = 12
+    DiscoveryMethod = 6,//نحوه آشنایی
+    PhotoTopic = 10,//موضوع عکاسی
+    HospitalOfBirth = 12,// بیمارستان محل تولد
+    ExpenseType = 13,//نوع هزینه
+    Location = 15,//لوکیشن
 }

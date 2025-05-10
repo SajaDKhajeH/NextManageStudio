@@ -31,5 +31,6 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<ProductGroup> ProductGroups { get; }
     public DbSet<Permission> Permissions { get; }
     public DbSet<Page> Pages { get; }
-    
+    public DbSet<Setting> Settings { get; }
+
 }

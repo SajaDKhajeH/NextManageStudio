@@ -1,0 +1,9 @@
+﻿namespace Studio.Shared.Constants;
+
+public static class SettingKeys
+{
+    public const string IsToman = "IsToman";
+    public const string StudioName = "StudioName";
+    public const string KavenegarApiKey = "KavenegarApiKey";
+    public const string KavenegarSender = "KavenegarSender";
+}

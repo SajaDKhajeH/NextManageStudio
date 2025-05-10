@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace Studio.Application.Features.Invoices.Commands.CreateInvoice
+﻿namespace Studio.Application.Features.Invoices.Commands.CreateInvoice
 {
     public record CreateInvoiceCommand(
      Guid FamilyId,
