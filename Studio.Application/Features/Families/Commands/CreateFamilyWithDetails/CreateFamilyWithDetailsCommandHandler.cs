@@ -1,4 +1,5 @@
 ﻿using Studio.Domain.Entities;
+using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Families.Commands.CreateFamilyWithDetails;
 
@@ -40,69 +41,60 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork application
                     return Result<Guid>.Failed("Father's Mobile has already been registered.");
                 }
             }
-
-            // ثبت اطلاعات پدر
+            var fatherBirthDate = new BirthDate(request.MarriageDate);
             var father = new Person
             {
                 Id = Guid.NewGuid(),
                 FirstName = request.Father.FirstName,
                 LastName = request.Father.LastName,
                 Mobile = request.Father.Mobile,
-                BirthDate = request.Father.BirthDate,
-                BirthDateMiladi = request.Father.BirthDateMiladi,
+                BirthDate = fatherBirthDate.Date,
+                BirthDateMiladi = fatherBirthDate.MiladiDate,
                 Gender = request.Father.Gender,
-                CreationTime = DateTime.Now,
-                Deleted = false
             };
             _uow.Persons.Add(father);
-
-            // ثبت اطلاعات مادر
+            var motherBirthDate = new BirthDate(request.MarriageDate);
             var mother = new Person
             {
                 Id = Guid.NewGuid(),
                 FirstName = request.Mother.FirstName,
                 LastName = request.Mother.LastName,
                 Mobile = request.Mother.Mobile,
-                BirthDate = request.Mother.BirthDate,
-                BirthDateMiladi = request.Mother.BirthDateMiladi,
+                BirthDate = motherBirthDate.Date,
+                BirthDateMiladi = motherBirthDate.MiladiDate,
                 Gender = request.Mother.Gender,
-                CreationTime = DateTime.Now,
-                Deleted = false
             };
             _uow.Persons.Add(mother);
-
-            // ثبت اطلاعات خانواده
+            var marriageDate = new BirthDate(request.MarriageDate);
             var family = new Family
             {
                 Id = Guid.NewGuid(),
                 Title = request.Title,
                 FatherId = father.Id,
                 MotherId = mother.Id,
-                Desc = "",
-                //MarriageDate = "",
-                //MarriageDateMiladi = DateTime.UtcNow,
-                Tel = "",
-                CreationTime = DateTime.Now,
-                Deleted = false
+                Desc = request.Desc,
+                MarriageDate = marriageDate.Date,
+                MarriageDateMiladi = marriageDate.MiladiDate,
+                Tel = request.Tel,
+                Address = request.Address,
+                Active = request.Active
             };
             _uow.Families.Add(family);
 
-            // ثبت اطلاعات فرزندان
             if (request.Children != null)
             {
                 foreach (var childDto in request.Children)
                 {
+                    var childBirthDate = new BirthDate(childDto.BirthDate);
                     var child = new Child
                     {
                         Id = Guid.NewGuid(),
                         FamilyId = family.Id,
                         FirstName = childDto.FirstName,
                         Gender = childDto.Gender,
-                        BirthDate = childDto.BirthDate,
-                        BirthDateMiladi = childDto.BirthDateMiladi,
-                        HospitalId = childDto.HospitalId,
-                        CreationTime = DateTime.Now,
-                        Deleted = false
+                        BirthDate = childBirthDate.Date,
+                        BirthDateMiladi = childBirthDate.MiladiDate,
+                        HospitalId = childDto.HospitalId
                     };
                     _uow.Children.Add(child);
                 }

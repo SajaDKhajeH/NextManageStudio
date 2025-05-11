@@ -10,4 +10,8 @@
     <Folder Include="Repositories\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Studio.Shared\Studio.Shared.csproj" />
+  </ItemGroup>
+
 </Project>

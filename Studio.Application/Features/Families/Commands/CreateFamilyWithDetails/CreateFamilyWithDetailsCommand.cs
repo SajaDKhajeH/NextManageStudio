@@ -1,9 +1,15 @@
 ﻿using Studio.Domain.Enums;
+using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Families.Commands.CreateFamilyWithDetails;
 
 public record CreateFamilyWithDetailsCommand(
  string Title,
+ string MarriageDate,
+ string Tel,
+ bool Active,
+ string Address,
+ string Desc,
  PersonDto Father,
  PersonDto Mother,
  List<ChildDto> Children
@@ -14,7 +20,6 @@ public record PersonDto(
  string LastName,
  string Mobile,
  string BirthDate,
- DateTime? BirthDateMiladi,
  Gender Gender
 );
 
@@ -22,6 +27,5 @@ public record ChildDto(
  string FirstName,
  Gender Gender,
  string BirthDate,
- DateTime? BirthDateMiladi,
- Guid HospitalId
+ Guid? HospitalId
 );
