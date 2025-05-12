@@ -12,7 +12,6 @@ public class GetFamiliesQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
                                          CancellationToken cancellationToken = default)
     {
         var familiesQuery = _uow.Families
-              .Where(x => x.Active)
               .Join(_uow.Persons, x => x.MotherId, y => y.Id, (x, y) => new { fam = x, m = y })
               .Join(_uow.Persons, x => x.fam.FatherId, y => y.Id, (x, y) => new { fam = x, f = y })
               .Select(x => new { Father = x.f, Mother = x.fam.m, Family = x.fam.fam });

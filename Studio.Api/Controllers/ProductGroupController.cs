@@ -8,7 +8,5 @@ public class ProductGroupController : BaseController
 {
     [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto<int>>>> GetGroups([FromQuery] GetProductGroupsQuery query)
-    {
-        return await Mediator.Send(query);
-    }
+    => await Mediator.Send(query);
 }

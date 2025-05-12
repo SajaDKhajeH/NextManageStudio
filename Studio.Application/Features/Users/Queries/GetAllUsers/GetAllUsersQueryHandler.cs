@@ -1,5 +1,4 @@
 ﻿using Studio.Application.Dtos;
-using Studio.Application.Features.Items.Queries.GetAllItems;
 
 namespace Studio.Application.Features.Users.Queries.GetAllUsers
 {

@@ -3,10 +3,10 @@ using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Families.Commands.CreateFamilyWithDetails;
 
-public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork applicationUnitOfWork)
+public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
  : IRequestHandler<CreateFamilyWithDetailsCommand, Result<Guid>>
 {
-    private readonly IStudioUnitOfWork _uow = applicationUnitOfWork;
+    private readonly IStudioUnitOfWork _uow = uow;
 
     public async Task<Result<Guid>> Handle(CreateFamilyWithDetailsCommand request, CancellationToken cancellationToken = default)
     {
@@ -14,15 +14,13 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork application
 
         try
         {
-            // بررسی اعتبار شماره موبایل مادر
             if (!string.IsNullOrEmpty(request.Mother?.Mobile))
             {
-                var isMotherMobileExists = await _uow.Families.AnyAsync(
-                    //f =>
-                //f.Mother.Mobile == request.Mother.Mobile
-                );
+                var isDuplicateMotherMobile = await _uow.Persons
+                    .Where(x => x.Mobile == request.Mother.Mobile)
+                    .AnyAsync();
 
-                if (isMotherMobileExists)
+                if (isDuplicateMotherMobile)
                 {
                     return Result<Guid>.Failed("Mother's Mobile has already been registered.");
                 }
@@ -31,17 +29,16 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork application
             // بررسی اعتبار شماره موبایل پدر
             if (!string.IsNullOrEmpty(request.Father.Mobile))
             {
-                var isFatherMobileExists = await _uow.Families.AnyAsync(
-                    //f =>
-                //f.Father.Mobile == request.Father.Mobile 
-                );
+                var isDuplicateFatherMobile = await _uow.Persons
+                    .Where(x => x.Mobile == request.Father.Mobile)
+                    .AnyAsync();
 
-                if (isFatherMobileExists)
+                if (isDuplicateFatherMobile)
                 {
                     return Result<Guid>.Failed("Father's Mobile has already been registered.");
                 }
             }
-            var fatherBirthDate = new BirthDate(request.MarriageDate);
+            var fatherBirthDate = new BirthDate(request.Father.BirthDate);
             var father = new Person
             {
                 Id = Guid.NewGuid(),
@@ -53,7 +50,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork application
                 Gender = request.Father.Gender,
             };
             _uow.Persons.Add(father);
-            var motherBirthDate = new BirthDate(request.MarriageDate);
+            var motherBirthDate = new BirthDate(request.Mother.BirthDate);
             var mother = new Person
             {
                 Id = Guid.NewGuid(),

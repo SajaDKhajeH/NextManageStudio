@@ -27,4 +27,10 @@ public class BasicDataController : BaseController
         query.CategoryId = (short)Categories.HospitalOfBirth;
         return await Mediator.Send(query);
     }
+    [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> PhotoTopics([FromQuery] GetAllItemsQuery query)
+    {
+        query.CategoryId = (short)Categories.PhotoTopic;
+        return await Mediator.Send(query);
+    }
 }

@@ -1,5 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Studio.Application.Features.Products.Queries.GetProduct;
+﻿using Studio.Application.Features.Products.Queries.GetProduct;
 
 namespace Studio.Application.Features.Products.Queries;
 

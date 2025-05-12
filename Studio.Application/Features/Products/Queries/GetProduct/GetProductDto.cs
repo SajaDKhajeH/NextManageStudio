@@ -10,7 +10,7 @@ public class GetProductDto
     public decimal BuyPrice { get; set; }
     public int Inventory { get; set; }
     public int GroupId { get; set; }
-    public string GroupTitle { get; set; } // To include the title of the product group
+    public string GroupTitle { get; set; } 
     public string Desc { get; set; }
     public bool CheckInventory { get; set; }
 }

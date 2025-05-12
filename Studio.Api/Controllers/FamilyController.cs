@@ -5,8 +5,10 @@ using Studio.Application.Features.Families.Commands.CreateFamily;
 using Studio.Application.Features.Families.Commands.CreateFamilyWithDetails;
 using Studio.Application.Features.Families.Commands.DeleteFamily;
 using Studio.Application.Features.Families.Commands.UpdateFamily;
+using Studio.Application.Features.Families.Commands.UpdateFamilyWithDetails;
 using Studio.Application.Features.Families.Queries.GetAllFamilies;
 using Studio.Application.Features.Families.Queries.GetFamilies;
+using Studio.Application.Features.Families.Queries.GetFamily;
 using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers
@@ -26,9 +28,16 @@ namespace Studio.Api.Controllers
         [HttpPost]
         public async Task<ActionResult<Result<Guid>>> CreateFamilyWithDetails(CreateFamilyWithDetailsCommand command)
 => await Mediator.Send(command);
+        [HttpPut]
+        public async Task<ActionResult<Result<Guid>>> UpdateFamilyWithDetails(UpdateFamilyWithDetailsCommand command)
+=> await Mediator.Send(command);
         [HttpGet]
         public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllFamilies([FromQuery] GetAllFamiliesQuery query)
-=> await Mediator.Send(query); 
+=> await Mediator.Send(query);
+        [HttpGet]
+        public async Task<ActionResult<Result<GetFamilyDto>>> GetFamily([FromQuery] GetFamilyQuery query)
+=> await Mediator.Send(query);
+        [HttpGet]
         public async Task<ActionResult<PaginatedResultDto<FamilyDto>>> GetFamilies([FromQuery] GetFamiliesQuery query)
 => await Mediator.Send(query);
 

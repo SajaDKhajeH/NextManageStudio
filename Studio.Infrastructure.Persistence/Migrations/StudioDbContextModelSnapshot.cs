@@ -161,6 +161,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(500)")
                         .HasDefaultValue("");
 
+                    b.Property<Guid?>("DiscoveryMethodId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("FatherId")
                         .HasColumnType("uniqueidentifier");
 

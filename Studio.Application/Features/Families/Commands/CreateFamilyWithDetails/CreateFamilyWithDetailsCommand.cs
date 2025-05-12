@@ -1,21 +1,22 @@
 ﻿using Studio.Domain.Enums;
-using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Families.Commands.CreateFamilyWithDetails;
 
-public record CreateFamilyWithDetailsCommand(
- string Title,
- string MarriageDate,
- string Tel,
- bool Active,
- string Address,
- string Desc,
- PersonDto Father,
- PersonDto Mother,
- List<ChildDto> Children
-) : IRequest<Result<Guid>>;
+public class CreateFamilyWithDetailsCommand : IRequest<Result<Guid>>
+{
+    public string Title { get; set; }
+    public string MarriageDate { get; set; }
+    public string Tel { get; set; }
+    public bool Active { get; set; }
+    public string Address { get; set; }
+    public string Desc { get; set; }
+    public PersonDto Father { get; set; }
+    public PersonDto Mother { get; set; }
+    public List<ChildDto> Children { get; set; }
+}
 
 public record PersonDto(
+    Guid? Id,
  string FirstName,
  string LastName,
  string Mobile,
@@ -24,6 +25,7 @@ public record PersonDto(
 );
 
 public record ChildDto(
+        Guid? Id,
  string FirstName,
  Gender Gender,
  string BirthDate,
