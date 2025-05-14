@@ -7,7 +7,7 @@ using Polly.Retry;
 
 namespace Studio.Infrastructure.SmsProvider;
 
-internal class SmsAdapter : ISmsAdapter
+internal class SmsAdapter : INotificationAdapter
 {
     private readonly AsyncRetryPolicy<Result> _retryPolicy;
     private readonly AsyncFallbackPolicy<Result> _fallbackPolicy;

@@ -20,7 +20,7 @@ public class CreateUserCommandHandler(IStudioUnitOfWork applicationUnitOfWork)
             Address = request.Address,
             Desc = request.Desc,
             Mobile = request.Mobile,
-            MaxPercentForSetDiscount = request.MaxDiscount,
+            MaxDiscountPriceAllow = request.MaxDiscount,
             Tel = request.TelNumber
         };
         _uow.Users.Add(user);

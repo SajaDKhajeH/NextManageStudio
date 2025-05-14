@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Studio.Domain.Entities;
+using Studio.Domain.Entities.Invoice;
 using Studio.Domain.Entities.Permissions;
 
 namespace Studio.Infrastructure.Persistence.Context;
@@ -21,4 +22,6 @@ public partial class StudioUnitOfWork
     public DbSet<Permission> Permissions => _context.Set<Permission>();
     public DbSet<Page> Pages => _context.Set<Page>();
     public DbSet<Setting> Settings => _context.Set<Setting>();
+    public DbSet<InvoiceStatus> InvoiceStatuses => _context.Set<InvoiceStatus>();
+    public DbSet<Notification> Notifications => _context.Set<Notification>();
 }

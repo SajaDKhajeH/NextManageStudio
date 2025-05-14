@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Studio.Domain.Entities;
+using Studio.Domain.Entities.Invoice;
 using Studio.Shared.Tenancy;
 using System.Reflection;
 

@@ -1,9 +1,11 @@
-﻿namespace Studio.Domain.Entities;
+﻿namespace Studio.Domain.Entities.Invoice;
 
 public class Invoice : BaseEntity<Guid>
 {
     public Family Family { get; set; }
     public Guid FamilyId { get; set; }
+    public int InvoiceStatusId { get; set; } 
+    public InvoiceStatus InvoiceStatus { get; set; }
     public string Date { get; set; }
     public DateTime DateMiladi { get; set; }
     public decimal SumPrice { get; set; }
@@ -26,5 +28,5 @@ public class Invoice : BaseEntity<Guid>
     public bool Delivered { get; set; }
     public long LastChangeId { get; set; }
     public InvoiceChange LastChange { get; set; }
-    public ICollection<InvoiceDetail> InvoiceDetails {  get; set; } 
+    public ICollection<InvoiceDetail> InvoiceDetails { get; set; }
 }

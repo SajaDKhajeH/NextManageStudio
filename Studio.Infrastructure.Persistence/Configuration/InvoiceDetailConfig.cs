@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Studio.Domain.Entities;
+using Studio.Domain.Entities.Invoice;
 
 namespace Studio.Infrastructure.Persistence.Configuration;
 

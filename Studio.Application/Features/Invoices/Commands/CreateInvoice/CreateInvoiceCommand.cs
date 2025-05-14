@@ -4,6 +4,7 @@
      Guid FamilyId,
      string Date,
      decimal SumPrice,
+     int Status,
      decimal SumDiscount,
      decimal TaxPrice,
      byte TaxPercent,

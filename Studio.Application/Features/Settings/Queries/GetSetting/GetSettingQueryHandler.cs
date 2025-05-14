@@ -3,7 +3,7 @@ using Studio.Application.Features.Products.Queries.GetSetting;
 
 namespace Studio.Application.Features.Settings.Queries.GetSetting
 {
-    public class GetSettingQueryHandler(IStudioUnitOfWork uow,ITenantService tenantService) : IRequestHandler<GetSettingQuery, string>
+    public class GetSettingQueryHandler(IStudioUnitOfWork uow, ITenantService tenantService) : IRequestHandler<GetSettingQuery, string>
     {
         private readonly IStudioUnitOfWork _uow = uow;
 

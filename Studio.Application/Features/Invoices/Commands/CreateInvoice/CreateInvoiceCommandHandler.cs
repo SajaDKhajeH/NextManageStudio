@@ -1,15 +1,57 @@
-﻿using Studio.Domain.Entities;
+﻿using Studio.Application.Common.Interfaces;
+using Studio.Domain.Entities;
+using Studio.Domain.Entities.Invoice;
 
 namespace Studio.Application.Features.Invoices.Commands.CreateInvoice;
 
-public class CreateInvoiceCommandHandler(IStudioUnitOfWork applicationUnitOfWork)
+public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
+    ICurrentUserService currentUserService)
     : IRequestHandler<CreateInvoiceCommand, Result<Guid>>
 {
-    private readonly IStudioUnitOfWork _uow = applicationUnitOfWork;
+    private readonly IStudioUnitOfWork _uow = uow;
 
     public async Task<Result<Guid>> Handle(CreateInvoiceCommand request, CancellationToken cancellationToken = default)
     {
-        // ایجاد فاکتور اصلی
+        if (request.Status != (int)Domain.Enums.InvoiceStatus.Incomplete)
+        {
+            if (request.InvoiceDetails.Count == 0)
+            {
+                return Result<Guid>.Failed("لطفاً اقلام فاکتور را مشخص کنید");
+            }
+        }
+        if (request.SumDiscount > 0)
+        {
+            var maxDiscountAllow = await _uow.Users
+                .Where(x => x.Id == currentUserService.UserId)
+                .Select(x => x.MaxDiscountPriceAllow)
+                .SingleAsync();
+            if (request.SumDiscount > maxDiscountAllow)
+            {
+                return Result<Guid>.Failed("امکان ثبت تخفیف بیش از مبلغ مشخص شده برای شما وجود ندارد");
+            }
+        }
+        if (request.InvoiceDetails.Any(x => x.Count == 0))
+        {
+            return Result<Guid>.Failed("لطفا تعداد تمامی اقلام فاکتور را مشخص کنید");
+        }
+
+        if (request.InvoiceDetails.Any(x => x.Price == 0))
+        {
+            return Result<Guid>.Failed("لطفا قیمت فروش تمامی اقلام فاکتور را مشخص کنید");
+        }
+        if (request.InvoiceDetails.Any(x => x.IsGift && x.Count > 1))
+        {
+            return Result<Guid>.Failed("اقلام هدیه را نمی توانید بیش از یکی ثبت کنید");
+        }
+        var status = await _uow.InvoiceStatuses.SingleAsync(x => x.Id == request.Status);
+        var family = await _uow.Families
+            .Where(x => x.Id == request.FamilyId)
+            .Select(x => new
+            {
+                x.FatherId,
+                x.MotherId
+            }).SingleAsync();
+
         var invoice = new Invoice
         {
             FamilyId = request.FamilyId,
@@ -29,10 +71,9 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork applicationUnitOfWork
             IsGift = request.IsGift,
             IsArchive = request.IsArchive,
             Delivered = request.Delivered,
-            CreationTime = DateTime.UtcNow
+            InvoiceStatusId = request.Status
         };
 
-        // ایجاد جزئیات فاکتور (InvoiceDetails)
         foreach (var detail in request.InvoiceDetails)
         {
             var invoiceDetail = new InvoiceDetail
@@ -44,14 +85,41 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork applicationUnitOfWork
                 SumPrice = detail.Price * detail.Count,
                 Desc = detail.Desc,
                 BuyPrice = detail.BuyPrice,
-                IsGift = detail.IsGift,
-                CreationTime = DateTime.UtcNow
+                IsGift = detail.IsGift
             };
 
             invoice.InvoiceDetails.Add(invoiceDetail);
         }
-
         _uow.Invoices.Add(invoice);
+
+        //TODO::
+        var text = status.NotificationTemplate;
+        //text = text.Replace("{{عنوان خانواده}}", familyInfo.F_Title);
+        //text = text.Replace("{{مجموع فاکتور}}", factorInfo.F_SumPrice.ShowPrice(TextAfterPrice));
+        //text = text.Replace("{{مجموع تخفیف}}", (factorInfo.F_SumDiscountPrice == null || factorInfo.F_SumDiscountPrice == 0 ? "---" : factorInfo.F_SumDiscountPrice.Value.ShowPrice(TextAfterPrice)));
+        //text = text.Replace("{{مانده حساب}}", (factorInfo.ModPrice == 0 ? "---" : factorInfo.ModPrice.ShowPrice(TextAfterPrice)));
+        //text = text.Replace("{{لینک فاکتور}}", FactorLink);
+        var notification = new Notification
+        {
+            Text = text,
+            SentAt = DateTime.UtcNow,
+            IsSms = true,
+            IsEmail = false
+        };
+        if (status.SendToFather)
+        {
+            var fatherNotif = notification.Clone() as Notification;
+            fatherNotif.PersonId = family.FatherId;
+            _uow.Notifications.Add(fatherNotif);
+        }
+        if (status.SendToMother)
+        {
+            var motherNotif = notification.Clone() as Notification;
+            motherNotif.PersonId = family.MotherId;
+            _uow.Notifications.Add(motherNotif);
+        }
+
+
         var result = await _uow.SaveChangesAsync(cancellationToken);
 
         if (!result.Success)

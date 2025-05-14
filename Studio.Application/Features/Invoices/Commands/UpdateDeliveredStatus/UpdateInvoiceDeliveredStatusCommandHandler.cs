@@ -1,5 +1,4 @@
-﻿using Studio.Application.Common;
-using Studio.Domain.Entities;
+﻿using Studio.Domain.Entities.Invoice;
 
 namespace Studio.Application.Features.Invoices.Commands.UpdateDeliveredStatus;
 

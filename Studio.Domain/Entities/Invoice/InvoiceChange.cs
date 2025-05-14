@@ -1,6 +1,6 @@
-﻿namespace Studio.Domain.Entities;
+﻿namespace Studio.Domain.Entities.Invoice;
 
-public class InvoiceChange 
+public class InvoiceChange
 {
     public long Id { get; set; }
     public Guid InvoiceId { get; set; }
