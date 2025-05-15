@@ -1,20 +1,18 @@
 ﻿namespace Studio.Application.Features.Invoices.Commands.DeleteInvoice;
 
-public class DeleteInvoiceCommandHandler(IStudioUnitOfWork applicationUnitOfWork)
+public class DeleteInvoiceCommandHandler(IStudioUnitOfWork uow)
  : IRequestHandler<DeleteInvoiceCommand, Result>
 {
-    private readonly IStudioUnitOfWork _uow = applicationUnitOfWork;
+    private readonly IStudioUnitOfWork _uow = uow;
 
     public async Task<Result> Handle(DeleteInvoiceCommand request, CancellationToken cancellationToken = default)
     {
-        // دریافت فاکتور با استفاده از ID
-        var invoice = await _uow.Invoices.FindAsync(request.InvoiceId);
+        var invoice = await _uow.Invoices.FindAsync(request.Id);
         if (invoice == null)
             return Result.Failed("Invoice not found.");
 
         _uow.Invoices.Remove(invoice);
 
-        // ذخیره تغییرات در دیتابیس
         var result = await _uow.SaveChangesAsync(cancellationToken);
 
         if (!result.Success)

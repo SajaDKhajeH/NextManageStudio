@@ -2,13 +2,15 @@
 
 public class InvoiceDto
 {
-    public Guid FactorId { get; set; }
+    public Guid Id { get; set; }
+    public int InvoiceNumber { get; set; }
+    public Guid FamilyId { get; set; }
     public string FamilyTitle { get; set; }
-    public string FactorDate { get; set; }
-    public decimal ModPrice { get; set; }
-    public bool ForceDesign { get; set; }
-    public Guid? DesignerId { get; set; }
-    public string DesignerName { get; set; }
+    public string Date { get; set; }
+    public decimal SumPrice { get; set; }
+    public decimal SumDiscount { get; set; }
     public string StatusTitle { get; set; }
+    public string Photographer { get; set; }
+    public string Designer { get; set; }
     public int StatusPriority { get; set; }
 }

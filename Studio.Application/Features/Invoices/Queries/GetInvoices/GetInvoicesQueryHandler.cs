@@ -61,21 +61,20 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
         //.ThenBy(f => f.LastChange.CreationTime)           // سپس براساس تاریخ آخرین تغییر
         .Skip(request.PageIndex * request.PageSize)
         .Take(request.PageSize)
-        .Select(f => new InvoiceDto
+        .Select(x => new InvoiceDto
         {
-            FactorId = f.Id,
-            FamilyTitle = f.Family.Title,
-            FactorDate = f.Date,
-            //ModPrice = f.ModPrice ?? 0,
-            ForceDesign = f.IsForceDesign ,
-            DesignerId = f.DesignerId,
-            //DesignerName = _uow.Users.FirstOrDefault(p => p.Id == f.DesignerId).FirstName + _uow.Users.FirstOrDefault(p => p.Id == f.DesignerId).LastName,
-            //StatusTitle = factorStatus.FirstOrDefault(s => s.D_ID == f.StatusId)?.D_Title ?? "Unknown",
-            //StatusPriority = factorStatus.FirstOrDefault(s => s.D_ID == f.StatusId)?.D_Priority ?? 0
-        })
-        .ToListAsync(cancellationToken);
+            Id = x.Id,
+            FamilyId = x.FamilyId,
+            FamilyTitle = x.Family.Title,
+            InvoiceNumber = x.InvoiceNumber,
+            StatusTitle = x.InvoiceStatus.Name,
+            Photographer = x.Photographer == null ? "" : $"{x.Photographer.FirstName} {x.Photographer.LastName}",
+            Designer = x.Designer == null ? "" : $"{x.Designer.FirstName} {x.Designer.LastName}",
+            Date = x.Date,
+            SumPrice = x.SumPrice,
+            SumDiscount = x.SumDiscount,
+        }).ToListAsync(cancellationToken);
 
-        // بازگشت پاسخ صفحه‌بندی شده
         return new PaginatedResultDto<InvoiceDto>
         {
             Items = items,

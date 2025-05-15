@@ -2,10 +2,11 @@
 
 public class Invoice : BaseEntity<Guid>
 {
-    public Family Family { get; set; }
     public Guid FamilyId { get; set; }
+    public Family Family { get; set; }
     public int InvoiceStatusId { get; set; } 
     public InvoiceStatus InvoiceStatus { get; set; }
+    public int InvoiceNumber { get; set; }
     public string Date { get; set; }
     public DateTime DateMiladi { get; set; }
     public decimal SumPrice { get; set; }
@@ -26,7 +27,7 @@ public class Invoice : BaseEntity<Guid>
     public bool IsGift { get; set; }
     public bool IsArchive { get; set; }
     public bool Delivered { get; set; }
-    public long LastChangeId { get; set; }
+    public long? LastChangeId { get; set; }
     public InvoiceChange LastChange { get; set; }
     public ICollection<InvoiceDetail> InvoiceDetails { get; set; }
 }

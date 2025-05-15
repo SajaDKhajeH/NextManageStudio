@@ -7,6 +7,6 @@ public class DeleteInvoiceCommandValidator : AbstractValidator<DeleteInvoiceComm
 {
     public DeleteInvoiceCommandValidator(IStringLocalizer<SharedResource> localizer)
     {
-        RuleFor(i => i.InvoiceId).NotEmpty().WithMessage(localizer["InvoiceIdRequired"]);
+        RuleFor(i => i.Id).NotEmpty().WithMessage(localizer["InvoiceIdRequired"]);
     }
 }

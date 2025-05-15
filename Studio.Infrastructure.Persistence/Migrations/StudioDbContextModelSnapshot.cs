@@ -252,6 +252,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("InvoiceNumber")
+                        .HasColumnType("int");
+
                     b.Property<int>("InvoiceStatusId")
                         .HasColumnType("int");
 
@@ -266,7 +269,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsGift")
                         .HasColumnType("bit");
 
-                    b.Property<long>("LastChangeId")
+                    b.Property<long?>("LastChangeId")
                         .HasColumnType("bigint");
 
                     b.Property<DateTime?>("ModifiedTime")
@@ -308,7 +311,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("InvoiceStatusId");
 
                     b.HasIndex("LastChangeId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[LastChangeId] IS NOT NULL");
 
                     b.HasIndex("PhotographerId");
 
@@ -601,7 +605,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "تحویل به مشتری ",
+                            Name = "تحویل به مشتری",
                             NotificationTemplate = "",
                             Priority = 9,
                             SendToFather = false,
@@ -1305,8 +1309,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasOne("Studio.Domain.Entities.Invoices.InvoiceChange", "LastChange")
                         .WithOne("Invoice")
                         .HasForeignKey("Studio.Domain.Entities.Invoices.Invoice", "LastChangeId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Studio.Domain.Entities.User", "Photographer")
                         .WithMany()

@@ -17,6 +17,7 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
         optionsBuilder.AddInterceptors(new CreationInfoInterceptor(currentUserService));
         optionsBuilder.AddInterceptors(new ModifyInfoInterceptor(currentUserService));
         optionsBuilder.AddInterceptors(new SetTenantIdInterceptor(tenantService));
+        optionsBuilder.AddInterceptors(new InvoiceNumberInterceptor(tenantService));
     }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

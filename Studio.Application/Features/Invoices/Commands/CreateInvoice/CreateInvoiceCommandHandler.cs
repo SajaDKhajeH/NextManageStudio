@@ -73,7 +73,7 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
             Delivered = request.Delivered,
             InvoiceStatusId = request.Status
         };
-
+        invoice.InvoiceDetails = new List<InvoiceDetail>();
         foreach (var detail in request.InvoiceDetails)
         {
             var invoiceDetail = new InvoiceDetail
@@ -82,6 +82,7 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
                 ProductId = detail.ProductId,
                 Price = detail.Price,
                 Count = detail.Count,
+                ShotCount = detail.ShotCount,
                 SumPrice = detail.Price * detail.Count,
                 Desc = detail.Desc,
                 BuyPrice = detail.BuyPrice,

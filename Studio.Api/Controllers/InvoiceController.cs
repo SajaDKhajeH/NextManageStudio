@@ -5,6 +5,7 @@ using Studio.Application.Features.Invoices.Commands.CreateInvoice;
 using Studio.Application.Features.Invoices.Commands.DeleteInvoice;
 using Studio.Application.Features.Invoices.Commands.UpdateDeliveredStatus;
 using Studio.Application.Features.Invoices.Queries;
+using Studio.Application.Features.Invoices.Queries.GetInvoice;
 using Studio.Application.Features.Invoices.Queries.GetInvoices;
 using Studio.Shared.Dtos;
 
@@ -18,11 +19,17 @@ public class InvoiceController : BaseController
     => await Mediator.Send(command);
     [HttpDelete]
     [Authorize("Admin")]
-    public async Task<ActionResult<Result>> Delete(DeleteInvoiceCommand command)
-    => await Mediator.Send(command);
+    public async Task<ActionResult<Result>> Delete([FromQuery] Guid id)
+    {
+        var command = new DeleteInvoiceCommand(id);
+        return await Mediator.Send(command);
+    }
     [HttpPut("UpdateDeliveredStatus")]
     public async Task<ActionResult<Result>> UpdateDeliveredStatus(UpdateInvoiceDeliveredStatusCommand command)
     => await Mediator.Send(command);
+    [HttpGet]
+    public async Task<ActionResult<Result<GetInvoiceDto>>> Get([FromQuery] GetInvoiceQuery query)
+    => await Mediator.Send(query);
     [HttpGet]
     public async Task<ActionResult<PaginatedResultDto<InvoiceDto>>> GetInvoices([FromQuery] GetInvoicesQuery query)
     => await Mediator.Send(query);
