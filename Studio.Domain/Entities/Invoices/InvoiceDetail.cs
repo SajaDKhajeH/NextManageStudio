@@ -1,4 +1,4 @@
-﻿namespace Studio.Domain.Entities.Invoice;
+﻿namespace Studio.Domain.Entities.Invoices;
 
 public class InvoiceDetail : BaseEntity<Guid>
 {

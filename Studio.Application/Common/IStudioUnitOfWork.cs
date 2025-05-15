@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore.Storage;
 using Studio.Domain.Entities;
-using Studio.Domain.Entities.Invoice;
+using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Permissions;
 
 namespace Studio.Application.Common;

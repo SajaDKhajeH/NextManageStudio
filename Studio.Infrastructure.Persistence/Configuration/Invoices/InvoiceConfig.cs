@@ -1,17 +1,15 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Studio.Domain.Entities.Invoice;
+using Studio.Domain.Entities.Invoices;
 
-namespace Studio.Infrastructure.Persistence.Configuration;
+namespace Studio.Infrastructure.Persistence.Configuration.Invoices;
 
 public class InvoiceConfig : IEntityTypeConfiguration<Invoice>
 {
     public void Configure(EntityTypeBuilder<Invoice> builder)
     {
-        // تنظیم کلید اصلی
         builder.HasKey(i => i.Id);
 
-        // تنظیم روابط
         builder
         .HasOne(i => i.Family)
         .WithMany()

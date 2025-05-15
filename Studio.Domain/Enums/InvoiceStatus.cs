@@ -7,7 +7,8 @@ public enum InvoiceStatus
     WaitForPay = 3,
     ReadyToDesign = 4,
     Designing = 5,
-    SendToPrintingHouse = 6,
-    ReadyToDeliver = 7,
-    DeliveredToCustomer = 8
+    ReadyForPrint = 6,
+    SendToPrintingHouse = 7,
+    ReadyToDeliver = 8,
+    DeliveredToCustomer = 9
 }

@@ -204,7 +204,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("Family", "base");
                 });
 
-            modelBuilder.Entity("Studio.Domain.Entities.Invoice", b =>
+            modelBuilder.Entity("Studio.Domain.Entities.Invoices.Invoice", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -251,6 +251,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("InvoiceStatusId")
+                        .HasColumnType("int");
 
                     b.Property<bool>("IsArchive")
                         .ValueGeneratedOnAdd()
@@ -302,6 +305,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("FamilyId");
 
+                    b.HasIndex("InvoiceStatusId");
+
                     b.HasIndex("LastChangeId")
                         .IsUnique();
 
@@ -312,7 +317,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("Invoice", "base");
                 });
 
-            modelBuilder.Entity("Studio.Domain.Entities.InvoiceChange", b =>
+            modelBuilder.Entity("Studio.Domain.Entities.Invoices.InvoiceChange", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -339,7 +344,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("InvoiceChange", "base");
                 });
 
-            modelBuilder.Entity("Studio.Domain.Entities.InvoiceDetail", b =>
+            modelBuilder.Entity("Studio.Domain.Entities.Invoices.InvoiceDetail", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -404,6 +409,205 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProductId");
 
                     b.ToTable("InvoiceDetail", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Invoices.InvoiceStatus", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsEditable")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRemovable")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ModifieddBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(110)
+                        .HasColumnType("nvarchar(110)");
+
+                    b.Property<string>("NotificationTemplate")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("SendToFather")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("SendToMother")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("InvoiceStatus", "base");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
+                            Deleted = false,
+                            IsEditable = true,
+                            IsRemovable = false,
+                            Name = "پیش فاکتور",
+                            NotificationTemplate = "",
+                            Priority = 1,
+                            SendToFather = false,
+                            SendToMother = false,
+                            TenantId = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
+                            Deleted = false,
+                            IsEditable = true,
+                            IsRemovable = false,
+                            Name = "در انتظار تایید مشتری",
+                            NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما منتظر تایید شما برای ارسال به چاپخانه هست",
+                            Priority = 2,
+                            SendToFather = false,
+                            SendToMother = false,
+                            TenantId = 1
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
+                            Deleted = false,
+                            IsEditable = true,
+                            IsRemovable = false,
+                            Name = "در انتظار انتخاب توسط مشتری",
+                            NotificationTemplate = "",
+                            Priority = 3,
+                            SendToFather = false,
+                            SendToMother = false,
+                            TenantId = 1
+                        },
+                        new
+                        {
+                            Id = 4,
+                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
+                            Deleted = false,
+                            IsEditable = true,
+                            IsRemovable = false,
+                            Name = "آماده برای طراحی",
+                            NotificationTemplate = "",
+                            Priority = 4,
+                            SendToFather = false,
+                            SendToMother = false,
+                            TenantId = 1
+                        },
+                        new
+                        {
+                            Id = 5,
+                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
+                            Deleted = false,
+                            IsEditable = true,
+                            IsRemovable = false,
+                            Name = "در دست طراحی",
+                            NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما در دست طراحی قرار گرفته است",
+                            Priority = 5,
+                            SendToFather = false,
+                            SendToMother = false,
+                            TenantId = 1
+                        },
+                        new
+                        {
+                            Id = 6,
+                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
+                            Deleted = false,
+                            IsEditable = true,
+                            IsRemovable = false,
+                            Name = "آماده برای چاپ",
+                            NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما آماده چاپ هست",
+                            Priority = 6,
+                            SendToFather = false,
+                            SendToMother = false,
+                            TenantId = 1
+                        },
+                        new
+                        {
+                            Id = 7,
+                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
+                            Deleted = false,
+                            IsEditable = true,
+                            IsRemovable = false,
+                            Name = "ارسال به چاپخانه",
+                            NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما به چاپخانه ارسال شد",
+                            Priority = 7,
+                            SendToFather = false,
+                            SendToMother = false,
+                            TenantId = 1
+                        },
+                        new
+                        {
+                            Id = 8,
+                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
+                            Deleted = false,
+                            IsEditable = true,
+                            IsRemovable = false,
+                            Name = "آماده تحویل",
+                            NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما آماده تحویل هست",
+                            Priority = 8,
+                            SendToFather = false,
+                            SendToMother = false,
+                            TenantId = 1
+                        },
+                        new
+                        {
+                            Id = 9,
+                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
+                            Deleted = false,
+                            IsEditable = true,
+                            IsRemovable = false,
+                            Name = "تحویل به مشتری ",
+                            NotificationTemplate = "",
+                            Priority = 9,
+                            SendToFather = false,
+                            SendToMother = false,
+                            TenantId = 1
+                        });
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Item", b =>
@@ -1007,7 +1211,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<string>("Desc")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int?>("MaxPercentForSetDiscount")
+                    b.Property<int?>("MaxDiscountPriceAllow")
                         .HasColumnType("int");
 
                     b.Property<string>("Password")
@@ -1079,7 +1283,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Hospital");
                 });
 
-            modelBuilder.Entity("Studio.Domain.Entities.Invoice", b =>
+            modelBuilder.Entity("Studio.Domain.Entities.Invoices.Invoice", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.User", "Designer")
                         .WithMany()
@@ -1092,9 +1296,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Studio.Domain.Entities.InvoiceChange", "LastChange")
+                    b.HasOne("Studio.Domain.Entities.Invoices.InvoiceStatus", "InvoiceStatus")
+                        .WithMany()
+                        .HasForeignKey("InvoiceStatusId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Invoices.InvoiceChange", "LastChange")
                         .WithOne("Invoice")
-                        .HasForeignKey("Studio.Domain.Entities.Invoice", "LastChangeId")
+                        .HasForeignKey("Studio.Domain.Entities.Invoices.Invoice", "LastChangeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -1112,6 +1322,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Family");
 
+                    b.Navigation("InvoiceStatus");
+
                     b.Navigation("LastChange");
 
                     b.Navigation("Photographer");
@@ -1119,9 +1331,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("TypePhotography");
                 });
 
-            modelBuilder.Entity("Studio.Domain.Entities.InvoiceDetail", b =>
+            modelBuilder.Entity("Studio.Domain.Entities.Invoices.InvoiceDetail", b =>
                 {
-                    b.HasOne("Studio.Domain.Entities.Invoice", "Invoice")
+                    b.HasOne("Studio.Domain.Entities.Invoices.Invoice", "Invoice")
                         .WithMany("InvoiceDetails")
                         .HasForeignKey("InvoiceId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1198,12 +1410,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Children");
                 });
 
-            modelBuilder.Entity("Studio.Domain.Entities.Invoice", b =>
+            modelBuilder.Entity("Studio.Domain.Entities.Invoices.Invoice", b =>
                 {
                     b.Navigation("InvoiceDetails");
                 });
 
-            modelBuilder.Entity("Studio.Domain.Entities.InvoiceChange", b =>
+            modelBuilder.Entity("Studio.Domain.Entities.Invoices.InvoiceChange", b =>
                 {
                     b.Navigation("Invoice");
                 });

@@ -13,7 +13,7 @@ namespace Studio.Api.Controllers;
 public class InvoiceController : BaseController
 {
     [HttpPost]
-    [Authorize("Admin,Secretary")]
+    [Authorize(Roles = "Admin,Secretary")]
     public async Task<ActionResult<Result<Guid>>> Create(CreateInvoiceCommand command)
     => await Mediator.Send(command);
     [HttpDelete]

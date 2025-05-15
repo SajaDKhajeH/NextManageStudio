@@ -28,7 +28,6 @@ public class ProductConfig : IEntityTypeConfiguration<Product>
         builder.Property(p => p.Desc)
         .HasMaxLength(1001);
 
-        // Navigation property
         builder.HasOne(p => p.Group)
         .WithMany()
         .HasForeignKey(p => p.GroupId)

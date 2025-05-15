@@ -8,10 +8,8 @@ public class ChildConfig : IEntityTypeConfiguration<Child>
 {
     public void Configure(EntityTypeBuilder<Child> builder)
     {
-        // تنظیم جدول و کلید اصلی
         builder.HasKey(c => c.Id);
 
-        // تنظیم روابط
         builder
         .HasOne<Family>()
         .WithMany(f => f.Children)
@@ -26,11 +24,11 @@ public class ChildConfig : IEntityTypeConfiguration<Child>
         .HasMaxLength(10)
         .IsUnicode(false)
         .IsFixedLength()
-        .IsRequired(); // فیلد ضروری
+        .IsRequired(); 
 
-        builder.Property(c => c.BirthDateMiladi); // این فیلد می‌تواند nullable باشد
+        builder.Property(c => c.BirthDateMiladi); 
 
         builder.Property(c => c.Gender)
-        .IsRequired(); // فیلد ضروری
+        .IsRequired();
     }
 }

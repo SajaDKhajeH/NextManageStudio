@@ -1,7 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Studio.Domain.Entities;
-using Studio.Domain.Entities.Invoice;
-using Studio.Shared.Tenancy;
+using Studio.Domain.Entities.Invoices;
 using System.Reflection;
 
 namespace Studio.Infrastructure.Persistence.Extensions;

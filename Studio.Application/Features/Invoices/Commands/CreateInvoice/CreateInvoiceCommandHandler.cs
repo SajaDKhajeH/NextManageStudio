@@ -1,6 +1,6 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Domain.Entities;
-using Studio.Domain.Entities.Invoice;
+using Studio.Domain.Entities.Invoices;
 
 namespace Studio.Application.Features.Invoices.Commands.CreateInvoice;
 
