@@ -17,12 +17,12 @@ public class GetFamiliesQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
               .Select(x => new { Father = x.f, Mother = x.fam.m, Family = x.fam.fam });
 
         familiesQuery = familiesQuery
-            .Where(x => string.IsNullOrEmpty(request.SearchTerm) ||
-            x.Family.Title.Contains(request.SearchTerm) ||
-            x.Father.FirstName.Contains(request.SearchTerm) ||
-            x.Father.LastName.Contains(request.SearchTerm) ||
-            x.Mother.FirstName.Contains(request.SearchTerm) ||
-            x.Mother.LastName.Contains(request.SearchTerm));
+            .Where(x => string.IsNullOrEmpty(request.SearchText) ||
+            x.Family.Title.Contains(request.SearchText) ||
+            x.Father.FirstName.Contains(request.SearchText) ||
+            x.Father.LastName.Contains(request.SearchText) ||
+            x.Mother.FirstName.Contains(request.SearchText) ||
+            x.Mother.LastName.Contains(request.SearchText));
 
         var totalCount = await familiesQuery.CountAsync(cancellationToken);
 

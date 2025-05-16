@@ -1,5 +1,4 @@
-﻿using Studio.Application.Common;
-using Studio.Domain.Entities;
+﻿using Studio.Domain.Entities;
 
 namespace Studio.Application.Features.Users.Commands.CreateUser;
 
@@ -10,6 +9,7 @@ public class CreateUserCommandHandler(IStudioUnitOfWork uow)
 
     public async Task<Result<Guid>> Handle(CreateUserCommand request, CancellationToken cancellationToken = default)
     {
+        var role = await _uow.Roles.SingleAsync(x => x.Id == request.RoleId);
         var user = new User
         {
             FirstName = request.FirstName,
@@ -26,7 +26,7 @@ public class CreateUserCommandHandler(IStudioUnitOfWork uow)
         };
         user.Roles = new List<Role>()
         {
-            new Role { Id = request.RoleId }
+            role
         };
         _uow.Users.Add(user);
         var res = await _uow.SaveChangesAsync(cancellationToken);

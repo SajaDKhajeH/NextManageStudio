@@ -14,10 +14,10 @@ public class GetProductsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
         {
             productsQuery = productsQuery.Where(x => x.GroupId == request.GroupId);
         }
-        if (!string.IsNullOrEmpty(request.SearchTerm))
+        if (!string.IsNullOrEmpty(request.SearchText))
         {
             productsQuery = productsQuery.Where(f =>
-            f.Title.Contains(request.SearchTerm));
+            f.Title.Contains(request.SearchText));
         }
         var totalCount = await productsQuery.CountAsync();
         var products = await productsQuery

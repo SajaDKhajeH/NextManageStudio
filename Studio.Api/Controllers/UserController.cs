@@ -4,6 +4,7 @@ using Studio.Application.Common;
 using Studio.Application.Dtos;
 using Studio.Application.Features.Users.Commands.CreateUser;
 using Studio.Application.Features.Users.Commands.DeleteUser;
+using Studio.Application.Features.Users.Commands.UpdateUser;
 using Studio.Application.Features.Users.Queries.GetAllUsers;
 using Studio.Application.Features.Users.Queries.GetUser;
 using Studio.Application.Features.Users.Queries.GetUsers;
@@ -15,7 +16,7 @@ namespace Studio.Api.Controllers;
 public class UserController : BaseController
 {
     [HttpGet]
-    public async Task<ActionResult<GetUserDto>> GetUser([FromQuery] GetUserQuery query)
+    public async Task<ActionResult<Result<GetUserDto>>> GetUser([FromQuery] GetUserQuery query)
      => await Mediator.Send(query);
 
     [HttpGet]
@@ -35,7 +36,9 @@ public class UserController : BaseController
         query.Role = Domain.Enums.Roles.Secretary;
         return await Mediator.Send(query); 
     }
-
+    [HttpPut]
+    public async Task<ActionResult<Result<Guid>>> Update(UpdateUserCommand command)
+   => await Mediator.Send(command);
     [HttpPost]
     public async Task<ActionResult<Result<Guid>>> Create(CreateUserCommand command)
        => await Mediator.Send(command);

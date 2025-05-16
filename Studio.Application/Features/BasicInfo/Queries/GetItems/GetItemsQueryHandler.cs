@@ -11,9 +11,9 @@ public class GetItemsQueryHandler(IStudioUnitOfWork unitOfWork) : IRequestHandle
         var query = _uow.Items.AsNoTracking();
 
         // قابلیت جستجو بر اساس `Title`
-        if (!string.IsNullOrEmpty(request.SearchTerm))
+        if (!string.IsNullOrEmpty(request.SearchText))
         {
-            query = query.Where(i => EF.Functions.Like(i.Title, $"%{request.SearchTerm}%"));
+            query = query.Where(i => EF.Functions.Like(i.Title, $"%{request.SearchText}%"));
         }
 
         // فیلتر بر اساس Active بودن

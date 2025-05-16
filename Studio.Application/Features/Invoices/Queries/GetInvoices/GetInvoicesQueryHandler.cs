@@ -18,10 +18,10 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
         var factorsQuery = _uow.Invoices
         .AsQueryable();
 
-        if (!string.IsNullOrEmpty(request.SearchTerm))
+        if (!string.IsNullOrEmpty(request.SearchText))
         {
             factorsQuery = factorsQuery.Where(f =>
-            f.Family.Title.Contains(request.SearchTerm));
+            f.Family.Title.Contains(request.SearchText));
         }
 
         if (!string.IsNullOrEmpty(fromDate) && !string.IsNullOrEmpty(toDate))

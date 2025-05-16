@@ -11,13 +11,14 @@ public class GetUsersQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
                                          CancellationToken cancellationToken = default)
     {
         var filteredUsers = _uow.Users
-            .Where(x => string.IsNullOrEmpty(request.SearchTerm) ||
-            x.FirstName.Contains(request.SearchTerm) ||
-            x.LastName.Contains(request.SearchTerm));
+            .Where(x => string.IsNullOrEmpty(request.SearchText) ||
+            x.FirstName.Contains(request.SearchText) ||
+            x.LastName.Contains(request.SearchText));
 
         var totalCount = await filteredUsers.CountAsync(cancellationToken);
         var users = await filteredUsers
-                .Skip(request.PageIndex * request.PageSize) 
+                .OrderByDescending(x => x.CreationTime)
+                .Skip(request.PageIndex * request.PageSize)
                 .Take(request.PageSize)
             .Select(x => new UserDto
             {
