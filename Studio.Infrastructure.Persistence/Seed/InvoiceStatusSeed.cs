@@ -15,7 +15,8 @@ internal static class InvoiceStatusSeed
             {
                 //Incomplete
                 Id = 1,
-                Name = "پیش فاکتور",
+                Title = "پیش فاکتور",
+                Active = true,
                 IsEditable = true,
                 IsRemovable = false,
                 NotificationTemplate = "",
@@ -31,7 +32,8 @@ internal static class InvoiceStatusSeed
             {
                 //WaitForAcceptCustomer
                 Id = 2,
-                Name = "در انتظار تایید مشتری",
+                Title = "در انتظار تایید مشتری",
+                Active = true,
                 IsEditable = true,
                 IsRemovable = false,
                 NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما منتظر تایید شما برای ارسال به چاپخانه هست",
@@ -46,7 +48,8 @@ internal static class InvoiceStatusSeed
             {
                 //WaitForPay
                 Id = 3,
-                Name = "در انتظار انتخاب توسط مشتری",
+                Title = "در انتظار انتخاب توسط مشتری",
+                Active = true,
                 IsEditable = true,
                 IsRemovable = false,
                 NotificationTemplate = "",
@@ -61,7 +64,8 @@ internal static class InvoiceStatusSeed
             {
                 //ReadyToDesign
                 Id = 4,
-                Name = "آماده برای طراحی",
+                Title = "آماده برای طراحی",
+                Active = true,
                 IsEditable = true,
                 IsRemovable = false,
                 NotificationTemplate = "",
@@ -76,7 +80,8 @@ internal static class InvoiceStatusSeed
             {
                 //Designing
                 Id = 5,
-                Name = "در دست طراحی",
+                Title = "در دست طراحی", 
+                Active = true,
                 IsEditable = true,
                 IsRemovable = false,
                 NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما در دست طراحی قرار گرفته است",
@@ -91,7 +96,8 @@ internal static class InvoiceStatusSeed
             {
                 //ReadyForPrint
                 Id = 6,
-                Name = "آماده برای چاپ",
+                Title = "آماده برای چاپ", 
+                Active = true,
                 IsEditable = true,
                 IsRemovable = false,
                 NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما آماده چاپ هست",
@@ -106,7 +112,8 @@ internal static class InvoiceStatusSeed
             {
                 //SendToPrintingHouse
                 Id = 7,
-                Name = "ارسال به چاپخانه",
+                Title = "ارسال به چاپخانه",
+                Active = true,
                 IsEditable = true,
                 IsRemovable = false,
                 NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما به چاپخانه ارسال شد",
@@ -121,7 +128,8 @@ internal static class InvoiceStatusSeed
             {
                 //ReadyToDeliver
                 Id = 8,
-                Name = "آماده تحویل",
+                Title = "آماده تحویل",
+                Active = true,
                 IsEditable = true,
                 IsRemovable = false,
                 NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما آماده تحویل هست",
@@ -136,7 +144,8 @@ internal static class InvoiceStatusSeed
             {
                 //DeliveredToCustomer
                 Id = 9,
-                Name = "تحویل به مشتری",
+                Title = "تحویل به مشتری", 
+                Active = true,
                 IsEditable = true,
                 IsRemovable = false,
                 NotificationTemplate = "",

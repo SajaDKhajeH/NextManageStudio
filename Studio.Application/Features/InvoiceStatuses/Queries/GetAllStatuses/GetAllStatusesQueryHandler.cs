@@ -1,18 +1,19 @@
-﻿using Studio.Application.Dtos;
+﻿namespace Studio.Application.Features.InvoiceStatuses.Queries.GetAllStatuses;
 
-namespace Studio.Application.Features.InvoiceStatuses.Queries.GetAllStatuses;
-
-public class GetAllStatusesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetAllStatusesQuery, List<ItemComboBoxDto<int>>>
+public class GetAllStatusesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetAllStatusesQuery, List<InvoiceStatusDto>>
 {
     private readonly IStudioUnitOfWork _uow = uow;
-    public async Task<List<ItemComboBoxDto<int>>> Handle(GetAllStatusesQuery request, CancellationToken cancellationToken)
+    public async Task<List<InvoiceStatusDto>> Handle(GetAllStatusesQuery request, CancellationToken cancellationToken)
     {
         var items = await _uow.InvoiceStatuses
-            .OrderBy(x => x.Priority) 
-            .Select(i => new ItemComboBoxDto<int>
+            .OrderBy(x => x.Priority)
+            .Select(i => new InvoiceStatusDto
             {
                 Id = i.Id,
-                Title = i.Name
+                Title = i.Title,
+                IsRemovable = i.IsRemovable,
+                Priority = i.Priority,
+                Active = i.Active
             }).ToListAsync(cancellationToken);
 
         return items;

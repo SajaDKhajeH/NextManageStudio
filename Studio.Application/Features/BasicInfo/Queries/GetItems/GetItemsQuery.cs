@@ -5,5 +5,5 @@ namespace Studio.Application.Features.BasicInfo.Queries.GetItems;
 
 public class GetItemsQuery : PaginatedRequestBase, IRequest<PaginatedResultDto<ItemDto>>
 {
-    public bool? Active { get; set; }       // فیلتر بر اساس وضعیت
+    public short Category { get; set; } 
 }

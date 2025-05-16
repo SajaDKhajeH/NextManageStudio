@@ -2,14 +2,9 @@
 
 namespace Studio.Application.Features.Items.Commands.CreateItem;
 
-public class CreateItemCommandHandler : IRequestHandler<CreateItemCommand, Result<Guid>>
+public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateItemCommand, Result<Guid>>
 {
-    private readonly IStudioUnitOfWork _uow;
-
-    public CreateItemCommandHandler(IStudioUnitOfWork applicationUnitOfWork)
-    {
-        _uow = applicationUnitOfWork;
-    }
+    private readonly IStudioUnitOfWork _uow = uow;
 
     public async Task<Result<Guid>> Handle(CreateItemCommand request, CancellationToken cancellationToken)
     {

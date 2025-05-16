@@ -473,6 +473,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
                     b.Property<Guid>("CreatedBy")
                         .HasColumnType("uniqueidentifier");
 
@@ -504,11 +507,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(110)
-                        .HasColumnType("nvarchar(110)");
-
                     b.Property<string>("NotificationTemplate")
                         .IsRequired()
                         .HasMaxLength(4000)
@@ -526,6 +524,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(110)
+                        .HasColumnType("nvarchar(110)");
+
                     b.HasKey("Id");
 
                     b.ToTable("InvoiceStatus", "base");
@@ -534,137 +537,146 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = 1,
+                            Active = true,
                             CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "پیش فاکتور",
                             NotificationTemplate = "",
                             Priority = 1,
                             SendToFather = false,
                             SendToMother = false,
-                            TenantId = 1
+                            TenantId = 1,
+                            Title = "پیش فاکتور"
                         },
                         new
                         {
                             Id = 2,
+                            Active = true,
                             CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "در انتظار تایید مشتری",
                             NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما منتظر تایید شما برای ارسال به چاپخانه هست",
                             Priority = 2,
                             SendToFather = false,
                             SendToMother = false,
-                            TenantId = 1
+                            TenantId = 1,
+                            Title = "در انتظار تایید مشتری"
                         },
                         new
                         {
                             Id = 3,
+                            Active = true,
                             CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "در انتظار انتخاب توسط مشتری",
                             NotificationTemplate = "",
                             Priority = 3,
                             SendToFather = false,
                             SendToMother = false,
-                            TenantId = 1
+                            TenantId = 1,
+                            Title = "در انتظار انتخاب توسط مشتری"
                         },
                         new
                         {
                             Id = 4,
+                            Active = true,
                             CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "آماده برای طراحی",
                             NotificationTemplate = "",
                             Priority = 4,
                             SendToFather = false,
                             SendToMother = false,
-                            TenantId = 1
+                            TenantId = 1,
+                            Title = "آماده برای طراحی"
                         },
                         new
                         {
                             Id = 5,
+                            Active = true,
                             CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "در دست طراحی",
                             NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما در دست طراحی قرار گرفته است",
                             Priority = 5,
                             SendToFather = false,
                             SendToMother = false,
-                            TenantId = 1
+                            TenantId = 1,
+                            Title = "در دست طراحی"
                         },
                         new
                         {
                             Id = 6,
+                            Active = true,
                             CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "آماده برای چاپ",
                             NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما آماده چاپ هست",
                             Priority = 6,
                             SendToFather = false,
                             SendToMother = false,
-                            TenantId = 1
+                            TenantId = 1,
+                            Title = "آماده برای چاپ"
                         },
                         new
                         {
                             Id = 7,
+                            Active = true,
                             CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "ارسال به چاپخانه",
                             NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما به چاپخانه ارسال شد",
                             Priority = 7,
                             SendToFather = false,
                             SendToMother = false,
-                            TenantId = 1
+                            TenantId = 1,
+                            Title = "ارسال به چاپخانه"
                         },
                         new
                         {
                             Id = 8,
+                            Active = true,
                             CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "آماده تحویل",
                             NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما آماده تحویل هست",
                             Priority = 8,
                             SendToFather = false,
                             SendToMother = false,
-                            TenantId = 1
+                            TenantId = 1,
+                            Title = "آماده تحویل"
                         },
                         new
                         {
                             Id = 9,
+                            Active = true,
                             CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "تحویل به مشتری",
                             NotificationTemplate = "",
                             Priority = 9,
                             SendToFather = false,
                             SendToMother = false,
-                            TenantId = 1
+                            TenantId = 1,
+                            Title = "تحویل به مشتری"
                         });
                 });
 

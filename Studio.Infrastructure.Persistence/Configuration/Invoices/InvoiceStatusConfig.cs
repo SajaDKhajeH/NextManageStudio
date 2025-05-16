@@ -14,10 +14,11 @@ public class InvoiceStatusConfig : IEntityTypeConfiguration<InvoiceStatus>
 
         entity.HasKey(ic => ic.Id);
 
-        entity.Property(ic => ic.Name)
+        entity.Property(ic => ic.Title)
         .HasMaxLength(110)
         .IsRequired();
 
+ 
         entity.Property(ic => ic.NotificationTemplate)
             .HasMaxLength(4000)
             .IsRequired();

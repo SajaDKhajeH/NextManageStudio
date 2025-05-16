@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common;
 using Studio.Application.Dtos;
+using Studio.Application.Features.BasicInfo.Queries.GetAllCategories;
 using Studio.Application.Features.BasicInfo.Queries.GetItems;
 using Studio.Application.Features.Items.Commands.CreateItem;
 using Studio.Application.Features.Items.Queries.GetAllItems;
@@ -13,14 +14,10 @@ public class BasicDataController : BaseController
 {
     [HttpPost]
     public async Task<ActionResult<Result<Guid>>> Create(CreateItemCommand command)
-    {
-        return await Mediator.Send(command);
-    }
+        => await Mediator.Send(command);
     [HttpGet]
     public async Task<ActionResult<PaginatedResultDto<ItemDto>>> GetItems([FromQuery] GetItemsQuery query)
-    {
-        return await Mediator.Send(query);
-    }
+        => await Mediator.Send(query);
     [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> Hospitals([FromQuery] GetAllItemsQuery query)
     {
@@ -33,4 +30,7 @@ public class BasicDataController : BaseController
         query.CategoryId = (short)Categories.PhotoTopic;
         return await Mediator.Send(query);
     }
+    [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto<int>>>> GetCategories([FromQuery] GetAllCategoriesQuery query)
+    => await Mediator.Send(query);
 }

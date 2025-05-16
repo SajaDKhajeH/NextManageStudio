@@ -67,7 +67,7 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
             FamilyId = x.FamilyId,
             FamilyTitle = x.Family.Title,
             InvoiceNumber = x.InvoiceNumber,
-            StatusTitle = x.InvoiceStatus.Name,
+            StatusTitle = x.InvoiceStatus.Title,
             Photographer = x.Photographer == null ? "" : $"{x.Photographer.FirstName} {x.Photographer.LastName}",
             Designer = x.Designer == null ? "" : $"{x.Designer.FirstName} {x.Designer.LastName}",
             Date = x.Date,

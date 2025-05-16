@@ -22,7 +22,6 @@
 
   <ItemGroup>
     <Folder Include="Features\BasicInfo\Commands\" />
-    <Folder Include="Features\BasicInfo\Queries\" />
   </ItemGroup>
 
 </Project>
