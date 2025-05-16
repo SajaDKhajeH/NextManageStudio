@@ -9,7 +9,7 @@ public class Product : BaseEntity<Guid>
     public int? InitialInventoryCount { get; set; }
     public int GroupId { get; set; }
     public ProductGroup Group { get; set; } // Navigation property
-    public string Desc { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
     public int? Priority { get; set; }
     public bool CheckInventory { get; set; } = false;
 }

@@ -1,34 +1,36 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Studio.Domain.Entities;
+using Studio.Infrastructure.Persistence.Extensions;
 
 namespace Studio.Infrastructure.Persistence.Configuration;
 
 public class ProductConfig : IEntityTypeConfiguration<Product>
 {
-    public void Configure(EntityTypeBuilder<Product> builder)
+    public void Configure(EntityTypeBuilder<Product> entity)
     {
-        builder.HasKey(p => p.Id);
+        entity.SetBaseEntityConfig();
+        entity.HasKey(p => p.Id);
 
-        builder.Property(p => p.Title)
+        entity.Property(p => p.Title)
         .HasMaxLength(255)
         .IsRequired();
 
-        builder.Property(p => p.SalePrice)
+        entity.Property(p => p.SalePrice)
         .HasColumnType("decimal(18, 0)");
 
-        builder.Property(p => p.BuyPriceInitialInventory)
+        entity.Property(p => p.BuyPriceInitialInventory)
         .HasColumnType("decimal(18, 0)");
 
-        builder.Property(p => p.InitialInventoryCount);
+        entity.Property(p => p.InitialInventoryCount);
 
-        builder.Property(p => p.CheckInventory)
+        entity.Property(p => p.CheckInventory)
         .HasDefaultValue(false);
 
-        builder.Property(p => p.Desc)
-        .HasMaxLength(1001);
+        entity.Property(p => p.Description)
+        .HasMaxLength(4000);
 
-        builder.HasOne(p => p.Group)
+        entity.HasOne(p => p.Group)
         .WithMany()
         .HasForeignKey(p => p.GroupId)
         .OnDelete(DeleteBehavior.Cascade);

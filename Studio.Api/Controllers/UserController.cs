@@ -41,6 +41,6 @@ public class UserController : BaseController
        => await Mediator.Send(command);
 
     [HttpDelete]
-    public async Task<ActionResult<Result>> Delete(DeleteUserCommand command)
+    public async Task<ActionResult<Result>> Delete([FromQuery] DeleteUserCommand command)
        => await Mediator.Send(command);
 }

@@ -19,7 +19,7 @@
             product.BuyPriceInitialInventory = request.BuyPrice;
             product.InitialInventoryCount = request.InventoryCount;
             product.GroupId = request.GroupId;
-            product.Desc = request.Desc;
+            product.Description = request.Desc;
             product.Priority = request.Priority;
             product.CheckInventory = request.CheckInventory;
 

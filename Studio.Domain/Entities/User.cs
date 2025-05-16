@@ -6,8 +6,8 @@ public class User : Person
     public string Password { get; set; } = string.Empty;
     public bool Active { get; set; }
     public int? MaxDiscountPriceAllow{ get; set; }
-    public string Tel { get; set; } = string.Empty;
-    public string Desc { get; set; } = string.Empty;
+    public string Phone { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
     public string Address { get; set; } = string.Empty;
     public ICollection<Role> Roles { get; set; }
 }

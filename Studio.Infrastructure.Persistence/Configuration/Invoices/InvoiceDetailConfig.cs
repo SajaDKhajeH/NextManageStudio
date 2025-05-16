@@ -1,46 +1,47 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Studio.Domain.Entities.Invoices;
+using Studio.Infrastructure.Persistence.Extensions;
 
 namespace Studio.Infrastructure.Persistence.Configuration.Invoices;
 
 public class InvoiceDetailConfig : IEntityTypeConfiguration<InvoiceDetail>
 {
-    public void Configure(EntityTypeBuilder<InvoiceDetail> builder)
+    public void Configure(EntityTypeBuilder<InvoiceDetail> entity)
     {
-        // تنظیم کلید اصلی
-        builder.HasKey(d => d.Id);
+        entity.SetBaseEntityConfig();
 
-        // تنظیم روابط
-        builder
+        entity.HasKey(d => d.Id);
+
+        entity
         .HasOne(d => d.Invoice)
         .WithMany(i => i.InvoiceDetails)
         .HasForeignKey(d => d.InvoiceId)
         .OnDelete(DeleteBehavior.Cascade);
 
-        builder
+        entity
         .HasOne(d => d.Product)
         .WithMany()
         .HasForeignKey(d => d.ProductId)
         .OnDelete(DeleteBehavior.Restrict);
 
         // تنظیم فیلد‌ها
-        builder.Property(d => d.Price)
+        entity.Property(d => d.Price)
         .IsRequired();
 
-        builder.Property(d => d.Count)
+        entity.Property(d => d.Count)
         .IsRequired();
 
-        builder.Property(d => d.SumPrice)
+        entity.Property(d => d.SumPrice)
         .IsRequired();
 
-        builder.Property(d => d.Desc)
-        .HasMaxLength(500);
+        entity.Property(d => d.Description)
+        .HasMaxLength(4000);
 
-        builder.Property(d => d.IsGift)
+        entity.Property(d => d.IsGift)
         .IsRequired();
 
-        builder.Property(d => d.ShotCount)
+        entity.Property(d => d.ShotCount)
         .IsRequired();
     }
 }

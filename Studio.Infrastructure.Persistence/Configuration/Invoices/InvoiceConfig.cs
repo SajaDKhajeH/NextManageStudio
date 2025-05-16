@@ -1,69 +1,75 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Studio.Domain.Entities.Invoices;
+using Studio.Infrastructure.Persistence.Extensions;
 
 namespace Studio.Infrastructure.Persistence.Configuration.Invoices;
 
 public class InvoiceConfig : IEntityTypeConfiguration<Invoice>
 {
-    public void Configure(EntityTypeBuilder<Invoice> builder)
+    public void Configure(EntityTypeBuilder<Invoice> entity)
     {
-        builder.HasKey(i => i.Id);
+        entity.SetBaseEntityConfig();
 
-        builder
+        entity.HasKey(i => i.Id);
+
+        entity
         .HasOne(i => i.Family)
         .WithMany()
         .HasForeignKey(i => i.FamilyId)
         .OnDelete(DeleteBehavior.Cascade);
 
-        builder
+        entity
         .HasOne(i => i.TypePhotography)
         .WithMany()
         .HasForeignKey(i => i.TypePhotographyId)
         .OnDelete(DeleteBehavior.Restrict);
 
-        builder
+        entity
         .HasOne(i => i.Photographer)
         .WithMany()
         .HasForeignKey(i => i.PhotographerId)
         .OnDelete(DeleteBehavior.Restrict);
 
-        builder
+        entity
         .HasOne(i => i.Designer)
         .WithMany()
         .HasForeignKey(i => i.DesignerId)
         .OnDelete(DeleteBehavior.Restrict);
 
-        builder
+        entity
         .HasOne(i => i.LastChange)
         .WithOne(ic => ic.Invoice)
         .HasForeignKey<Invoice>(i => i.LastChangeId)
         .OnDelete(DeleteBehavior.Restrict);
 
-        builder
+        entity
         .HasMany(i => i.InvoiceDetails)
         .WithOne(d => d.Invoice)
         .HasForeignKey(d => d.InvoiceId)
         .OnDelete(DeleteBehavior.Cascade);
 
-        // تنظیم فیلد‌ها
-        builder.Property(i => i.Date)
-        .HasMaxLength(50)
+        entity.Property(i => i.Date)
+        .HasMaxLength(10)
+        .IsFixedLength()
+        .IsUnicode(false)
         .IsRequired();
 
-        builder.Property(i => i.DateMiladi)
+        entity.Property(i => i.DateMiladi)
+            .HasColumnType("datetime2(0)")
+            .IsRequired();
+
+        entity.Property(i => i.SumPrice)
         .IsRequired();
 
-        builder.Property(i => i.SumPrice)
+        entity.Property(i => i.Description)
+        .HasMaxLength(4000)
         .IsRequired();
 
-        builder.Property(i => i.Desc)
-        .HasMaxLength(500);
-
-        builder.Property(i => i.IsGift)
+        entity.Property(i => i.IsGift)
         .IsRequired();
 
-        builder.Property(i => i.IsArchive)
+        entity.Property(i => i.IsArchive)
         .HasDefaultValue(false);
     }
 }

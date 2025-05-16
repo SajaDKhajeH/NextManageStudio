@@ -1,33 +1,38 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Studio.Domain.Entities;
+using Studio.Infrastructure.Persistence.Extensions;
 
 namespace Studio.Infrastructure.Persistence.Configuration;
 
 public class PersonConfig : IEntityTypeConfiguration<Person>
 {
-    public void Configure(EntityTypeBuilder<Person> builder)
+    public void Configure(EntityTypeBuilder<Person> entity)
     {
-        builder.HasKey(p => p.Id);
+        entity.SetBaseEntityConfig();
+        entity.HasKey(p => p.Id);
 
-        builder.Property(p => p.FirstName)
+        entity.Property(p => p.FirstName)
         .HasMaxLength(59) 
         .IsRequired();
 
-        builder.Property(p => p.LastName)
+        entity.Property(p => p.LastName)
         .HasMaxLength(59)
         .IsRequired();
 
-        builder.Property(p => p.Gender)
+        entity.Property(p => p.Gender)
         .IsRequired();
 
-        builder.Property(p => p.BirthDate)
+        entity.Property(p => p.BirthDate)
         .HasMaxLength(10)
         .IsUnicode(false)
         .IsFixedLength()
         .IsRequired(false);
 
-        builder.Property(p => p.Mobile)
+        entity.Property(e => e.BirthDateMiladi)
+        .HasColumnType("datetime2(0)");
+
+        entity.Property(p => p.Mobile)
         .HasMaxLength(20)
         .IsUnicode(false)
         .HasDefaultValue(string.Empty);

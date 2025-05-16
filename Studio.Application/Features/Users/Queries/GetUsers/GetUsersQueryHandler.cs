@@ -17,7 +17,7 @@ public class GetUsersQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
 
         var totalCount = await filteredUsers.CountAsync(cancellationToken);
         var users = await filteredUsers
-                .Skip(request.PageIndex * request.PageSize) // Pagination
+                .Skip(request.PageIndex * request.PageSize) 
                 .Take(request.PageSize)
             .Select(x => new UserDto
             {
@@ -27,7 +27,7 @@ public class GetUsersQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
                 UserName = x.UserName,
                 Mobile = x.Mobile,
                 Active = x.Active,
-                Roles = string.Join("-", x.Roles.Select(r => ((Domain.Enums.Roles)r.RoleId).ToString()))
+                Roles = string.Join("-", x.Roles.Select(y => y.Title))
             }).ToListAsync(cancellationToken);
 
         return new PaginatedResultDto<UserDto>()

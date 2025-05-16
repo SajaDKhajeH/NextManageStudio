@@ -3,12 +3,13 @@
 namespace Studio.Application.Features.Users.Commands.CreateUser;
 
 public record CreateUserCommand(
+     byte RoleId,
      string FirstName,
      string LastName,
      bool Active,
      Gender Gender,
      string Mobile,
-     string TelNumber,
+     string Phone,
      string UserName,
      string Password,
      int? MaxDiscount,

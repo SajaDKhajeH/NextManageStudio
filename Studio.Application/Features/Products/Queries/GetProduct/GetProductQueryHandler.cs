@@ -27,7 +27,7 @@ public class GetProductQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
             Inventory = product.InitialInventoryCount ?? 0,
             GroupId = product.GroupId,
             GroupTitle = product.Group.Title, // Get group title from the navigation property
-            Desc = product.Desc,
+            Desc = product.Description,
             CheckInventory = product.CheckInventory,
             Priority = product.Priority ?? 0
         };

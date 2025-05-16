@@ -1,7 +1,4 @@
-﻿using Studio.Application.Features.Products.Queries.GetProduct;
-using Studio.Domain.Entities;
-
-namespace Studio.Application.Features.Invoices.Queries.GetInvoice;
+﻿namespace Studio.Application.Features.Invoices.Queries.GetInvoice;
 public class GetInvoiceQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetInvoiceQuery, Result<GetInvoiceDto>>
 {
     private readonly IStudioUnitOfWork _uow = uow;
@@ -15,7 +12,7 @@ public class GetInvoiceQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
             InvoiceNumber = x.InvoiceNumber,
             FamilyId = x.FamilyId,
             Date = x.Date,
-            Desc = x.Desc,
+            Desc = x.Description,
             DiscountPercent = x.DiscountPercent,
             StatusId = x.InvoiceStatusId,
             TypePhotographiId = x.TypePhotographyId,
@@ -25,7 +22,7 @@ public class GetInvoiceQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
             InvoiceDetails = x.InvoiceDetails.Select(d => new GetInvoiceDetailDto
             {
                 Count = d.Count,
-                Desc = d.Desc,
+                Desc = d.Description,
                 Id = d.Id,
                 IsGift = d.IsGift,
                 Price = d.Price,

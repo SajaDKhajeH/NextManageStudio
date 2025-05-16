@@ -1,34 +1,36 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Studio.Domain.Entities;
+using Studio.Infrastructure.Persistence.Extensions;
 
 namespace Studio.Infrastructure.Persistence.Configuration;
 
 public class ChildConfig : IEntityTypeConfiguration<Child>
 {
-    public void Configure(EntityTypeBuilder<Child> builder)
+    public void Configure(EntityTypeBuilder<Child> entity)
     {
-        builder.HasKey(c => c.Id);
+        entity.SetBaseEntityConfig();
+        entity.HasKey(c => c.Id);
 
-        builder
-        .HasOne<Family>()
+        entity.HasOne<Family>()
         .WithMany(f => f.Children)
         .HasForeignKey(c => c.FamilyId)
-        .OnDelete(DeleteBehavior.Cascade); // حذف Cascade
+        .OnDelete(DeleteBehavior.Cascade);
 
-        builder.Property(c => c.FirstName)
+        entity.Property(c => c.FirstName)
         .HasMaxLength(59)
-        .IsRequired(); 
+        .IsRequired();
 
-        builder.Property(c => c.BirthDate)
+        entity.Property(c => c.BirthDate)
         .HasMaxLength(10)
         .IsUnicode(false)
         .IsFixedLength()
-        .IsRequired(); 
+        .IsRequired();
 
-        builder.Property(c => c.BirthDateMiladi); 
+        entity.Property(c => c.BirthDateMiladi)
+            .HasColumnType("datetime2(0)");
 
-        builder.Property(c => c.Gender)
+        entity.Property(c => c.Gender)
         .IsRequired();
     }
 }

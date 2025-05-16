@@ -2,6 +2,7 @@
 using Studio.Application.Common.Interfaces;
 using Studio.Infrastructure.Persistence.Extensions;
 using Studio.Infrastructure.Persistence.Interceptors;
+using Studio.Infrastructure.Persistence.Seed;
 using System.Reflection;
 
 namespace Studio.Infrastructure.Persistence;
@@ -31,6 +32,7 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
 
         modelBuilder.HasDefaultSchema("base");
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+        modelBuilder.Entity("RoleUser").HasData(RoleUserSeed.Get());
         base.OnModelCreating(modelBuilder);
     }
 }

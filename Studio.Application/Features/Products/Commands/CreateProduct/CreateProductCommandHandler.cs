@@ -16,7 +16,7 @@ public class CreateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
             BuyPriceInitialInventory = request.BuyPrice,
             InitialInventoryCount = request.InventoryCount,
             GroupId = request.GroupId,
-            Desc = request.Desc,
+            Description = request.Desc,
             Priority = request.Priority,
             CheckInventory = request.CheckInventory
         };

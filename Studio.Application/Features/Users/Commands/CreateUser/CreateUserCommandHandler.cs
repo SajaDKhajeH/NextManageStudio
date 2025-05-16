@@ -1,11 +1,12 @@
-﻿using Studio.Domain.Entities;
+﻿using Studio.Application.Common;
+using Studio.Domain.Entities;
 
 namespace Studio.Application.Features.Users.Commands.CreateUser;
 
-public class CreateUserCommandHandler(IStudioUnitOfWork applicationUnitOfWork)
+public class CreateUserCommandHandler(IStudioUnitOfWork uow)
     : IRequestHandler<CreateUserCommand, Result<Guid>>
 {
-    private readonly IStudioUnitOfWork _uow = applicationUnitOfWork;
+    private readonly IStudioUnitOfWork _uow = uow;
 
     public async Task<Result<Guid>> Handle(CreateUserCommand request, CancellationToken cancellationToken = default)
     {
@@ -18,15 +19,20 @@ public class CreateUserCommandHandler(IStudioUnitOfWork applicationUnitOfWork)
             Password = request.Password,
             Active = request.Active,
             Address = request.Address,
-            Desc = request.Desc,
+            Description = request.Desc,
             Mobile = request.Mobile,
             MaxDiscountPriceAllow = request.MaxDiscount,
-            Tel = request.TelNumber
+            Phone = request.Phone
+        };
+        user.Roles = new List<Role>()
+        {
+            new Role { Id = request.RoleId }
         };
         _uow.Users.Add(user);
         var res = await _uow.SaveChangesAsync(cancellationToken);
         if (!res.Success)
             return res.Failed<Guid>();
+
         return Result<Guid>.Ok(user.Id);
     }
 }

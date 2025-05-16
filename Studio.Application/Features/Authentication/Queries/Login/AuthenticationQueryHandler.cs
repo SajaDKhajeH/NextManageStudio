@@ -36,8 +36,8 @@ public class AuthenticationQueryHandler(IStudioUnitOfWork unitOfWork, IStringLoc
         {
             Id = user.Id,
             FullName = $"{user.FirstName} {user.LastName}",
-            RoleIds = user.Roles.Select(x => x.RoleId).ToArray(),
-            Roles = user.Roles.Select(r => ((Domain.Enums.Roles)r.RoleId).ToString()).ToArray(),
+            RoleIds = user.Roles.Select(x => x.Id).ToArray(),
+            Roles = user.Roles.Select(r => r.Name).ToArray(),
         };
         return Result<LoginUserDto>.Ok(loginUserDto);
     }

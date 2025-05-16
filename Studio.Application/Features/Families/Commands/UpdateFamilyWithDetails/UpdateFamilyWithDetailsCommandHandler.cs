@@ -63,7 +63,7 @@ namespace Studio.Application.Features.Families.Commands.UpdateFamilyWithDetails
                 var marriageDate = new BirthDate(request.MarriageDate);
                 var family = await _uow.Families.Include(x => x.Children).SingleAsync(x => x.Id == request.Id);
                 family.Title = request.Title;
-                family.Desc = request.Desc;
+                family.Description = request.Desc;
                 family.MarriageDate = marriageDate.Date;
                 family.MarriageDateMiladi = marriageDate.MiladiDate;
                 family.Tel = request.Tel;

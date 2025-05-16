@@ -6,27 +6,26 @@ namespace Studio.Infrastructure.Persistence.Configuration.Invoices;
 
 public class InvoiceChangeConfig : IEntityTypeConfiguration<InvoiceChange>
 {
-    public void Configure(EntityTypeBuilder<InvoiceChange> builder)
+    public void Configure(EntityTypeBuilder<InvoiceChange> entity)
     {
-        // تنظیم کلید اصلی
-        builder.HasKey(ic => ic.Id);
+        entity.HasKey(ic => ic.Id);
 
-        // تنظیم روابط
-        builder
+        entity
         .HasOne(ic => ic.Invoice)
         .WithOne(i => i.LastChange)
         .HasForeignKey<InvoiceChange>(ic => ic.InvoiceId)
         .OnDelete(DeleteBehavior.Cascade);
 
-        // تنظیم فیلد‌ها
-        builder.Property(ic => ic.ChangeText)
-        .HasMaxLength(500)
+        entity.Property(ic => ic.ChangeText)
+        .HasMaxLength(4000)
         .IsRequired();
 
-        builder.Property(ic => ic.CreatedBy)
+        entity.Property(ic => ic.CreatedBy)
         .IsRequired();
 
-        builder.Property(ic => ic.CreationTime)
-        .IsRequired();
+        entity.Property(ic => ic.CreationTime)
+            .HasColumnType("datetime2(0)")
+            .IsRequired()
+            .HasDefaultValueSql("GETDATE()");
     }
 }

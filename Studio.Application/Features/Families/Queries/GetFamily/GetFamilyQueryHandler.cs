@@ -15,7 +15,7 @@ public class GetFamilyQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetF
           {
               Active = x.Family.Active,
               Address = x.Family.Address,
-              Desc = x.Family.Desc,
+              Desc = x.Family.Description,
               MarriageDate = x.Family.MarriageDate,
               Tel = x.Family.Tel,
               Title = x.Family.Title,

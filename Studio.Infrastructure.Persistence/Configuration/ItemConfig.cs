@@ -1,29 +1,32 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Studio.Domain.Entities;
+using Studio.Infrastructure.Persistence.Extensions;
 
 namespace Studio.Infrastructure.Persistence.Configuration;
 
 public class ItemConfig : IEntityTypeConfiguration<Item>
 {
-    public void Configure(EntityTypeBuilder<Item> builder)
+    public void Configure(EntityTypeBuilder<Item> entity)
     {
-        builder
+        entity.SetBaseEntityConfig();
+
+        entity
         .HasOne(d => d.Category)
         .WithMany(dt => dt.Items)
         .HasForeignKey(d => d.CategoryId)
         .OnDelete(DeleteBehavior.Cascade);
 
-        builder
+        entity
             .Property(d => d.Title)
             .HasMaxLength(255)
             .IsRequired();
 
-        builder
+        entity
             .Property(d => d.Active)
             .HasDefaultValue(true);
 
-        builder
+        entity
             .Property(d => d.Priority)
             .HasDefaultValue(0);
     }

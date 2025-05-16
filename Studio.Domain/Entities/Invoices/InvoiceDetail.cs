@@ -9,7 +9,7 @@ public class InvoiceDetail : BaseEntity<Guid>
     public decimal Price { get; set; }
     public int Count { get; set; }
     public decimal SumPrice { get; set; }
-    public string Desc { get; set; }
+    public string Description { get; set; }
     public decimal BuyPrice { get; set; }
     public short ShotCount { get; set; }
     public bool IsGift { get; set; }

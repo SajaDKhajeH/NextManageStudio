@@ -2,20 +2,18 @@
 
 namespace Studio.Application.Features.Items.Queries.GetAllItems;
 
-public class GetAllItemsQueryHandler(IStudioUnitOfWork unitOfWork) : IRequestHandler<GetAllItemsQuery, List<ItemComboBoxDto>>
+public class GetAllItemsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetAllItemsQuery, List<ItemComboBoxDto>>
 {
-    private readonly IStudioUnitOfWork _uow = unitOfWork;
+    private readonly IStudioUnitOfWork _uow = uow;
     public async Task<List<ItemComboBoxDto>> Handle(GetAllItemsQuery request, CancellationToken cancellationToken)
     {
         var items = await _uow.Items
          .Where(x => x.CategoryId == request.CategoryId)
-        .AsNoTracking()
         .Select(i => new ItemComboBoxDto
         {
             Id = i.Id,
             Title = i.Title
-        })
-        .ToListAsync(cancellationToken);
+        }).ToListAsync(cancellationToken);
 
         return items;
     }

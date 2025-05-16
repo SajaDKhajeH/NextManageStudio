@@ -10,7 +10,7 @@ public abstract class BaseEntity
     public DateTime CreationTime { get; set; }
     public Guid CreatedBy { get; set; }
     public DateTime? ModifiedTime { get; set; }
-    public Guid? ModifieddBy { get; set; }
+    public Guid? ModifiedBy { get; set; }
     public bool Deleted { get; set; }
     public Guid? DeletedBy { get; set; }
     public DateTime? DeletedTime { get; set; }

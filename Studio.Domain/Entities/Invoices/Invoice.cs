@@ -16,7 +16,7 @@ public class Invoice : BaseEntity<Guid>
     public decimal PaidPrice { get; set; }
     public byte DetailCount { get; set; }
     public decimal DiscountPercent { get; set; }
-    public string Desc { get; set; }
+    public string Description { get; set; }
     public bool IsForceDesign { get; set; }
     public Guid? TypePhotographyId { get; set; }
     public Item TypePhotography { get; set; }

@@ -16,7 +16,7 @@ public class CreateFamilyCommandHandler(IStudioUnitOfWork applicationUnitOfWork)
         {
             var isMotherMobileExists = await _uow.Families.AnyAsync(f =>
             f.Tel == request.MotherMobile ||
-            f.Desc.Contains(request.MotherMobile));
+            f.Description.Contains(request.MotherMobile));
 
             if (isMotherMobileExists)
             {
@@ -29,7 +29,7 @@ public class CreateFamilyCommandHandler(IStudioUnitOfWork applicationUnitOfWork)
         {
             var isFatherMobileExists = await _uow.Families.AnyAsync(f =>
             f.Tel == request.FatherMobile ||
-            f.Desc.Contains(request.FatherMobile));
+            f.Description.Contains(request.FatherMobile));
 
             if (isFatherMobileExists)
             {
@@ -44,7 +44,7 @@ public class CreateFamilyCommandHandler(IStudioUnitOfWork applicationUnitOfWork)
             FatherId = request.FatherId,
             MotherId = request.MotherId,
             Tel = request.Tel,
-            Desc = request.Desc,
+            Description = request.Desc,
             MarriageDate = request.MarriageDate,
             MarriageDateMiladi = DateTime.Parse(request.MarriageDate),
             CreationTime = DateTime.Now,

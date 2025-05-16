@@ -25,7 +25,7 @@ public class UpdateFamilyCommandHandler(IStudioUnitOfWork applicationUnitOfWork)
             var isMotherMobileExists = await _uow.Families.AnyAsync(f =>
             f.Id != request.FamilyId &&
             (f.Tel == request.MotherMobile ||
-            f.Desc.Contains(request.MotherMobile)));
+            f.Description.Contains(request.MotherMobile)));
 
             if (isMotherMobileExists)
             {
@@ -39,7 +39,7 @@ public class UpdateFamilyCommandHandler(IStudioUnitOfWork applicationUnitOfWork)
             var isFatherMobileExists = await _uow.Families.AnyAsync(f =>
             f.Id != request.FamilyId &&
             (f.Tel == request.FatherMobile ||
-            f.Desc.Contains(request.FatherMobile)));
+            f.Description.Contains(request.FatherMobile)));
 
             if (isFatherMobileExists)
             {
@@ -52,7 +52,7 @@ public class UpdateFamilyCommandHandler(IStudioUnitOfWork applicationUnitOfWork)
         family.FatherId = request.FatherId;
         family.MotherId = request.MotherId;
         family.Tel = request.Tel;
-        family.Desc = request.Desc;
+        family.Description = request.Desc;
         family.MarriageDate = request.MarriageDate;
         family.MarriageDateMiladi = DateTime.Parse(request.MarriageDate ?? string.Empty);
         family.ModifiedTime = DateTime.Now;

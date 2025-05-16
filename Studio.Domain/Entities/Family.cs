@@ -13,6 +13,6 @@ public class Family : BaseEntity<Guid>
     public DateTime? MarriageDateMiladi { get; set; }
     public string Address { get; set; }
     public string Tel { get; set; } = string.Empty;
-    public string Desc { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
     public ICollection<Child> Children { get; set; }
 }
