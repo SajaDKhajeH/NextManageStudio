@@ -22,7 +22,12 @@ public class UserController : BaseController
     [HttpGet]
     public async Task<ActionResult<PaginatedResultDto<UserDto>>> GetUsers([FromQuery] GetUsersQuery query)
         => await Mediator.Send(query);
-
+    [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllUsersForFamilyFilter([FromQuery] GetAllUsersQuery query)
+    {
+        query.Role = Domain.Enums.Roles.Admin | Domain.Enums.Roles.Secretary | Domain.Enums.Roles.PhotographerInHospital;
+        return await Mediator.Send(query);
+    }
     [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllPhotographers([FromQuery] GetAllUsersQuery query)
     {
@@ -34,7 +39,7 @@ public class UserController : BaseController
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllSecretaries([FromQuery] GetAllUsersQuery query)
     {
         query.Role = Domain.Enums.Roles.Secretary;
-        return await Mediator.Send(query); 
+        return await Mediator.Send(query);
     }
     [HttpPut]
     public async Task<ActionResult<Result<Guid>>> Update(UpdateUserCommand command)

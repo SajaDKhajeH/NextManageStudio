@@ -8,9 +8,9 @@ public class GetAllUsersQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
     public async Task<List<ItemComboBoxDto>> Handle(GetAllUsersQuery request, CancellationToken cancellationToken)
     {
         var users = await _uow.Users
-        .Where(x => 
+        .Where(x =>
                     x.Active &&
-                    (request.Role == null || x.Roles.Any(y => y.Id == (byte)request.Role))
+                    (request.Role == null || x.Roles.Any(y => request.Role.Value.HasFlag((Domain.Enums.Roles)y.Id)))
         ).Select(x => new ItemComboBoxDto
         {
             Id = x.Id,

@@ -26,7 +26,6 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 }
             }
 
-            // بررسی اعتبار شماره موبایل پدر
             if (!string.IsNullOrEmpty(request.Father.Mobile))
             {
                 var isDuplicateFatherMobile = await _uow.Persons
@@ -72,7 +71,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 Description = request.Desc,
                 MarriageDate = marriageDate.Date,
                 MarriageDateMiladi = marriageDate.MiladiDate,
-                Tel = request.Tel,
+                Tel = request.Phone,
                 Address = request.Address,
                 Active = request.Active
             };
@@ -97,7 +96,6 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 }
             }
 
-            // ذخیره تغییرات
             var saveResult = await _uow.SaveChangesAsync(cancellationToken);
             if (!saveResult.Success)
             {

@@ -1,12 +1,13 @@
-﻿using Studio.Shared.Dtos;
+﻿using Studio.Domain.ValueObjects;
+using Studio.Shared.Dtos;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Families.Queries.GetFamilies;
 
-public class GetFamiliesQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
+public class GetFamiliesQueryHandler(IStudioUnitOfWork uow)
 : IRequestHandler<GetFamiliesQuery, PaginatedResultDto<FamilyDto>>
 {
-    private readonly IStudioUnitOfWork _uow = applicationUnitOfWork;
+    private readonly IStudioUnitOfWork _uow = uow;
 
     public async Task<PaginatedResultDto<FamilyDto>> Handle(GetFamiliesQuery request,
                                          CancellationToken cancellationToken = default)
@@ -16,6 +17,23 @@ public class GetFamiliesQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
               .Join(_uow.Persons, x => x.fam.FatherId, y => y.Id, (x, y) => new { fam = x, f = y })
               .Select(x => new { Father = x.f, Mother = x.fam.m, Family = x.fam.fam });
 
+        familiesQuery = familiesQuery.Where(x => x.Family.Active == request.Active);
+
+        if (request.Creator.HasValue)
+            familiesQuery = familiesQuery.Where(x => x.Family.CreatedBy == request.Creator.Value);
+        if (request.DiscoveryMethod.HasValue)
+            familiesQuery = familiesQuery.Where(x => x.Family.DiscoveryMethodId == request.DiscoveryMethod.Value);
+        if (request.HospitalId.HasValue)
+            familiesQuery = familiesQuery.Where(x => x.Family.Children.Any(y => (y.HospitalId ?? Guid.Empty) == request.HospitalId.Value));
+
+        var fromDate = new BirthDate(request.FromDate);
+        if (fromDate.HasDate)
+            familiesQuery = familiesQuery.Where(x => x.Family.CreationTime.Date >= fromDate.MiladiDate);
+
+        var toDate = new BirthDate(request.ToDate);
+        if (toDate.HasDate)
+            familiesQuery = familiesQuery.Where(x => x.Family.CreationTime.Date >= toDate.MiladiDate);
+
         familiesQuery = familiesQuery
             .Where(x => string.IsNullOrEmpty(request.SearchText) ||
             x.Family.Title.Contains(request.SearchText) ||
@@ -24,10 +42,12 @@ public class GetFamiliesQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
             x.Mother.FirstName.Contains(request.SearchText) ||
             x.Mother.LastName.Contains(request.SearchText));
 
+
         var totalCount = await familiesQuery.CountAsync(cancellationToken);
 
         var families = await familiesQuery
-                .Skip(request.PageIndex * request.PageSize) // Pagination
+                .OrderByDescending(x => x.Family.CreationTime)
+                .Skip(request.PageIndex * request.PageSize)
                 .Take(request.PageSize)
             .Select(x => new FamilyDto
             {

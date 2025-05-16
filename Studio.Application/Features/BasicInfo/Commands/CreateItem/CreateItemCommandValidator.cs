@@ -13,8 +13,5 @@ public class CreateItemCommandValidator : AbstractValidator<CreateItemCommand>
 
         RuleFor(i => i.CategoryId)
             .NotEmpty().WithMessage(localizer["CategoryRequired"]);
-
-        RuleFor(i => i.Priority)
-            .GreaterThan((short)0).WithMessage(localizer["PriorityMustBeGreaterThanZero"]);
     }
 }
