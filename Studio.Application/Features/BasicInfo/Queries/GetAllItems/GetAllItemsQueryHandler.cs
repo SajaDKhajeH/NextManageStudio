@@ -8,7 +8,7 @@ public class GetAllItemsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
     public async Task<List<ItemComboBoxDto>> Handle(GetAllItemsQuery request, CancellationToken cancellationToken)
     {
         var items = await _uow.Items
-         .Where(x => x.CategoryId == request.CategoryId)
+         .Where(x => x.Active && x.CategoryId == request.CategoryId)
          .OrderBy(x => x.Priority)
          .ThenByDescending(x => x.CreationTime)
         .Select(i => new ItemComboBoxDto

@@ -4,6 +4,7 @@ using Studio.Application.Common;
 using Studio.Application.Features.Invoices.Commands.CreateInvoice;
 using Studio.Application.Features.Invoices.Commands.DeleteInvoice;
 using Studio.Application.Features.Invoices.Commands.UpdateDeliveredStatus;
+using Studio.Application.Features.Invoices.Commands.UpdateInvoice;
 using Studio.Application.Features.Invoices.Queries;
 using Studio.Application.Features.Invoices.Queries.GetInvoice;
 using Studio.Application.Features.Invoices.Queries.GetInvoices;
@@ -16,7 +17,11 @@ public class InvoiceController : BaseController
     [HttpPost]
     [Authorize(Roles = "Admin,Secretary")]
     public async Task<ActionResult<Result<Guid>>> Create(CreateInvoiceCommand command)
-    => await Mediator.Send(command);
+        => await Mediator.Send(command);
+    [HttpPut]
+    [Authorize(Roles = "Admin,Secretary")]
+    public async Task<ActionResult<Result<Guid>>> Update(UpdateInvoiceCommand command)
+        => await Mediator.Send(command);
     [HttpDelete]
     [Authorize("Admin")]
     public async Task<ActionResult<Result>> Delete([FromQuery] Guid id)

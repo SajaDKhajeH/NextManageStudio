@@ -1,26 +1,27 @@
 ﻿namespace Studio.Application.Features.Invoices.Commands.CreateInvoice
 {
-    public record CreateInvoiceCommand(
-     Guid FamilyId,
-     string Date,
-     decimal SumPrice,
-     int Status,
-     decimal SumDiscount,
-     decimal TaxPrice,
-     byte TaxPercent,
-     decimal PaidPrice,
-     byte DetailCount,
-     decimal DiscountPercent,
-     string Desc,
-     bool IsForceDesign,
-     Guid? TypePhotographyId,
-     Guid? PhotographerId,
-     Guid? DesignerId,
-     bool IsGift,
-     bool IsArchive,
-     bool Delivered,
-     List<CreateInvoiceDetailRequest> InvoiceDetails
- ) : IRequest<Result<Guid>>;
+    public class CreateInvoiceCommand : IRequest<Result<Guid>>
+    {
+        public Guid FamilyId { get; set; }
+        public string Date { get; set; }
+        public decimal SumPrice { get; set; }
+        public int Status { get; set; }
+        public decimal SumDiscount { get; set; }
+        public decimal TaxPrice { get; set; }
+        public byte TaxPercent { get; set; }
+        public decimal PaidPrice { get; set; }
+        public byte DetailCount { get; set; }
+        public decimal DiscountPercent { get; set; }
+        public string Desc { get; set; }
+        public bool IsForceDesign { get; set; }
+        public Guid? TypePhotographyId { get; set; }
+        public Guid? PhotographerId { get; set; }
+        public Guid? DesignerId { get; set; }
+        public bool IsGift { get; set; }
+        public bool IsArchive { get; set; }
+        public bool Delivered { get; set; }
+        public List<CreateInvoiceDetailRequest> InvoiceDetails { get; set; }
+    }
     public record CreateInvoiceDetailRequest(
     Guid ProductId,
     decimal Price,

@@ -23,6 +23,9 @@ public class UserController : BaseController
     public async Task<ActionResult<PaginatedResultDto<UserDto>>> GetUsers([FromQuery] GetUsersQuery query)
         => await Mediator.Send(query);
     [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllUsers([FromQuery] GetAllUsersQuery query)
+        => await Mediator.Send(query);
+    [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllUsersForFamilyFilter([FromQuery] GetAllUsersQuery query)
     {
         query.Role = Domain.Enums.Roles.Admin | Domain.Enums.Roles.Secretary | Domain.Enums.Roles.PhotographerInHospital;

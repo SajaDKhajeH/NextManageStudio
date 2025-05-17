@@ -57,7 +57,6 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
 
         var invoice = new Invoice
         {
-            Id = Guid.NewGuid(),
             FamilyId = request.FamilyId,
             Date = request.Date,
             SumPrice = request.SumPrice,
