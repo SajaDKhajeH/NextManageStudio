@@ -313,9 +313,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsGift")
                         .HasColumnType("bit");
 
-                    b.Property<long?>("LastChangeId")
-                        .HasColumnType("bigint");
-
                     b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
@@ -354,10 +351,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("InvoiceStatusId");
 
-                    b.HasIndex("LastChangeId")
-                        .IsUnique()
-                        .HasFilter("[LastChangeId] IS NOT NULL");
-
                     b.HasIndex("PhotographerId");
 
                     b.HasIndex("TypePhotographyId");
@@ -378,7 +371,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -390,6 +383,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("InvoiceId");
 
                     b.ToTable("InvoiceChange", "base");
                 });
@@ -1425,11 +1420,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Studio.Domain.Entities.Invoices.InvoiceChange", "LastChange")
-                        .WithOne("Invoice")
-                        .HasForeignKey("Studio.Domain.Entities.Invoices.Invoice", "LastChangeId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("Studio.Domain.Entities.User", "Photographer")
                         .WithMany()
                         .HasForeignKey("PhotographerId")
@@ -1446,11 +1436,20 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Navigation("InvoiceStatus");
 
-                    b.Navigation("LastChange");
-
                     b.Navigation("Photographer");
 
                     b.Navigation("TypePhotography");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Invoices.InvoiceChange", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Invoices.Invoice", "Invoice")
+                        .WithMany("InvoiceChanges")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Invoice");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Invoices.InvoiceDetail", b =>
@@ -1525,12 +1524,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Studio.Domain.Entities.Invoices.Invoice", b =>
                 {
-                    b.Navigation("InvoiceDetails");
-                });
+                    b.Navigation("InvoiceChanges");
 
-            modelBuilder.Entity("Studio.Domain.Entities.Invoices.InvoiceChange", b =>
-                {
-                    b.Navigation("Invoice");
+                    b.Navigation("InvoiceDetails");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Permissions.Page", b =>

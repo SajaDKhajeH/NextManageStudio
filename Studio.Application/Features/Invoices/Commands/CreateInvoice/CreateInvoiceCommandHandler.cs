@@ -19,13 +19,16 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
                 return Result<Guid>.Failed("لطفاً اقلام فاکتور را مشخص کنید");
             }
         }
+        var user = await _uow.Users
+            .Where(x => x.Id == currentUserService.UserId)
+            .Select(x => new
+            {
+                x.MaxDiscountPriceAllow,
+                FullName = $"{x.FirstName} {x.LastName}"
+            }).SingleAsync();
         if (request.SumDiscount > 0)
         {
-            var maxDiscountAllow = await _uow.Users
-                .Where(x => x.Id == currentUserService.UserId)
-                .Select(x => x.MaxDiscountPriceAllow)
-                .SingleAsync();
-            if (request.SumDiscount > maxDiscountAllow)
+            if (request.SumDiscount > (user.MaxDiscountPriceAllow ?? 0))
             {
                 return Result<Guid>.Failed("امکان ثبت تخفیف بیش از مبلغ مشخص شده برای شما وجود ندارد");
             }
@@ -54,6 +57,7 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
 
         var invoice = new Invoice
         {
+            Id = Guid.NewGuid(),
             FamilyId = request.FamilyId,
             Date = request.Date,
             SumPrice = request.SumPrice,
@@ -91,6 +95,15 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
 
             invoice.InvoiceDetails.Add(invoiceDetail);
         }
+        invoice.InvoiceChanges = new List<InvoiceChange>()
+        {
+             new InvoiceChange
+             {
+                 ChangeText = $"ثبت فاکتور توسط {user.FullName}",
+                 CreationTime = DateTime.UtcNow,
+                 CreatedById = currentUserService.UserId
+             }
+        };
         _uow.Invoices.Add(invoice);
 
         //TODO::

@@ -17,7 +17,7 @@ namespace Studio.Infrastructure.Persistence.Interceptors
                 if (entry.Entity is BaseEntity entity && entry.State == EntityState.Added)
                 {
                     entity.CreationTime = DateTime.UtcNow;
-                    entity.CreatedById = currentUserService.UserId; 
+                    entity.CreatedById = currentUserService.UserId;
                 }
             }
 

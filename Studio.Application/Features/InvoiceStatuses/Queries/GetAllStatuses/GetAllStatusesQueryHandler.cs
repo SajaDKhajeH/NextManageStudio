@@ -6,6 +6,7 @@ public class GetAllStatusesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler
     public async Task<List<InvoiceStatusDto>> Handle(GetAllStatusesQuery request, CancellationToken cancellationToken)
     {
         var items = await _uow.InvoiceStatuses
+            .Where(x => x.Active)
             .OrderBy(x => x.Priority)
             .Select(i => new InvoiceStatusDto
             {

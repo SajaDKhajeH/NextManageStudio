@@ -10,17 +10,11 @@ public class InvoiceChangeConfig : IEntityTypeConfiguration<InvoiceChange>
     {
         entity.HasKey(ic => ic.Id);
 
-        entity
-        .HasOne(ic => ic.Invoice)
-        .WithOne(i => i.LastChange)
-        .HasForeignKey<InvoiceChange>(ic => ic.InvoiceId)
-        .OnDelete(DeleteBehavior.Cascade);
-
         entity.Property(ic => ic.ChangeText)
         .HasMaxLength(4000)
         .IsRequired();
 
-        entity.Property(ic => ic.CreatedBy)
+        entity.Property(ic => ic.CreatedById)
         .IsRequired();
 
         entity.Property(ic => ic.CreationTime)

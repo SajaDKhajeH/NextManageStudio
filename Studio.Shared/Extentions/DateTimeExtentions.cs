@@ -10,9 +10,9 @@ public static class DateTimeExtentions
         StringBuilder dateBuilder = new StringBuilder();
         dateBuilder.Append(pc.GetYear(miladiDate));
         dateBuilder.Append('/');
-        dateBuilder.Append(pc.GetMonth(miladiDate));
+        dateBuilder.Append(pc.GetMonth(miladiDate).ToString("00"));
         dateBuilder.Append('/');
-        dateBuilder.Append(pc.GetDayOfMonth(miladiDate));
+        dateBuilder.Append(pc.GetDayOfMonth(miladiDate).ToString("00"));
         return dateBuilder.ToString();
     }
     public static DateTime ToMiladi(this string shamsiDate)

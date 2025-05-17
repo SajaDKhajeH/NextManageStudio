@@ -27,7 +27,7 @@ public class UpdateInvoiceDeliveredStatusCommandHandler(IStudioUnitOfWork applic
             InvoiceId = invoice.Id,
             ChangeText = "request.ChangeText",
             CreationTime = DateTime.UtcNow,
-            CreatedBy = Guid.Empty //TODO // در اینجا باید آی‌دی کاربر فعلی که تغییر را اعمال کرده است درج شود.
+            CreatedById = Guid.Empty //TODO // در اینجا باید آی‌دی کاربر فعلی که تغییر را اعمال کرده است درج شود.
         };
 
         _uow.InvoiceChanges.Add(invoiceChange);

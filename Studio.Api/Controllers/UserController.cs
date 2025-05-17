@@ -29,12 +29,23 @@ public class UserController : BaseController
         return await Mediator.Send(query);
     }
     [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> GetInvoiceCreators([FromQuery] GetAllUsersQuery query)
+    {
+        query.Role = Domain.Enums.Roles.Admin | Domain.Enums.Roles.Secretary;
+        return await Mediator.Send(query);
+    }
+    [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllPhotographers([FromQuery] GetAllUsersQuery query)
     {
         query.Role = Domain.Enums.Roles.Photographer;
         return await Mediator.Send(query);
     }
-
+    [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllDesigners([FromQuery] GetAllUsersQuery query)
+    {
+        query.Role = Domain.Enums.Roles.Designer;
+        return await Mediator.Send(query);
+    }
     [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllSecretaries([FromQuery] GetAllUsersQuery query)
     {

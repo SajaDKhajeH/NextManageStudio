@@ -7,5 +7,5 @@ public class InvoiceChange
     public Invoice Invoice { get; set; }
     public string ChangeText { get; set; }
     public DateTime CreationTime { get; set; }
-    public Guid CreatedBy { get; set; }
+    public Guid CreatedById { get; set; }
 }

@@ -38,12 +38,6 @@ public class InvoiceConfig : IEntityTypeConfiguration<Invoice>
         .OnDelete(DeleteBehavior.Restrict);
 
         entity
-        .HasOne(i => i.LastChange)
-        .WithOne(ic => ic.Invoice)
-        .HasForeignKey<Invoice>(i => i.LastChangeId)
-        .OnDelete(DeleteBehavior.Restrict);
-
-        entity
         .HasMany(i => i.InvoiceDetails)
         .WithOne(d => d.Invoice)
         .HasForeignKey(d => d.InvoiceId)
