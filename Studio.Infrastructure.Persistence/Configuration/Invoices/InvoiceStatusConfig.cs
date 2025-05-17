@@ -24,7 +24,7 @@ public class InvoiceStatusConfig : IEntityTypeConfiguration<InvoiceStatus>
             .IsRequired();
 
 
-        entity.Property(ic => ic.CreatedBy)
+        entity.Property(ic => ic.CreatedById)
         .IsRequired();
 
         entity.Property(ic => ic.CreationTime)

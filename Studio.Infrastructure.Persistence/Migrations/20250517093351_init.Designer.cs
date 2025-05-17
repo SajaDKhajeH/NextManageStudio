@@ -12,7 +12,7 @@ using Studio.Infrastructure.Persistence;
 namespace Studio.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(StudioDbContext))]
-    [Migration("20250516090707_init")]
+    [Migration("20250517093351_init")]
     partial class init
     {
         /// <inheritdoc />
@@ -111,7 +111,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("BirthDateMiladi")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -124,7 +124,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid?>("DeletedBy")
+                    b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
@@ -144,7 +144,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("HospitalId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid?>("ModifiedBy")
+                    b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
@@ -176,7 +176,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -189,7 +189,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid?>("DeletedBy")
+                    b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
@@ -216,7 +216,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("MarriageDateMiladi")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<Guid?>("ModifiedBy")
+                    b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
@@ -250,7 +250,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -273,7 +273,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid?>("DeletedBy")
+                    b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
@@ -319,7 +319,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long?>("LastChangeId")
                         .HasColumnType("bigint");
 
-                    b.Property<Guid?>("ModifiedBy")
+                    b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
@@ -409,7 +409,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int>("Count")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -422,7 +422,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid?>("DeletedBy")
+                    b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
@@ -438,7 +438,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsGift")
                         .HasColumnType("bit");
 
-                    b.Property<Guid?>("ModifiedBy")
+                    b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
@@ -476,7 +476,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -489,7 +492,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid?>("DeletedBy")
+                    b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
@@ -501,16 +504,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsRemovable")
                         .HasColumnType("bit");
 
-                    b.Property<Guid?>("ModifiedBy")
+                    b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(110)
-                        .HasColumnType("nvarchar(110)");
 
                     b.Property<string>("NotificationTemplate")
                         .IsRequired()
@@ -529,6 +527,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(110)
+                        .HasColumnType("nvarchar(110)");
+
                     b.HasKey("Id");
 
                     b.ToTable("InvoiceStatus", "base");
@@ -537,137 +540,146 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = 1,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            Active = true,
+                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "پیش فاکتور",
                             NotificationTemplate = "",
                             Priority = 1,
                             SendToFather = false,
                             SendToMother = false,
-                            TenantId = 1
+                            TenantId = 1,
+                            Title = "پیش فاکتور"
                         },
                         new
                         {
                             Id = 2,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            Active = true,
+                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "در انتظار تایید مشتری",
                             NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما منتظر تایید شما برای ارسال به چاپخانه هست",
                             Priority = 2,
                             SendToFather = false,
                             SendToMother = false,
-                            TenantId = 1
+                            TenantId = 1,
+                            Title = "در انتظار تایید مشتری"
                         },
                         new
                         {
                             Id = 3,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            Active = true,
+                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "در انتظار انتخاب توسط مشتری",
                             NotificationTemplate = "",
                             Priority = 3,
                             SendToFather = false,
                             SendToMother = false,
-                            TenantId = 1
+                            TenantId = 1,
+                            Title = "در انتظار انتخاب توسط مشتری"
                         },
                         new
                         {
                             Id = 4,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            Active = true,
+                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "آماده برای طراحی",
                             NotificationTemplate = "",
                             Priority = 4,
                             SendToFather = false,
                             SendToMother = false,
-                            TenantId = 1
+                            TenantId = 1,
+                            Title = "آماده برای طراحی"
                         },
                         new
                         {
                             Id = 5,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            Active = true,
+                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "در دست طراحی",
                             NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما در دست طراحی قرار گرفته است",
                             Priority = 5,
                             SendToFather = false,
                             SendToMother = false,
-                            TenantId = 1
+                            TenantId = 1,
+                            Title = "در دست طراحی"
                         },
                         new
                         {
                             Id = 6,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            Active = true,
+                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "آماده برای چاپ",
                             NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما آماده چاپ هست",
                             Priority = 6,
                             SendToFather = false,
                             SendToMother = false,
-                            TenantId = 1
+                            TenantId = 1,
+                            Title = "آماده برای چاپ"
                         },
                         new
                         {
                             Id = 7,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            Active = true,
+                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "ارسال به چاپخانه",
                             NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما به چاپخانه ارسال شد",
                             Priority = 7,
                             SendToFather = false,
                             SendToMother = false,
-                            TenantId = 1
+                            TenantId = 1,
+                            Title = "ارسال به چاپخانه"
                         },
                         new
                         {
                             Id = 8,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            Active = true,
+                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "آماده تحویل",
                             NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما آماده تحویل هست",
                             Priority = 8,
                             SendToFather = false,
                             SendToMother = false,
-                            TenantId = 1
+                            TenantId = 1,
+                            Title = "آماده تحویل"
                         },
                         new
                         {
                             Id = 9,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            Active = true,
+                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
                             IsRemovable = false,
-                            Name = "تحویل به مشتری",
                             NotificationTemplate = "",
                             Priority = 9,
                             SendToFather = false,
                             SendToMother = false,
-                            TenantId = 1
+                            TenantId = 1,
+                            Title = "تحویل به مشتری"
                         });
                 });
 
@@ -685,7 +697,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<short>("CategoryId")
                         .HasColumnType("smallint");
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -698,13 +710,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid?>("DeletedBy")
+                    b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<Guid?>("ModifiedBy")
+                    b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
@@ -932,7 +944,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("BirthDateMiladi")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -945,7 +957,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid?>("DeletedBy")
+                    b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
@@ -976,7 +988,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("varchar(20)")
                         .HasDefaultValue("");
 
-                    b.Property<Guid?>("ModifiedBy")
+                    b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
@@ -1011,7 +1023,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -1024,7 +1036,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid?>("DeletedBy")
+                    b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
@@ -1040,7 +1052,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int?>("InitialInventoryCount")
                         .HasColumnType("int");
 
-                    b.Property<Guid?>("ModifiedBy")
+                    b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
@@ -1080,7 +1092,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -1093,7 +1105,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid?>("DeletedBy")
+                    b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
@@ -1103,7 +1115,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
-                    b.Property<Guid?>("ModifiedBy")
+                    b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
@@ -1126,7 +1138,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 4,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             TenantId = 0,
@@ -1136,7 +1148,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 5,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 7, 803, DateTimeKind.Unspecified),
                             Deleted = false,
                             TenantId = 0,
@@ -1146,7 +1158,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 6,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 15, 430, DateTimeKind.Unspecified),
                             Deleted = false,
                             TenantId = 0,
@@ -1156,7 +1168,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 7,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 17, 10, 12, 18, 200, DateTimeKind.Unspecified),
                             Deleted = false,
                             TenantId = 0,
@@ -1166,7 +1178,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 8,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 17, 10, 12, 24, 717, DateTimeKind.Unspecified),
                             Deleted = false,
                             TenantId = 0,
@@ -1176,7 +1188,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 9,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 22, 12, 10, 47, 947, DateTimeKind.Unspecified),
                             Deleted = false,
                             TenantId = 0,
@@ -1332,7 +1344,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified),
                             Deleted = false,
                             FirstName = "مدیر",
@@ -1350,7 +1362,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("98377e94-9a06-4592-8b76-45b4536839c8"),
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified),
                             Deleted = false,
                             FirstName = "منشی",

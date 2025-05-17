@@ -17,7 +17,7 @@ internal static class EntityConfigExtentions
             .HasDefaultValueSql("GETDATE()")
             .IsRequired();
 
-        entity.Property(e => e.CreatedBy)
+        entity.Property(e => e.CreatedById)
             .IsRequired();
 
         entity.Property(e => e.ModifiedTime)

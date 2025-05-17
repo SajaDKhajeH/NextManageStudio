@@ -1,5 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Studio.Application.Common.Interfaces;
+using Studio.Domain.Common;
+using Studio.Domain.Entities;
 using Studio.Infrastructure.Persistence.Extensions;
 using Studio.Infrastructure.Persistence.Interceptors;
 using Studio.Infrastructure.Persistence.Seed;
@@ -22,6 +24,8 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
     }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Ignore<BaseEntity>();
+
         //for migration
         modelBuilder.AddGlobalFilters(1);
 
@@ -29,10 +33,10 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
         //var tenantContext = tenantService.CurrentTenant;
         //modelBuilder.AddGlobalFilters(tenantContext.TenantId);
 
-
         modelBuilder.HasDefaultSchema("base");
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
         modelBuilder.Entity("RoleUser").HasData(RoleUserSeed.Get());
+
         base.OnModelCreating(modelBuilder);
     }
 }

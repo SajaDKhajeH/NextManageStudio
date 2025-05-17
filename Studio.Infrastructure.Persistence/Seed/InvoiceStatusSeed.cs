@@ -7,7 +7,7 @@ internal static class InvoiceStatusSeed
     public static InvoiceStatus[] Get()
     {
         var creationTime = DateTime.Parse("2024-12-02T22:16:01.913");
-        var createdBy = Guid.Empty;
+        var createdBy = new Guid("8D668396-4CAB-4F58-964C-D48D764FB8CF");
         var tenantId = 1;
         return
         [
@@ -22,7 +22,7 @@ internal static class InvoiceStatusSeed
                 NotificationTemplate = "",
                 Priority = 1,
                 CreationTime = creationTime,
-                CreatedBy = createdBy,
+                CreatedById = createdBy,
                 SendToFather = false,
                 SendToMother = false,
                 TenantId = tenantId
@@ -39,7 +39,7 @@ internal static class InvoiceStatusSeed
                 NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما منتظر تایید شما برای ارسال به چاپخانه هست",
                 Priority = 2,
                 CreationTime = creationTime,
-                CreatedBy = createdBy,
+                CreatedById = createdBy,
                 SendToFather = false,
                 SendToMother = false,
                 TenantId = tenantId
@@ -55,7 +55,7 @@ internal static class InvoiceStatusSeed
                 NotificationTemplate = "",
                 Priority = 3,
                 CreationTime = creationTime,
-                CreatedBy = createdBy,
+                CreatedById = createdBy,
                 SendToFather = false,
                 SendToMother = false,
                 TenantId = tenantId
@@ -71,7 +71,7 @@ internal static class InvoiceStatusSeed
                 NotificationTemplate = "",
                 Priority = 4,
                 CreationTime = creationTime,
-                CreatedBy = createdBy,
+                CreatedById = createdBy,
                 SendToFather = false,
                 SendToMother = false,
                 TenantId = tenantId
@@ -87,7 +87,7 @@ internal static class InvoiceStatusSeed
                 NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما در دست طراحی قرار گرفته است",
                 Priority = 5,
                 CreationTime = creationTime,
-                CreatedBy = createdBy,
+                CreatedById = createdBy,
                 SendToFather = false,
                 SendToMother = false,
                 TenantId = tenantId
@@ -103,7 +103,7 @@ internal static class InvoiceStatusSeed
                 NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما آماده چاپ هست",
                 Priority = 6,
                 CreationTime = creationTime,
-                CreatedBy = createdBy,
+                CreatedById = createdBy,
                 SendToFather = false,
                 SendToMother = false,
                 TenantId = tenantId
@@ -119,7 +119,7 @@ internal static class InvoiceStatusSeed
                 NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما به چاپخانه ارسال شد",
                 Priority = 7,
                 CreationTime = creationTime,
-                CreatedBy = createdBy,
+                CreatedById = createdBy,
                 SendToFather = false,
                 SendToMother = false,
                 TenantId = tenantId
@@ -135,7 +135,7 @@ internal static class InvoiceStatusSeed
                 NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما آماده تحویل هست",
                 Priority = 8,
                 CreationTime = creationTime,
-                CreatedBy = createdBy,
+                CreatedById = createdBy,
                 SendToFather = false,
                 SendToMother = false,
                 TenantId = tenantId
@@ -151,7 +151,7 @@ internal static class InvoiceStatusSeed
                 NotificationTemplate = "",
                 Priority = 9,
                 CreationTime = creationTime,
-                CreatedBy = createdBy,
+                CreatedById = createdBy,
                 SendToFather = false,
                 SendToMother = false,
                 TenantId = tenantId

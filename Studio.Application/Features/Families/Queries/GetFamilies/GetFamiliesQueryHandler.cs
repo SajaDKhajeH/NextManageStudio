@@ -15,12 +15,13 @@ public class GetFamiliesQueryHandler(IStudioUnitOfWork uow)
         var familiesQuery = _uow.Families
               .Join(_uow.Persons, x => x.MotherId, y => y.Id, (x, y) => new { fam = x, m = y })
               .Join(_uow.Persons, x => x.fam.FatherId, y => y.Id, (x, y) => new { fam = x, f = y })
-              .Select(x => new { Father = x.f, Mother = x.fam.m, Family = x.fam.fam });
+              .Join(_uow.Users, x => x.fam.fam.CreatedById, y => y.Id, (x, y) => new { fam = x, c = y })
+              .Select(x => new { Father = x.fam.f, Mother = x.fam.fam.m, Family = x.fam.fam.fam, Creator = x.c });
 
         familiesQuery = familiesQuery.Where(x => x.Family.Active == request.Active);
 
         if (request.Creator.HasValue)
-            familiesQuery = familiesQuery.Where(x => x.Family.CreatedBy == request.Creator.Value);
+            familiesQuery = familiesQuery.Where(x => x.Family.CreatedById == request.Creator.Value);
         if (request.DiscoveryMethod.HasValue)
             familiesQuery = familiesQuery.Where(x => x.Family.DiscoveryMethodId == request.DiscoveryMethod.Value);
         if (request.HospitalId.HasValue)
@@ -56,7 +57,7 @@ public class GetFamiliesQueryHandler(IStudioUnitOfWork uow)
                 FatherMobile = x.Father.Mobile,
                 MotherMobile = x.Mother.Mobile,
                 Id = x.Family.Id,
-                CreationBy = x.Family.CreatedBy.ToString(),
+                CreationBy = $"{x.Creator.FirstName} {x.Creator.LastName}",
                 CreationTime = x.Family.CreationTime.ToShamsi(),
                 FatherFullName = $"{x.Father.FirstName} {x.Father.LastName}",
                 MotherFullName = $"{x.Mother.FirstName} {x.Mother.LastName}",

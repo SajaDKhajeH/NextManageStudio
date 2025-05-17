@@ -9,6 +9,8 @@ public class GetAllItemsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
     {
         var items = await _uow.Items
          .Where(x => x.CategoryId == request.CategoryId)
+         .OrderBy(x => x.Priority)
+         .ThenByDescending(x => x.CreationTime)
         .Select(i => new ItemComboBoxDto
         {
             Id = i.Id,

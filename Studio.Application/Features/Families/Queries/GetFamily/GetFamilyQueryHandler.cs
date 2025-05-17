@@ -17,7 +17,7 @@ public class GetFamilyQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetF
               Address = x.Family.Address,
               Desc = x.Family.Description,
               MarriageDate = x.Family.MarriageDate,
-              Tel = x.Family.Tel,
+              Phone = x.Family.Tel,
               Title = x.Family.Title,
               DiscoveryMethodId = x.Family.DiscoveryMethodId,
               Father = new PersonForFamilyDto(x.Father.Id, x.Father.FirstName, x.Father.LastName, x.Father.Mobile, x.Father.BirthDate),

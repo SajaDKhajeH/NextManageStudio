@@ -15,7 +15,7 @@ internal static class UserSeed
             UserName = "admin",
             Password = "1",
             Gender = Domain.Enums.Gender.Male,
-            CreatedBy = Guid.Empty,
+            CreatedById = Guid.Empty,
             TenantId = 1,
             CreationTime = DateTime.Parse("2025-05-09 14:26:15.017")
         };
@@ -31,7 +31,7 @@ internal static class UserSeed
             UserName = "m",
             Password = "1",
             Gender = Domain.Enums.Gender.Female,
-            CreatedBy = Guid.Empty,
+            CreatedById = Guid.Empty,
             TenantId = 1,
             CreationTime = DateTime.Parse("2025-05-09 14:26:15.017")
         };

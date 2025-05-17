@@ -16,7 +16,8 @@ public class GetItemsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetIt
         }
 
         var items = await query
-        .OrderByDescending(x => x.CreationTime)
+        .OrderBy(x => x.Priority)
+        .ThenByDescending(x => x.CreationTime)
         .Skip(request.PageIndex * request.PageSize)
         .Take(request.PageSize)
         .Select(i => new ItemDto

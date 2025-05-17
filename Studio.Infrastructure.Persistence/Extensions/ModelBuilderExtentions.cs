@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Studio.Domain.Common;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using System.Reflection;

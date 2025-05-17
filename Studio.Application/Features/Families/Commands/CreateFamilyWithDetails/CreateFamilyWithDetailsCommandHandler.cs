@@ -69,6 +69,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 FatherId = father.Id,
                 MotherId = mother.Id,
                 Description = request.Desc,
+                DiscoveryMethodId = request.DiscoveryMethodId,
                 MarriageDate = marriageDate.Date,
                 MarriageDateMiladi = marriageDate.MiladiDate,
                 Tel = request.Phone,

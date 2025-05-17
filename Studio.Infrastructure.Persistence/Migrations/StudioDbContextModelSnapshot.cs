@@ -108,7 +108,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("BirthDateMiladi")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -121,7 +121,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid?>("DeletedBy")
+                    b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
@@ -141,7 +141,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("HospitalId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid?>("ModifiedBy")
+                    b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
@@ -173,7 +173,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -186,7 +186,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid?>("DeletedBy")
+                    b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
@@ -213,7 +213,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("MarriageDateMiladi")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<Guid?>("ModifiedBy")
+                    b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
@@ -247,7 +247,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -270,7 +270,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid?>("DeletedBy")
+                    b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
@@ -316,7 +316,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long?>("LastChangeId")
                         .HasColumnType("bigint");
 
-                    b.Property<Guid?>("ModifiedBy")
+                    b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
@@ -406,7 +406,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int>("Count")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -419,7 +419,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid?>("DeletedBy")
+                    b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
@@ -435,7 +435,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsGift")
                         .HasColumnType("bit");
 
-                    b.Property<Guid?>("ModifiedBy")
+                    b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
@@ -476,7 +476,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Active")
                         .HasColumnType("bit");
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -489,7 +489,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid?>("DeletedBy")
+                    b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
@@ -501,7 +501,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsRemovable")
                         .HasColumnType("bit");
 
-                    b.Property<Guid?>("ModifiedBy")
+                    b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
@@ -538,7 +538,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 1,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
@@ -554,7 +554,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 2,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
@@ -570,7 +570,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 3,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
@@ -586,7 +586,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 4,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
@@ -602,7 +602,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 5,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
@@ -618,7 +618,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 6,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
@@ -634,7 +634,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 7,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
@@ -650,7 +650,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 8,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
@@ -666,7 +666,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 9,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             IsEditable = true,
@@ -694,7 +694,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<short>("CategoryId")
                         .HasColumnType("smallint");
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -707,13 +707,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid?>("DeletedBy")
+                    b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<Guid?>("ModifiedBy")
+                    b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
@@ -941,7 +941,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("BirthDateMiladi")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -954,7 +954,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid?>("DeletedBy")
+                    b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
@@ -985,7 +985,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("varchar(20)")
                         .HasDefaultValue("");
 
-                    b.Property<Guid?>("ModifiedBy")
+                    b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
@@ -1020,7 +1020,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -1033,7 +1033,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid?>("DeletedBy")
+                    b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
@@ -1049,7 +1049,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int?>("InitialInventoryCount")
                         .HasColumnType("int");
 
-                    b.Property<Guid?>("ModifiedBy")
+                    b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
@@ -1089,7 +1089,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
 
-                    b.Property<Guid>("CreatedBy")
+                    b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
@@ -1102,7 +1102,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<Guid?>("DeletedBy")
+                    b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
@@ -1112,7 +1112,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
-                    b.Property<Guid?>("ModifiedBy")
+                    b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
@@ -1135,7 +1135,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 4,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
                             Deleted = false,
                             TenantId = 0,
@@ -1145,7 +1145,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 5,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 7, 803, DateTimeKind.Unspecified),
                             Deleted = false,
                             TenantId = 0,
@@ -1155,7 +1155,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 6,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 2, 22, 16, 15, 430, DateTimeKind.Unspecified),
                             Deleted = false,
                             TenantId = 0,
@@ -1165,7 +1165,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 7,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 17, 10, 12, 18, 200, DateTimeKind.Unspecified),
                             Deleted = false,
                             TenantId = 0,
@@ -1175,7 +1175,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 8,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 17, 10, 12, 24, 717, DateTimeKind.Unspecified),
                             Deleted = false,
                             TenantId = 0,
@@ -1185,7 +1185,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = 9,
                             Active = true,
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2024, 12, 22, 12, 10, 47, 947, DateTimeKind.Unspecified),
                             Deleted = false,
                             TenantId = 0,
@@ -1341,7 +1341,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified),
                             Deleted = false,
                             FirstName = "مدیر",
@@ -1359,7 +1359,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("98377e94-9a06-4592-8b76-45b4536839c8"),
-                            CreatedBy = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified),
                             Deleted = false,
                             FirstName = "منشی",

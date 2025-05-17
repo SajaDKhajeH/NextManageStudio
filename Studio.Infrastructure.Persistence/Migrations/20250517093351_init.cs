@@ -47,11 +47,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     Description = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true, defaultValue: ""),
                     TenantId = table.Column<int>(type: "int", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
-                    CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
-                    ModifiedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    ModifiedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    DeletedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    DeletedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
                 },
                 constraints: table =>
@@ -83,7 +83,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    Name = table.Column<string>(type: "nvarchar(110)", maxLength: 110, nullable: false),
+                    Title = table.Column<string>(type: "nvarchar(110)", maxLength: 110, nullable: false),
+                    Active = table.Column<bool>(type: "bit", nullable: false),
                     Priority = table.Column<int>(type: "int", nullable: false),
                     NotificationTemplate = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
                     IsRemovable = table.Column<bool>(type: "bit", nullable: false),
@@ -92,11 +93,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     SendToMother = table.Column<bool>(type: "bit", nullable: false),
                     TenantId = table.Column<int>(type: "int", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
-                    CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
-                    ModifiedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    ModifiedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    DeletedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    DeletedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
                 },
                 constraints: table =>
@@ -143,11 +144,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     Address = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
                     TenantId = table.Column<int>(type: "int", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
-                    CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
-                    ModifiedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    ModifiedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    DeletedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    DeletedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
                 },
                 constraints: table =>
@@ -167,11 +168,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     Description = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
                     TenantId = table.Column<int>(type: "int", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
-                    CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
-                    ModifiedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    ModifiedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    DeletedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    DeletedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
                 },
                 constraints: table =>
@@ -221,11 +222,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     Priority = table.Column<short>(type: "smallint", nullable: false, defaultValue: (short)0),
                     TenantId = table.Column<int>(type: "int", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
-                    CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
-                    ModifiedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    ModifiedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    DeletedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    DeletedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
                 },
                 constraints: table =>
@@ -289,11 +290,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     CheckInventory = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
                     TenantId = table.Column<int>(type: "int", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
-                    CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
-                    ModifiedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    ModifiedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    DeletedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    DeletedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
                 },
                 constraints: table =>
@@ -349,11 +350,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     FamilyId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     TenantId = table.Column<int>(type: "int", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
-                    CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
-                    ModifiedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    ModifiedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    DeletedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    DeletedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
                 },
                 constraints: table =>
@@ -403,11 +404,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     LastChangeId = table.Column<long>(type: "bigint", nullable: true),
                     TenantId = table.Column<int>(type: "int", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
-                    CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
-                    ModifiedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    ModifiedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    DeletedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    DeletedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
                 },
                 constraints: table =>
@@ -474,11 +475,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     IsGift = table.Column<bool>(type: "bit", nullable: false),
                     TenantId = table.Column<int>(type: "int", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
-                    CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
-                    ModifiedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    ModifiedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    DeletedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    DeletedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
                 },
                 constraints: table =>
@@ -516,18 +517,18 @@ namespace Studio.Infrastructure.Persistence.Migrations
             migrationBuilder.InsertData(
                 schema: "base",
                 table: "InvoiceStatus",
-                columns: new[] { "Id", "CreatedBy", "CreationTime", "DeletedBy", "DeletedTime", "IsEditable", "IsRemovable", "ModifiedBy", "ModifiedTime", "Name", "NotificationTemplate", "Priority", "SendToFather", "SendToMother", "TenantId" },
+                columns: new[] { "Id", "Active", "CreatedById", "CreationTime", "DeletedById", "DeletedTime", "IsEditable", "IsRemovable", "ModifiedById", "ModifiedTime", "NotificationTemplate", "Priority", "SendToFather", "SendToMother", "TenantId", "Title" },
                 values: new object[,]
                 {
-                    { 1, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "پیش فاکتور", "", 1, false, false, 1 },
-                    { 2, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "در انتظار تایید مشتری", "سلام {{عنوان خانواده}} عزیز سفارش شما منتظر تایید شما برای ارسال به چاپخانه هست", 2, false, false, 1 },
-                    { 3, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "در انتظار انتخاب توسط مشتری", "", 3, false, false, 1 },
-                    { 4, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "آماده برای طراحی", "", 4, false, false, 1 },
-                    { 5, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "در دست طراحی", "سلام {{عنوان خانواده}} عزیز سفارش شما در دست طراحی قرار گرفته است", 5, false, false, 1 },
-                    { 6, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "آماده برای چاپ", "سلام {{عنوان خانواده}} عزیز سفارش شما آماده چاپ هست", 6, false, false, 1 },
-                    { 7, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "ارسال به چاپخانه", "سلام {{عنوان خانواده}} عزیز سفارش شما به چاپخانه ارسال شد", 7, false, false, 1 },
-                    { 8, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "آماده تحویل", "سلام {{عنوان خانواده}} عزیز سفارش شما آماده تحویل هست", 8, false, false, 1 },
-                    { 9, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "تحویل به مشتری", "", 9, false, false, 1 }
+                    { 1, true, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "", 1, false, false, 1, "پیش فاکتور" },
+                    { 2, true, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "سلام {{عنوان خانواده}} عزیز سفارش شما منتظر تایید شما برای ارسال به چاپخانه هست", 2, false, false, 1, "در انتظار تایید مشتری" },
+                    { 3, true, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "", 3, false, false, 1, "در انتظار انتخاب توسط مشتری" },
+                    { 4, true, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "", 4, false, false, 1, "آماده برای طراحی" },
+                    { 5, true, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "سلام {{عنوان خانواده}} عزیز سفارش شما در دست طراحی قرار گرفته است", 5, false, false, 1, "در دست طراحی" },
+                    { 6, true, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "سلام {{عنوان خانواده}} عزیز سفارش شما آماده چاپ هست", 6, false, false, 1, "آماده برای چاپ" },
+                    { 7, true, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "سلام {{عنوان خانواده}} عزیز سفارش شما به چاپخانه ارسال شد", 7, false, false, 1, "ارسال به چاپخانه" },
+                    { 8, true, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "سلام {{عنوان خانواده}} عزیز سفارش شما آماده تحویل هست", 8, false, false, 1, "آماده تحویل" },
+                    { 9, true, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "", 9, false, false, 1, "تحویل به مشتری" }
                 });
 
             migrationBuilder.InsertData(
@@ -569,7 +570,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
             migrationBuilder.InsertData(
                 schema: "base",
                 table: "Person",
-                columns: new[] { "Id", "Active", "Address", "BirthDate", "BirthDateMiladi", "CreatedBy", "CreationTime", "DeletedBy", "DeletedTime", "Description", "Discriminator", "FirstName", "Gender", "LastName", "MaxDiscountPriceAllow", "Mobile", "ModifiedBy", "ModifiedTime", "Password", "Phone", "TenantId", "UserName" },
+                columns: new[] { "Id", "Active", "Address", "BirthDate", "BirthDateMiladi", "CreatedById", "CreationTime", "DeletedById", "DeletedTime", "Description", "Discriminator", "FirstName", "Gender", "LastName", "MaxDiscountPriceAllow", "Mobile", "ModifiedById", "ModifiedTime", "Password", "Phone", "TenantId", "UserName" },
                 values: new object[,]
                 {
                     { new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), true, "", null, null, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified), null, null, "", "User", "مدیر", (byte)2, "سیستم", null, "", null, null, "1", "", 1, "admin" },
@@ -579,7 +580,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
             migrationBuilder.InsertData(
                 schema: "base",
                 table: "ProductGroup",
-                columns: new[] { "Id", "Active", "CreatedBy", "CreationTime", "DeletedBy", "DeletedTime", "Description", "ModifiedBy", "ModifiedTime", "TenantId", "Title" },
+                columns: new[] { "Id", "Active", "CreatedById", "CreationTime", "DeletedById", "DeletedTime", "Description", "ModifiedById", "ModifiedTime", "TenantId", "Title" },
                 values: new object[,]
                 {
                     { 4, true, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, null, null, null, 0, "شاسی" },

@@ -65,6 +65,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
             family.Description = request.Desc;
             family.MarriageDate = marriageDate.Date;
             family.MarriageDateMiladi = marriageDate.MiladiDate;
+            family.DiscoveryMethodId = request.DiscoveryMethodId;
             family.Tel = request.Phone;
             family.Address = request.Address;
             family.Active = request.Active;

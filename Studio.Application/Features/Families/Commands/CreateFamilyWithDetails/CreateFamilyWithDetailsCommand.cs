@@ -10,7 +10,7 @@ public class CreateFamilyWithDetailsCommand : IRequest<Result<Guid>>
     public bool Active { get; set; }
     public string Address { get; set; }
     public string Desc { get; set; }
-    public Guid? DiscoveryMethod { get; set; }
+    public Guid? DiscoveryMethodId { get; set; }
     public PersonDto Father { get; set; }
     public PersonDto Mother { get; set; }
     public List<ChildDto> Children { get; set; }

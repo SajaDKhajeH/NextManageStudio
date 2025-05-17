@@ -22,7 +22,7 @@ namespace Studio.Infrastructure.Persistence.Interceptors
                 if (entry.Entity is BaseEntity entity && entry.State == EntityState.Modified)
                 {
                     entity.ModifiedTime = DateTime.UtcNow;
-                    entity.ModifiedBy = currentUserService.UserId;
+                    entity.ModifiedById = currentUserService.UserId;
                 }
             }
 
