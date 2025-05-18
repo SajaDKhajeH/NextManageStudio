@@ -13,5 +13,6 @@ public class Cost : BaseEntity<Guid>
     public User PayFrom { get; set; }
     public Guid PayToId { get; set; }
     public User PayTo { get; set; }
+    public User CreatedBy { get; set; }
     public string Description { get; set; }
 }

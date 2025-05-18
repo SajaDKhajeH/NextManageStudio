@@ -42,7 +42,8 @@ public class GetCostsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetCo
         .Take(request.PageSize)
         .Select(x => new CostDto
         {
-            CreatedBy = x.CreatedById.ToString(),
+            Id = x.Id,
+            CreatedBy = $"{x.CreatedBy.FirstName} {x.CreatedBy.LastName}",
             CreationTime = x.CreationTime.ToShamsi(),
             Date = x.Date,
             ExpenseType = x.ExpenseType.Title,

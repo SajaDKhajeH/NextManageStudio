@@ -37,7 +37,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                     return Result<Guid>.Failed("Father's Mobile has already been registered.");
                 }
             }
-            var fatherBirthDate = new BirthDate(request.Father.BirthDate);
+            var fatherBirthDate = new PersianDate(request.Father.BirthDate);
             var father = new Person
             {
                 Id = Guid.NewGuid(),
@@ -49,7 +49,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 Gender = request.Father.Gender,
             };
             _uow.Persons.Add(father);
-            var motherBirthDate = new BirthDate(request.Mother.BirthDate);
+            var motherBirthDate = new PersianDate(request.Mother.BirthDate);
             var mother = new Person
             {
                 Id = Guid.NewGuid(),
@@ -61,7 +61,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 Gender = request.Mother.Gender,
             };
             _uow.Persons.Add(mother);
-            var marriageDate = new BirthDate(request.MarriageDate);
+            var marriageDate = new PersianDate(request.MarriageDate);
             var family = new Family
             {
                 Id = Guid.NewGuid(),
@@ -82,7 +82,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
             {
                 foreach (var childDto in request.Children)
                 {
-                    var childBirthDate = new BirthDate(childDto.BirthDate);
+                    var childBirthDate = new PersianDate(childDto.BirthDate);
                     var child = new Child
                     {
                         Id = Guid.NewGuid(),

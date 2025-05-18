@@ -39,7 +39,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                     return Result<Guid>.Failed("Father's Mobile has already been registered.");
                 }
             }
-            var fatherBirthDate = new BirthDate(request.Father.BirthDate);
+            var fatherBirthDate = new PersianDate(request.Father.BirthDate);
             var father = await _uow.Persons.SingleAsync(x => x.Id == request.Father.Id.Value);
             father.FirstName = request.Father.FirstName;
             father.LastName = request.Father.LastName;
@@ -49,7 +49,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
             father.Gender = request.Father.Gender;
             _uow.Persons.Update(father);
 
-            var motherBirthDate = new BirthDate(request.Mother.BirthDate);
+            var motherBirthDate = new PersianDate(request.Mother.BirthDate);
             var mother = await _uow.Persons.SingleAsync(x => x.Id == request.Mother.Id.Value);
             mother.FirstName = request.Mother.FirstName;
             mother.LastName = request.Mother.LastName;
@@ -59,7 +59,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
             mother.Gender = request.Mother.Gender;
             _uow.Persons.Update(mother);
 
-            var marriageDate = new BirthDate(request.MarriageDate);
+            var marriageDate = new PersianDate(request.MarriageDate);
             var family = await _uow.Families.Include(x => x.Children).SingleAsync(x => x.Id == request.Id);
             family.Title = request.Title;
             family.Description = request.Desc;
@@ -92,7 +92,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
 
                 child.FirstName = childDto.FirstName;
                 child.Gender = childDto.Gender;
-                var childBirthDate = new BirthDate(childDto.BirthDate);
+                var childBirthDate = new PersianDate(childDto.BirthDate);
                 child.BirthDate = childBirthDate.Date;
                 child.BirthDateMiladi = childBirthDate.MiladiDate;
                 child.HospitalId = childDto.HospitalId;

@@ -2,6 +2,8 @@
 
 public class GetCostDto
 {
+    public string ExpenseTitle { get; set; }
+    public string PayFrom { get; set; }
     public Guid PayFromId { get; set; }
     public decimal Price { get; set; }
     public Guid ExpenseTypeId { get; set; }

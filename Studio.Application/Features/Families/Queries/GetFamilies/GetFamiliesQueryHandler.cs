@@ -27,11 +27,11 @@ public class GetFamiliesQueryHandler(IStudioUnitOfWork uow)
         if (request.HospitalId.HasValue)
             familiesQuery = familiesQuery.Where(x => x.Family.Children.Any(y => (y.HospitalId ?? Guid.Empty) == request.HospitalId.Value));
 
-        var fromDate = new BirthDate(request.FromDate);
+        var fromDate = new PersianDate(request.FromDate);
         if (fromDate.HasDate)
             familiesQuery = familiesQuery.Where(x => x.Family.CreationTime.Date >= fromDate.MiladiDate);
 
-        var toDate = new BirthDate(request.ToDate);
+        var toDate = new PersianDate(request.ToDate);
         if (toDate.HasDate)
             familiesQuery = familiesQuery.Where(x => x.Family.CreationTime.Date >= toDate.MiladiDate);
 

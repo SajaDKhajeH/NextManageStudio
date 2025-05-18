@@ -1,4 +1,5 @@
 ﻿using Studio.Domain.Entities;
+using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Costs.Commands.CreateCost;
 public class CreateCostCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateCostCommand, Result<Guid>>
@@ -7,13 +8,13 @@ public class CreateCostCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
     {
         var cost = new Cost
         {
-            ExpenseTypeId = request.CostTypeId,
+            ExpenseTypeId = request.ExpenseTypeId,
             Price = request.Price,
-            Date = request.Date,
-            PayTypeId = request.PaidType,
-            TrackingCode = request.RefNumber,
-            PayFromId = request.PaidFrom,
-            PayToId = request.PaidTo,
+            Date = new PersianDate(request.Date).Date,
+            PayTypeId = request.PayTypeId,
+            TrackingCode = request.TrackingCode,
+            PayFromId = request.PayFromId,
+            PayToId = request.PayToId,
             Description = request.Desc
         };
 

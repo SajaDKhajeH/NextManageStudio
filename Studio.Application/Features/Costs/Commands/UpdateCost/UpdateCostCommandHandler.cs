@@ -1,4 +1,6 @@
-﻿namespace Studio.Application.Features.Costs.Commands.UpdateCost;
+﻿using Studio.Domain.ValueObjects;
+
+namespace Studio.Application.Features.Costs.Commands.UpdateCost;
 public class UpdateCostCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<UpdateCostCommand, Result<Guid>>
 {
     public async Task<Result<Guid>> Handle(UpdateCostCommand request, CancellationToken cancellationToken)
@@ -10,13 +12,13 @@ public class UpdateCostCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<U
             return Result<Guid>.Failed("Cost entity not found.");
         }
 
-        cost.ExpenseTypeId = request.CostTypeId;
+        cost.ExpenseTypeId = request.ExpenseTypeId;
         cost.Price = request.Price;
-        cost.Date = request.Date;
-        cost.PayTypeId = request.PaidType;
-        cost.TrackingCode = request.RefNumber;
-        cost.PayFromId = request.PaidFrom;
-        cost.PayToId = request.PaidTo;
+        cost.Date = new PersianDate(request.Date).Date;
+        cost.PayTypeId = request.PayTypeId;
+        cost.TrackingCode = request.TrackingCode;
+        cost.PayFromId = request.PayFromId;
+        cost.PayToId = request.PayToId;
         cost.Description = request.Desc;
 
         uow.Costs.Update(cost);

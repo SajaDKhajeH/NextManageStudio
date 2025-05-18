@@ -4,11 +4,9 @@ namespace Studio.Application.Features.Costs.Queries;
 
 public class GetCostQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetCostQuery, Result<GetCostDto>>
 {
-    private readonly IStudioUnitOfWork _uow = uow;
-
     public async Task<Result<GetCostDto>> Handle(GetCostQuery request, CancellationToken cancellationToken)
     {
-        var cost = await _uow.Costs
+        var cost = await uow.Costs
             .Where(x => x.Id == request.CostId)
             .Select(x => new GetCostDto
             {
@@ -17,6 +15,8 @@ public class GetCostQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetCos
                 ExpenseTypeId = x.ExpenseTypeId,
                 PayTypeId = x.PayTypeId,
                 PayFromId = x.PayFromId,
+                PayFrom = $"{x.PayFrom.FirstName} {x.PayFrom.LastName}",
+                ExpenseTitle = x.ExpenseType.Title,
                 PayToId = x.PayToId,
                 Price = x.Price,
                 TrackingCode = x.TrackingCode
