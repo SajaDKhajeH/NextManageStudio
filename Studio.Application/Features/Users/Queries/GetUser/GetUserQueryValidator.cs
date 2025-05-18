@@ -6,7 +6,7 @@ public class GetUserQueryValidator : AbstractValidator<GetUserQuery>
 {
     public GetUserQueryValidator()
     {
-        RuleFor(u => u.Id)
+        RuleFor(x => x.Id)
             .NotEmpty()
             .WithMessage("this field is Required");
     }

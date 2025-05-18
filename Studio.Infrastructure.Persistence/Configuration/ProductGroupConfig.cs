@@ -23,7 +23,5 @@ internal class ProductGroupConfig : IEntityTypeConfiguration<ProductGroup>
         entity.Property(pg => pg.Active)
         .HasDefaultValue(true);
 
-
-        entity.HasData(ProductGroupSeed.Get());
     }
 }

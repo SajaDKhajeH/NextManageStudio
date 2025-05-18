@@ -12,19 +12,19 @@ public class UserConfig : IEntityTypeConfiguration<User>
     {
         entity.SetBaseEntityConfig();
 
-        entity.Property(u => u.FirstName)
+        entity.Property(x => x.FirstName)
             .HasMaxLength(59)
             .IsRequired();
 
-        entity.Property(u => u.LastName)
+        entity.Property(x => x.LastName)
             .HasMaxLength(59)
             .IsRequired();
 
-        entity.Property(u => u.UserName)
+        entity.Property(x => x.UserName)
             .HasMaxLength(59)
             .IsRequired();
 
-        entity.Property(u => u.Password)
+        entity.Property(x => x.Password)
             .HasMaxLength(59)
             .IsRequired();
 
@@ -40,6 +40,6 @@ public class UserConfig : IEntityTypeConfiguration<User>
         entity.HasMany(x => x.Roles)
             .WithMany();
 
-        entity.HasData(UserSeed.Get());
+        entity.HasData(UserSeed.GetAdmin());
     }
 }

@@ -7,6 +7,7 @@ namespace Studio.Infrastructure.Persistence.Context;
 
 public partial class StudioUnitOfWork
 {
+    public DbSet<Tenant> Tenants => _context.Set<Tenant>();
     public DbSet<User> Users => _context.Set<User>();
     public DbSet<Role> Roles => _context.Set<Role>();
     public DbSet<Item> Items => _context.Set<Item>();
@@ -24,4 +25,5 @@ public partial class StudioUnitOfWork
     public DbSet<Setting> Settings => _context.Set<Setting>();
     public DbSet<InvoiceStatus> InvoiceStatuses => _context.Set<InvoiceStatus>();
     public DbSet<Notification> Notifications => _context.Set<Notification>();
+    public DbSet<Cost> Costs => _context.Set<Cost>();
 }

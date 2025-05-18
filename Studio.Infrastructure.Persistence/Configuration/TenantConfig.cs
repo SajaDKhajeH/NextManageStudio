@@ -1,0 +1,40 @@
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Studio.Domain.Entities;
+
+namespace Studio.Infrastructure.Persistence.Configuration;
+
+public class TenantConfig : IEntityTypeConfiguration<Tenant>
+{
+    public void Configure(EntityTypeBuilder<Tenant> entity)
+    {
+        entity.Property(x => x.FullName)
+        .HasMaxLength(110)
+        .IsRequired();
+
+        entity.Property(x => x.BusinessName)
+            .HasMaxLength(110)
+            .IsRequired();
+
+        entity.Property(x => x.DomainName)
+            .HasMaxLength(59)
+            .IsRequired();
+
+        entity.Property(x => x.WebsiteUrl)
+            .HasMaxLength(59)
+            .IsRequired();
+
+        entity.Property(x => x.ApiKey)
+            .HasMaxLength(255)
+            .IsRequired();
+
+        entity.Property(x => x.Mobile)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        entity.Property(x => x.CreationTime)
+            .HasColumnType("datetime2(0)")
+            .HasDefaultValueSql("GETDATE()")
+            .IsRequired();
+    }
+}

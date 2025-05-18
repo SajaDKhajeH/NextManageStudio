@@ -20,28 +20,4 @@ internal static class UserSeed
             CreationTime = DateTime.Parse("2025-05-09 14:26:15.017")
         };
     }
-    public static User GetSecretary()
-    {
-        return new User
-        {
-            Id = new Guid("98377E94-9A06-4592-8B76-45B4536839C8"),
-            FirstName = "منشی",
-            LastName = "سیس دار",
-            Active = true,
-            UserName = "m",
-            Password = "1",
-            Gender = Domain.Enums.Gender.Female,
-            CreatedById = Guid.Empty,
-            TenantId = 1,
-            CreationTime = DateTime.Parse("2025-05-09 14:26:15.017")
-        };
-    }
-    public static User[] Get()
-    {
-        return
-        [
-            GetAdmin(),
-            GetSecretary()
-        ];
-    }
 }

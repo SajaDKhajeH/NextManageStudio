@@ -18,6 +18,7 @@ public interface IUnitOfWork : IDisposable, IAsyncDisposable
 
 public interface IStudioUnitOfWork : IUnitOfWork
 {
+    public DbSet<Tenant> Tenants { get; }
     public DbSet<User> Users { get; }
     public DbSet<Item> Items { get; }
     public DbSet<Category> Categories { get; }
@@ -35,4 +36,5 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Page> Pages { get; }
     public DbSet<Setting> Settings { get; }
     public DbSet<Notification> Notifications { get; }
+    public DbSet<Cost> Costs { get; }
 }

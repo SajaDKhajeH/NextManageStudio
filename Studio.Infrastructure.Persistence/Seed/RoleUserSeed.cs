@@ -6,8 +6,11 @@ internal static class RoleUserSeed
     {
         return
         [
-            new { UserId = UserSeed.GetAdmin().Id,RolesId = RoleSeed.GetAdminRole().Id },
-            new { UserId = UserSeed.GetSecretary().Id,RolesId = RoleSeed.GetSecretaryRole().Id }
+            new 
+            { 
+                UserId = UserSeed.GetAdmin().Id,
+                RolesId = RoleSeed.GetAdminRole().Id
+            }
         ];
     }
 }

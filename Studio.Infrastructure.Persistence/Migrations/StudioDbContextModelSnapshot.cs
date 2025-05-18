@@ -42,11 +42,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             RolesId = (byte)1,
                             UserId = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf")
-                        },
-                        new
-                        {
-                            RolesId = (byte)5,
-                            UserId = new Guid("98377e94-9a06-4592-8b76-45b4536839c8")
                         });
                 });
 
@@ -54,6 +49,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 {
                     b.Property<short>("Id")
                         .HasColumnType("smallint");
+
+                    b.Property<bool>("IsSystemic")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -68,27 +66,44 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = (short)6,
+                            IsSystemic = false,
                             Title = "نحوه آشنایی"
                         },
                         new
                         {
+                            Id = (short)9,
+                            IsSystemic = true,
+                            Title = "نحوه پرداخت"
+                        },
+                        new
+                        {
                             Id = (short)10,
+                            IsSystemic = false,
                             Title = "موضوع عکاسی"
                         },
                         new
                         {
                             Id = (short)12,
+                            IsSystemic = false,
                             Title = " بیمارستان محل تولد"
                         },
                         new
                         {
                             Id = (short)13,
+                            IsSystemic = false,
                             Title = "نوع هزینه"
                         },
                         new
                         {
                             Id = (short)15,
+                            IsSystemic = false,
                             Title = "لوکیشن"
+                        },
+                        new
+                        {
+                            Id = (short)16,
+                            IsSystemic = false,
+                            Title = "صندوق و بانک"
                         });
                 });
 
@@ -157,6 +172,83 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("HospitalId");
 
                     b.ToTable("Child", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Cost", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<string>("Date")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("char(10)")
+                        .IsFixedLength();
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid?>("DeletedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<Guid>("ExpenseTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ModifiedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<Guid>("PayFromId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PayToId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PayTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TrackingCode")
+                        .HasMaxLength(59)
+                        .HasColumnType("nvarchar(59)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpenseTypeId");
+
+                    b.HasIndex("PayFromId");
+
+                    b.HasIndex("PayToId");
+
+                    b.HasIndex("PayTypeId");
+
+                    b.ToTable("Cost", "base");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Family", b =>
@@ -527,152 +619,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("InvoiceStatus", "base");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Active = true,
-                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
-                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
-                            Deleted = false,
-                            IsEditable = true,
-                            IsRemovable = false,
-                            NotificationTemplate = "",
-                            Priority = 1,
-                            SendToFather = false,
-                            SendToMother = false,
-                            TenantId = 1,
-                            Title = "پیش فاکتور"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Active = true,
-                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
-                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
-                            Deleted = false,
-                            IsEditable = true,
-                            IsRemovable = false,
-                            NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما منتظر تایید شما برای ارسال به چاپخانه هست",
-                            Priority = 2,
-                            SendToFather = false,
-                            SendToMother = false,
-                            TenantId = 1,
-                            Title = "در انتظار تایید مشتری"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Active = true,
-                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
-                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
-                            Deleted = false,
-                            IsEditable = true,
-                            IsRemovable = false,
-                            NotificationTemplate = "",
-                            Priority = 3,
-                            SendToFather = false,
-                            SendToMother = false,
-                            TenantId = 1,
-                            Title = "در انتظار انتخاب توسط مشتری"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Active = true,
-                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
-                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
-                            Deleted = false,
-                            IsEditable = true,
-                            IsRemovable = false,
-                            NotificationTemplate = "",
-                            Priority = 4,
-                            SendToFather = false,
-                            SendToMother = false,
-                            TenantId = 1,
-                            Title = "آماده برای طراحی"
-                        },
-                        new
-                        {
-                            Id = 5,
-                            Active = true,
-                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
-                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
-                            Deleted = false,
-                            IsEditable = true,
-                            IsRemovable = false,
-                            NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما در دست طراحی قرار گرفته است",
-                            Priority = 5,
-                            SendToFather = false,
-                            SendToMother = false,
-                            TenantId = 1,
-                            Title = "در دست طراحی"
-                        },
-                        new
-                        {
-                            Id = 6,
-                            Active = true,
-                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
-                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
-                            Deleted = false,
-                            IsEditable = true,
-                            IsRemovable = false,
-                            NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما آماده چاپ هست",
-                            Priority = 6,
-                            SendToFather = false,
-                            SendToMother = false,
-                            TenantId = 1,
-                            Title = "آماده برای چاپ"
-                        },
-                        new
-                        {
-                            Id = 7,
-                            Active = true,
-                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
-                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
-                            Deleted = false,
-                            IsEditable = true,
-                            IsRemovable = false,
-                            NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما به چاپخانه ارسال شد",
-                            Priority = 7,
-                            SendToFather = false,
-                            SendToMother = false,
-                            TenantId = 1,
-                            Title = "ارسال به چاپخانه"
-                        },
-                        new
-                        {
-                            Id = 8,
-                            Active = true,
-                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
-                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
-                            Deleted = false,
-                            IsEditable = true,
-                            IsRemovable = false,
-                            NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما آماده تحویل هست",
-                            Priority = 8,
-                            SendToFather = false,
-                            SendToMother = false,
-                            TenantId = 1,
-                            Title = "آماده تحویل"
-                        },
-                        new
-                        {
-                            Id = 9,
-                            Active = true,
-                            CreatedById = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
-                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
-                            Deleted = false,
-                            IsEditable = true,
-                            IsRemovable = false,
-                            NotificationTemplate = "",
-                            Priority = 9,
-                            SendToFather = false,
-                            SendToMother = false,
-                            TenantId = 1,
-                            Title = "تحویل به مشتری"
-                        });
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Item", b =>
@@ -1124,68 +1070,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("ProductGroup", "base");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 4,
-                            Active = true,
-                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
-                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified),
-                            Deleted = false,
-                            TenantId = 0,
-                            Title = "شاسی"
-                        },
-                        new
-                        {
-                            Id = 5,
-                            Active = true,
-                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
-                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 7, 803, DateTimeKind.Unspecified),
-                            Deleted = false,
-                            TenantId = 0,
-                            Title = "قاب"
-                        },
-                        new
-                        {
-                            Id = 6,
-                            Active = true,
-                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
-                            CreationTime = new DateTime(2024, 12, 2, 22, 16, 15, 430, DateTimeKind.Unspecified),
-                            Deleted = false,
-                            TenantId = 0,
-                            Title = "چاپ"
-                        },
-                        new
-                        {
-                            Id = 7,
-                            Active = true,
-                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
-                            CreationTime = new DateTime(2024, 12, 17, 10, 12, 18, 200, DateTimeKind.Unspecified),
-                            Deleted = false,
-                            TenantId = 0,
-                            Title = "آلبوم"
-                        },
-                        new
-                        {
-                            Id = 8,
-                            Active = true,
-                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
-                            CreationTime = new DateTime(2024, 12, 17, 10, 12, 24, 717, DateTimeKind.Unspecified),
-                            Deleted = false,
-                            TenantId = 0,
-                            Title = "ترکیبی"
-                        },
-                        new
-                        {
-                            Id = 9,
-                            Active = true,
-                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
-                            CreationTime = new DateTime(2024, 12, 22, 12, 10, 47, 947, DateTimeKind.Unspecified),
-                            Deleted = false,
-                            TenantId = 0,
-                            Title = "فایل ادیت شده"
-                        });
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Role", b =>
@@ -1266,36 +1150,57 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Setting", "base");
+                });
 
-                    b.HasData(
-                        new
-                        {
-                            Id = (short)1,
-                            Key = "IsToman",
-                            TenantId = 1,
-                            Value = "1"
-                        },
-                        new
-                        {
-                            Id = (short)2,
-                            Key = "StudioName",
-                            TenantId = 1,
-                            Value = "Mahya"
-                        },
-                        new
-                        {
-                            Id = (short)3,
-                            Key = "KavenegarApiKey",
-                            TenantId = 1,
-                            Value = "KavenegarApiKey"
-                        },
-                        new
-                        {
-                            Id = (short)4,
-                            Key = "KavenegarSender",
-                            TenantId = 1,
-                            Value = "KavenegarSender"
-                        });
+            modelBuilder.Entity("Studio.Domain.Entities.Tenant", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ApiKey")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("BusinessName")
+                        .IsRequired()
+                        .HasMaxLength(110)
+                        .HasColumnType("nvarchar(110)");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<string>("DomainName")
+                        .IsRequired()
+                        .HasMaxLength(59)
+                        .HasColumnType("nvarchar(59)");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(110)
+                        .HasColumnType("nvarchar(110)");
+
+                    b.Property<string>("Mobile")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("WebsiteUrl")
+                        .IsRequired()
+                        .HasMaxLength(59)
+                        .HasColumnType("nvarchar(59)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Tenant", "base");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.User", b =>
@@ -1350,24 +1255,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Password = "1",
                             Phone = "",
                             UserName = "admin"
-                        },
-                        new
-                        {
-                            Id = new Guid("98377e94-9a06-4592-8b76-45b4536839c8"),
-                            CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
-                            CreationTime = new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified),
-                            Deleted = false,
-                            FirstName = "منشی",
-                            Gender = (byte)1,
-                            LastName = "سیس دار",
-                            Mobile = "",
-                            TenantId = 1,
-                            Active = true,
-                            Address = "",
-                            Description = "",
-                            Password = "1",
-                            Phone = "",
-                            UserName = "m"
                         });
                 });
 
@@ -1399,6 +1286,41 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasForeignKey("HospitalId");
 
                     b.Navigation("Hospital");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Cost", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Item", "ExpenseType")
+                        .WithMany()
+                        .HasForeignKey("ExpenseTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.User", "PayFrom")
+                        .WithMany()
+                        .HasForeignKey("PayFromId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.User", "PayTo")
+                        .WithMany()
+                        .HasForeignKey("PayToId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Item", "PayType")
+                        .WithMany()
+                        .HasForeignKey("PayTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ExpenseType");
+
+                    b.Navigation("PayFrom");
+
+                    b.Navigation("PayTo");
+
+                    b.Navigation("PayType");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Invoices.Invoice", b =>

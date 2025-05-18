@@ -16,10 +16,9 @@ public class SoftDeleteInterceptor(ICurrentUserService currentUserService) : Sav
         {
             if (entry.Entity is BaseEntity entity && entry.State == EntityState.Deleted)
             {
-                // اعمال حذف منطقی
                 entry.State = EntityState.Modified;
                 entity.Deleted = true;
-                entity.DeletedById = currentUserService.UserId; // دریافت کاربر فعلی
+                entity.DeletedById = currentUserService.UserId;
                 entity.DeletedTime = DateTime.UtcNow;
             }
         }

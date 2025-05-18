@@ -7,7 +7,7 @@ public class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
 {
     public CreateUserCommandValidator(IStringLocalizer<SharedResource> localizer)
     {
-        RuleFor(u => u.FirstName)
+        RuleFor(x => x.FirstName)
                .NotEmpty().WithMessage(localizer["FirstNameRequired"])
                .MaximumLength(50).WithMessage(localizer["FirstNameMaxLength"]);
     }

@@ -21,6 +21,5 @@ public class SettingConfig : IEntityTypeConfiguration<Setting>
             .HasMaxLength(255)
             .IsRequired();
 
-        entity.HasData(SettingSeed.Get());
     }
 }

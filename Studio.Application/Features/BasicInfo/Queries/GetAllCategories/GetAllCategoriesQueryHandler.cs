@@ -2,16 +2,17 @@
 
 namespace Studio.Application.Features.BasicInfo.Queries.GetAllCategories;
 
-public class GetAllCategoriesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetAllCategoriesQuery, List<ItemComboBoxDto<int>>>
+public class GetAllCategoriesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetAllCategoriesQuery, List<CategoryDto>>
 {
     private readonly IStudioUnitOfWork _uow = uow;
-    public async Task<List<ItemComboBoxDto<int>>> Handle(GetAllCategoriesQuery request, CancellationToken cancellationToken)
+    public async Task<List<CategoryDto>> Handle(GetAllCategoriesQuery request, CancellationToken cancellationToken)
     {
         var items = await _uow.Categories
-        .Select(i => new ItemComboBoxDto<int>
+        .Select(i => new CategoryDto
         {
             Id = i.Id,
-            Title = i.Title
+            Title = i.Title,
+            IsSystemic = i.IsSystemic
         }).ToListAsync(cancellationToken);
         return items;
     }

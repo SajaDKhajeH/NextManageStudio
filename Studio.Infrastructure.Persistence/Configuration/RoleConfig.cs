@@ -9,11 +9,11 @@ public class RoleConfig : IEntityTypeConfiguration<Role>
 {
     public void Configure(EntityTypeBuilder<Role> entity)
     {
-        entity.Property(u => u.Title)
+        entity.Property(x => x.Title)
             .HasMaxLength(59)
             .IsRequired();
 
-        entity.Property(u => u.Name)
+        entity.Property(x => x.Name)
             .IsUnicode(false)
             .HasMaxLength(59)
             .IsRequired();

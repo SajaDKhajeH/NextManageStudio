@@ -4,7 +4,6 @@ using Studio.Application.Dtos;
 using Studio.Application.Features.BasicInfo.Commands.DeleteItem;
 using Studio.Application.Features.BasicInfo.Queries.GetAllCategories;
 using Studio.Application.Features.BasicInfo.Queries.GetItems;
-using Studio.Application.Features.Families.Commands.DeleteFamily;
 using Studio.Application.Features.Items.Commands.CreateItem;
 using Studio.Application.Features.Items.Queries.GetAllItems;
 using Studio.Domain.Enums;
@@ -48,6 +47,12 @@ public class BasicDataController : BaseController
         return await Mediator.Send(query);
     }
     [HttpGet]
-    public async Task<ActionResult<List<ItemComboBoxDto<int>>>> GetCategories([FromQuery] GetAllCategoriesQuery query)
-    => await Mediator.Send(query);
+    public async Task<ActionResult<List<ItemComboBoxDto>>> PayTypes([FromQuery] GetAllItemsQuery query)
+    {
+        query.CategoryId = (short)Categories.PayType;
+        return await Mediator.Send(query);
+    }
+    [HttpGet]
+    public async Task<ActionResult<List<CategoryDto>>> GetCategories([FromQuery] GetAllCategoriesQuery query)
+        => await Mediator.Send(query);
 }

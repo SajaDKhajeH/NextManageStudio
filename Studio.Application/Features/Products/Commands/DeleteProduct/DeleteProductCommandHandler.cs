@@ -2,20 +2,18 @@
 
 public class DeleteProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<DeleteProductCommand, Result>
 {
-    private readonly IStudioUnitOfWork _uow = uow;
-
     public async Task<Result> Handle(DeleteProductCommand request, CancellationToken cancellationToken)
     {
-        var product = await _uow.Products.FindAsync(request.ProductId, cancellationToken);
+        var product = await uow.Products.FindAsync(request.ProductId, cancellationToken);
 
         if (product == null)
         {
             return Result.Failed("Product not found.");
         }
 
-        _uow.Products.Remove(product);
+        uow.Products.Remove(product);
 
-        var result = await _uow.SaveChangesAsync(cancellationToken);
+        var result = await uow.SaveChangesAsync(cancellationToken);
         return result;
     }
 }

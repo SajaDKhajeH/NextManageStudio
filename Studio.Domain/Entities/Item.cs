@@ -2,6 +2,14 @@
 
 public class Item : BaseEntity<Guid>
 {
+    public Item()
+    {
+            
+    }
+    public Item(string title)
+    {
+        Title = title;
+    }
     public Category Category { get; set; }
     public short CategoryId { get; set; }
     public string Title { get; set; }

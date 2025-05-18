@@ -29,8 +29,5 @@ public class InvoiceStatusConfig : IEntityTypeConfiguration<InvoiceStatus>
 
         entity.Property(ic => ic.CreationTime)
         .IsRequired();
-
-
-        entity.HasData(InvoiceStatusSeed.Get());
     }
 }

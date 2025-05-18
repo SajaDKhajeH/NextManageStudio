@@ -15,9 +15,7 @@ public static class ConfigureServices
             cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly());
             cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(ValidationBehaviour<,>));
         });
-        
         services.AddLocalization(options => options.ResourcesPath = "Resources");
-        //  services.AddScoped<IAuthenticationService, AuthenticationService>();
         return services;
     }
 }

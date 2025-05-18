@@ -22,7 +22,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 columns: table => new
                 {
                     Id = table.Column<short>(type: "smallint", nullable: false),
-                    Title = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false)
+                    Title = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
+                    IsSystemic = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -57,23 +58,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Family", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "InvoiceChange",
-                schema: "base",
-                columns: table => new
-                {
-                    Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    InvoiceId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    ChangeText = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
-                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
-                    CreatedBy = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_InvoiceChange", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -208,6 +192,27 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Setting", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Tenant",
+                schema: "base",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    ApiKey = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
+                    FullName = table.Column<string>(type: "nvarchar(110)", maxLength: 110, nullable: false),
+                    Mobile = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    WebsiteUrl = table.Column<string>(type: "nvarchar(59)", maxLength: 59, nullable: false),
+                    DomainName = table.Column<string>(type: "nvarchar(59)", maxLength: 59, nullable: false),
+                    BusinessName = table.Column<string>(type: "nvarchar(110)", maxLength: 110, nullable: false),
+                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
+                    Active = table.Column<bool>(type: "bit", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Tenant", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -401,7 +406,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     IsGift = table.Column<bool>(type: "bit", nullable: false),
                     IsArchive = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
                     Delivered = table.Column<bool>(type: "bit", nullable: false),
-                    LastChangeId = table.Column<long>(type: "bigint", nullable: true),
                     TenantId = table.Column<int>(type: "int", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
                     CreatedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
@@ -421,13 +425,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         principalTable: "Family",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_Invoice_InvoiceChange_LastChangeId",
-                        column: x => x.LastChangeId,
-                        principalSchema: "base",
-                        principalTable: "InvoiceChange",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_Invoice_InvoiceStatus_InvoiceStatusId",
                         column: x => x.InvoiceStatusId,
@@ -456,6 +453,30 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         principalTable: "Person",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "InvoiceChange",
+                schema: "base",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    InvoiceId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ChangeText = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
+                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
+                    CreatedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_InvoiceChange", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_InvoiceChange_Invoice_InvoiceId",
+                        column: x => x.InvoiceId,
+                        principalSchema: "base",
+                        principalTable: "Invoice",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -504,31 +525,16 @@ namespace Studio.Infrastructure.Persistence.Migrations
             migrationBuilder.InsertData(
                 schema: "base",
                 table: "Category",
-                columns: new[] { "Id", "Title" },
+                columns: new[] { "Id", "IsSystemic", "Title" },
                 values: new object[,]
                 {
-                    { (short)6, "نحوه آشنایی" },
-                    { (short)10, "موضوع عکاسی" },
-                    { (short)12, " بیمارستان محل تولد" },
-                    { (short)13, "نوع هزینه" },
-                    { (short)15, "لوکیشن" }
-                });
-
-            migrationBuilder.InsertData(
-                schema: "base",
-                table: "InvoiceStatus",
-                columns: new[] { "Id", "Active", "CreatedById", "CreationTime", "DeletedById", "DeletedTime", "IsEditable", "IsRemovable", "ModifiedById", "ModifiedTime", "NotificationTemplate", "Priority", "SendToFather", "SendToMother", "TenantId", "Title" },
-                values: new object[,]
-                {
-                    { 1, true, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "", 1, false, false, 1, "پیش فاکتور" },
-                    { 2, true, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "سلام {{عنوان خانواده}} عزیز سفارش شما منتظر تایید شما برای ارسال به چاپخانه هست", 2, false, false, 1, "در انتظار تایید مشتری" },
-                    { 3, true, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "", 3, false, false, 1, "در انتظار انتخاب توسط مشتری" },
-                    { 4, true, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "", 4, false, false, 1, "آماده برای طراحی" },
-                    { 5, true, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "سلام {{عنوان خانواده}} عزیز سفارش شما در دست طراحی قرار گرفته است", 5, false, false, 1, "در دست طراحی" },
-                    { 6, true, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "سلام {{عنوان خانواده}} عزیز سفارش شما آماده چاپ هست", 6, false, false, 1, "آماده برای چاپ" },
-                    { 7, true, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "سلام {{عنوان خانواده}} عزیز سفارش شما به چاپخانه ارسال شد", 7, false, false, 1, "ارسال به چاپخانه" },
-                    { 8, true, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "سلام {{عنوان خانواده}} عزیز سفارش شما آماده تحویل هست", 8, false, false, 1, "آماده تحویل" },
-                    { 9, true, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, true, false, null, null, "", 9, false, false, 1, "تحویل به مشتری" }
+                    { (short)6, false, "نحوه آشنایی" },
+                    { (short)9, true, "نحوه پرداخت" },
+                    { (short)10, false, "موضوع عکاسی" },
+                    { (short)12, false, " بیمارستان محل تولد" },
+                    { (short)13, false, "نوع هزینه" },
+                    { (short)15, false, "لوکیشن" },
+                    { (short)16, false, "صندوق و بانک" }
                 });
 
             migrationBuilder.InsertData(
@@ -571,25 +577,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 schema: "base",
                 table: "Person",
                 columns: new[] { "Id", "Active", "Address", "BirthDate", "BirthDateMiladi", "CreatedById", "CreationTime", "DeletedById", "DeletedTime", "Description", "Discriminator", "FirstName", "Gender", "LastName", "MaxDiscountPriceAllow", "Mobile", "ModifiedById", "ModifiedTime", "Password", "Phone", "TenantId", "UserName" },
-                values: new object[,]
-                {
-                    { new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), true, "", null, null, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified), null, null, "", "User", "مدیر", (byte)2, "سیستم", null, "", null, null, "1", "", 1, "admin" },
-                    { new Guid("98377e94-9a06-4592-8b76-45b4536839c8"), true, "", null, null, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified), null, null, "", "User", "منشی", (byte)1, "سیس دار", null, "", null, null, "1", "", 1, "m" }
-                });
-
-            migrationBuilder.InsertData(
-                schema: "base",
-                table: "ProductGroup",
-                columns: new[] { "Id", "Active", "CreatedById", "CreationTime", "DeletedById", "DeletedTime", "Description", "ModifiedById", "ModifiedTime", "TenantId", "Title" },
-                values: new object[,]
-                {
-                    { 4, true, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2024, 12, 2, 22, 16, 1, 913, DateTimeKind.Unspecified), null, null, null, null, null, 0, "شاسی" },
-                    { 5, true, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2024, 12, 2, 22, 16, 7, 803, DateTimeKind.Unspecified), null, null, null, null, null, 0, "قاب" },
-                    { 6, true, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2024, 12, 2, 22, 16, 15, 430, DateTimeKind.Unspecified), null, null, null, null, null, 0, "چاپ" },
-                    { 7, true, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2024, 12, 17, 10, 12, 18, 200, DateTimeKind.Unspecified), null, null, null, null, null, 0, "آلبوم" },
-                    { 8, true, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2024, 12, 17, 10, 12, 24, 717, DateTimeKind.Unspecified), null, null, null, null, null, 0, "ترکیبی" },
-                    { 9, true, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2024, 12, 22, 12, 10, 47, 947, DateTimeKind.Unspecified), null, null, null, null, null, 0, "فایل ادیت شده" }
-                });
+                values: new object[] { new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"), true, "", null, null, new Guid("00000000-0000-0000-0000-000000000000"), new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified), null, null, "", "User", "مدیر", (byte)2, "سیستم", null, "", null, null, "1", "", 1, "admin" });
 
             migrationBuilder.InsertData(
                 schema: "base",
@@ -606,25 +594,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             migrationBuilder.InsertData(
                 schema: "base",
-                table: "Setting",
-                columns: new[] { "Id", "Key", "TenantId", "Value" },
-                values: new object[,]
-                {
-                    { (short)1, "IsToman", 1, "1" },
-                    { (short)2, "StudioName", 1, "Mahya" },
-                    { (short)3, "KavenegarApiKey", 1, "KavenegarApiKey" },
-                    { (short)4, "KavenegarSender", 1, "KavenegarSender" }
-                });
-
-            migrationBuilder.InsertData(
-                schema: "base",
                 table: "RoleUser",
                 columns: new[] { "RolesId", "UserId" },
-                values: new object[,]
-                {
-                    { (byte)1, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf") },
-                    { (byte)5, new Guid("98377e94-9a06-4592-8b76-45b4536839c8") }
-                });
+                values: new object[] { (byte)1, new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf") });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Child_FamilyId",
@@ -657,14 +629,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 column: "InvoiceStatusId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Invoice_LastChangeId",
-                schema: "base",
-                table: "Invoice",
-                column: "LastChangeId",
-                unique: true,
-                filter: "[LastChangeId] IS NOT NULL");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_Invoice_PhotographerId",
                 schema: "base",
                 table: "Invoice",
@@ -675,6 +639,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 schema: "base",
                 table: "Invoice",
                 column: "TypePhotographyId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_InvoiceChange_InvoiceId",
+                schema: "base",
+                table: "InvoiceChange",
+                column: "InvoiceId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_InvoiceDetail_InvoiceId",
@@ -727,6 +697,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 schema: "base");
 
             migrationBuilder.DropTable(
+                name: "InvoiceChange",
+                schema: "base");
+
+            migrationBuilder.DropTable(
                 name: "InvoiceDetail",
                 schema: "base");
 
@@ -740,6 +714,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             migrationBuilder.DropTable(
                 name: "Setting",
+                schema: "base");
+
+            migrationBuilder.DropTable(
+                name: "Tenant",
                 schema: "base");
 
             migrationBuilder.DropTable(
@@ -760,10 +738,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             migrationBuilder.DropTable(
                 name: "Family",
-                schema: "base");
-
-            migrationBuilder.DropTable(
-                name: "InvoiceChange",
                 schema: "base");
 
             migrationBuilder.DropTable(

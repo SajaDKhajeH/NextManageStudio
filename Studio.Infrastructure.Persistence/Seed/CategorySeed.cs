@@ -1,4 +1,5 @@
 ﻿using Studio.Domain.Entities;
+using Studio.Domain.Enums;
 
 namespace Studio.Infrastructure.Persistence.Seed;
 
@@ -8,11 +9,13 @@ internal static class CategorySeed
     {
         return
         [
-            new Category { Id = 6, Title = "نحوه آشنایی" },
-            new Category { Id = 10, Title = "موضوع عکاسی" },
-            new Category { Id = 12, Title = " بیمارستان محل تولد" },
-            new Category { Id = 13, Title = "نوع هزینه" },
-            new Category { Id = 15, Title = "لوکیشن" }
+            new Category { Id = ((short)Categories.DiscoveryMethod), Title = "نحوه آشنایی" },
+            new Category { Id = ((short)Categories.PayType), Title = "نحوه پرداخت",IsSystemic = true },
+            new Category { Id = ((short)Categories.PhotoTopic), Title = "موضوع عکاسی" },
+            new Category { Id = ((short)Categories.HospitalOfBirth), Title = " بیمارستان محل تولد" },
+            new Category { Id = ((short)Categories.ExpenseType), Title = "نوع هزینه" },
+            new Category { Id = ((short)Categories.Location), Title = "لوکیشن" },
+            new Category { Id = ((short)Categories.FundAndBank), Title = "صندوق و بانک"}
         ];
     }
 }
