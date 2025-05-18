@@ -10,6 +10,6 @@ public class GetCostDto
     public Guid PayTypeId { get; set; }
     public string Date { get; set; }
     public string TrackingCode { get; set; }
-    public Guid PayToId { get; set; }
+    public Guid? PayToId { get; set; }
     public string Desc { get; set; }
 }

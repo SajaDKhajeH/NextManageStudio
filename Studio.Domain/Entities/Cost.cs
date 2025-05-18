@@ -11,7 +11,7 @@ public class Cost : BaseEntity<Guid>
     public string TrackingCode { get; set; }
     public Guid PayFromId { get; set; }
     public User PayFrom { get; set; }
-    public Guid PayToId { get; set; }
+    public Guid? PayToId { get; set; }
     public User PayTo { get; set; }
     public User CreatedBy { get; set; }
     public string Description { get; set; }

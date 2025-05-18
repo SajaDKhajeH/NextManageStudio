@@ -30,9 +30,6 @@ public class CostConfig : IEntityTypeConfiguration<Cost>
         entity.Property(x => x.PayFromId)
             .IsRequired();
 
-        entity.Property(x => x.PayToId)
-            .IsRequired();
-
         entity.Property(x => x.Description)
             .HasMaxLength(4000);
     }

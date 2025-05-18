@@ -222,7 +222,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("PayFromId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("PayToId")
+                    b.Property<Guid?>("PayToId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("PayTypeId")
@@ -1312,9 +1312,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasOne("Studio.Domain.Entities.User", "PayTo")
                         .WithMany()
-                        .HasForeignKey("PayToId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("PayToId");
 
                     b.HasOne("Studio.Domain.Entities.Item", "PayType")
                         .WithMany()
