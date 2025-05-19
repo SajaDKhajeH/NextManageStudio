@@ -26,7 +26,6 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
         {
             payTypes[i].Priority = (short)(i + 1);
             payTypes[i].CategoryId = ((short)Domain.Enums.Categories.PayType);
-
         }
         _uow.Items.AddRange(payTypes);
         #endregion

@@ -29,5 +29,6 @@ public static class ModelBuilderExtentions
         modelBuilder.Entity<Product>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
         modelBuilder.Entity<Item>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
         modelBuilder.Entity<Cost>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
+        modelBuilder.Entity<Pay>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
     }
 }

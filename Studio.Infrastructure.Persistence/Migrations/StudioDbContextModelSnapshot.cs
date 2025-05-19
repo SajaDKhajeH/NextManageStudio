@@ -682,6 +682,91 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("Item", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Pay", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("BedPrice")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<decimal>("BesPrice")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<Guid?>("CashBankId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<string>("Date")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("char(10)")
+                        .IsFixedLength();
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid?>("DeletedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("InvoiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("MiladiDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("ModifiedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<Guid>("PayTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TrackingCode")
+                        .HasMaxLength(59)
+                        .HasColumnType("nvarchar(59)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CashBankId");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("FamilyId");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.HasIndex("PayTypeId");
+
+                    b.ToTable("Pay", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Permissions.Page", b =>
                 {
                     b.Property<short>("Id")
@@ -1410,6 +1495,45 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Pay", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Item", "CashBank")
+                        .WithMany()
+                        .HasForeignKey("CashBankId");
+
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.User", "Family")
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Invoices.Invoice", "Invoice")
+                        .WithMany()
+                        .HasForeignKey("InvoiceId");
+
+                    b.HasOne("Studio.Domain.Entities.Item", "PayType")
+                        .WithMany()
+                        .HasForeignKey("PayTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CashBank");
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Family");
+
+                    b.Navigation("Invoice");
+
+                    b.Navigation("PayType");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Permissions.Permission", b =>

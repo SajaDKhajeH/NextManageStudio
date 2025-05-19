@@ -37,4 +37,5 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Setting> Settings { get; }
     public DbSet<Notification> Notifications { get; }
     public DbSet<Cost> Costs { get; }
+    public DbSet<Pay> Payments { get; }
 }

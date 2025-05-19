@@ -26,12 +26,16 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
     {
         modelBuilder.Ignore<BaseEntity>();
 
-        //for migration
-        modelBuilder.AddGlobalFilters(1);
 
-        //TODO:
-        //var tenantContext = tenantService.CurrentTenant;
-        //modelBuilder.AddGlobalFilters(tenantContext.TenantId);
+        //#if DEBUG
+        modelBuilder.AddGlobalFilters(1);
+        //        modelBuilder.AddGlobalFilters(1);
+        //#else
+        //        var tenantContext = tenantService.CurrentTenant;
+        //        modelBuilder.AddGlobalFilters(tenantContext.TenantId);
+        //#endif
+
+
 
         modelBuilder.HasDefaultSchema("base");
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
