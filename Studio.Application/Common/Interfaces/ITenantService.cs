@@ -1,9 +1,8 @@
 ﻿using Studio.Shared.Tenancy;
 
-namespace Studio.Application.Common.Interfaces
+namespace Studio.Application.Common.Interfaces;
+
+public interface ITenantService
 {
-    public interface ITenantService
-    {
-        public TenantContext CurrentTenant { get; }
-    }
+    public TenantContext CurrentTenant { get; }
 }

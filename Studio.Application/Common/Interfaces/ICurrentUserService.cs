@@ -1,10 +1,9 @@
 ﻿using Studio.Domain.Enums;
 
-namespace Studio.Application.Common.Interfaces
+namespace Studio.Application.Common.Interfaces;
+
+public interface ICurrentUserService
 {
-    public interface ICurrentUserService
-    {
-        Guid UserId { get; }
-        Roles[] Roles { get; }
-    }
+    Guid UserId { get; }
+    Roles[] Roles { get; }
 }

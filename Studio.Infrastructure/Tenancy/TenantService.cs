@@ -1,34 +1,31 @@
 ﻿using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Shared.Tenancy;
 
 namespace Studio.Infrastructure.Tenancy;
 
-public class TenantService : ITenantService
+public class TenantService(IHttpContextAccessor httpContextAccessor, IServiceProvider serviceProvider) : ITenantService
 {
-    private readonly IHttpContextAccessor _httpContextAccessor;
-    public TenantService(IHttpContextAccessor httpContextAccessor)
-    {
-        _httpContextAccessor = httpContextAccessor;
-    }
-
     public TenantContext CurrentTenant
     {
         get
         {
-            var tenant = new TenantResolver().ResolveTenant(_httpContextAccessor.HttpContext);
-
-            // Fetch tenant information from database
-
-            return FetchTenantFromDatabase(tenant);//my be need to refactor
-
-            //return new TenantContext { TenantId = tenantId, TenantName = "Tenant Name" };
+            var tenant = new TenantResolver().ResolveTenant(httpContextAccessor.HttpContext);
+            return FetchTenantFromDatabase(tenant);
         }
     }
-    private TenantContext FetchTenantFromDatabase(string hostName)
+
+    private TenantContext FetchTenantFromDatabase(string tenant)
     {
-        if (hostName.Equals("localhost"))
-            return new TenantContext() { TenantId = 1, TenantName = "TestDebug" };
-        return new TenantContext();
+        using var scope = serviceProvider.CreateScope();
+        var uow = scope.ServiceProvider.GetRequiredService<IStudioUnitOfWork>();
+        return uow.Tenants.Where(x => x.Active && x.DomainName == tenant)
+            .Select(x => new TenantContext
+            {
+                TenantId = x.Id,
+                TenantName = x.BusinessName
+            }).Single();
     }
 }

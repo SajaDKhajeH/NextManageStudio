@@ -19,7 +19,7 @@ public static class ConfigureServices
         services.AddHttpContextAccessor();
 
         services.AddSingleton<ITenantService, TenantService>();
-        services.AddScoped<ICurrentUserService, CurrentUserService>(); 
+        services.AddScoped<ICurrentUserService, CurrentUserService>();
 
         return services;
     }
