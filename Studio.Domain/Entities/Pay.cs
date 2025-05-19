@@ -5,7 +5,7 @@ namespace Studio.Domain.Entities;
 public class Pay : BaseEntity<Guid>
 {
     public Guid FamilyId { get; set; }
-    public User Family { get; set; }
+    public Family Family { get; set; }
     public Guid? InvoiceId { get; set; }
     public Invoice Invoice { get; set; }
     public decimal BedPrice { get; set; }

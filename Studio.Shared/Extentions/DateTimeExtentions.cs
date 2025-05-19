@@ -15,6 +15,10 @@ public static class DateTimeExtentions
         dateBuilder.Append(pc.GetDayOfMonth(miladiDate).ToString("00"));
         return dateBuilder.ToString();
     }
+    public static string ToShamsiWithTime(this DateTime miladiDate)
+    {
+        return $"{miladiDate.ToShamsi()}-{miladiDate.TimeOfDay.ToString().Substring(0, 5)}";
+    }
     public static DateTime ToMiladi(this string shamsiDate)
     {
         var pc = new System.Globalization.PersianCalendar();

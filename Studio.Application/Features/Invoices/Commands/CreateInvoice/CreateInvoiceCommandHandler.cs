@@ -1,6 +1,7 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
+using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Invoices.Commands.CreateInvoice;
 
@@ -58,7 +59,7 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
         var invoice = new Invoice
         {
             FamilyId = request.FamilyId,
-            Date = request.Date,
+            Date = new PersianDate(request.Date).Date,
             SumPrice = request.SumPrice,
             SumDiscount = request.SumDiscount,
             TaxPrice = request.TaxPrice,

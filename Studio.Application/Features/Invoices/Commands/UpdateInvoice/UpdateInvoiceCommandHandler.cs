@@ -1,6 +1,7 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
+using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Invoices.Commands.UpdateInvoice;
 
@@ -62,7 +63,7 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
             .SingleAsync(cancellationToken);
 
         invoice.FamilyId = request.FamilyId;
-        invoice.Date = request.Date;
+        invoice.Date = new PersianDate(request.Date).Date;
         invoice.SumPrice = request.SumPrice;
         invoice.SumDiscount = request.SumDiscount;
         invoice.TaxPrice = request.TaxPrice;
@@ -104,7 +105,7 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
             CreationTime = DateTime.UtcNow,
             CreatedById = currentUserService.UserId
         });
-        _uow.Invoices.Add(invoice);
+        _uow.Invoices.Update(invoice);
 
         //TODO::
         var text = status.NotificationTemplate;
