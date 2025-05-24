@@ -9,4 +9,5 @@ public class Child : BaseEntity<Guid>
     public Guid? HospitalId { get; set; }
     public Item Hospital { get; set; }
     public Guid FamilyId { get; set; }
+    public Family Family { get; set; }
 }

@@ -1,5 +1,4 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Studio.Domain.Common;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using System.Reflection;
@@ -30,5 +29,6 @@ public static class ModelBuilderExtentions
         modelBuilder.Entity<Item>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
         modelBuilder.Entity<Cost>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
         modelBuilder.Entity<Pay>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
+        modelBuilder.Entity<Schedule>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
     }
 }

@@ -3,9 +3,9 @@
 public class Family : BaseEntity<Guid>
 {
     public Guid FatherId { get; set; }
-    //public Person Father { get; set; }
+    public Person Father { get; set; }
     public Guid MotherId { get; set; }
-    //public Person Mother { get; set; }
+    public Person Mother { get; set; }
     public Guid? DiscoveryMethodId { get; set; }
     public string Title { get; set; }
     public bool Active { get; set; }

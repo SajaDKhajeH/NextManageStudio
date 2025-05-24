@@ -9,6 +9,7 @@ using Studio.Application.Features.Families.Commands.UpdateFamilyWithDetails;
 using Studio.Application.Features.Families.Queries.GetAllFamilies;
 using Studio.Application.Features.Families.Queries.GetFamilies;
 using Studio.Application.Features.Families.Queries.GetFamily;
+using Studio.Application.Features.Families.Queries.GetFamilyEvents;
 using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers
@@ -40,6 +41,8 @@ namespace Studio.Api.Controllers
         [HttpGet]
         public async Task<ActionResult<PaginatedResultDto<FamilyDto>>> GetFamilies([FromQuery] GetFamiliesQuery query)
 => await Mediator.Send(query);
-
+        [HttpGet]
+        public async Task<ActionResult<List<GetFamilyEventsDto>>> GetEvents([FromQuery] GetFamilyEventsQuery query)
+    => await Mediator.Send(query);
     }
 }

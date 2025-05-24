@@ -38,4 +38,5 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Notification> Notifications { get; }
     public DbSet<Cost> Costs { get; }
     public DbSet<Pay> Payments { get; }
+    public DbSet<Schedule> Schedules { get; }
 }

@@ -38,4 +38,7 @@ public class InvoiceController : BaseController
     [HttpGet]
     public async Task<ActionResult<PaginatedResultDto<InvoiceDto>>> GetInvoices([FromQuery] GetInvoicesQuery query)
     => await Mediator.Send(query);
+    [HttpGet]
+    public async Task<ActionResult<Result<GetInvoiceDto>>> GetForPrint([FromQuery] GetInvoiceQuery query)
+=> await Mediator.Send(query);
 }

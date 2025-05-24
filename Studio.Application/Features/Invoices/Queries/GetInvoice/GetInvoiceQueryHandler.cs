@@ -1,11 +1,9 @@
 ﻿namespace Studio.Application.Features.Invoices.Queries.GetInvoice;
 public class GetInvoiceQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetInvoiceQuery, Result<GetInvoiceDto>>
 {
-    private readonly IStudioUnitOfWork _uow = uow;
-
     public async Task<Result<GetInvoiceDto>> Handle(GetInvoiceQuery request, CancellationToken cancellationToken)
     {
-        var invoice = await _uow.Invoices
+        var invoice = await uow.Invoices
         .Where(x => x.Id == request.Id)
         .Select(x => new GetInvoiceDto
         {
