@@ -1,11 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common;
-using Studio.Application.Dtos;
 using Studio.Application.Features.Schedules.Commands.CreateSchedule;
+using Studio.Application.Features.Schedules.Commands.UpdateSchedule;
+using Studio.Application.Features.Schedules.Queries;
 using Studio.Application.Features.Users.Commands.DeleteUser;
-using Studio.Application.Features.Users.Commands.UpdateUser;
-using Studio.Application.Features.Users.Queries.GetAllUsers;
 using Studio.Application.Features.Users.Queries.GetUser;
 using Studio.Application.Features.Users.Queries.GetUsers;
 using Studio.Shared.Dtos;
@@ -19,7 +18,7 @@ namespace Studio.Api.Controllers
         public async Task<ActionResult<Result<Guid>>> Create(CreateScheduleCommand command)
             => await Mediator.Send(command);
         [HttpPut]
-        public async Task<ActionResult<Result<Guid>>> Update(UpdateUserCommand command)
+        public async Task<ActionResult<Result<Guid>>> Update(UpdateScheduleCommand command)
             => await Mediator.Send(command);
         [HttpDelete]
         public async Task<ActionResult<Result>> Delete([FromQuery] DeleteUserCommand command)
@@ -32,7 +31,7 @@ namespace Studio.Api.Controllers
         public async Task<ActionResult<PaginatedResultDto<UserDto>>> GetUsers([FromQuery] GetUsersQuery query)
             => await Mediator.Send(query);
         [HttpGet]
-        public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllUsers([FromQuery] GetAllUsersQuery query)
+        public async Task<ActionResult<List<SchedulesViewModel>>> GetAllSchedules([FromQuery] GetAllSchedulesQuery query)
             => await Mediator.Send(query);
     }
 }

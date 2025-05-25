@@ -35,6 +35,12 @@ public class BasicDataController : BaseController
         return await Mediator.Send(query);
     }
     [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> Locations([FromQuery] GetAllItemsQuery query)
+    {
+        query.CategoryId = (short)Categories.Location;
+        return await Mediator.Send(query);
+    }
+    [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> DiscoveryMethods([FromQuery] GetAllItemsQuery query)
     {
         query.CategoryId = (short)Categories.DiscoveryMethod;

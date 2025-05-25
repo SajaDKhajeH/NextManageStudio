@@ -19,6 +19,15 @@ public static class DateTimeExtentions
     {
         return $"{miladiDate.ToShamsi()}-{miladiDate.TimeOfDay.ToString().Substring(0, 5)}";
     }
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="time"></param>
+    /// <returns>"hh:mm"</returns>
+    public static string ToTime(this TimeSpan time)
+    {
+        return time.ToString().Substring(0, 5);
+    }
     public static DateTime ToMiladi(this string shamsiDate)
     {
         var pc = new System.Globalization.PersianCalendar();
@@ -26,5 +35,23 @@ public static class DateTimeExtentions
             int.Parse(shamsiDate.Substring(0, 4)),
             int.Parse(shamsiDate.Substring(5, 2)),
             int.Parse(shamsiDate.Substring(8, 2)), 0, 0, 0, 0);
+    }
+    public static string ToTimeString(this int val)
+    {
+        try
+        {
+            if (val == 0)
+            {
+                return "";
+            }
+
+            int num = val / 60;
+            int num2 = val % 60;
+            return num.ToString().PadLeft(2, '0') + ":" + num2.ToString().PadLeft(2, '0');
+        }
+        catch (Exception ex)
+        {
+            return "";
+        }
     }
 }

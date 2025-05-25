@@ -1,0 +1,6 @@
+﻿namespace Studio.Application.Features.Schedules.Queries;
+
+public class GetAllSchedulesQuery : IRequest<List<SchedulesViewModel>>
+{
+    public string Date { get; set; }
+}

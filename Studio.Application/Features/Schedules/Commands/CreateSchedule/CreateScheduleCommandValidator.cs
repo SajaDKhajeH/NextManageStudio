@@ -9,6 +9,7 @@ namespace Studio.Application.Features.Schedules.Commands.CreateSchedule
         {
             RuleFor(i => i.FamilyId).NotEmpty().WithMessage(localizer["FamilyIdRequired"]);
             RuleFor(i => i.Date).NotEmpty().WithMessage(localizer["DateRequired"]);
+            RuleFor(i => i.PhotoTopicId).NotNull().WithMessage(localizer["SubjectRequired"]);
         }
     }
 }
