@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <Folder Include="Common\Models\" />
+    <Folder Include="Features\Schedules\Queries\" />
   </ItemGroup>
 
 </Project>

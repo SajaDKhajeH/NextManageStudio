@@ -1251,7 +1251,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<Guid>("DesignerId")
+                    b.Property<Guid?>("DesignerId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("Duration")
@@ -1260,10 +1260,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("InvoiceId")
+                    b.Property<Guid?>("InvoiceId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("LocationId")
+                    b.Property<Guid?>("LocationId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("MiladiDate")
@@ -1275,16 +1275,16 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid>("PhotoTopicId")
+                    b.Property<Guid?>("PhotoTopicId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("PhotographerId")
+                    b.Property<Guid?>("PhotographerId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<byte>("ScheduleStep")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("SchedulerId")
+                    b.Property<Guid?>("SchedulerId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("TenantId")
@@ -1695,9 +1695,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("Studio.Domain.Entities.User", "Designer")
                         .WithMany()
-                        .HasForeignKey("DesignerId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("DesignerId");
 
                     b.HasOne("Studio.Domain.Entities.Family", "Family")
                         .WithMany()
@@ -1707,33 +1705,23 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasOne("Studio.Domain.Entities.Invoices.Invoice", "Invoice")
                         .WithMany()
-                        .HasForeignKey("InvoiceId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("InvoiceId");
 
                     b.HasOne("Studio.Domain.Entities.Item", "Location")
                         .WithMany()
-                        .HasForeignKey("LocationId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("LocationId");
 
                     b.HasOne("Studio.Domain.Entities.Item", "PhotoTopic")
                         .WithMany()
-                        .HasForeignKey("PhotoTopicId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("PhotoTopicId");
 
                     b.HasOne("Studio.Domain.Entities.User", "Photographer")
                         .WithMany()
-                        .HasForeignKey("PhotographerId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("PhotographerId");
 
                     b.HasOne("Studio.Domain.Entities.User", "Scheduler")
                         .WithMany()
-                        .HasForeignKey("SchedulerId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("SchedulerId");
 
                     b.Navigation("Designer");
 

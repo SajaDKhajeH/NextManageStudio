@@ -9,7 +9,6 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
     ICurrentUserService currentUserService)
     : IRequestHandler<CreateInvoiceCommand, Result<Guid>>
 {
-    private readonly IStudioUnitOfWork _uow = uow;
 
     public async Task<Result<Guid>> Handle(CreateInvoiceCommand request, CancellationToken cancellationToken = default)
     {
@@ -20,7 +19,7 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
                 return Result<Guid>.Failed("لطفاً اقلام فاکتور را مشخص کنید");
             }
         }
-        var user = await _uow.Users
+        var user = await uow.Users
             .Where(x => x.Id == currentUserService.UserId)
             .Select(x => new
             {
@@ -47,8 +46,8 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
         {
             return Result<Guid>.Failed("اقلام هدیه را نمی توانید بیش از یکی ثبت کنید");
         }
-        var status = await _uow.InvoiceStatuses.SingleAsync(x => x.Id == request.Status);
-        var family = await _uow.Families
+        var status = await uow.InvoiceStatuses.SingleAsync(x => x.Id == request.Status);
+        var family = await uow.Families
             .Where(x => x.Id == request.FamilyId)
             .Select(x => new
             {
@@ -104,7 +103,7 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
                  CreatedById = currentUserService.UserId
              }
         };
-        _uow.Invoices.Add(invoice);
+        uow.Invoices.Add(invoice);
 
         //TODO::
         var text = status.NotificationTemplate;
@@ -124,17 +123,17 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
         {
             var fatherNotif = notification.Clone() as Notification;
             fatherNotif.PersonId = family.FatherId;
-            _uow.Notifications.Add(fatherNotif);
+            uow.Notifications.Add(fatherNotif);
         }
         if (status.SendToMother)
         {
             var motherNotif = notification.Clone() as Notification;
             motherNotif.PersonId = family.MotherId;
-            _uow.Notifications.Add(motherNotif);
+            uow.Notifications.Add(motherNotif);
         }
 
 
-        var result = await _uow.SaveChangesAsync(cancellationToken);
+        var result = await uow.SaveChangesAsync(cancellationToken);
 
         if (!result.Success)
             return Result<Guid>.Failed(result.Message);

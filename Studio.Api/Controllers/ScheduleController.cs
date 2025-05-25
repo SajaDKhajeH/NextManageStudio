@@ -1,0 +1,38 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Studio.Application.Common;
+using Studio.Application.Dtos;
+using Studio.Application.Features.Schedules.Commands.CreateSchedule;
+using Studio.Application.Features.Users.Commands.DeleteUser;
+using Studio.Application.Features.Users.Commands.UpdateUser;
+using Studio.Application.Features.Users.Queries.GetAllUsers;
+using Studio.Application.Features.Users.Queries.GetUser;
+using Studio.Application.Features.Users.Queries.GetUsers;
+using Studio.Shared.Dtos;
+
+namespace Studio.Api.Controllers
+{
+    [Authorize(Roles = "Admin,Secretary")]
+    public class ScheduleController : BaseController
+    {
+        [HttpPost]
+        public async Task<ActionResult<Result<Guid>>> Create(CreateScheduleCommand command)
+            => await Mediator.Send(command);
+        [HttpPut]
+        public async Task<ActionResult<Result<Guid>>> Update(UpdateUserCommand command)
+            => await Mediator.Send(command);
+        [HttpDelete]
+        public async Task<ActionResult<Result>> Delete([FromQuery] DeleteUserCommand command)
+           => await Mediator.Send(command);
+        [HttpGet]
+        public async Task<ActionResult<Result<GetUserDto>>> GetUser([FromQuery] GetUserQuery query)
+         => await Mediator.Send(query);
+
+        [HttpGet]
+        public async Task<ActionResult<PaginatedResultDto<UserDto>>> GetUsers([FromQuery] GetUsersQuery query)
+            => await Mediator.Send(query);
+        [HttpGet]
+        public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllUsers([FromQuery] GetAllUsersQuery query)
+            => await Mediator.Send(query);
+    }
+}
