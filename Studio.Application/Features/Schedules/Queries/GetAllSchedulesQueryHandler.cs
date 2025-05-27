@@ -18,7 +18,8 @@ public class GetAllSchedulesQueryHandler(IStudioUnitOfWork uow) : IRequestHandle
             LocationId = x.LocationId,
             LocationTitle = x.Location == null ? "" : x.Location.Title,
             TurnId = x.PhotoTopicId,
-            TurnTitle = x.PhotoTopic == null ? "" : x.PhotoTopic.Title
+            TurnTitle = x.PhotoTopic.Title,
+            Time = x.Time
         }).ToListAsync(cancellationToken);
         return data;
     }

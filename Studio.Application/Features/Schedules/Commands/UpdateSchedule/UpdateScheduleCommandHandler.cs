@@ -34,7 +34,7 @@ public class UpdateScheduleCommandHandler(IStudioUnitOfWork uow)
         schedule.FamilyId = request.FamilyId;
         schedule.LocationId = request.LocationId;
         schedule.PhotographerId = request.PhotographerId;
-        schedule.PhotoTopicId = request.PhotoTopicId;
+        schedule.PhotoTopicId = request.PhotoTopicId.Value;
         schedule.Time = request.Time;
         uow.Schedules.Update(schedule);
         var result = await uow.SaveChangesAsync(cancellationToken);

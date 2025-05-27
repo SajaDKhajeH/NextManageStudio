@@ -1234,19 +1234,23 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
-                        .HasColumnType("datetime2");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
 
                     b.Property<string>("Date")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("Deleted")
-                        .HasColumnType("bit");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
@@ -1267,15 +1271,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("MiladiDate")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("datetime2(0)");
 
-                    b.Property<Guid?>("PhotoTopicId")
+                    b.Property<Guid>("PhotoTopicId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid?>("PhotographerId")
@@ -1291,7 +1295,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<TimeSpan>("Time")
-                        .HasColumnType("time");
+                        .HasColumnType("time(0)");
 
                     b.HasKey("Id");
 
@@ -1713,7 +1717,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasOne("Studio.Domain.Entities.Item", "PhotoTopic")
                         .WithMany()
-                        .HasForeignKey("PhotoTopicId");
+                        .HasForeignKey("PhotoTopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("Studio.Domain.Entities.User", "Photographer")
                         .WithMany()

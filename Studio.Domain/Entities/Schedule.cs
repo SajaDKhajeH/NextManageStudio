@@ -21,7 +21,7 @@ public class Schedule : BaseEntity<Guid>
     public ScheduleSteps ScheduleStep { get; set; }
     public Guid? LocationId { get; set; }
     public Item Location { get; set; }
-    public Guid? PhotoTopicId { get; set; }
+    public Guid PhotoTopicId { get; set; }
     public Item PhotoTopic { get; set; }
     public int Duration { get; set; }
     public decimal Cost { get; set; }

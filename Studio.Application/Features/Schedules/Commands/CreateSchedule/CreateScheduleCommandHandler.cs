@@ -50,7 +50,7 @@ public class CreateScheduleCommandHandler(IStudioUnitOfWork uow)
             FamilyId = request.FamilyId,
             LocationId = request.LocationId,
             PhotographerId = request.PhotographerId,
-            PhotoTopicId = request.PhotoTopicId,
+            PhotoTopicId = request.PhotoTopicId.Value,
             Time = request.Time,
             ScheduleStep = Domain.Enums.ScheduleSteps.Unknown
         };
