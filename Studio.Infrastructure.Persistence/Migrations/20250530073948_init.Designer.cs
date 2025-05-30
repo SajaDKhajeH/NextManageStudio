@@ -12,7 +12,7 @@ using Studio.Infrastructure.Persistence;
 namespace Studio.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(StudioDbContext))]
-    [Migration("20250524172231_init")]
+    [Migration("20250530073948_init")]
     partial class init
     {
         /// <inheritdoc />
@@ -694,6 +694,57 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("Item", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.NotificationTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Keywords")
+                        .HasMaxLength(511)
+                        .HasColumnType("nvarchar(511)");
+
+                    b.Property<int>("Priority")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<int>("SendDaysToEvent")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("SendToFather")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("SendToMother")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("TemplateText")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("NotificationTemplate", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Pay", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1224,6 +1275,101 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Schedule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Cost")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<string>("Date")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid?>("DeletedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("DesignerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Duration")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("InvoiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("LocationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("MiladiDate")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<Guid?>("ModifiedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<Guid>("PhotoTopicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("PhotographerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte>("ScheduleStep")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid?>("SchedulerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<TimeSpan>("Time")
+                        .HasColumnType("time(0)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DesignerId");
+
+                    b.HasIndex("FamilyId");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.HasIndex("LocationId");
+
+                    b.HasIndex("PhotoTopicId");
+
+                    b.HasIndex("PhotographerId");
+
+                    b.HasIndex("SchedulerId");
+
+                    b.ToTable("Schedule", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Setting", b =>
                 {
                     b.Property<short>("Id")
@@ -1601,6 +1747,55 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Group");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Schedule", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "Designer")
+                        .WithMany()
+                        .HasForeignKey("DesignerId");
+
+                    b.HasOne("Studio.Domain.Entities.Family", "Family")
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Invoices.Invoice", "Invoice")
+                        .WithMany()
+                        .HasForeignKey("InvoiceId");
+
+                    b.HasOne("Studio.Domain.Entities.Item", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId");
+
+                    b.HasOne("Studio.Domain.Entities.Item", "PhotoTopic")
+                        .WithMany()
+                        .HasForeignKey("PhotoTopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.User", "Photographer")
+                        .WithMany()
+                        .HasForeignKey("PhotographerId");
+
+                    b.HasOne("Studio.Domain.Entities.User", "Scheduler")
+                        .WithMany()
+                        .HasForeignKey("SchedulerId");
+
+                    b.Navigation("Designer");
+
+                    b.Navigation("Family");
+
+                    b.Navigation("Invoice");
+
+                    b.Navigation("Location");
+
+                    b.Navigation("PhotoTopic");
+
+                    b.Navigation("Photographer");
+
+                    b.Navigation("Scheduler");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Category", b =>

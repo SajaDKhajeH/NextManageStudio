@@ -25,6 +25,7 @@ public partial class StudioUnitOfWork
     public DbSet<Setting> Settings => _context.Set<Setting>();
     public DbSet<InvoiceStatus> InvoiceStatuses => _context.Set<InvoiceStatus>();
     public DbSet<Notification> Notifications => _context.Set<Notification>();
+    public DbSet<NotificationTemplate> NotificationTemplates => _context.Set<NotificationTemplate>();
     public DbSet<Cost> Costs => _context.Set<Cost>();
     public DbSet<Pay> Payments => _context.Set<Pay>();
     public DbSet<Schedule> Schedules => _context.Set<Schedule>();

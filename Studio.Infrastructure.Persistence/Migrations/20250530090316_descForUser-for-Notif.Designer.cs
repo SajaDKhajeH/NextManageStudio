@@ -12,8 +12,8 @@ using Studio.Infrastructure.Persistence;
 namespace Studio.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(StudioDbContext))]
-    [Migration("20250524192542_schedule")]
-    partial class schedule
+    [Migration("20250530090316_descForUser-for-Notif")]
+    partial class descForUserforNotif
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -694,6 +694,61 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("Item", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.NotificationTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("DescForUser")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Keywords")
+                        .HasMaxLength(511)
+                        .HasColumnType("nvarchar(511)");
+
+                    b.Property<int>("Priority")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<int>("SendDaysToEvent")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("SendToFather")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("SendToMother")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("TemplateText")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("NotificationTemplate", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Pay", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1237,24 +1292,28 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreationTime")
-                        .HasColumnType("datetime2");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
 
                     b.Property<string>("Date")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("Deleted")
-                        .HasColumnType("bit");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<Guid?>("DeletedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DeletedTime")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<Guid>("DesignerId")
+                    b.Property<Guid?>("DesignerId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("Duration")
@@ -1263,38 +1322,38 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("InvoiceId")
+                    b.Property<Guid?>("InvoiceId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("LocationId")
+                    b.Property<Guid?>("LocationId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("MiladiDate")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<Guid>("PhotoTopicId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("PhotographerId")
+                    b.Property<Guid?>("PhotographerId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<byte>("ScheduleStep")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("SchedulerId")
+                    b.Property<Guid?>("SchedulerId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
                     b.Property<TimeSpan>("Time")
-                        .HasColumnType("time");
+                        .HasColumnType("time(0)");
 
                     b.HasKey("Id");
 
@@ -1698,9 +1757,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("Studio.Domain.Entities.User", "Designer")
                         .WithMany()
-                        .HasForeignKey("DesignerId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("DesignerId");
 
                     b.HasOne("Studio.Domain.Entities.Family", "Family")
                         .WithMany()
@@ -1710,15 +1767,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasOne("Studio.Domain.Entities.Invoices.Invoice", "Invoice")
                         .WithMany()
-                        .HasForeignKey("InvoiceId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("InvoiceId");
 
                     b.HasOne("Studio.Domain.Entities.Item", "Location")
                         .WithMany()
-                        .HasForeignKey("LocationId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("LocationId");
 
                     b.HasOne("Studio.Domain.Entities.Item", "PhotoTopic")
                         .WithMany()
@@ -1728,15 +1781,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasOne("Studio.Domain.Entities.User", "Photographer")
                         .WithMany()
-                        .HasForeignKey("PhotographerId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("PhotographerId");
 
                     b.HasOne("Studio.Domain.Entities.User", "Scheduler")
                         .WithMany()
-                        .HasForeignKey("SchedulerId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("SchedulerId");
 
                     b.Navigation("Designer");
 

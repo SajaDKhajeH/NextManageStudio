@@ -1,0 +1,30 @@
+﻿namespace Studio.Application.Features.NotificationTemplates.Queries.GetTemplate;
+
+public class GetTemplateQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetTemplateQuery, Result<GetTemplateDto>>
+{
+    public async Task<Result<GetTemplateDto>> Handle(GetTemplateQuery request, CancellationToken cancellationToken)
+    {
+        var notification = await uow.NotificationTemplates
+        .FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+
+        if (notification == null)
+        {
+            return Result<GetTemplateDto>.Failed("Notification with ID {request.Id} not found.");
+        }
+
+        var notif = new GetTemplateDto
+        {
+            Id = notification.Id,
+            Title = notification.Title,
+            TemplateText = notification.TemplateText,
+            Keywords = notification.Keywords,
+            DescForUser = notification.DescForUser,
+            Priority = notification.Priority,
+            SendToMother = notification.SendToMother,
+            SendToFather = notification.SendToFather,
+            SendDaysToEvent = notification.SendDaysToEvent,
+            Active = notification.Active,
+        };
+        return Result<GetTemplateDto>.Ok(notif);
+    }
+}

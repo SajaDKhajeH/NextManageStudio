@@ -4,12 +4,10 @@ namespace Studio.Application.Features.Products.Queries;
 
 public class GetProductQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetProductQuery, Result<GetProductDto>>
 {
-    private readonly IStudioUnitOfWork _uow = uow;
-
     public async Task<Result<GetProductDto>> Handle(GetProductQuery request, CancellationToken cancellationToken)
     {
-        var product = await _uow.Products
-        .Include(p => p.Group) // Fetch the related product group
+        var product = await uow.Products
+        .Include(p => p.Group)
         .FirstOrDefaultAsync(x => x.Id == request.ProductId, cancellationToken);
 
         if (product == null)
@@ -26,7 +24,7 @@ public class GetProductQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
             BuyPrice = product.BuyPriceInitialInventory ?? 0,
             Inventory = product.InitialInventoryCount ?? 0,
             GroupId = product.GroupId,
-            GroupTitle = product.Group.Title, // Get group title from the navigation property
+            GroupTitle = product.Group.Title,
             Desc = product.Description,
             CheckInventory = product.CheckInventory,
             Priority = product.Priority ?? 0

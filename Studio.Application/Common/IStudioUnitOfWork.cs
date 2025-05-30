@@ -7,11 +7,6 @@ namespace Studio.Application.Common;
 
 public interface IUnitOfWork : IDisposable, IAsyncDisposable
 {
-    /// <summary>
-    /// Save all entities in to database.
-    /// </summary>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
     public Task<Result> SaveChangesAsync(CancellationToken cancellationToken = default);
     public Task<IDbContextTransaction> BeginTransactionAsync();
 }
@@ -36,6 +31,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Page> Pages { get; }
     public DbSet<Setting> Settings { get; }
     public DbSet<Notification> Notifications { get; }
+    public DbSet<NotificationTemplate> NotificationTemplates { get; }
     public DbSet<Cost> Costs { get; }
     public DbSet<Pay> Payments { get; }
     public DbSet<Schedule> Schedules { get; }

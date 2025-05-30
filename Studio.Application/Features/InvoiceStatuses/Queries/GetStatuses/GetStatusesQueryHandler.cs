@@ -1,14 +1,12 @@
-﻿using Studio.Application.Features.BasicInfo.Queries.GetItems;
-using Studio.Shared.Dtos;
+﻿using Studio.Shared.Dtos;
 
 namespace Studio.Application.Features.InvoiceStatuses.Queries.GetStatuses;
 
 public class GetStatusesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetStatusesQuery, PaginatedResultDto<GetStatusesDto>>
 {
-    private readonly IStudioUnitOfWork _uow = uow;
     public async Task<PaginatedResultDto<GetStatusesDto>> Handle(GetStatusesQuery request, CancellationToken cancellationToken)
     {
-        var query = _uow.InvoiceStatuses.AsNoTracking();
+        var query = uow.InvoiceStatuses.AsNoTracking();
 
         if (!string.IsNullOrEmpty(request.SearchText))
         {

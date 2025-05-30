@@ -1,0 +1,15 @@
+﻿namespace Studio.Application.Features.NotificationTemplates.Queries.GetTemplate;
+
+public class GetTemplateDto
+{
+    public int Id { get; set; }
+    public string Title { get; set; }
+    public string TemplateText { get; set; }
+    public string Keywords { get; set; }
+    public string DescForUser { get; set; }
+    public bool SendToMother { get; set; }
+    public bool SendToFather { get; set; }
+    public int SendDaysToEvent { get; set; }
+    public int Priority { get; set; }
+    public bool Active { get; set; }
+}

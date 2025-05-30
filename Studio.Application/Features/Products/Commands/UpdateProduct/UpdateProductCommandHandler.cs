@@ -2,17 +2,14 @@
 {
     public class UpdateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<UpdateProductCommand, Result<Guid>>
     {
-        private readonly IStudioUnitOfWork _uow = uow;
-
         public async Task<Result<Guid>> Handle(UpdateProductCommand request, CancellationToken cancellationToken)
         {
-            var product = await _uow.Products.FindAsync(request.Id, cancellationToken);
+            var product = await uow.Products.FindAsync(request.Id, cancellationToken);
 
             if (product == null)
             {
                 return Result<Guid>.Failed("Product not found.");
             }
-            // Populate updated properties
             product.Title = request.Title;
             product.Active = request.Active;
             product.SalePrice = request.SalePrice;
@@ -23,9 +20,9 @@
             product.Priority = request.Priority;
             product.CheckInventory = request.CheckInventory;
 
-            _uow.Products.Update(product);
+            uow.Products.Update(product);
 
-            var result = await _uow.SaveChangesAsync(cancellationToken);
+            var result = await uow.SaveChangesAsync(cancellationToken);
             if (!result.Success)
             {
                 return Result<Guid>.Failed(result.Message);
