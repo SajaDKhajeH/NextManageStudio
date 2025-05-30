@@ -11,7 +11,7 @@ public class UpdateTemplateCommandHandler(IStudioUnitOfWork uow) : IRequestHandl
             return Result<int>.Failed("Template not found.");
         }
         tmp.Title = request.Title;
-        tmp.TemplateText = request.TemplateText;
+        tmp.TemplateText = request.NotificationTemplate;
         tmp.SendDaysToEvent = request.SendDaysToEvent;  
         tmp.SendToFather = request.SendToFather;
         tmp.SendToMother = request.SendToMother;

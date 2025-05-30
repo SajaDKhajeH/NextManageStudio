@@ -3,7 +3,7 @@
 public record UpdateTemplateCommand(
 int Id,
 string Title,
-string TemplateText,
+string NotificationTemplate,
 string Keywords,
 int SendDaysToEvent,
 bool SendToFather,
