@@ -119,16 +119,16 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
             IsSms = true,
             IsEmail = false
         };
-        if (status.SendToFather)
+        if (status.SendToFather && family.FatherId.HasValue)
         {
             var fatherNotif = notification.Clone() as Notification;
-            fatherNotif.PersonId = family.FatherId;
+            fatherNotif.PersonId = family.FatherId.Value;
             uow.Notifications.Add(fatherNotif);
         }
-        if (status.SendToMother)
+        if (status.SendToMother && family.MotherId.HasValue)
         {
             var motherNotif = notification.Clone() as Notification;
-            motherNotif.PersonId = family.MotherId;
+            motherNotif.PersonId = family.MotherId.Value;
             uow.Notifications.Add(motherNotif);
         }
 

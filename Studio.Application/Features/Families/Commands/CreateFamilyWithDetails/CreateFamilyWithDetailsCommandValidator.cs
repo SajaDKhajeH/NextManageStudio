@@ -11,31 +11,11 @@ public class CreateFamilyWithDetailsCommandValidator : AbstractValidator<CreateF
         .NotEmpty()
         .WithMessage(localizer["Title is required."]);
 
-        RuleFor(f => f.Father.FirstName)
-        .NotEmpty()
-        .WithMessage(localizer["Father's first name is required."]);
+        RuleFor(x => x.Father).Must(CheckPersonName)
+            .WithMessage("لطفاً نام و نام خانوادگی پدر را بدرستی وارد نمایید");
 
-        RuleFor(f => f.Father.LastName)
-        .NotEmpty()
-        .WithMessage(localizer["Father's last name is required."]);
-
-        RuleFor(f => f.Father.Mobile)
-        .NotEmpty()
-        .Matches(@"^\d{10,14}$")
-        .WithMessage(localizer["Father's mobile number should be valid."]);
-
-        RuleFor(f => f.Mother.FirstName)
-        .NotEmpty()
-        .WithMessage(localizer["Mother's first name is required."]);
-
-        RuleFor(f => f.Mother.LastName)
-        .NotEmpty()
-        .WithMessage(localizer["Mother's last name is required."]);
-
-        RuleFor(f => f.Mother.Mobile)
-        .NotEmpty()
-        .Matches(@"^\d{10,14}$")
-        .WithMessage(localizer["Mother's mobile number should be valid."]);
+        RuleFor(x => x.Mother).Must(CheckPersonName)
+            .WithMessage("لطفاً نام و نام خانوادگی مادر را بدرستی وارد نمایید");
 
         RuleForEach(f => f.Children).ChildRules(child =>
         {
@@ -47,5 +27,16 @@ public class CreateFamilyWithDetailsCommandValidator : AbstractValidator<CreateF
             .NotEmpty()
             .WithMessage(localizer["Child's birth date is required."]);
         });
+    }
+
+    private bool CheckPersonName(PersonDto person)
+    {
+        if (!person.HasData())
+            return true;
+
+        if (string.IsNullOrEmpty(person.FirstName) || string.IsNullOrEmpty(person.LastName))
+            return false;
+
+        return true;
     }
 }

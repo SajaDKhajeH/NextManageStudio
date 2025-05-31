@@ -6,68 +6,77 @@ namespace Studio.Application.Features.Families.Commands.CreateFamilyWithDetails;
 public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
  : IRequestHandler<CreateFamilyWithDetailsCommand, Result<Guid>>
 {
-    private readonly IStudioUnitOfWork _uow = uow;
-
     public async Task<Result<Guid>> Handle(CreateFamilyWithDetailsCommand request, CancellationToken cancellationToken = default)
     {
-        using var transaction = await _uow.BeginTransactionAsync();
+        using var transaction = await uow.BeginTransactionAsync();
 
         try
         {
-            if (!string.IsNullOrEmpty(request.Mother?.Mobile))
+            Guid? fatherId = null;
+            if (request.Father.HasData())
             {
-                var isDuplicateMotherMobile = await _uow.Persons
-                    .Where(x => x.Mobile == request.Mother.Mobile)
-                    .AnyAsync();
-
-                if (isDuplicateMotherMobile)
+                if (!string.IsNullOrEmpty(request.Father.Mobile))
                 {
-                    return Result<Guid>.Failed("Mother's Mobile has already been registered.");
+                    var isDuplicateFatherMobile = await uow.Persons
+                        .Where(x => x.Mobile == request.Father.Mobile)
+                        .AnyAsync();
+
+                    if (isDuplicateFatherMobile)
+                    {
+                        return Result<Guid>.Failed("Father's Mobile has already been registered.");
+                    }
                 }
+                var fatherBirthDate = new PersianDate(request.Father.BirthDate);
+                fatherId = Guid.NewGuid();
+                var father = new Person
+                {
+                    Id = fatherId.Value,
+                    FirstName = request.Father.FirstName,
+                    LastName = request.Father.LastName,
+                    Mobile = request.Father.Mobile,
+                    BirthDate = fatherBirthDate.Date,
+                    BirthDateMiladi = fatherBirthDate.MiladiDate,
+                    Gender = request.Father.Gender,
+                };
+                uow.Persons.Add(father);
             }
 
-            if (!string.IsNullOrEmpty(request.Father.Mobile))
+            Guid? motherId = null;
+            if (request.Mother.HasData())
             {
-                var isDuplicateFatherMobile = await _uow.Persons
-                    .Where(x => x.Mobile == request.Father.Mobile)
-                    .AnyAsync();
-
-                if (isDuplicateFatherMobile)
+                if (!string.IsNullOrEmpty(request.Mother.Mobile))
                 {
-                    return Result<Guid>.Failed("Father's Mobile has already been registered.");
+                    var isDuplicateMotherMobile = await uow.Persons
+                        .Where(x => x.Mobile == request.Mother.Mobile)
+                        .AnyAsync();
+
+                    if (isDuplicateMotherMobile)
+                    {
+                        return Result<Guid>.Failed("Mother's Mobile has already been registered.");
+                    }
                 }
+                var motherBirthDate = new PersianDate(request.Mother.BirthDate);
+                motherId = Guid.NewGuid();
+                var mother = new Person
+                {
+                    Id = motherId.Value,
+                    FirstName = request.Mother.FirstName,
+                    LastName = request.Mother.LastName,
+                    Mobile = request.Mother.Mobile,
+                    BirthDate = motherBirthDate.Date,
+                    BirthDateMiladi = motherBirthDate.MiladiDate,
+                    Gender = request.Mother.Gender,
+                };
+                uow.Persons.Add(mother);
             }
-            var fatherBirthDate = new PersianDate(request.Father.BirthDate);
-            var father = new Person
-            {
-                Id = Guid.NewGuid(),
-                FirstName = request.Father.FirstName,
-                LastName = request.Father.LastName,
-                Mobile = request.Father.Mobile,
-                BirthDate = fatherBirthDate.Date,
-                BirthDateMiladi = fatherBirthDate.MiladiDate,
-                Gender = request.Father.Gender,
-            };
-            _uow.Persons.Add(father);
-            var motherBirthDate = new PersianDate(request.Mother.BirthDate);
-            var mother = new Person
-            {
-                Id = Guid.NewGuid(),
-                FirstName = request.Mother.FirstName,
-                LastName = request.Mother.LastName,
-                Mobile = request.Mother.Mobile,
-                BirthDate = motherBirthDate.Date,
-                BirthDateMiladi = motherBirthDate.MiladiDate,
-                Gender = request.Mother.Gender,
-            };
-            _uow.Persons.Add(mother);
+
             var marriageDate = new PersianDate(request.MarriageDate);
             var family = new Family
             {
                 Id = Guid.NewGuid(),
                 Title = request.Title,
-                FatherId = father.Id,
-                MotherId = mother.Id,
+                FatherId = fatherId,
+                MotherId = motherId,
                 Description = request.Desc,
                 DiscoveryMethodId = request.DiscoveryMethodId,
                 MarriageDate = marriageDate.Date,
@@ -76,7 +85,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 Address = request.Address,
                 Active = request.Active
             };
-            _uow.Families.Add(family);
+            uow.Families.Add(family);
 
             if (request.Children != null)
             {
@@ -93,11 +102,11 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                         BirthDateMiladi = childBirthDate.MiladiDate,
                         HospitalId = childDto.HospitalId
                     };
-                    _uow.Children.Add(child);
+                    uow.Children.Add(child);
                 }
             }
 
-            var saveResult = await _uow.SaveChangesAsync(cancellationToken);
+            var saveResult = await uow.SaveChangesAsync(cancellationToken);
             if (!saveResult.Success)
             {
                 await transaction.RollbackAsync();

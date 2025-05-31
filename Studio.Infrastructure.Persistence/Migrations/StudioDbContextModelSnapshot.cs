@@ -300,7 +300,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("DiscoveryMethodId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("FatherId")
+                    b.Property<Guid?>("FatherId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("MarriageDate")
@@ -309,7 +309,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("char(10)")
                         .IsFixedLength();
 
-                    b.Property<DateTime>("MarriageDateMiladi")
+                    b.Property<DateTime?>("MarriageDateMiladi")
                         .HasColumnType("datetime2(0)");
 
                     b.Property<Guid?>("ModifiedById")
@@ -318,11 +318,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<Guid>("MotherId")
+                    b.Property<Guid?>("MotherId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Tel")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .IsUnicode(false)
                         .HasColumnType("varchar(20)");
@@ -1449,6 +1448,51 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("Tenant", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.ViewFamily", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatorFullName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("DiscoveryMethodId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FatherFullName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FatherMobile")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MotherFullName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MotherMobile")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("Vi_Family", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.User", b =>
                 {
                     b.HasBaseType("Studio.Domain.Entities.Person");
@@ -1585,15 +1629,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("Studio.Domain.Entities.Person", "Father")
                         .WithMany()
-                        .HasForeignKey("FatherId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("FatherId");
 
                     b.HasOne("Studio.Domain.Entities.Person", "Mother")
                         .WithMany()
-                        .HasForeignKey("MotherId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("MotherId");
 
                     b.Navigation("Father");
 

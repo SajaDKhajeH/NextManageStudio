@@ -2,7 +2,9 @@
 using Studio.Application.Common;
 using Studio.Application.Dtos;
 using Studio.Application.Features.BasicInfo.Commands.DeleteItem;
+using Studio.Application.Features.BasicInfo.Commands.UpdateItem;
 using Studio.Application.Features.BasicInfo.Queries.GetAllCategories;
+using Studio.Application.Features.BasicInfo.Queries.GetItem;
 using Studio.Application.Features.BasicInfo.Queries.GetItems;
 using Studio.Application.Features.Items.Commands.CreateItem;
 using Studio.Application.Features.Items.Queries.GetAllItems;
@@ -16,11 +18,17 @@ public class BasicDataController : BaseController
     [HttpPost]
     public async Task<ActionResult<Result<Guid>>> Create(CreateItemCommand command)
         => await Mediator.Send(command);
+    [HttpPut]
+    public async Task<ActionResult<Result<Guid>>> Update(UpdateItemCommand command)
+        => await Mediator.Send(command);
     [HttpDelete]
     public async Task<ActionResult<Result>> Delete([FromQuery] Guid id)
         => await Mediator.Send(new DeleteItemCommand(id));
     [HttpGet]
     public async Task<ActionResult<PaginatedResultDto<ItemDto>>> GetItems([FromQuery] GetItemsQuery query)
+        => await Mediator.Send(query);
+    [HttpGet]
+    public async Task<ActionResult<Result<GetItemDto>>> Get([FromQuery] GetItemQuery query)
         => await Mediator.Send(query);
     [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> Hospitals([FromQuery] GetAllItemsQuery query)

@@ -17,7 +17,12 @@ public static class ConfigureServices
                 builder =>
                 {
                     //TODO::
-                    builder.WithOrigins("http://front.studiomanagement.ir") // URL مربوط به کلاینت //http://localhost:60582
+                    string[] ok =
+                    {
+                        "http://localhost:60582",
+                        "http://front.studiomanagement.ir"
+                    };
+                    builder.WithOrigins(ok)
                            .AllowAnyHeader()
                            .AllowAnyMethod()
                            .AllowCredentials(); // در صورتی که با کوکی کار می‌کنید

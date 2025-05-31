@@ -16,15 +16,27 @@ public class CreateFamilyWithDetailsCommand : IRequest<Result<Guid>>
     public List<ChildDto> Children { get; set; }
 }
 
-public record PersonDto(
-    Guid? Id,
- string FirstName,
- string LastName,
- string Mobile,
- string BirthDate,
- Gender Gender
-);
-
+public class PersonDto
+{
+    public Guid? Id { get; set; }
+    public string FirstName { get; set; }
+    public string LastName { get; set; }
+    public string Mobile { get; set; }
+    public string BirthDate { get; set; }
+    public Gender Gender { get; set; }
+    public bool HasData()
+    {
+        if (!string.IsNullOrEmpty(FirstName))
+            return true;
+        if (!string.IsNullOrEmpty(LastName))
+            return true;
+        if (!string.IsNullOrEmpty(Mobile))
+            return true;
+        if (!string.IsNullOrEmpty(BirthDate))
+            return true;
+        return false;
+    }
+}
 public record ChildDto(
         Guid? Id,
  string FirstName,

@@ -29,4 +29,5 @@ public partial class StudioUnitOfWork
     public DbSet<Cost> Costs => _context.Set<Cost>();
     public DbSet<Pay> Payments => _context.Set<Pay>();
     public DbSet<Schedule> Schedules => _context.Set<Schedule>();
+    public DbSet<ViewFamily> ViewFamilies => _context.Set<ViewFamily>();
 }

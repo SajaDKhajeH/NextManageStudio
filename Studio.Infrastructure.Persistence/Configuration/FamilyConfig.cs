@@ -32,7 +32,7 @@ public class FamilyConfig : IEntityTypeConfiguration<Family>
         entity.Property(f => f.Tel)
         .HasMaxLength(20)
         .IsUnicode(false)
-        .IsRequired();
+        .IsRequired(false);
 
         entity.Property(f => f.Address)
             .HasMaxLength(4000)
@@ -44,6 +44,6 @@ public class FamilyConfig : IEntityTypeConfiguration<Family>
 
         entity.Property(e => e.MarriageDateMiladi)
             .HasColumnType("datetime2(0)")
-            .IsRequired();
+            .IsRequired(false);
     }
 }
