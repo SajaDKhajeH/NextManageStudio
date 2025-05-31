@@ -11,7 +11,6 @@ public class TenantResolver
         StringValues values;
         httpContext.Request.Headers.TryGetValue("Origin", out values);
         var origin = values.FirstOrDefault();
-        origin = "http://front.studiomanagement.ir";
         if (string.IsNullOrEmpty(origin))
         {
             logger.Fatal("origin is empty");
