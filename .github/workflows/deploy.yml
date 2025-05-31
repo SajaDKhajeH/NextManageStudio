@@ -32,7 +32,7 @@ jobs:
 
       # Step 6: Upload published files to FTP server
       - name: Deploy via FTP
-        uses: lukka/ftp-deploy-action@v4
+        uses: SamKirkland/FTP-Deploy-Action@4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }} # Your FTP server address (e.g., ftp.example.com)
           username: ${{ secrets.FTP_USERNAME }} # Your FTP username
