@@ -38,4 +38,4 @@ jobs:
           username: ${{ secrets.FTP_USERNAME }} # Your FTP username
           password: ${{ secrets.FTP_PASSWORD }} # Your FTP password
           local-dir: ./publish # Path to the published output folder
-          remote-dir: /your/remote/path # Replace with the target path on the FTP server
+          remote-dir: /wwwroot # Replace with the target path on the FTP server

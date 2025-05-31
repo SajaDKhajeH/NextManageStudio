@@ -22,13 +22,14 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
         #endregion
         #region Items
         #region PayTypes
+        List<Item> basicDatas = new();
         var payTypes = GetPayTypes();
         for (int i = 0; i < payTypes.Length; i++)
         {
             payTypes[i].Priority = (short)(i + 1);
             payTypes[i].CategoryId = ((short)Domain.Enums.Categories.PayType);
         }
-        _uow.Items.AddRange(payTypes);
+        basicDatas.AddRange(payTypes);
         #endregion
         #region ExpenseTypes
         var expenseTypes = GetExpenseTypes();
@@ -37,7 +38,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             expenseTypes[i].Priority = (short)(i + 1);
             expenseTypes[i].CategoryId = ((short)Domain.Enums.Categories.ExpenseType);
         }
-        _uow.Items.AddRange(expenseTypes);
+        basicDatas.AddRange(expenseTypes);
         #endregion
         #region PhotoTopics
         var photoTopics = GetPhotoTopics();
@@ -46,15 +47,16 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             photoTopics[i].Priority = (short)(i + 1);
             photoTopics[i].CategoryId = ((short)Domain.Enums.Categories.PhotoTopic);
         }
-        _uow.Items.AddRange(photoTopics);
+        basicDatas.AddRange(photoTopics);
         #endregion
-        foreach (var item in _uow.Items)
+        foreach (var item in basicDatas)
         {
             item.Active = true;
             item.TenantId = tenant.TenantId;
             item.CreatedById = _creationBy;
             item.CreationTime = _creationTime;
         }
+        _uow.Items.AddRange(basicDatas);
         #endregion
         #region InvoiceStatus
         _uow.InvoiceStatuses.AddRange(GetInvoiceStatuses());

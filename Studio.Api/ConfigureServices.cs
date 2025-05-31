@@ -16,7 +16,8 @@ public static class ConfigureServices
             options.AddPolicy("haha",
                 builder =>
                 {
-                    builder.WithOrigins("http://localhost:60582") // URL مربوط به کلاینت
+                    //TODO::
+                    builder.WithOrigins("http://front.studiomanagement.ir") // URL مربوط به کلاینت //http://localhost:60582
                            .AllowAnyHeader()
                            .AllowAnyMethod()
                            .AllowCredentials(); // در صورتی که با کوکی کار می‌کنید

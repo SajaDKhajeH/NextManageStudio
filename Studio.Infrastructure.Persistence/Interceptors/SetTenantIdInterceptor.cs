@@ -16,7 +16,8 @@ public class SetTenantIdInterceptor(ITenantService tenantService) : SaveChangesI
         {
             if (entry.Entity is BaseEntity entity && entry.State == EntityState.Added)
             {
-                entity.TenantId = tenantService.CurrentTenant.TenantId;
+                if (entity.TenantId == 0)
+                    entity.TenantId = tenantService.CurrentTenant.TenantId;
             }
         }
 
