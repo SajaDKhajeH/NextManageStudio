@@ -34,8 +34,8 @@ jobs:
       - name: Deploy via FTP
         uses: SamKirkland/FTP-Deploy-Action@4.3.3
         with:
-          server: ${{ secrets.FTP_SERVER }} # Your FTP server address (e.g., ftp.example.com)
-          username: ${{ secrets.FTP_USERNAME }} # Your FTP username
-          password: ${{ secrets.FTP_PASSWORD }} # Your FTP password
-          local-dir: ./publish/ # Path to the published output folder
-          remote-dir: /wwwroot/ # Replace with the target path on the FTP server
+          server: ${{ secrets.FTP_SERVER }} 
+          username: ${{ secrets.FTP_USERNAME }} 
+          password: ${{ secrets.FTP_PASSWORD }} 
+          local-dir: ./publish/ 
+          remote-dir: /wwwroot/ 
