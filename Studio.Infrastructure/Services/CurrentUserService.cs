@@ -3,41 +3,40 @@ using Studio.Application.Common.Interfaces;
 using Studio.Domain.Enums;
 using System.Security.Claims;
 
-namespace Studio.Infrastructure.Services
+namespace Studio.Infrastructure.Services;
+
+public class CurrentUserService : ICurrentUserService
 {
-    public class CurrentUserService : ICurrentUserService
+    private readonly IHttpContextAccessor _httpContextAccessor;
+
+    public CurrentUserService(IHttpContextAccessor httpContextAccessor)
     {
-        private readonly IHttpContextAccessor _httpContextAccessor;
+        _httpContextAccessor = httpContextAccessor;
+    }
 
-        public CurrentUserService(IHttpContextAccessor httpContextAccessor)
+    public Guid UserId
+    {
+        get
         {
-            _httpContextAccessor = httpContextAccessor;
+            var user = _httpContextAccessor.HttpContext?.User;
+            if (user == null)
+                return Guid.Empty;
+
+            var userIdClaim = user.FindFirst("UserId");
+            return userIdClaim != null ? Guid.Parse(userIdClaim.Value) : Guid.Empty;
         }
+    }
 
-        public Guid UserId
+    public Roles[] Roles
+    {
+        get
         {
-            get
-            {
-                var user = _httpContextAccessor.HttpContext?.User;
-                if (user == null)
-                    return Guid.Empty;
+            var user = _httpContextAccessor.HttpContext?.User;
+            if (user == null)
+                return new Roles[] { Domain.Enums.Roles.Unknown };
 
-                var userIdClaim = user.FindFirst("UserId");
-                return userIdClaim != null ? Guid.Parse(userIdClaim.Value) : Guid.Empty;
-            }
-        }
-
-        public Roles[] Roles
-        {
-            get
-            {
-                var user = _httpContextAccessor.HttpContext?.User;
-                if (user == null)
-                    return new Roles[] { Domain.Enums.Roles.Unknown };
-
-                var userRoleClaims = user.FindAll(ClaimTypes.Role);
-                return userRoleClaims.Select(x => Enum.Parse<Roles>(x.Value)).ToArray();
-            }
+            var userRoleClaims = user.FindAll(ClaimTypes.Role);
+            return userRoleClaims.Select(x => Enum.Parse<Roles>(x.Value)).ToArray();
         }
     }
 }

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Localization;
+using Serilog;
 using Studio.Api;
 using System.Globalization;
 
@@ -17,6 +18,19 @@ builder.Services.AddControllers();
 //builder.Services.AddLocalization(options => options.ResourcesPath = "Resources"); // Resource files location
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+
+
+// Configure Serilog for file logging
+var appDirectory = AppContext.BaseDirectory; // Application base directory
+var logPath = Path.Combine(appDirectory, "logs");
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.File($@"{logPath}\app-log-.txt", rollingInterval: RollingInterval.Day) // Writes logs to a file
+    .CreateLogger();
+
+builder.Host.UseSerilog();
+builder.Services.AddSingleton<Serilog.ILogger>(Log.Logger);
+
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
