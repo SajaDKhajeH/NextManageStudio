@@ -1,5 +1,4 @@
-name: ASP.NET Build and Deploy
-
+name: ASP.NET Build and FTP Deploy
 on:
   push:
     branches:
@@ -8,7 +7,6 @@ on:
 jobs:
   build-and-deploy:
     runs-on: windows-latest # Use Windows runner for ASP.NET projects
-    
     steps:
       # Step 1: Checkout code from the repository
       - name: Checkout code
@@ -28,11 +26,16 @@ jobs:
       - name: Build project
         run: dotnet build --configuration Release
 
+      # Step 5: Publish the ASP.NET project
+      - name: Publish project
+        run: dotnet publish --configuration Release --output ./publish
 
-      # Step 6: Deploy to desired platform (replace this step)
-      # Example for deploying to Azure App Service
-      - name: Deploy to Azure Web App
-        uses: azure/webapps-deploy@v2
+      # Step 6: Upload published files to FTP server
+      - name: Deploy via FTP
+        uses: lukka/ftp-deploy-action@v4
         with:
-          app-name: "YourAzureAppName" # Replace with your Azure App name
-          publish-profile: ${{ secrets.AzurePublishProfile }}
+          server: ${{ secrets.FTP_SERVER }} # Your FTP server address (e.g., ftp.example.com)
+          username: ${{ secrets.FTP_USERNAME }} # Your FTP username
+          password: ${{ secrets.FTP_PASSWORD }} # Your FTP password
+          local-dir: ./publish # Path to the published output folder
+          remote-dir: /your/remote/path # Replace with the target path on the FTP server
