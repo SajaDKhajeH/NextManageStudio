@@ -1,0 +1,33 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore;
+using Studio.Domain.Entities;
+using Studio.Infrastructure.Persistence.Extensions;
+
+namespace Studio.Infrastructure.Persistence.Configuration;
+
+public class NotificationConfig : IEntityTypeConfiguration<Notification>
+{
+    public void Configure(EntityTypeBuilder<Notification> entity)
+    {
+        entity.SetBaseEntityConfig();
+
+        entity.Property(e => e.SentAt)
+            .HasColumnType("datetime2(0)")
+            .HasDefaultValueSql("GETDATE()")
+            .IsRequired();
+
+        entity.Property(e => e.Text)
+            .HasMaxLength(4000)
+            .IsRequired();
+
+        entity.Property(e => e.Mobile)
+            .HasMaxLength(20)
+            .IsUnicode(false)
+            .IsRequired(false);
+    }
+}

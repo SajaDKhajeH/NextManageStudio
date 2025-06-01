@@ -1,16 +1,33 @@
 ﻿namespace Studio.Domain.Entities;
 
-public class Notification : BaseEntity<Guid>, ICloneable
+public class Notification : BaseEntity<Guid>
 {
-    public Guid PersonId { get; set; }
+    public Guid? PersonId { get; set; }
     public Person Person { get; set; }
     public string Text { get; set; }
+    public string Mobile { get; set; }
     public DateTime SentAt { get; set; }
     public bool IsSms { get; set; }
     public bool IsEmail { get; set; }
 
-    public object Clone()
+    public Notification Clone()
     {
-        return MemberwiseClone();
+        return new Notification
+        {
+            CreatedById = CreatedById,
+            CreationTime = CreationTime,
+            Deleted = Deleted,
+            DeletedById = DeletedById,
+            DeletedTime = DeletedTime,
+            Id = Id,
+            IsEmail = IsEmail,
+            IsSms = IsSms,
+            ModifiedById = ModifiedById,
+            ModifiedTime = ModifiedTime,
+            PersonId = PersonId,
+            SentAt = SentAt,
+            TenantId = TenantId,
+            Text = Text
+        };
     }
 }

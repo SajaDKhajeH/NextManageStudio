@@ -1,6 +1,7 @@
 ﻿using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Events;
+using Studio.Domain.NotifHelper;
 using KeyWords = Studio.Domain.Enums.NotificationTemplateKeyWords;
 
 namespace Studio.Application.Features.Tenants.EventHandlers;
@@ -283,6 +284,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
         [
             new NotificationTemplate
             {
+                Key = Domain.Enums.NotificationTemplateKeys.Mahgard._1,
                 Title = "اولین ماهگرد فرزند",
                 Keywords = $"{KeyWords.FamilyTitle}-{KeyWords.ChildName}",
                 DescForUser = "اولین ماهگرد فرزند اطلاع رسانی می شود که برای هر فرزند یکبار این پیامک ارسال می شود            می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود            در غیراینصورت اطلاع رسانی انجام نمی شود            ",
@@ -290,6 +292,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             },
             new NotificationTemplate
             {
+                Key = Domain.Enums.NotificationTemplateKeys.Mahgard._2,
                 Title = "دومین ماهگرد فرزند",
                 Keywords = $"{KeyWords.FamilyTitle}-{KeyWords.ChildName}",
                 DescForUser = "2 امین ماهگرد فرزند اطلاع رسانی می شود که برای هر فرزند یکبار این پیامک ارسال می شود            می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود            در غیراینصورت اطلاع رسانی انجام نمی شود            ",
@@ -297,6 +300,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             },
             new NotificationTemplate
             {
+                Key = Domain.Enums.NotificationTemplateKeys.Mahgard._3,
                 Title = "سومین ماهگرد فرزند",
                 Keywords = $"{KeyWords.FamilyTitle}-{KeyWords.ChildName}",
                 DescForUser = "3 امین ماهگرد فرزند اطلاع رسانی می شود که برای هر فرزند یکبار این پیامک ارسال می شود            می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود            در غیراینصورت اطلاع رسانی انجام نمی شود            ",
@@ -304,6 +308,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             },
             new NotificationTemplate
             {
+                Key = Domain.Enums.NotificationTemplateKeys.Mahgard._4,
                 Title = "چهارمین ماهگرد فرزند",
                 Keywords = $"{KeyWords.FamilyTitle}-{KeyWords.ChildName}",
                 DescForUser = "4 امین ماهگرد فرزند اطلاع رسانی می شود که برای هر فرزند یکبار این پیامک ارسال می شود            می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود            در غیراینصورت اطلاع رسانی انجام نمی شود            ",
@@ -311,6 +316,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             },
             new NotificationTemplate
             {
+                Key = Domain.Enums.NotificationTemplateKeys.Mahgard._5,
                 Title = "پنجمین ماهگرد فرزند",
                 Keywords = $"{KeyWords.FamilyTitle}-{KeyWords.ChildName}",
                 DescForUser = "5 امین ماهگرد فرزند اطلاع رسانی می شود که برای هر فرزند یکبار این پیامک ارسال می شود            می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود            در غیراینصورت اطلاع رسانی انجام نمی شود            ",
@@ -318,6 +324,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             },
             new NotificationTemplate
             {
+                Key = Domain.Enums.NotificationTemplateKeys.Mahgard._6,
                 Title = "ششمین ماهگرد فرزند",
                 Keywords = $"{KeyWords.FamilyTitle}-{KeyWords.ChildName}",
                 DescForUser = "6 امین ماهگرد فرزند اطلاع رسانی می شود که برای هر فرزند یکبار این پیامک ارسال می شود            می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود            در غیراینصورت اطلاع رسانی انجام نمی شود            ",
@@ -325,6 +332,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             },
             new NotificationTemplate
             {
+                Key = Domain.Enums.NotificationTemplateKeys.Mahgard._7,
                 Title = "هفتمین ماهگرد فرزند",
                 Keywords = $"{KeyWords.FamilyTitle}-{KeyWords.ChildName}",
                 DescForUser = "7 امین ماهگرد فرزند اطلاع رسانی می شود که برای هر فرزند یکبار این پیامک ارسال می شود            می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود            در غیراینصورت اطلاع رسانی انجام نمی شود            ",
@@ -332,6 +340,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             },
             new NotificationTemplate
             {
+                Key = Domain.Enums.NotificationTemplateKeys.Mahgard._8,
                 Title = "هشتمین ماهگرد فرزند",
                 Keywords = $"{KeyWords.FamilyTitle}-{KeyWords.ChildName}",
                 DescForUser = "8 امین ماهگرد فرزند اطلاع رسانی می شود که برای هر فرزند یکبار این پیامک ارسال می شود            می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود            در غیراینصورت اطلاع رسانی انجام نمی شود            ",
@@ -339,6 +348,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             },
             new NotificationTemplate
             {
+                Key = Domain.Enums.NotificationTemplateKeys.Mahgard._9,
                 Title = "نهمین ماهگرد فرزند",
                 Keywords = $"{KeyWords.FamilyTitle}-{KeyWords.ChildName}",
                 DescForUser = "9 امین ماهگرد فرزند اطلاع رسانی می شود که برای هر فرزند یکبار این پیامک ارسال می شود            می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود            در غیراینصورت اطلاع رسانی انجام نمی شود            ",
@@ -346,6 +356,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             },
             new NotificationTemplate
             {
+                Key = Domain.Enums.NotificationTemplateKeys.Mahgard._10,
                 Title = "دهمین ماهگرد فرزند",
                 Keywords = $"{KeyWords.FamilyTitle}-{KeyWords.ChildName}",
                 DescForUser = "10 امین ماهگرد فرزند اطلاع رسانی می شود که برای هر فرزند یکبار این پیامک ارسال می شود            می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود            در غیراینصورت اطلاع رسانی انجام نمی شود            ",
@@ -353,6 +364,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             },
             new NotificationTemplate
             {
+                Key = Domain.Enums.NotificationTemplateKeys.Mahgard._11,
                 Title = "یازدهمین ماهگرد فرزند",
                 Keywords = $"{KeyWords.FamilyTitle}-{KeyWords.ChildName}",
                 DescForUser = "11 امین ماهگرد فرزند اطلاع رسانی می شود که برای هر فرزند یکبار این پیامک ارسال می شود            می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود            در غیراینصورت اطلاع رسانی انجام نمی شود            ",
@@ -360,6 +372,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             },
             new NotificationTemplate
             {
+                Key = Domain.Enums.NotificationTemplateKeys.Mahgard.Year,
                 Title = "سالگرد تولد فرزند",
                 Keywords = $"{KeyWords.FamilyTitle}-{KeyWords.ChildName}",
                 DescForUser = "سالگرد تولد فرزند خانواده هر سال اطلاع رسانی می شود اگر خانواده ای چند فرزند داشته باشد برای هر کدام به صورت مجزا پیامک ارسال می شود            می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود            در غیراینصورت اطلاع رسانی انجام نمی شود            ",
@@ -367,6 +380,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             },
             new NotificationTemplate
             {
+                Key = Domain.Enums.NotificationTemplateKeys.FatherBirthDate,
                 Title = "سالگرد تولد مرد خانواده",
                 Keywords = $"{KeyWords.FamilyTitle}-{KeyWords.FatherName}",
                 DescForUser = "در صورتی که تاریخ تولد مرد خانواده مشخص باشد طبق تاریخ تبریک تولد ارسال می شود.            می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود            در غیراینصورت اطلاع رسانی انجام نمی شود            ",
@@ -374,10 +388,27 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             },
             new NotificationTemplate
             {
+                Key = Domain.Enums.NotificationTemplateKeys.MotherBirthDate,
                 Title = "سالگرد تولد خانم خانواده",
                 Keywords = $"{KeyWords.FamilyTitle}-{KeyWords.MotherName}",
                 DescForUser = "در صورتی که تاریخ تولد خانم خانواده مشخص باشد طبق تاریخ تبریک تولد ارسال می شود.            می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود            در غیراینصورت اطلاع رسانی انجام نمی شود            ",
                 TemplateText = "خانواده‌ی عزیز {{عنوان خانواده}}! 🎉🎂  امروز روزی‌ست که آسمان مهربان‌تر شده، روز شکفتن گلی که عطر حضورش، خانه را پر از عشق کرده… {{نام بانو}} عزیز، تولدت مبارک! 💖🎁  چه افتخاریست برای دنیا که تو را دارد، برای لحظه‌ها که با لبخندت طلایی می‌شوند، و برای قلب‌هایی که با مهرت آرام می‌گیرند… ✨🌷  تو، معنای لطافت و عشق در این خانه‌ای، گرمای آرامش در روزهای سخت، و شعری که هر روز، در دل عزیزانت تکرار می‌شود…  امیدواریم امسال برایت پر از رویاهای برآورده‌شده باشد، پر از خنده‌های بی‌دلیل، لحظه‌های ناب و آغوش‌هایی که گرمایشان تا ابد در خاطرت بماند… 💫❤️  همیشه باش، همیشه بخند، همیشه بدرخش… این روز قشنگ، برای همیشه ماندگار باد! 🎊🎂✨"
+            },
+            new NotificationTemplate
+            {
+                Key = CancelSchedule.CancelScheduleKey,
+                Title = "لغو نوبت",
+                Keywords = CancelSchedule.Keys.GetAllKeys,
+                DescForUser = "زمانی که نوبتی را حذف می کنیم سوالی پرسیده می شود که آیا مایل به ارسال پیامک لغو نوبت هستین یا نه که با زدن بله و فعال بودن این پیام برای خانواده پیامکی ارسال خواهد شد",
+                TemplateText = "سلام {{عنوان خانواده}} عزیز 🌸  نوبت شما برای تاریخ {{تاریخ نوبت}} و ساعت {{ساعت نوبت}} لغو شده است.   در صورت نیاز به تنظیم مجدد نوبت، خوشحال می‌شویم با ما تماس بگیرید یا از طریق سیستم رزرو آنلاین ما اقدام کنید. 💬  از همراهی شما سپاسگزاریم و امیدواریم به زودی دیدارتون کنیم! 😊"
+            },
+            new NotificationTemplate
+            {
+                Key = PayUrl.PayUrlKey,
+                Title = "لینک پرداخت",
+                Keywords = PayUrl.Keys.GetAllKeys,
+                DescForUser = "لینک پرداخت",
+                TemplateText = "سلام {{عنوان خانواده}} عزیز  لطفا از طریق لینک زیر مبلغ {{مبلغ}} را پرداخت کنید  {{لینک}}  با تشکر"
             },
         ];
         for (int i = 0; i < notificationTemplates.Length; i++)

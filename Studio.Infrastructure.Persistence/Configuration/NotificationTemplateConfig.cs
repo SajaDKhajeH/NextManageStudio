@@ -39,6 +39,12 @@ public class NotificationTemplateConfig : IEntityTypeConfiguration<NotificationT
         .HasMaxLength(511);
 
         entity
+        .Property(d => d.Key)
+        .IsRequired(true)
+        .IsUnicode(false)
+        .HasMaxLength(31);
+
+        entity
             .Property(d => d.TemplateText)
             .HasMaxLength(4000)
             .IsRequired();
