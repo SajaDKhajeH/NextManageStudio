@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Studio.Domain.NotifHelper
+namespace Studio.Domain.NotifyHelper
 {
     internal class Notification
     {

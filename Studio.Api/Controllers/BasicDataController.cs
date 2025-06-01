@@ -67,6 +67,12 @@ public class BasicDataController : BaseController
         return await Mediator.Send(query);
     }
     [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> FundAndBanks([FromQuery] GetAllItemsQuery query)
+    {
+        query.CategoryId = (short)Categories.FundAndBank;
+        return await Mediator.Send(query);
+    }
+    [HttpGet]
     public async Task<ActionResult<List<CategoryDto>>> GetCategories([FromQuery] GetAllCategoriesQuery query)
         => await Mediator.Send(query);
 }

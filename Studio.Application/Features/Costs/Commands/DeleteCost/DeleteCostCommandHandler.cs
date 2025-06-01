@@ -4,14 +4,14 @@ public class DeleteCostCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<D
 {
     public async Task<Result> Handle(DeleteCostCommand request, CancellationToken cancellationToken)
     {
-        var Cost = await uow.Costs.FindAsync(request.Id, cancellationToken);
+        var cost = await uow.Costs.FindAsync(request.Id, cancellationToken);
 
-        if (Cost == null)
+        if (cost == null)
         {
             return Result.Failed("Cost not found.");
         }
 
-        uow.Costs.Remove(Cost);
+        uow.Costs.Remove(cost);
 
         var result = await uow.SaveChangesAsync(cancellationToken);
         return result;

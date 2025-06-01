@@ -1,6 +1,4 @@
-﻿using System.ComponentModel;
-
-namespace Studio.Application.Features.Costs.Commands.CreateCost;
+﻿namespace Studio.Application.Features.Costs.Commands.CreateCost;
 public class CreateCostCommand : IRequest<Result<Guid>>
 {
     public Guid PayFromId { get; set; }

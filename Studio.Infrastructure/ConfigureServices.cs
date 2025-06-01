@@ -17,7 +17,7 @@ public static class ConfigureServices
             cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly());
         });
         services.AddHttpContextAccessor();
-
+        services.AddMemoryCache();
         services.AddSingleton<ITenantService, TenantService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
 

@@ -1,4 +1,4 @@
-﻿using Studio.Domain.NotifHelper;
+﻿using Studio.Domain.NotifyHelper;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Families.Queries.GetFamilyNotification;

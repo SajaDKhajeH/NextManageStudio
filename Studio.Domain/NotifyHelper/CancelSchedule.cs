@@ -1,5 +1,5 @@
 ﻿
-namespace Studio.Domain.NotifHelper;
+namespace Studio.Domain.NotifyHelper;
 
 public class CancelSchedule
 {

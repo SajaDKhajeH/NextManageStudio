@@ -17,7 +17,6 @@ public class TenantResolver
             return "";
         }
         var hostName = new Uri(origin).Host;
-        logger.Fatal("host name is {HostName}", hostName);
         return hostName;
     }
 }

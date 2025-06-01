@@ -1,7 +1,7 @@
 ﻿using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Events;
-using Studio.Domain.NotifHelper;
+using Studio.Domain.NotifyHelper;
 using KeyWords = Studio.Domain.Enums.NotificationTemplateKeyWords;
 
 namespace Studio.Application.Features.Tenants.EventHandlers;

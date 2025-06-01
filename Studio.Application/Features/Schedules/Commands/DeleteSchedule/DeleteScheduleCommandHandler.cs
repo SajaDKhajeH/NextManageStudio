@@ -1,5 +1,5 @@
 ﻿using Studio.Domain.Entities;
-using Studio.Domain.NotifHelper;
+using Studio.Domain.NotifyHelper;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Schedules.Commands.DeleteSchedule;
