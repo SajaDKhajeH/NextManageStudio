@@ -2,5 +2,5 @@
 
 public class GetAllSchedulesQuery : IRequest<List<SchedulesViewModel>>
 {
-    public string Date { get; set; }
+    public DateTime Date { get; set; }
 }

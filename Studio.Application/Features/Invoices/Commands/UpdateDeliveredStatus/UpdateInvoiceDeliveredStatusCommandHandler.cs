@@ -1,39 +1,35 @@
-﻿using Studio.Domain.Entities.Invoices;
+﻿using Studio.Application.Common.Interfaces;
+using Studio.Domain.Entities.Invoices;
 
 namespace Studio.Application.Features.Invoices.Commands.UpdateDeliveredStatus;
 
-public class UpdateInvoiceDeliveredStatusCommandHandler(IStudioUnitOfWork applicationUnitOfWork)
+public class UpdateInvoiceDeliveredStatusCommandHandler(IStudioUnitOfWork uow, 
+    ICurrentUserService currentUserService)
  : IRequestHandler<UpdateInvoiceDeliveredStatusCommand, Result>
 {
-    private readonly IStudioUnitOfWork _uow = applicationUnitOfWork;
-
     public async Task<Result> Handle(UpdateInvoiceDeliveredStatusCommand request, CancellationToken cancellationToken = default)
     {
-        // دریافت فاکتور با استفاده از ID
-        var invoice = await _uow.Invoices.FindAsync(request.InvoiceId);
+        var invoice = await uow.Invoices.FindAsync(request.InvoiceId);
         if (invoice == null)
             return Result.Failed( "Invoice not found.");
 
-        // اگر فاکتور قبلاً وضعیت موردنظر را داشته باشد، نیازی به تغییر نیست
         if (invoice.Delivered == request.Delivered)
             return Result.Failed("Invoice already has the requested Delivered status.");
 
-        // تغییر وضعیت Delivered
         invoice.Delivered = request.Delivered;
 
-        // ایجاد رکورد جدید در InvoiceChange
         var invoiceChange = new InvoiceChange
         {
             InvoiceId = invoice.Id,
             ChangeText = "request.ChangeText",
             CreationTime = DateTime.UtcNow,
-            CreatedById = Guid.Empty //TODO // در اینجا باید آی‌دی کاربر فعلی که تغییر را اعمال کرده است درج شود.
+            CreatedById = currentUserService.UserId
         };
 
-        _uow.InvoiceChanges.Add(invoiceChange);
+        uow.InvoiceChanges.Add(invoiceChange);
 
         // ذخیره تغییرات
-        var result = await _uow.SaveChangesAsync(cancellationToken);
+        var result = await uow.SaveChangesAsync(cancellationToken);
 
         if (!result.Success)
             return Result.Failed(result.Message);
