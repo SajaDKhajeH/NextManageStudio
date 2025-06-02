@@ -1,5 +1,4 @@
-﻿using Studio.Application.Common;
-using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Interfaces;
 using Studio.Domain.Entities.Permissions;
 
 namespace Studio.Application.Features.Permissions.Commands.CreatePermission;

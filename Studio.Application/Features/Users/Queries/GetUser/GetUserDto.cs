@@ -4,6 +4,7 @@ namespace Studio.Application.Features.Users.Queries.GetUser;
 
 public class GetUserDto
 {
+    public Guid Id { get; set; }
     public string FirstName { get; set; }
     public string LastName { get; set; }
     public int RoleId { get; set; }

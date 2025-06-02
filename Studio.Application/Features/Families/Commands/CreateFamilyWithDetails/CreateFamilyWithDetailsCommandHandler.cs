@@ -23,6 +23,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
 
                     if (isDuplicateFatherMobile)
                     {
+                        await transaction.RollbackAsync();
                         return Result<Guid>.Failed("شماره موبایل پدر قبلا در سیستم ذخیره شده!");
                     }
                 }
@@ -52,6 +53,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
 
                     if (isDuplicateMotherMobile)
                     {
+                        await transaction.RollbackAsync();
                         return Result<Guid>.Failed("شماره موبایل مادر قبلا در سیستم ذخیره شده!");
                     }
                 }

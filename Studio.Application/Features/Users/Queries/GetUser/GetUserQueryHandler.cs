@@ -1,17 +1,19 @@
-﻿namespace Studio.Application.Features.Users.Queries.GetUser;
+﻿using Studio.Application.Common.Interfaces;
 
-public class GetUserQueryHandler(IStudioUnitOfWork uow)
+namespace Studio.Application.Features.Users.Queries.GetUser;
+
+public class GetUserQueryHandler(IStudioUnitOfWork uow,
+    ICurrentUserService currentUserService)
     : IRequestHandler<GetUserQuery, Result<GetUserDto>>
 {
-    private readonly IStudioUnitOfWork _uow = uow;
-
     public async Task<Result<GetUserDto>> Handle(GetUserQuery request,
                                          CancellationToken cancellationToken = default)
     {
-        var user = await _uow.Users
+        var user = await uow.Users.Include(x => x.Roles)
         .Where(x => x.Id == request.Id)
         .Select(x => new GetUserDto
         {
+            Id = x.Id,
             Active = x.Active,
             Address = x.Address,
             Desc = x.Description,
@@ -25,10 +27,20 @@ public class GetUserQueryHandler(IStudioUnitOfWork uow)
             UserName = x.UserName,
             Gender = x.Gender
         }).FirstOrDefaultAsync(cancellationToken);
+
         if (user == null)
         {
-            return Result<GetUserDto>.Failed("user not found!");
+            return Result<GetUserDto>.Failed("کاربری با این شناسه یافت نشد!");
         }
+
+        if (user.RoleId == ((short)Domain.Enums.Roles.Admin))
+        {
+            if (user.Id != currentUserService.UserId)
+            {
+                user.Password = "";
+            }
+        }
+
         return Result<GetUserDto>.Ok(user);
     }
 }
