@@ -12,8 +12,8 @@ using Studio.Infrastructure.Persistence;
 namespace Studio.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(StudioDbContext))]
-    [Migration("20250530090316_descForUser-for-Notif")]
-    partial class descForUserforNotif
+    [Migration("20250602054533_Scripts")]
+    partial class Scripts
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -303,7 +303,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("DiscoveryMethodId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("FatherId")
+                    b.Property<Guid?>("FatherId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("MarriageDate")
@@ -312,7 +312,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("char(10)")
                         .IsFixedLength();
 
-                    b.Property<DateTime>("MarriageDateMiladi")
+                    b.Property<DateTime?>("MarriageDateMiladi")
                         .HasColumnType("datetime2(0)");
 
                     b.Property<Guid?>("ModifiedById")
@@ -321,11 +321,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<Guid>("MotherId")
+                    b.Property<Guid?>("MotherId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Tel")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .IsUnicode(false)
                         .HasColumnType("varchar(20)");
@@ -694,6 +693,71 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("Item", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid?>("DeletedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<bool>("IsEmail")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsSms")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Mobile")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<Guid?>("ModifiedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<Guid?>("PersonId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("SentAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PersonId");
+
+                    b.ToTable("Notification", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.NotificationTemplate", b =>
                 {
                     b.Property<int>("Id")
@@ -708,6 +772,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<string>("DescForUser")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(31)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(31)");
 
                     b.Property<string>("Keywords")
                         .HasMaxLength(511)
@@ -1452,6 +1522,51 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("Tenant", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.ViewFamily", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatorFullName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("DiscoveryMethodId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FatherFullName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FatherMobile")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MotherFullName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MotherMobile")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("Vi_Family", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.User", b =>
                 {
                     b.HasBaseType("Studio.Domain.Entities.Person");
@@ -1588,15 +1703,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("Studio.Domain.Entities.Person", "Father")
                         .WithMany()
-                        .HasForeignKey("FatherId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("FatherId");
 
                     b.HasOne("Studio.Domain.Entities.Person", "Mother")
                         .WithMany()
-                        .HasForeignKey("MotherId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("MotherId");
 
                     b.Navigation("Father");
 
@@ -1682,6 +1793,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Notification", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Person", "Person")
+                        .WithMany()
+                        .HasForeignKey("PersonId");
+
+                    b.Navigation("Person");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Pay", b =>
