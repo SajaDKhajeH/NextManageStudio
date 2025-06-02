@@ -3,19 +3,29 @@
 public class DeleteFamilyCommandHandler(IStudioUnitOfWork uow)
  : IRequestHandler<DeleteFamilyCommand, Result>
 {
-    private readonly IStudioUnitOfWork _uow = uow;
-
     public async Task<Result> Handle(DeleteFamilyCommand request, CancellationToken cancellationToken = default)
     {
-        var family = await _uow.Families.FindAsync(request.FamilyId);
+        var family = await uow.Families.FindAsync(request.FamilyId, cancellationToken);
         if (family == null)
         {
-            return Result.Failed("Family not found." );
+            return Result.Failed("خانواده با این شناسه یافت نشد!");
         }
 
-        _uow.Families.Remove(family);
+        bool hasInvoice = await uow.Invoices.AnyAsync(x => x.FamilyId == request.FamilyId, cancellationToken);
+        if (hasInvoice)
+        {
+            return Result.Failed("برای این خانواه فاکتور ثبت شده است اجازه حذف ندارید");
+        }
 
-        var saveResults = await _uow.SaveChangesAsync(cancellationToken);
+        bool hasSchedule = await uow.Schedules.AnyAsync(x => x.FamilyId == request.FamilyId, cancellationToken);
+        if (hasSchedule)
+        {
+            return Result.Failed("برای این خانواه درخواست ثبت شده است اجازه حذف ندارید");
+        }
+
+        uow.Families.Remove(family);
+
+        var saveResults = await uow.SaveChangesAsync(cancellationToken);
         if (!saveResults.Success)
         {
             return Result.Failed(saveResults.Message);
