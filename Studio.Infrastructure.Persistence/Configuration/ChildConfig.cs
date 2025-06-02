@@ -24,7 +24,6 @@ public class ChildConfig : IEntityTypeConfiguration<Child>
         entity.Property(c => c.BirthDate)
         .HasMaxLength(10)
         .IsUnicode(false)
-        .IsFixedLength()
         .IsRequired();
 
         entity.Property(c => c.BirthDateMiladi)

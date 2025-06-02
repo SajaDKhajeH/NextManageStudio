@@ -117,8 +117,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(10)
                         .IsUnicode(false)
-                        .HasColumnType("char(10)")
-                        .IsFixedLength();
+                        .HasColumnType("varchar(10)");
 
                     b.Property<DateTime?>("BirthDateMiladi")
                         .HasColumnType("datetime2(0)");
@@ -1604,16 +1603,16 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Id = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf"),
                             CreatedById = new Guid("00000000-0000-0000-0000-000000000000"),
                             CreationTime = new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified),
-                            Deleted = false,
+                            Deleted = true,
                             FirstName = "مدیر",
                             Gender = (byte)2,
-                            LastName = "سیستم",
+                            LastName = "اصلی",
                             Mobile = "",
                             TenantId = 1,
-                            Active = true,
+                            Active = false,
                             Address = "",
                             Description = "",
-                            Password = "1",
+                            Password = "admin",
                             Phone = "",
                             UserName = "admin"
                         });
