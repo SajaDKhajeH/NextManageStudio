@@ -23,7 +23,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
 
                     if (isDuplicateFatherMobile)
                     {
-                        return Result<Guid>.Failed("Father's Mobile has already been registered.");
+                        return Result<Guid>.Failed("شماره موبایل پدر قبلا در سیستم ذخیره شده!");
                     }
                 }
                 var fatherBirthDate = new PersianDate(request.Father.BirthDate);
@@ -52,7 +52,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
 
                     if (isDuplicateMotherMobile)
                     {
-                        return Result<Guid>.Failed("Mother's Mobile has already been registered.");
+                        return Result<Guid>.Failed("شماره موبایل مادر قبلا در سیستم ذخیره شده!");
                     }
                 }
                 var motherBirthDate = new PersianDate(request.Mother.BirthDate);

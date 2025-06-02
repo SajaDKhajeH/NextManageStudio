@@ -305,8 +305,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<string>("MarriageDate")
                         .HasMaxLength(10)
                         .IsUnicode(false)
-                        .HasColumnType("char(10)")
-                        .IsFixedLength();
+                        .HasColumnType("varchar(10)");
 
                     b.Property<DateTime?>("MarriageDateMiladi")
                         .HasColumnType("datetime2(0)");
@@ -1096,8 +1095,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<string>("BirthDate")
                         .HasMaxLength(10)
                         .IsUnicode(false)
-                        .HasColumnType("char(10)")
-                        .IsFixedLength();
+                        .HasColumnType("varchar(10)");
 
                     b.Property<DateTime?>("BirthDateMiladi")
                         .HasColumnType("datetime2(0)");

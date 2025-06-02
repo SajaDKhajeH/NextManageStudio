@@ -25,7 +25,6 @@ public class FamilyConfig : IEntityTypeConfiguration<Family>
 
         entity.Property(f => f.MarriageDate)
         .HasMaxLength(10)
-        .IsFixedLength()
         .IsUnicode(false)
         .IsRequired(false); 
 

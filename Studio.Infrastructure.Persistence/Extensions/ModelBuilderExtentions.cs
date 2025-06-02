@@ -22,6 +22,7 @@ public static class ModelBuilderExtentions
     {
         modelBuilder.Entity<Person>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
         modelBuilder.Entity<Family>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
+        modelBuilder.Entity<Child>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
         modelBuilder.Entity<Invoice>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
         modelBuilder.Entity<InvoiceDetail>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
         modelBuilder.Entity<InvoiceStatus>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);

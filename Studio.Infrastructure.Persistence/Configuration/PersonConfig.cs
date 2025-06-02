@@ -26,7 +26,6 @@ public class PersonConfig : IEntityTypeConfiguration<Person>
         entity.Property(p => p.BirthDate)
         .HasMaxLength(10)
         .IsUnicode(false)
-        .IsFixedLength()
         .IsRequired(false);
 
         entity.Property(e => e.BirthDateMiladi)
