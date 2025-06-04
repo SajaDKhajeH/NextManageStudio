@@ -8,7 +8,7 @@
     int? InventoryCount,
     int GroupId,
     string Desc,
-    int? Priority,
+    int Priority,
     bool CheckInventory
     ) : IRequest<Result<Guid>>;
 }

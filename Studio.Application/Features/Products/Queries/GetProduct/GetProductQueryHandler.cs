@@ -12,7 +12,7 @@ public class GetProductQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
 
         if (product == null)
         {
-            return Result<GetProductDto>.Failed("Product with ID {request.ProductId} not found.");
+            return Result<GetProductDto>.Failed("محصولی با این شناسه یافت نشد!");
         }
 
         var p = new GetProductDto
@@ -27,8 +27,8 @@ public class GetProductQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
             GroupTitle = product.Group.Title,
             Desc = product.Description,
             CheckInventory = product.CheckInventory,
-            Priority = product.Priority ?? 0
+            Priority = product.Priority
         };
-        return Result<GetProductDto>.Ok(p); 
+        return Result<GetProductDto>.Ok(p);
     }
 }

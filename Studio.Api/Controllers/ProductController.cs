@@ -3,6 +3,7 @@ using Studio.Application.Common;
 using Studio.Application.Features.Products.Commands.CreateProduct;
 using Studio.Application.Features.Products.Commands.DeleteProduct;
 using Studio.Application.Features.Products.Commands.UpdateProduct;
+using Studio.Application.Features.Products.Queries.GetLastPriority;
 using Studio.Application.Features.Products.Queries.GetProduct;
 using Studio.Application.Features.Products.Queries.GetProducts;
 using Studio.Shared.Dtos;
@@ -34,4 +35,7 @@ public class ProductController : BaseController
     [HttpGet]
     public async Task<ActionResult<PaginatedResultDto<ProductDto>>> GetProducts([FromQuery] GetProductsQuery query)
     => await Mediator.Send(query);
+    [HttpGet]
+    public async Task<ActionResult<Result<int>>> GetLastPriority([FromQuery] GetLastPriorityQuery query)
+      => await Mediator.Send(query);
 }
