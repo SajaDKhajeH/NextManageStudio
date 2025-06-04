@@ -5,11 +5,9 @@ namespace Studio.Application.Features.Products.Queries;
 
 public class GetProductGroupsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetProductGroupsQuery, List<ItemComboBoxDto<int>>>
 {
-    private readonly IStudioUnitOfWork _uow = uow;
-
     public async Task<List<ItemComboBoxDto<int>>> Handle(GetProductGroupsQuery request, CancellationToken cancellationToken)
     {
-        var items = await _uow.ProductGroups
+        var items = await uow.ProductGroups
             .Select(g => new ItemComboBoxDto<int>
             {
                 Id = g.Id,

@@ -1,6 +1,4 @@
-﻿using Studio.Domain.Entities;
-
-namespace Studio.Application.Features.Users.Commands.DeleteUser;
+﻿namespace Studio.Application.Features.Users.Commands.DeleteUser;
 
 public class DeleteUserCommandHandler(IStudioUnitOfWork uow)
     : IRequestHandler<DeleteUserCommand, Result>

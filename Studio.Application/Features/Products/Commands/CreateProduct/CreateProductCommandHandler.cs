@@ -4,10 +4,20 @@ namespace Studio.Application.Features.Products.Commands.CreateProduct;
 
 public class CreateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateProductCommand, Result<Guid>>
 {
-    private readonly IStudioUnitOfWork _uow = uow;
-
     public async Task<Result<Guid>> Handle(CreateProductCommand request, CancellationToken cancellationToken)
     {
+        bool duplicateProduct = await uow.Products
+            .Where
+            (x =>
+                x.GroupId == request.GroupId &&
+                x.Title == request.Title
+            ).AnyAsync(cancellationToken);
+
+        if (duplicateProduct)
+        {
+            return Result<Guid>.Failed("کالا با این عنوان وجود دارد");
+        }
+
         var product = new Product
         {
             Title = request.Title,
@@ -20,8 +30,8 @@ public class CreateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
             Priority = request.Priority,
             CheckInventory = request.CheckInventory
         };
-        _uow.Products.Add(product);
-        var result = await _uow.SaveChangesAsync(cancellationToken);
+        uow.Products.Add(product);
+        var result = await uow.SaveChangesAsync(cancellationToken);
 
         if (!result.Success)
             return result.Failed<Guid>();

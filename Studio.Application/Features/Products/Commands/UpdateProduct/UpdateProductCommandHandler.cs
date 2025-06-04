@@ -4,11 +4,24 @@
     {
         public async Task<Result<Guid>> Handle(UpdateProductCommand request, CancellationToken cancellationToken)
         {
+            bool duplicateProduct = await uow.Products
+                    .Where
+                    (x =>
+                        x.GroupId == request.GroupId &&
+                        x.Title == request.Title &&
+                        x.Id  != request.Id
+                    ).AnyAsync(cancellationToken);
+
+            if (duplicateProduct)
+            {
+                return Result<Guid>.Failed("کالا با این عنوان وجود دارد");
+            }
+
             var product = await uow.Products.FindAsync(request.Id, cancellationToken);
 
             if (product == null)
             {
-                return Result<Guid>.Failed("Product not found.");
+                return Result<Guid>.Failed("کالایی با این شناسه یافت نشد!");
             }
             product.Title = request.Title;
             product.Active = request.Active;
