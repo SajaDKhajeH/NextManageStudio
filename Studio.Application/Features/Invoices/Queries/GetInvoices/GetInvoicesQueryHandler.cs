@@ -1,4 +1,5 @@
 ﻿using Studio.Shared.Dtos;
+using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Invoices.Queries.GetInvoices;
 
@@ -9,10 +10,9 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
 
     public async Task<PaginatedResultDto<InvoiceDto>> Handle(GetInvoicesQuery request, CancellationToken cancellationToken = default)
     {
-        // تبدیل تاریخ‌ها به فرمت مناسب
-        var fromDate = request.FromDate;
-        var toDate = request.ToDate;
-       // var factorStatus = await _uow.Data.SelectByTypeId(DefaultDataIDs.DataType_FactorStatus).ToListAsync(cancellationToken);
+        var fromDate = request.FromDate.ToEnglishNumber();
+        var toDate = request.ToDate.ToEnglishNumber();
+        // var factorStatus = await _uow.Data.SelectByTypeId(DefaultDataIDs.DataType_FactorStatus).ToListAsync(cancellationToken);
 
         // دریافت اطلاعات فاکتورها
         var factorsQuery = _uow.Invoices
@@ -73,6 +73,7 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
             Date = x.Date,
             SumPrice = x.SumPrice,
             SumDiscount = x.SumDiscount,
+            FinanStatus = x.Family.FinanStatus
         }).ToListAsync(cancellationToken);
 
         return new PaginatedResultDto<InvoiceDto>

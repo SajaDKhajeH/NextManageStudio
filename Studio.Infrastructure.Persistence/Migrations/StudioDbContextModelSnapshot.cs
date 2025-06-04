@@ -419,6 +419,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<bool>("NeedEditedPictures")
+                        .HasColumnType("bit");
+
                     b.Property<decimal>("PaidPrice")
                         .HasColumnType("decimal(18,2)");
 

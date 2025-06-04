@@ -15,4 +15,33 @@ public class Family : BaseEntity<Guid>
     public string Tel { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public ICollection<Child> Children { get; set; }
+    public ICollection<Pay> Payments { get; set; }
+    public string FinanStatus
+    {
+        get
+        {
+            var modPrice = BesPrice - BedPrice;
+
+            if (modPrice > 0)
+                return modPrice.ToString("N0") + "بستانکار";
+            else if (modPrice < 0)
+                return Math.Abs(modPrice).ToString("N0") + "بدهکار";
+            else
+                return "تسویه";
+        }
+    }
+    public decimal BedPrice
+    {
+        get
+        {
+            return Payments?.Sum(x => x.BedPrice) ?? 0;
+        }
+    }
+    public decimal BesPrice
+    {
+        get
+        {
+            return Payments?.Sum(x => x.BesPrice) ?? 0;
+        }
+    }
 }

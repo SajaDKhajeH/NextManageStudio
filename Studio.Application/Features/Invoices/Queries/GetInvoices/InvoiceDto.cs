@@ -13,4 +13,5 @@ public class InvoiceDto
     public string Photographer { get; set; }
     public string Designer { get; set; }
     public int StatusPriority { get; set; }
+    public string FinanStatus { get; set; }
 }

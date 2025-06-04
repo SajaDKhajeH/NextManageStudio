@@ -10,11 +10,11 @@ public class GetAllInvoiceChangesQueryHandler(
 {
     public async Task<List<ItemComboBoxDto>> Handle(GetAllInvoiceChangesQuery request, CancellationToken cancellationToken)
     {
-        var invoiceExists = await uow.Invoices.AnyAsync
+        var invoiceExists = await uow.Invoices.Where
             (x =>
                 x.Id == request.InvoiceId &&
                 x.TenantId == tenantService.CurrentTenant.TenantId
-            );
+            ).AnyAsync(cancellationToken);
         if (!invoiceExists)
         {
             return new List<ItemComboBoxDto>();
@@ -30,7 +30,7 @@ public class GetAllInvoiceChangesQueryHandler(
         return changes
             .Select(x => new ItemComboBoxDto
             {
-                Title = $"{x.ChangeText} تاریخ: {x.CreationTime.Date.ToShamsi()} ساعت {x.CreationTime.TimeOfDay}"
+                Title = $"{x.ChangeText} تاریخ: {x.CreationTime.Date.ToShamsi()} ساعت {x.CreationTime.TimeOfDay.ToTime()}"
             }).ToList();
     }
 }

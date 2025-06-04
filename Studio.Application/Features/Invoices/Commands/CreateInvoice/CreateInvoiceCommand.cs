@@ -20,6 +20,7 @@ public class CreateInvoiceCommand : IRequest<Result<Guid>>
     public bool IsGift { get; set; }
     public bool IsArchive { get; set; }
     public bool Delivered { get; set; }
+    public bool NeedEditedPictures { get; set; }
     public List<CreateInvoiceDetailRequest> InvoiceDetails { get; set; }
 }
 public record CreateInvoiceDetailRequest(

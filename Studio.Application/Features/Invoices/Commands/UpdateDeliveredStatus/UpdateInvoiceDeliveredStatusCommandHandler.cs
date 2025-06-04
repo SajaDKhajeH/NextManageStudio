@@ -9,9 +9,11 @@ public class UpdateInvoiceDeliveredStatusCommandHandler(IStudioUnitOfWork uow,
 {
     public async Task<Result> Handle(UpdateInvoiceDeliveredStatusCommand request, CancellationToken cancellationToken = default)
     {
-        var invoice = await uow.Invoices.FindAsync(request.InvoiceId);
+        var invoice = await uow.Invoices.FindAsync(request.InvoiceId,cancellationToken);
         if (invoice == null)
-            return Result.Failed( "Invoice not found.");
+        {
+            return Result.Failed("فاکتوری با این شناسه یافت نشد");
+        }
 
         if (invoice.Delivered == request.Delivered)
             return Result.Failed("Invoice already has the requested Delivered status.");

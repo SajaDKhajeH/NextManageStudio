@@ -25,7 +25,7 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
             {
                 x.MaxDiscountPriceAllow,
                 FullName = $"{x.FirstName} {x.LastName}"
-            }).SingleAsync();
+            }).SingleAsync(cancellationToken);
         if (request.SumDiscount > 0)
         {
             if (request.SumDiscount > (user.MaxDiscountPriceAllow ?? 0))
@@ -46,14 +46,14 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
         {
             return Result<Guid>.Failed("اقلام هدیه را نمی توانید بیش از یکی ثبت کنید");
         }
-        var status = await uow.InvoiceStatuses.SingleAsync(x => x.Id == request.Status);
+        var status = await uow.InvoiceStatuses.SingleAsync(x => x.Id == request.Status, cancellationToken);
         var family = await uow.Families
             .Where(x => x.Id == request.FamilyId)
             .Select(x => new
             {
                 x.FatherId,
                 x.MotherId
-            }).SingleAsync();
+            }).SingleAsync(cancellationToken);
 
         var invoice = new Invoice
         {
@@ -74,6 +74,7 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
             IsGift = request.IsGift,
             IsArchive = request.IsArchive,
             Delivered = request.Delivered,
+            NeedEditedPictures = request.NeedEditedPictures,
             InvoiceStatusId = request.Status
         };
         invoice.InvoiceDetails = new List<InvoiceDetail>();
@@ -121,13 +122,13 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
         };
         if (status.SendToFather && family.FatherId.HasValue)
         {
-            var fatherNotif = notification.Clone() as Notification;
+            var fatherNotif = notification.Clone();
             fatherNotif.PersonId = family.FatherId.Value;
             uow.Notifications.Add(fatherNotif);
         }
         if (status.SendToMother && family.MotherId.HasValue)
         {
-            var motherNotif = notification.Clone() as Notification;
+            var motherNotif = notification.Clone();
             motherNotif.PersonId = family.MotherId.Value;
             uow.Notifications.Add(motherNotif);
         }

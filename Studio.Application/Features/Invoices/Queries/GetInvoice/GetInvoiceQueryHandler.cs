@@ -16,7 +16,7 @@ public class GetInvoiceQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
             TypePhotographiId = x.TypePhotographyId,
             PhotographerId = x.PhotographerId,
             ForceDesign = x.IsForceDesign,
-            OnlyEditedDelivered = x.Delivered,
+            NeedEditedPictures = x.NeedEditedPictures,
             InvoiceDetails = x.InvoiceDetails.Select(d => new GetInvoiceDetailDto
             {
                 Count = d.Count,
@@ -32,7 +32,7 @@ public class GetInvoiceQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
         }).FirstOrDefaultAsync(cancellationToken);
         if (invoice == null)
         {
-            return Result<GetInvoiceDto>.Failed("Invoice with ID {request.Id} not found.");
+            return Result<GetInvoiceDto>.Failed("فاکتوری با این شناسه یافت نشد!");
         }
         return Result<GetInvoiceDto>.Ok(invoice);
     }

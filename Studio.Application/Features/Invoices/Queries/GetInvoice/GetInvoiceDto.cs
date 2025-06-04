@@ -11,7 +11,7 @@ public class GetInvoiceDto
     public Guid? PhotographerId { get; set; }
     public int StatusId { get; set; }
     public bool ForceDesign { get; set; }
-    public bool OnlyEditedDelivered { get; set; }
+    public bool NeedEditedPictures { get; set; }
     public List<GetInvoiceDetailDto> InvoiceDetails { get; set; }
 }
 public class GetInvoiceDetailDto

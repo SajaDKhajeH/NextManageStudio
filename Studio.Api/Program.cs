@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Localization;
 using Serilog;
 using Studio.Api;
 using System.Globalization;
+using Studio.Infrastructure.Middlewares;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,6 +38,7 @@ builder.Services.AddSwaggerGen();
 var app = builder.Build();
 
 app.UseCors("haha");
+app.ConfigureInfrastructureMiddlewares();
 
 var supportedCultures = new[] { new CultureInfo("en"), new CultureInfo("fa") };
 app.UseRequestLocalization(new RequestLocalizationOptions

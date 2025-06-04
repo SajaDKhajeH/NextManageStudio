@@ -9,8 +9,6 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
     ICurrentUserService currentUserService)
     : IRequestHandler<UpdateInvoiceCommand, Result<Guid>>
 {
-    private readonly IStudioUnitOfWork _uow = uow;
-
     public async Task<Result<Guid>> Handle(UpdateInvoiceCommand request, CancellationToken cancellationToken = default)
     {
         if (request.Status != (int)Domain.Enums.InvoiceStatus.Incomplete)
@@ -20,13 +18,13 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
                 return Result<Guid>.Failed("لطفاً اقلام فاکتور را مشخص کنید");
             }
         }
-        var user = await _uow.Users
+        var user = await uow.Users
             .Where(x => x.Id == currentUserService.UserId)
             .Select(x => new
             {
                 x.MaxDiscountPriceAllow,
                 FullName = $"{x.FirstName} {x.LastName}"
-            }).SingleAsync();
+            }).SingleAsync(cancellationToken);
         if (request.SumDiscount > 0)
         {
             if (request.SumDiscount > (user.MaxDiscountPriceAllow ?? 0))
@@ -47,16 +45,22 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
         {
             return Result<Guid>.Failed("اقلام هدیه را نمی توانید بیش از یکی ثبت کنید");
         }
-        var status = await _uow.InvoiceStatuses.SingleAsync(x => x.Id == request.Status);
-        var family = await _uow.Families
+
+        var status = await uow.InvoiceStatuses.SingleOrDefaultAsync(x => x.Id == request.Status, cancellationToken);
+        if (status == null)
+        {
+            return Result<Guid>.Failed("وضعیت فاکتور یافت نشد!");
+        }
+
+        var family = await uow.Families
             .Where(x => x.Id == request.FamilyId)
             .Select(x => new
             {
                 x.FatherId,
                 x.MotherId
-            }).SingleAsync();
+            }).SingleAsync(cancellationToken);
 
-        var invoice = await _uow.Invoices
+        var invoice = await uow.Invoices
             .Include(x => x.InvoiceDetails)
             .Include(x => x.InvoiceChanges)
             .Where(x => x.Id == request.Id)
@@ -79,6 +83,7 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
         invoice.IsGift = request.IsGift;
         invoice.IsArchive = request.IsArchive;
         invoice.Delivered = request.Delivered;
+        invoice.NeedEditedPictures = request.NeedEditedPictures;
         invoice.InvoiceStatusId = request.Status;
 
         invoice.InvoiceDetails = new List<InvoiceDetail>();
@@ -105,7 +110,7 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
             CreationTime = DateTime.UtcNow,
             CreatedById = currentUserService.UserId
         });
-        _uow.Invoices.Update(invoice);
+        uow.Invoices.Update(invoice);
 
         //TODO::
         var text = status.NotificationTemplate;
@@ -123,19 +128,19 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
         };
         if (status.SendToFather && family.FatherId.HasValue)
         {
-            var fatherNotif = notification.Clone() as Notification;
+            var fatherNotif = notification.Clone();
             fatherNotif.PersonId = family.FatherId.Value;
-            _uow.Notifications.Add(fatherNotif);
+            uow.Notifications.Add(fatherNotif);
         }
         if (status.SendToMother && family.MotherId.HasValue)
         {
-            var motherNotif = notification.Clone() as Notification;
+            var motherNotif = notification.Clone();
             motherNotif.PersonId = family.MotherId.Value;
-            _uow.Notifications.Add(motherNotif);
+            uow.Notifications.Add(motherNotif);
         }
 
 
-        var result = await _uow.SaveChangesAsync(cancellationToken);
+        var result = await uow.SaveChangesAsync(cancellationToken);
 
         if (!result.Success)
             return Result<Guid>.Failed(result.Message);
