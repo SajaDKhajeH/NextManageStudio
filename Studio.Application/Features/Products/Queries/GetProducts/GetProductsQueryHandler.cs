@@ -5,19 +5,21 @@ namespace Studio.Application.Features.Products.Queries;
 
 public class GetProductsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetProductsQuery, PaginatedResultDto<ProductDto>>
 {
-    private readonly IStudioUnitOfWork _uow = uow;
-
     public async Task<PaginatedResultDto<ProductDto>> Handle(GetProductsQuery request, CancellationToken cancellationToken)
     {
-        var productsQuery = _uow.Products.AsQueryable();
+        var productsQuery = uow.Products.AsQueryable();
         if (request.GroupId > 0)
         {
             productsQuery = productsQuery.Where(x => x.GroupId == request.GroupId);
         }
         if (!string.IsNullOrEmpty(request.SearchText))
         {
-            productsQuery = productsQuery.Where(f =>
-            f.Title.Contains(request.SearchText));
+            productsQuery = productsQuery.Where
+                (x =>
+                    x.Title.Contains(request.SearchText) ||
+                    x.Group.Title.Contains(request.SearchText) ||
+                    x.Group.Description.Contains(request.SearchText)
+                );
         }
         var totalCount = await productsQuery.CountAsync();
         var products = await productsQuery
