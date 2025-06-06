@@ -1,4 +1,5 @@
 ﻿using Studio.Domain.Entities.Invoices;
+using Studio.Domain.Entities.Projects;
 
 namespace Studio.Domain.Entities;
 
@@ -6,6 +7,8 @@ public class Schedule : BaseEntity<Guid>
 {
     public Guid FamilyId { get; set; }
     public Family Family { get; set; }
+    public Guid? ProjectId { get; set; }
+    public Project Project { get; set; }
     public string Date { get; set; }
     public DateTime MiladiDate { get; set; }
     public TimeSpan Time { get; set; }

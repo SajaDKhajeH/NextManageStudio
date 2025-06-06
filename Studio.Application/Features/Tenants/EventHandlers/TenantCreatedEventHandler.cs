@@ -1,5 +1,6 @@
 ﻿using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
+using Studio.Domain.Entities.Projects;
 using Studio.Domain.Events;
 using Studio.Domain.NotifyHelper;
 using KeyWords = Studio.Domain.Enums.NotificationTemplateKeyWords;
@@ -67,6 +68,9 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
         #endregion
         #region NotificationTemplates
         _uow.NotificationTemplates.AddRange(GetNotificationTemplates());
+        #endregion
+        #region ProjectStatus
+        _uow.ProjectStatuses.AddRange(GetProjectStatuses());
         #endregion
         await _uow.SaveChangesAsync(cancellationToken);
     }
@@ -422,6 +426,52 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             notificationTemplate.SendToFather = true;
         }
         return notificationTemplates;
+    }
+    #endregion
+    #region ProjectStatus
+    private ProjectStatus[] GetProjectStatuses()
+    {
+        ProjectStatus[] projectStatuses =
+        [
+            new ProjectStatus
+            {
+                Title = "شروع نشده"
+            },
+            new ProjectStatus
+            {
+                Title = "در حال انجام"
+            },
+            new ProjectStatus
+            {
+                Title = "در انتظار تسویه"
+            },
+            new ProjectStatus
+            {
+                Title = "آماده برای طراحی و تدوین",
+                StepKey = Domain.Enums.ProjectStatuses.ReadyForWorking
+            },
+            new ProjectStatus
+            {
+                Title = "موفق",
+                StepKey = Domain.Enums.ProjectStatuses.SuccessFinished
+            },
+            new ProjectStatus
+            {
+                Title = "ناموفق",
+                StepKey = Domain.Enums.ProjectStatuses.FailedFinished
+            }
+        ];
+        for (int i = 0; i < projectStatuses.Length; i++)
+        {
+            var projectStatus = projectStatuses[i];
+            projectStatus.Priority = i + 1;
+            projectStatus.Active = true;
+            projectStatus.CreatedById = _creationBy;
+            projectStatus.CreationTime = _creationTime;
+            projectStatus.TenantId = tenant.TenantId;
+            projectStatus.Description = projectStatus.Title;
+        }
+        return projectStatuses;
     }
     #endregion
 }

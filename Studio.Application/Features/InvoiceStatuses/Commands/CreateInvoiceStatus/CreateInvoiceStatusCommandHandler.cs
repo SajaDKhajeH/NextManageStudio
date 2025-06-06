@@ -4,8 +4,6 @@ namespace Studio.Application.Features.InvoiceStatuses.Commands.CreateInvoiceStat
 
 public class CreateInvoiceStatusCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateInvoiceStatusCommand, Result<int>>
 {
-    private readonly IStudioUnitOfWork _uow = uow;
-
     public async Task<Result<int>> Handle(CreateInvoiceStatusCommand request, CancellationToken cancellationToken)
     {
         var item = new InvoiceStatus
@@ -20,9 +18,9 @@ public class CreateInvoiceStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
             Active = request.Active
         };
 
-        _uow.InvoiceStatuses.Add(item);
+        uow.InvoiceStatuses.Add(item);
 
-        var res = await _uow.SaveChangesAsync(cancellationToken);
+        var res = await uow.SaveChangesAsync(cancellationToken);
 
         if (!res.Success)
             return res.Failed<int>();

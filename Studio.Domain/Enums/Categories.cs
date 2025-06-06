@@ -9,4 +9,5 @@ public enum Categories : short
     ExpenseType = 13,//نوع هزینه
     Location = 15,//لوکیشن
     FundAndBank = 16,//صندوق و بانک
+    ProjectMaterial = 17,//تجهیزات پروژه
 }

@@ -147,4 +147,10 @@
   <data name="LastNameMaxLength" xml:space="preserve">
     <value>نام خانوادگی نمی تواند اینقدر طولانی باشد</value>
   </data>
+  <data name="TitleMaxLength" xml:space="preserve">
+    <value>عنوان نمی تواند اینقدر طولانی باشد</value>
+  </data>
+  <data name="InvalidDate" xml:space="preserve">
+    <value>تاریخ نامعتبر است!</value>
+  </data>
 </root>

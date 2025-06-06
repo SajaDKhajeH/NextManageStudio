@@ -2,6 +2,7 @@
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Permissions;
+using Studio.Domain.Entities.Projects;
 
 namespace Studio.Infrastructure.Persistence.Context;
 
@@ -29,5 +30,7 @@ public partial class StudioUnitOfWork
     public DbSet<Cost> Costs => _context.Set<Cost>();
     public DbSet<Pay> Payments => _context.Set<Pay>();
     public DbSet<Schedule> Schedules => _context.Set<Schedule>();
+    public DbSet<Project> Projects => _context.Set<Project>();
+    public DbSet<ProjectStatus> ProjectStatuses => _context.Set<ProjectStatus>();
     public DbSet<ViewFamily> ViewFamilies => _context.Set<ViewFamily>();
 }

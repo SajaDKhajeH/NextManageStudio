@@ -1217,7 +1217,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<int?>("Priority")
+                    b.Property<int>("Priority")
                         .HasColumnType("int");
 
                     b.Property<decimal?>("SalePrice")
@@ -1291,6 +1291,105 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("ProductGroup", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Project", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid?>("DeletedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FilesDirectory")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<bool>("IsForce")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("ModifiedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("StartDate")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("char(10)")
+                        .IsFixedLength();
+
+                    b.Property<DateTime>("StartDateMiladi")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<Guid>("StatusId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyId");
+
+                    b.HasIndex("StatusId");
+
+                    b.ToTable("Project", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.ProjectExpense", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<byte>("ProjectExpenseType")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("ProjectExpense", "base");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Role", b =>
@@ -1410,6 +1509,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("PhotographerId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<byte>("ScheduleStep")
                         .HasColumnType("tinyint");
 
@@ -1435,6 +1537,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("PhotoTopicId");
 
                     b.HasIndex("PhotographerId");
+
+                    b.HasIndex("ProjectId");
 
                     b.HasIndex("SchedulerId");
 
@@ -1814,7 +1918,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.HasOne("Studio.Domain.Entities.Family", "Family")
-                        .WithMany()
+                        .WithMany("Payments")
                         .HasForeignKey("FamilyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1870,6 +1974,32 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Group");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Project", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Family", "Family")
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Item", "Status")
+                        .WithMany()
+                        .HasForeignKey("StatusId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Family");
+
+                    b.Navigation("Status");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.ProjectExpense", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Project", null)
+                        .WithMany("ProjectExpenses")
+                        .HasForeignKey("ProjectId");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Schedule", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.User", "Designer")
@@ -1900,6 +2030,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("PhotographerId");
 
+                    b.HasOne("Studio.Domain.Entities.Project", "Project")
+                        .WithMany("Schedules")
+                        .HasForeignKey("ProjectId");
+
                     b.HasOne("Studio.Domain.Entities.User", "Scheduler")
                         .WithMany()
                         .HasForeignKey("SchedulerId");
@@ -1916,6 +2050,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Photographer");
 
+                    b.Navigation("Project");
+
                     b.Navigation("Scheduler");
                 });
 
@@ -1927,6 +2063,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Studio.Domain.Entities.Family", b =>
                 {
                     b.Navigation("Children");
+
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Invoices.Invoice", b =>
@@ -1939,6 +2077,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Studio.Domain.Entities.Permissions.Page", b =>
                 {
                     b.Navigation("Permissions");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Project", b =>
+                {
+                    b.Navigation("ProjectExpenses");
+
+                    b.Navigation("Schedules");
                 });
 #pragma warning restore 612, 618
         }
