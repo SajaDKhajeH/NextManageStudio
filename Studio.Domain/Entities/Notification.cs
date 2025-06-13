@@ -7,8 +7,12 @@ public class Notification : BaseEntity<Guid>
     public string Text { get; set; }
     public string Mobile { get; set; }
     public DateTime SentAt { get; set; }
+    public DateTime? SentTime { get; set; }
     public bool IsSms { get; set; }
     public bool IsEmail { get; set; }
+    public bool Canceled { get; set; }
+    public Guid? CanceledById { get; set; }
+    public DateTime? CanceledTime { get; set; }
 
     public Notification Clone()
     {

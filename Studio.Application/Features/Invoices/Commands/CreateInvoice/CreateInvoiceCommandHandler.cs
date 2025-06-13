@@ -117,6 +117,7 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
         {
             Text = text,
             SentAt = DateTime.UtcNow,
+            
             IsSms = true,
             IsEmail = false
         };
