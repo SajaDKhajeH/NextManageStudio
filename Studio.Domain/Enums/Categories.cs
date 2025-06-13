@@ -1,4 +1,4 @@
-﻿namespace Studio.Domain.Enums;
+﻿ namespace Studio.Domain.Enums;
 
 public enum Categories : short
 {
@@ -10,4 +10,6 @@ public enum Categories : short
     Location = 15,//لوکیشن
     FundAndBank = 16,//صندوق و بانک
     ProjectMaterial = 17,//تجهیزات پروژه
+    ScheduleCancelationReason = 18,//علت لغو نوبت
+    FailedProjectReason = 19,//علت عدم موفقیت پروژه
 }

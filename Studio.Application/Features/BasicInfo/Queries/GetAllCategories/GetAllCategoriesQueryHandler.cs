@@ -1,6 +1,4 @@
-﻿using Studio.Application.Dtos;
-
-namespace Studio.Application.Features.BasicInfo.Queries.GetAllCategories;
+﻿namespace Studio.Application.Features.BasicInfo.Queries.GetAllCategories;
 
 public class GetAllCategoriesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetAllCategoriesQuery, List<CategoryDto>>
 {

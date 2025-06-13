@@ -6,7 +6,7 @@ public class CreateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
 {
     public async Task<Result<Guid>> Handle(CreateProjectStatusCommand request, CancellationToken cancellationToken)
     {
-        Domain.Enums.ProjectStatuses stepKey = Domain.Enums.ProjectStatuses.Undefined;
+        var stepKey = Domain.Enums.ProjectStatuses.Undefined;
 
         if (request.Step == ((byte)Domain.Enums.ProjectStatuses.ReadyForWorking))
         {

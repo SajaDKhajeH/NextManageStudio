@@ -104,6 +104,24 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Id = (short)16,
                             IsSystemic = false,
                             Title = "صندوق و بانک"
+                        },
+                        new
+                        {
+                            Id = (short)17,
+                            IsSystemic = false,
+                            Title = "تجهیزات پروژه"
+                        },
+                        new
+                        {
+                            Id = (short)18,
+                            IsSystemic = false,
+                            Title = "علت لغو نوبت"
+                        },
+                        new
+                        {
+                            Id = (short)19,
+                            IsSystemic = false,
+                            Title = "علت عدم موفقیت پروژه"
                         });
                 });
 
@@ -339,6 +357,53 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("MotherId");
 
                     b.ToTable("Family", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.File", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("DeletedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Extention")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("ModifiedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Path")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("File", "base");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Invoices.Invoice", b =>
@@ -1293,7 +1358,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("ProductGroup", "base");
                 });
 
-            modelBuilder.Entity("Studio.Domain.Entities.Project", b =>
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.Project", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1317,6 +1382,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2(0)");
+
+                    b.Property<Guid?>("DesginerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("DesignerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("EditorId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uniqueidentifier");
@@ -1360,6 +1434,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DesignerId");
+
+                    b.HasIndex("EditorId");
+
                     b.HasIndex("FamilyId");
 
                     b.HasIndex("StatusId");
@@ -1367,7 +1445,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("Project", "base");
                 });
 
-            modelBuilder.Entity("Studio.Domain.Entities.ProjectExpense", b =>
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectExpense", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1379,17 +1457,119 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<byte>("ProjectExpenseType")
-                        .HasColumnType("tinyint");
-
                     b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ProjectId1")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ProjectId2")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
                     b.HasIndex("ProjectId");
 
+                    b.HasIndex("ProjectId1");
+
+                    b.HasIndex("ProjectId2");
+
                     b.ToTable("ProjectExpense", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("FileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ProjectId1")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("WorkerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FileId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("ProjectId1");
+
+                    b.HasIndex("WorkerId");
+
+                    b.ToTable("ProjectFile", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectStatus", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid?>("DeletedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<Guid?>("ModifiedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("StepKey")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ProjectStatus", "base");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Role", b =>
@@ -1974,8 +2154,16 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Group");
                 });
 
-            modelBuilder.Entity("Studio.Domain.Entities.Project", b =>
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.Project", b =>
                 {
+                    b.HasOne("Studio.Domain.Entities.User", "Designer")
+                        .WithMany()
+                        .HasForeignKey("DesignerId");
+
+                    b.HasOne("Studio.Domain.Entities.User", "Editor")
+                        .WithMany()
+                        .HasForeignKey("EditorId");
+
                     b.HasOne("Studio.Domain.Entities.Family", "Family")
                         .WithMany()
                         .HasForeignKey("FamilyId")
@@ -1988,16 +2176,51 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("Designer");
+
+                    b.Navigation("Editor");
+
                     b.Navigation("Family");
 
                     b.Navigation("Status");
                 });
 
-            modelBuilder.Entity("Studio.Domain.Entities.ProjectExpense", b =>
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectExpense", b =>
                 {
-                    b.HasOne("Studio.Domain.Entities.Project", null)
-                        .WithMany("ProjectExpenses")
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
+                        .WithMany("Locations")
                         .HasForeignKey("ProjectId");
+
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
+                        .WithMany("Materials")
+                        .HasForeignKey("ProjectId1");
+
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
+                        .WithMany("Personnels")
+                        .HasForeignKey("ProjectId2");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectFile", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.File", "File")
+                        .WithMany()
+                        .HasForeignKey("FileId");
+
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
+                        .WithMany("Pictures")
+                        .HasForeignKey("ProjectId");
+
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
+                        .WithMany("Video")
+                        .HasForeignKey("ProjectId1");
+
+                    b.HasOne("Studio.Domain.Entities.User", "Worker")
+                        .WithMany()
+                        .HasForeignKey("WorkerId");
+
+                    b.Navigation("File");
+
+                    b.Navigation("Worker");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Schedule", b =>
@@ -2030,7 +2253,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("PhotographerId");
 
-                    b.HasOne("Studio.Domain.Entities.Project", "Project")
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
                         .WithMany("Schedules")
                         .HasForeignKey("ProjectId");
 
@@ -2079,11 +2302,19 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Permissions");
                 });
 
-            modelBuilder.Entity("Studio.Domain.Entities.Project", b =>
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.Project", b =>
                 {
-                    b.Navigation("ProjectExpenses");
+                    b.Navigation("Locations");
+
+                    b.Navigation("Materials");
+
+                    b.Navigation("Personnels");
+
+                    b.Navigation("Pictures");
 
                     b.Navigation("Schedules");
+
+                    b.Navigation("Video");
                 });
 #pragma warning restore 612, 618
         }

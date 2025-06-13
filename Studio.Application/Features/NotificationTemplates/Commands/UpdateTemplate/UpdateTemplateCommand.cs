@@ -9,4 +9,4 @@ int SendDaysToEvent,
 bool SendToFather,
 bool SendToMother,
 bool Active
-) : IRequest<Result<int>>;
+) : IRequest<Result<Guid>>;

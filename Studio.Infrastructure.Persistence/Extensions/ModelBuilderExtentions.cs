@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
+using Studio.Domain.Entities.Projects;
 using System.Reflection;
 
 namespace Studio.Infrastructure.Persistence.Extensions;
@@ -20,18 +21,21 @@ public static class ModelBuilderExtentions
     }
     public static void AddGlobalFilters(this ModelBuilder modelBuilder, int tenantId)
     {
-        modelBuilder.Entity<Person>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
-        modelBuilder.Entity<Family>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
-        modelBuilder.Entity<Child>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
-        modelBuilder.Entity<Invoice>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
-        modelBuilder.Entity<InvoiceDetail>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
-        modelBuilder.Entity<InvoiceStatus>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
-        modelBuilder.Entity<Product>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
-        modelBuilder.Entity<Item>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
-        modelBuilder.Entity<Cost>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
-        modelBuilder.Entity<Pay>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
-        modelBuilder.Entity<Schedule>().HasQueryFilter(p => p.Deleted == false && p.TenantId == tenantId);
-        modelBuilder.Entity<NotificationTemplate>().HasQueryFilter(p => p.TenantId == tenantId);
-        modelBuilder.Entity<ViewFamily>().HasQueryFilter(p => p.TenantId == tenantId);
+        modelBuilder.Entity<Person>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+        modelBuilder.Entity<Family>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+        modelBuilder.Entity<Child>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+        modelBuilder.Entity<Invoice>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+        modelBuilder.Entity<InvoiceDetail>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+        modelBuilder.Entity<InvoiceStatus>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+        modelBuilder.Entity<Product>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+        modelBuilder.Entity<Item>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+        modelBuilder.Entity<Cost>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+        modelBuilder.Entity<Pay>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+        modelBuilder.Entity<Schedule>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+        modelBuilder.Entity<Project>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+        modelBuilder.Entity<ProjectStatus>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+
+        modelBuilder.Entity<NotificationTemplate>().HasQueryFilter(x => x.TenantId == tenantId);
+        modelBuilder.Entity<ViewFamily>().HasQueryFilter(x => x.TenantId == tenantId);
     }
 }

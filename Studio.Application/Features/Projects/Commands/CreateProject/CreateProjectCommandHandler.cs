@@ -1,5 +1,4 @@
-﻿
-using Studio.Domain.Entities;
+﻿using Studio.Domain.Entities.Projects;
 using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Projects.Commands.CreateProject;

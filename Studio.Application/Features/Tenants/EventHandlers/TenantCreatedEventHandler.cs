@@ -424,6 +424,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             notificationTemplate.TenantId = tenant.TenantId;
             notificationTemplate.SendToMother = true;
             notificationTemplate.SendToFather = true;
+            notificationTemplate.SendSms = true;
         }
         return notificationTemplates;
     }

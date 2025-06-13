@@ -1,9 +1,7 @@
 ﻿namespace Studio.Domain.Entities;
 
-public class NotificationTemplate
+public class NotificationTemplate : BaseEntity<Guid>
 {
-    public int Id { get; set; }
-    public int TenantId { get; set; }
     public string Title { get; set; }
     public string TemplateText { get; set; }
     public string DescForUser { get; set; }
@@ -14,4 +12,7 @@ public class NotificationTemplate
     public int SendDaysToEvent { get; set; }
     public int Priority { get; set; }
     public bool Active { get; set; }
+    public bool SendSms { get; set; }
+    public bool SendEmail { get; set; }
+    public ICollection<User> User { get; set; }
 }

@@ -6,7 +6,7 @@ namespace Studio.Application.Features.ProjectStatuses.Commands.UpdateProjectStat
     {
         public async Task<Result<Guid>> Handle(UpdateProjectStatusCommand request, CancellationToken cancellationToken)
         {
-            Domain.Enums.ProjectStatuses stepKey = Domain.Enums.ProjectStatuses.Undefined;
+            var stepKey = Domain.Enums.ProjectStatuses.Undefined;
 
             if (request.Step == ((byte)Domain.Enums.ProjectStatuses.ReadyForWorking))
             {

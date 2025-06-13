@@ -15,7 +15,10 @@ internal static class CategorySeed
             new Category { Id = ((short)Categories.HospitalOfBirth), Title = " بیمارستان محل تولد" },
             new Category { Id = ((short)Categories.ExpenseType), Title = "نوع هزینه" },
             new Category { Id = ((short)Categories.Location), Title = "لوکیشن" },
-            new Category { Id = ((short)Categories.FundAndBank), Title = "صندوق و بانک"}
+            new Category { Id = ((short)Categories.FundAndBank), Title = "صندوق و بانک"},
+            new Category { Id = ((short)Categories.ProjectMaterial), Title = "تجهیزات پروژه"},
+            new Category { Id = ((short)Categories.ScheduleCancelationReason), Title = "علت لغو نوبت"},
+            new Category { Id = ((short)Categories.FailedProjectReason), Title = "علت عدم موفقیت پروژه"},
         ];
     }
 }
