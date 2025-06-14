@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Dapper;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using Studio.Application.Common;
 using Studio.Infrastructure.Tenancy;
 using Studio.Shared.Tenancy;
+using System.Data;
 
 namespace Studio.Infrastructure.Middlewares
 {
@@ -42,7 +44,7 @@ namespace Studio.Infrastructure.Middlewares
 
             if (!_memoryCache.TryGetValue(tenant, out TenantContext? tenantContext))
             {
-                tenantContext = FetchTenantFromDatabase(tenant);
+                tenantContext = await FetchTenantFromDatabase(tenant);
                 if (tenantContext == null)
                 {
                     _logger.Warning("Tenant not found: {Tenant}", tenant);
@@ -58,16 +60,12 @@ namespace Studio.Infrastructure.Middlewares
             await _next(context); // Continue to the next middleware
         }
 
-        private TenantContext? FetchTenantFromDatabase(string tenant)
+        private async Task<TenantContext?> FetchTenantFromDatabase(string tenant)
         {
             using var scope = _serviceProvider.CreateScope();
-            var uow = scope.ServiceProvider.GetRequiredService<IStudioUnitOfWork>();
-            var item = uow.Tenants.Where(x => x.Active && x.DomainName == tenant)
-                .Select(x => new TenantContext
-                {
-                    TenantId = x.Id,
-                    TenantName = x.BusinessName
-                }).SingleOrDefault();
+            var db = scope.ServiceProvider.GetRequiredService<IDbConnection>();
+            var sql = "SELECT Id TenantId,BusinessName TenantName FROM base.Tenant WHERE DomainName=@tenant AND Active=1";
+            var item = await db.QueryFirstOrDefaultAsync<TenantContext>(sql, new { tenant });
             return item;
         }
     }

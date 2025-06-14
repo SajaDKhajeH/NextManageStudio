@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System.Data;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace Studio.Infrastructure.Persistence;
 
@@ -12,14 +13,17 @@ public static class ConfigureServices
 {
     public static IServiceCollection RegisterPersistenceServices(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddScoped<AuditableEntityInterceptor>();
-        services.AddDbContext<StudioDbContext>(options =>
-             options.UseSqlServer(configuration.GetConnectionString("StudioConnectionString"),
-                 builder => builder.MigrationsAssembly(typeof(StudioDbContext).Assembly.FullName)));
+        string connectionString = configuration.GetConnectionString("StudioConnectionString") ?? "";
 
-        // Add DbConnectionFactory
         services.AddSingleton<IDbConnectionFactory>(provider =>
-            new DbConnectionFactory(configuration.GetConnectionString("StudioConnectionString")));
+            new DbConnectionFactory(connectionString));
+
+        services.AddScoped<AuditableEntityInterceptor>();
+        services.AddDbContext<StudioDbContext>((provider, options) =>
+             options.UseSqlServer(connectionString,
+                 builder => builder.MigrationsAssembly(typeof(StudioDbContext).Assembly.FullName))
+             .ReplaceService<IModelCacheKeyFactory, TenantModelCacheKeyFactory>());
+
 
         // Add IDbConnection as a scoped dependency
         services.AddScoped<IDbConnection>(provider =>

@@ -12,8 +12,8 @@ using Studio.Infrastructure.Persistence;
 namespace Studio.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(StudioDbContext))]
-    [Migration("20250607163553_ProjectChanges1")]
-    partial class ProjectChanges1
+    [Migration("20250613083620_Scripts")]
+    partial class Scripts
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -107,6 +107,24 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Id = (short)16,
                             IsSystemic = false,
                             Title = "صندوق و بانک"
+                        },
+                        new
+                        {
+                            Id = (short)17,
+                            IsSystemic = false,
+                            Title = "تجهیزات پروژه"
+                        },
+                        new
+                        {
+                            Id = (short)18,
+                            IsSystemic = false,
+                            Title = "علت لغو نوبت"
+                        },
+                        new
+                        {
+                            Id = (short)19,
+                            IsSystemic = false,
+                            Title = "علت عدم موفقیت پروژه"
                         });
                 });
 
@@ -747,6 +765,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("Canceled")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("CanceledById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CanceledTime")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
@@ -791,6 +818,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(0)")
                         .HasDefaultValueSql("GETDATE()");
 
+                    b.Property<DateTime?>("SentTime")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
@@ -808,14 +838,27 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Studio.Domain.Entities.NotificationTemplate", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<bool>("Active")
                         .HasColumnType("bit");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("DeletedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("DescForUser")
                         .HasMaxLength(4000)
@@ -831,6 +874,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(511)
                         .HasColumnType("nvarchar(511)");
 
+                    b.Property<Guid?>("ModifiedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("Priority")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -838,6 +887,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("SendDaysToEvent")
                         .HasColumnType("int");
+
+                    b.Property<bool>("SendEmail")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("SendSms")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("SendToFather")
                         .ValueGeneratedOnAdd()
@@ -1851,6 +1906,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int?>("MaxDiscountPriceAllow")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("NotificationTemplateId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Password")
                         .IsRequired()
                         .HasMaxLength(59)
@@ -1864,6 +1922,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(59)
                         .HasColumnType("nvarchar(59)");
+
+                    b.HasIndex("NotificationTemplateId");
 
                     b.HasDiscriminator().HasValue("User");
 
@@ -2263,6 +2323,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Scheduler");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.User", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.NotificationTemplate", null)
+                        .WithMany("User")
+                        .HasForeignKey("NotificationTemplateId");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Category", b =>
                 {
                     b.Navigation("Items");
@@ -2280,6 +2347,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("InvoiceChanges");
 
                     b.Navigation("InvoiceDetails");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.NotificationTemplate", b =>
+                {
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Permissions.Page", b =>

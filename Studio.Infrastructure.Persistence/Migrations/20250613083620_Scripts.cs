@@ -1,5 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Metadata.Internal;
-using Microsoft.EntityFrameworkCore.Migrations;
+﻿using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
@@ -12,7 +11,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.Sql(
-            @"
+       @"
 CREATE VIEW base.Vi_Family
 AS
 SELECT 
@@ -155,13 +154,14 @@ ON fc.FamilyId=f.Id
 ORDER BY OrderBy,DAY(fc.BirthDate)
 
             ");
+
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-			migrationBuilder.Sql("drop proc [base].[usp_FamilyChild_LunarCalendar]");
-			migrationBuilder.Sql("drop view [base].[Vi_Family]");
+            migrationBuilder.Sql("drop proc [base].[usp_FamilyChild_LunarCalendar]");
+            migrationBuilder.Sql("drop view [base].[Vi_Family]");
         }
     }
 }

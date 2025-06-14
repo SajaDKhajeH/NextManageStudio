@@ -14,6 +14,7 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
     ITenantService tenantService)
     : DbContext(options)
 {
+    public int CurrentTenantId { get; set; }
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         optionsBuilder.AddInterceptors(new SoftDeleteInterceptor(currentUserService));
@@ -21,6 +22,7 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
         optionsBuilder.AddInterceptors(new ModifyInfoInterceptor(currentUserService));
         optionsBuilder.AddInterceptors(new SetTenantIdInterceptor(tenantService));
         optionsBuilder.AddInterceptors(new InvoiceNumberInterceptor(tenantService));
+        CurrentTenantId = tenantService.CurrentTenant.TenantId;
     }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -32,8 +34,12 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
             .HasKey(v => v.Id);
 
         //#if DEBUG
-        modelBuilder.AddGlobalFilters(1);
-        //        modelBuilder.AddGlobalFilters(1);
+        modelBuilder.AddGlobalFilters(CurrentTenantId);
+
+
+        //modelBuilder.AddGlobalFilters(_tenantService.CurrentTenant.TenantId);
+
+        //modelBuilder.AddGlobalFilters(1);
         //#else
         //        var tenantContext = tenantService.CurrentTenant;
         //        modelBuilder.AddGlobalFilters(tenantContext.TenantId);

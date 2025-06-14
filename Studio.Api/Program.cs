@@ -3,6 +3,7 @@ using Serilog;
 using Studio.Api;
 using System.Globalization;
 using Studio.Infrastructure.Middlewares;
+using Microsoft.AspNetCore.Diagnostics;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,6 +37,28 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+// Global exception handling middleware
+app.UseExceptionHandler(errorApp =>
+{
+    errorApp.Run(async context =>
+    {
+        context.Response.StatusCode = 500; // or another appropriate status code
+        context.Response.ContentType = "application/json";
+
+        var exceptionHandlerPathFeature = context.Features.Get<IExceptionHandlerPathFeature>();
+        if (exceptionHandlerPathFeature != null)
+        {
+            // Log the exception (using your logging framework of choice)
+            var exception = exceptionHandlerPathFeature.Error;
+            // Example: logger.LogError(exception, "An unhandled exception occurred.");
+
+            // Return a custom error response (could be more detailed if desired)
+            await context.Response.WriteAsJsonAsync(new { error = "Sorry, something went wrong." });
+        }
+    });
+});
+
 
 app.UseCors("haha");
 app.ConfigureInfrastructureMiddlewares();

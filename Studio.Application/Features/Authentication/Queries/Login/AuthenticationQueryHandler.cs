@@ -2,15 +2,14 @@
 
 namespace Studio.Application.Features.Authentication.Queries.Login;
 
-public class AuthenticationQueryHandler(IStudioUnitOfWork unitOfWork, IStringLocalizer<SharedResource> localizer)
+public class AuthenticationQueryHandler(IStudioUnitOfWork uow, 
+    IStringLocalizer<SharedResource> localizer)
     : IRequestHandler<LoginQuery, Result<LoginUserDto>>
 {
-    private readonly IStudioUnitOfWork _uow = unitOfWork;
-
     public async Task<Result<LoginUserDto>> Handle(LoginQuery request,
                                       CancellationToken cancellationToken = default)
     {
-        var user = await _uow.Users.Where(x => x.UserName == request.Username
+        var user = await uow.Users.Where(x => x.UserName == request.Username
                                              && x.Password == request.Password)
                                   .Select(x => new
                                   {

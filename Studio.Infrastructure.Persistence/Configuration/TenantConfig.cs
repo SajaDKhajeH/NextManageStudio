@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Studio.Domain.Entities;
+using Studio.Infrastructure.Persistence.Seed;
 
 namespace Studio.Infrastructure.Persistence.Configuration;
 
@@ -36,5 +37,7 @@ public class TenantConfig : IEntityTypeConfiguration<Tenant>
             .HasColumnType("datetime2(0)")
             .HasDefaultValueSql("GETDATE()")
             .IsRequired();
+
+        entity.HasData(TenantSeed.Get());
     }
 }

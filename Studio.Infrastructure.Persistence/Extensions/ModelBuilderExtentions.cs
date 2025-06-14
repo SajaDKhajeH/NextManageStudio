@@ -38,4 +38,8 @@ public static class ModelBuilderExtentions
         modelBuilder.Entity<NotificationTemplate>().HasQueryFilter(x => x.TenantId == tenantId);
         modelBuilder.Entity<ViewFamily>().HasQueryFilter(x => x.TenantId == tenantId);
     }
+    //public static void AddGlobalFilters(this ModelBuilder modelBuilder, int tenantId)
+    //{
+    //    modelBuilder.Entity<Person>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+    //}
 }
