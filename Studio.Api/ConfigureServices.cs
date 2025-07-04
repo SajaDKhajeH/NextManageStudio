@@ -1,7 +1,11 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Studio.Application.Common;
-using Studio.Infrastructure.Persistence.Context;
+using Studio.Domain.Entities;
+using Studio.Shared.Tenancy;
+using System.Data;
 using System.Text;
 
 namespace Studio.Api;
@@ -14,18 +18,19 @@ public static class ConfigureServices
         services.AddCors(options =>
         {
             options.AddPolicy("haha",
-                builder =>
+                async builder =>
                 {
-                    //TODO::
-                    string[] ok =
-                    {
-                        "http://localhost:60582",
-                        "http://front.studiomanagement.ir"
-                    };
-                    builder.WithOrigins(ok)
+                    using var scope = services.BuildServiceProvider().CreateScope();
+                    var db = scope.ServiceProvider.GetRequiredService<IDbConnection>();
+                    var sql = "SELECT DomainName FROM base.Tenant WHERE Active=1";
+                    var origins = (await db.QueryAsync<string>(sql)).ToArray();
+                    var o = new List<string>();
+                    o.AddRange(origins);
+                    o.Add("http://localhost:60582");//"http://front.studiomanagement.ir"
+                    builder.WithOrigins(o.ToArray())
                            .AllowAnyHeader()
                            .AllowAnyMethod()
-                           .AllowCredentials(); // در صورتی که با کوکی کار می‌کنید
+                           .AllowCredentials(); //if working with cookie
                 });
         });
 
@@ -68,7 +73,7 @@ public static class ConfigureServices
         services.AddAuthorization(options =>
         {
             options.AddPolicy("Admin", policy =>
-                policy.RequireRole("Admin")); 
+                policy.RequireRole("Admin"));
         });
 
         services.AddSingleton<Helpers.JwtTokenHelper>();

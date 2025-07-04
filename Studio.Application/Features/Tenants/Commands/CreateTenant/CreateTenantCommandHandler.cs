@@ -1,6 +1,5 @@
-﻿using Studio.Application.Features.Tenants.EventHandlers;
+﻿using Studio.Application.Features.Tenants.SeedData;
 using Studio.Domain.Entities;
-using Studio.Domain.Events;
 
 namespace Studio.Application.Features.Tenants.Commands.CreateTenant;
 
@@ -8,6 +7,11 @@ public class CreateTenantCommandHandler(IStudioUnitOfWork uow) : IRequestHandler
 {
     public async Task<Result<int>> Handle(CreateTenantCommand request, CancellationToken cancellationToken)
     {
+        if (uow.Tenants.Any(x => x.DomainName == request.DomainName))
+        {
+            return Result<int>.Failed("Duplicate DomainName");
+        }
+     
         var tenant = new Tenant
         {
             Active = true,
@@ -25,15 +29,8 @@ public class CreateTenantCommandHandler(IStudioUnitOfWork uow) : IRequestHandler
         if (!result.Success)
             return result.Failed<int>();
 
-        tenant.AddDomainEvent(new TenantCreatedEvent(tenant.Id, tenant.BusinessName));
-        var tenantEvents = tenant.DomainEvents
-            .Select(e => new TenantCreatedEventHandler(uow, (TenantCreatedEvent)e))
-            .ToList();
-        foreach (var domainEvent in tenantEvents)
-        {
-            await domainEvent.Raise(cancellationToken);
-        }
-        tenant.ClearDomainEvents();
+        var seed = new TenantCreatedSeedData(uow, tenant.Id);
+        await seed.InsertAllAsync(cancellationToken);
 
         return Result<int>.Ok(tenant.Id);
     }

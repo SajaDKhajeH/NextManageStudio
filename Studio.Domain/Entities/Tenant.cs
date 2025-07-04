@@ -11,18 +11,4 @@ public class Tenant
     public string BusinessName { get; set; }
     public DateTime CreationTime { get; set; }
     public bool Active { get; set; }
-
-
-    private readonly List<object> _domainEvents = new List<object>();
-    public IReadOnlyCollection<object> DomainEvents => _domainEvents;
-
-    public void AddDomainEvent(object domainEvent)
-    {
-        _domainEvents.Add(domainEvent);
-    }
-
-    public void ClearDomainEvents()
-    {
-        _domainEvents.Clear();
-    }
 }

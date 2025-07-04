@@ -1,17 +1,16 @@
 ﻿using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Projects;
-using Studio.Domain.Events;
 using Studio.Domain.NotifyHelper;
 using KeyWords = Studio.Domain.Enums.NotificationTemplateKeyWords;
 
-namespace Studio.Application.Features.Tenants.EventHandlers;
+namespace Studio.Application.Features.Tenants.SeedData;
 
-public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEvent tenant)
+public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
 {
     private readonly DateTime _creationTime = DateTime.UtcNow;
     private readonly Guid _creationBy = new Guid("8D668396-4CAB-4F58-964C-D48D764FB8CF");
-    public async Task Raise(CancellationToken cancellationToken)
+    public async Task InsertAllAsync(CancellationToken cancellationToken)
     {
         #region Users
         var admin = InsertAdmin();
@@ -54,7 +53,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
         foreach (var item in basicDatas)
         {
             item.Active = true;
-            item.TenantId = tenant.TenantId;
+            item.TenantId = tenantId;
             item.CreatedById = _creationBy;
             item.CreationTime = _creationTime;
         }
@@ -87,7 +86,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             Password = "1",
             Gender = Domain.Enums.Gender.Male,
             CreatedById = _creationBy,
-            TenantId = tenant.TenantId,
+            TenantId = tenantId,
             CreationTime = _creationTime,
             Roles = _uow.Roles.Where(x => x.Id == (byte)Domain.Enums.Roles.Admin).ToList()
         };
@@ -105,7 +104,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             Password = "1",
             Gender = Domain.Enums.Gender.Female,
             CreatedById = _creationBy,
-            TenantId = tenant.TenantId,
+            TenantId = tenantId,
             CreationTime = _creationTime,
             Roles = _uow.Roles.Where(x => x.Id == (byte)Domain.Enums.Roles.Secretary).ToList()
         };
@@ -118,19 +117,19 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
         [
             new Setting
             {
-                TenantId = tenant.TenantId,
+                TenantId = tenantId,
                 Key = Shared.Constants.SettingKeys.IsToman,
                 Value = "1"
             },
             new Setting
             {
-                TenantId = tenant.TenantId,
+                TenantId = tenantId,
                 Key = Shared.Constants.SettingKeys.KavenegarApiKey,
                 Value = "KavenegarApiKey"
             },
             new Setting
             {
-                TenantId = tenant.TenantId,
+                TenantId = tenantId,
                 Key = Shared.Constants.SettingKeys.KavenegarSender,
                 Value = "KavenegarSender"
             }
@@ -251,7 +250,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             invoiceType.IsRemovable = false;
             invoiceType.CreatedById = _creationBy;
             invoiceType.CreationTime = _creationTime;
-            invoiceType.TenantId = tenant.TenantId;
+            invoiceType.TenantId = tenantId;
             invoiceType.SendToFather = false;
             invoiceType.SendToMother = false;
         }
@@ -276,7 +275,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             productGroup.Active = true;
             productGroup.CreationTime = _creationTime;
             productGroup.CreatedById = _creationBy;
-            productGroup.TenantId = tenant.TenantId;
+            productGroup.TenantId = tenantId;
         }
         return productGroups;
     }
@@ -421,7 +420,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             notificationTemplate.Priority = i + 1;
             notificationTemplate.Active = false;
             notificationTemplate.SendDaysToEvent = 10;
-            notificationTemplate.TenantId = tenant.TenantId;
+            notificationTemplate.TenantId = tenantId;
             notificationTemplate.SendToMother = true;
             notificationTemplate.SendToFather = true;
             notificationTemplate.SendSms = true;
@@ -469,7 +468,7 @@ public class TenantCreatedEventHandler(IStudioUnitOfWork _uow, TenantCreatedEven
             projectStatus.Active = true;
             projectStatus.CreatedById = _creationBy;
             projectStatus.CreationTime = _creationTime;
-            projectStatus.TenantId = tenant.TenantId;
+            projectStatus.TenantId = tenantId;
             projectStatus.Description = projectStatus.Title;
         }
         return projectStatuses;
