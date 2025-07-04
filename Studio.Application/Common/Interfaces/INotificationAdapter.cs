@@ -1,6 +1,6 @@
 ﻿namespace Studio.Application.Common.Interfaces;
 
-public interface INotificationAdapter
+public interface ISmsSender
 {
-    Task<Result> SendAsync(string receiver, string text);
+    Task<Result> SendSmsAsync(string receiver, string text);
 }

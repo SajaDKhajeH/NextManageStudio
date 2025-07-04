@@ -1,10 +1,6 @@
 ﻿using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Studio.Application.Common;
-using Studio.Domain.Entities;
-using Studio.Shared.Tenancy;
 using System.Data;
 using System.Text;
 
@@ -17,7 +13,7 @@ public static class ConfigureServices
         // Add services to the container.
         services.AddCors(options =>
         {
-            options.AddPolicy("haha",
+            options.AddPolicy("TenantCORS",
                 async builder =>
                 {
                     using var scope = services.BuildServiceProvider().CreateScope();
