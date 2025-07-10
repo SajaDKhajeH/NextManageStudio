@@ -1047,7 +1047,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (short)2,
                             Name = "Personnel.aspx",
-                            Priority = 2,
+                            Priority = 10,
                             ShowOnMenu = true,
                             Title = "مدیریت پرسنل"
                         },
@@ -1055,7 +1055,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (short)3,
                             Name = "Family.aspx",
-                            Priority = 3,
+                            Priority = 20,
                             ShowOnMenu = true,
                             Title = "مدیریت خانواده ها"
                         },
@@ -1063,7 +1063,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (short)4,
                             Name = "ManageInvoice.aspx",
-                            Priority = 4,
+                            Priority = 30,
                             ShowOnMenu = true,
                             Title = "مدیریت فاکتورها"
                         },
@@ -1071,7 +1071,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (short)5,
                             Name = "RequestStatus.aspx",
-                            Priority = 5,
+                            Priority = 40,
                             ShowOnMenu = true,
                             Title = "وضعیت فاکتورها"
                         },
@@ -1079,7 +1079,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (short)6,
                             Name = "FactorPaids.aspx",
-                            Priority = 6,
+                            Priority = 50,
                             ShowOnMenu = true,
                             Title = "مدیریت پرداختی ها"
                         },
@@ -1087,7 +1087,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (short)7,
                             Name = "Products.aspx",
-                            Priority = 7,
+                            Priority = 60,
                             ShowOnMenu = true,
                             Title = "مدیریت کالاها"
                         },
@@ -1095,7 +1095,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (short)8,
                             Name = "Cost.aspx",
-                            Priority = 8,
+                            Priority = 70,
                             ShowOnMenu = true,
                             Title = "هزینه ها"
                         },
@@ -1103,7 +1103,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (short)9,
                             Name = "SendSms.aspx",
-                            Priority = 9,
+                            Priority = 80,
                             ShowOnMenu = true,
                             Title = "ارسال پیامک"
                         },
@@ -1111,7 +1111,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (short)10,
                             Name = "QueueSMS.aspx",
-                            Priority = 10,
+                            Priority = 90,
                             ShowOnMenu = true,
                             Title = "صف پیامک"
                         },
@@ -1119,7 +1119,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (short)11,
                             Name = "BasicData.aspx",
-                            Priority = 11,
+                            Priority = 100,
                             ShowOnMenu = true,
                             Title = "اطلاعات پایه"
                         },
@@ -1127,7 +1127,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (short)12,
                             Name = "Reports.aspx",
-                            Priority = 12,
+                            Priority = 110,
                             ShowOnMenu = true,
                             Title = "گزارش ها"
                         },
@@ -1135,7 +1135,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (short)13,
                             Name = "AddEditFactor.aspx",
-                            Priority = 5,
+                            Priority = 120,
                             ShowOnMenu = false,
                             Title = "ثبت فاکتور"
                         },
@@ -1143,7 +1143,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (short)14,
                             Name = "OnlineAppointmentSettings.aspx",
-                            Priority = 11,
+                            Priority = 130,
                             ShowOnMenu = true,
                             Title = "تنظیمات نوبت دهی آنلاین"
                         },
@@ -1151,9 +1151,17 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (short)15,
                             Name = "Permission.aspx",
-                            Priority = 13,
+                            Priority = 140,
                             ShowOnMenu = true,
                             Title = "دسترسی ها"
+                        },
+                        new
+                        {
+                            Id = (short)16,
+                            Name = "AddEditProject.aspx",
+                            Priority = 21,
+                            ShowOnMenu = true,
+                            Title = "مدیریت پروژه"
                         });
                 });
 
@@ -1429,13 +1437,20 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("EditorId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("EndDate")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("char(10)")
+                        .IsFixedLength();
+
+                    b.Property<DateTime>("EndDateMiladi")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("FilesDirectory")
-                        .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)");
 
                     b.Property<bool>("IsForce")
                         .HasColumnType("bit");
@@ -1445,6 +1460,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("PicturesDirectory")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
 
                     b.Property<string>("StartDate")
                         .IsRequired()
@@ -1468,6 +1488,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("VideosDirectory")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
 
                     b.HasKey("Id");
 
@@ -2267,7 +2292,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ProjectId");
 
                     b.HasOne("Studio.Domain.Entities.Projects.Project", null)
-                        .WithMany("Video")
+                        .WithMany("Videos")
                         .HasForeignKey("ProjectId1");
 
                     b.HasOne("Studio.Domain.Entities.User", "Worker")
@@ -2382,7 +2407,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Schedules");
 
-                    b.Navigation("Video");
+                    b.Navigation("Videos");
                 });
 #pragma warning restore 612, 618
         }

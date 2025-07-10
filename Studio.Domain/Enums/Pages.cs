@@ -6,5 +6,6 @@ public enum Pages : short
     Family = 3,
     ManageInvoice = 4,
     InvoiceStatus = 5,
-    AddEditInvoice = 13
+    AddEditInvoice = 13,
+    AddEditProject = 16
 }

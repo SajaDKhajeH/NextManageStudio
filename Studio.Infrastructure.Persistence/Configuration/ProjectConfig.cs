@@ -15,7 +15,11 @@ public class ProjectConfig : IEntityTypeConfiguration<Project>
             .HasMaxLength(255)
             .IsRequired();
 
-        entity.Property(x => x.FilesDirectory)
+        entity.Property(x => x.PicturesDirectory)
+            .HasMaxLength(4000)
+            .IsRequired();
+
+        entity.Property(x => x.VideosDirectory)
             .HasMaxLength(4000)
             .IsRequired();
 
@@ -25,7 +29,18 @@ public class ProjectConfig : IEntityTypeConfiguration<Project>
             .IsUnicode(false)
             .IsRequired();
 
+        entity.Property(x => x.EndDate)
+            .HasMaxLength(10)
+            .IsFixedLength()
+            .IsUnicode(false)
+            .IsRequired();
+
         entity.Property(e => e.StartDateMiladi)
+            .HasColumnType("datetime2(0)")
+            .HasDefaultValueSql("GETDATE()")
+            .IsRequired();
+
+        entity.Property(e => e.EndDateMiladi)
             .HasColumnType("datetime2(0)")
             .HasDefaultValueSql("GETDATE()")
             .IsRequired();

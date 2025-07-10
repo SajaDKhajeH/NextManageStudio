@@ -5,6 +5,8 @@ public class Project : BaseEntity<Guid>
     public string Title { get; set; }
     public string StartDate { get; set; }
     public DateTime StartDateMiladi { get; set; }
+    public string EndDate { get; set; }
+    public DateTime EndDateMiladi { get; set; }
     public Guid FamilyId { get; set; }
     public Family Family { get; set; }
     public Guid? DesginerId { get; set; }
@@ -18,8 +20,9 @@ public class Project : BaseEntity<Guid>
     public ICollection<ProjectExpense> Materials { get; set; }
     public ICollection<ProjectExpense> Locations { get; set; }
     public ICollection<ProjectFile> Pictures { get; set; }
-    public ICollection<ProjectFile> Video { get; set; }
+    public ICollection<ProjectFile> Videos { get; set; }
     public bool IsForce { get; set; }
-    public string FilesDirectory { get; set; }
+    public string PicturesDirectory { get; set; }
+    public string VideosDirectory { get; set; }
     public ICollection<Schedule> Schedules { get; set; }
 }

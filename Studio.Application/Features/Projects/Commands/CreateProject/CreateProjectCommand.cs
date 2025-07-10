@@ -5,7 +5,8 @@ public class CreateProjectCommand : IRequest<Result<Guid>>
     public string Title { get; set; }
     public Guid FamilyId { get; set; }
     public string StartDate { get; set; }
-    public string FilesDirectory { get; set; }
+    public string PicturesDirectory { get; set; }
+    public string VideosDirectory { get; set; }
     public bool IsForce { get; set; }
     public Guid? DesignerId { get; set; }
     public Guid? EditorId { get; set; }

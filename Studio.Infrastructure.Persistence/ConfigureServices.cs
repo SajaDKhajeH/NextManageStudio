@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System.Data;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Studio.Application.Common.Interfaces;
 
 namespace Studio.Infrastructure.Persistence;
 

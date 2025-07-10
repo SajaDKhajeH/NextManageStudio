@@ -1,13 +1,11 @@
 ﻿namespace Studio.Application.Features.Permissions.Queries.GetPermissions;
 
-public class GetPermissionsHandler(IStudioUnitOfWork applicationUnitOfWork)
+public class GetPermissionsHandler(IStudioUnitOfWork uow)
 : IRequestHandler<GetPermissionsQuery, List<PermissionsDto>>
 {
-    private readonly IStudioUnitOfWork _uow = applicationUnitOfWork;
-
     public async Task<List<PermissionsDto>> Handle(GetPermissionsQuery request, CancellationToken cancellationToken = default)
     {
-        var permissions = await _uow.Pages
+        var permissions = await uow.Pages
             .AsNoTracking()
             .OrderBy(x => x.Priority)
             .Select(x => new PermissionsDto
@@ -15,7 +13,7 @@ public class GetPermissionsHandler(IStudioUnitOfWork applicationUnitOfWork)
                 Id = x.Id,
                 Name = x.Name,
                 Title = x.Title,
-                HasPermission = x.Permissions.Any(y => y.UserId == request.UserId) // Inline condition
+                HasPermission = x.Permissions.Any(y => y.UserId == request.UserId)
             })
             .ToListAsync(cancellationToken);
         return permissions;
