@@ -12,6 +12,7 @@ public class StudioDbContextFactory : IDesignTimeDbContextFactory<StudioDbContex
         string cs = "Server=.;TrustServerCertificate=true;Database=Studio;User ID=sa;Password=1;";
         var optionsBuilder = new DbContextOptionsBuilder<StudioDbContext>();
         optionsBuilder.UseSqlServer(cs);
+        optionsBuilder.LogTo(Console.WriteLine, Microsoft.Extensions.Logging.LogLevel.Information);
 
         var mockCurrentUserService = new MockCurrentUserService();
         var mockTenantService = new MockTenantService();

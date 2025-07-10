@@ -14,7 +14,7 @@ public class Project : BaseEntity<Guid>
     public Guid? EditorId { get; set; }
     public User Editor { get; set; }
     public Guid StatusId { get; set; }
-    public Item Status { get; set; }
+    public ProjectStatus Status { get; set; }
     //public Guid ProjectTypeId { get; set; }
     public ICollection<ProjectExpense> Personnels { get; set; }
     public ICollection<ProjectExpense> Materials { get; set; }

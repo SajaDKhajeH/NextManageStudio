@@ -4,7 +4,6 @@ public class Item : BaseEntity<Guid>
 {
     public Item()
     {
-            
     }
     public Item(string title)
     {
@@ -15,4 +14,5 @@ public class Item : BaseEntity<Guid>
     public string Title { get; set; }
     public bool Active { get; set; }
     public short Priority { get; set; }
+    public ICollection<Item> SubItems { get; set; }
 }

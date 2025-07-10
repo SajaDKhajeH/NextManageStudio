@@ -65,61 +65,73 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasData(
                         new
                         {
-                            Id = (short)6,
+                            Id = (short)0,
                             IsSystemic = false,
-                            Title = "نحوه آشنایی"
-                        },
-                        new
-                        {
-                            Id = (short)9,
-                            IsSystemic = true,
-                            Title = "نحوه پرداخت"
+                            Title = "بدون دسته بندی"
                         },
                         new
                         {
                             Id = (short)10,
                             IsSystemic = false,
+                            Title = "نحوه آشنایی"
+                        },
+                        new
+                        {
+                            Id = (short)20,
+                            IsSystemic = true,
+                            Title = "نحوه پرداخت"
+                        },
+                        new
+                        {
+                            Id = (short)30,
+                            IsSystemic = false,
                             Title = "موضوع عکاسی"
                         },
                         new
                         {
-                            Id = (short)12,
+                            Id = (short)40,
                             IsSystemic = false,
                             Title = " بیمارستان محل تولد"
                         },
                         new
                         {
-                            Id = (short)13,
+                            Id = (short)50,
                             IsSystemic = false,
                             Title = "نوع هزینه"
                         },
                         new
                         {
-                            Id = (short)15,
+                            Id = (short)60,
                             IsSystemic = false,
                             Title = "لوکیشن"
                         },
                         new
                         {
-                            Id = (short)16,
+                            Id = (short)70,
                             IsSystemic = false,
                             Title = "صندوق و بانک"
                         },
                         new
                         {
-                            Id = (short)17,
+                            Id = (short)80,
+                            IsSystemic = false,
+                            Title = "نوع پروژه"
+                        },
+                        new
+                        {
+                            Id = (short)90,
                             IsSystemic = false,
                             Title = "تجهیزات پروژه"
                         },
                         new
                         {
-                            Id = (short)18,
+                            Id = (short)100,
                             IsSystemic = false,
                             Title = "علت لغو نوبت"
                         },
                         new
                         {
-                            Id = (short)19,
+                            Id = (short)110,
                             IsSystemic = false,
                             Title = "علت عدم موفقیت پروژه"
                         });
@@ -730,6 +742,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<Guid?>("ItemId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
@@ -752,6 +767,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
+
+                    b.HasIndex("ItemId");
 
                     b.ToTable("Item", "base");
                 });
@@ -2154,6 +2171,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Studio.Domain.Entities.Item", null)
+                        .WithMany("SubItems")
+                        .HasForeignKey("ItemId");
+
                     b.Navigation("Category");
                 });
 
@@ -2251,7 +2272,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Studio.Domain.Entities.Item", "Status")
+                    b.HasOne("Studio.Domain.Entities.Projects.ProjectStatus", "Status")
                         .WithMany()
                         .HasForeignKey("StatusId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2383,6 +2404,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("InvoiceChanges");
 
                     b.Navigation("InvoiceDetails");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Item", b =>
+                {
+                    b.Navigation("SubItems");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.NotificationTemplate", b =>

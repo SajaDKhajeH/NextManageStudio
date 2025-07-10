@@ -2,10 +2,9 @@
 
 public class GetAllCategoriesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetAllCategoriesQuery, List<CategoryDto>>
 {
-    private readonly IStudioUnitOfWork _uow = uow;
     public async Task<List<CategoryDto>> Handle(GetAllCategoriesQuery request, CancellationToken cancellationToken)
     {
-        var items = await _uow.Categories
+        var items = await uow.Categories
         .Select(i => new CategoryDto
         {
             Id = i.Id,

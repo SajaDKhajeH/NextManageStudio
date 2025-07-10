@@ -9,6 +9,7 @@ internal static class CategorySeed
     {
         return
         [
+            new Category { Id = ((short)Categories.NoCategory), Title = "بدون دسته بندی" },
             new Category { Id = ((short)Categories.DiscoveryMethod), Title = "نحوه آشنایی" },
             new Category { Id = ((short)Categories.PayType), Title = "نحوه پرداخت",IsSystemic = true },
             new Category { Id = ((short)Categories.PhotoTopic), Title = "موضوع عکاسی" },
@@ -16,6 +17,7 @@ internal static class CategorySeed
             new Category { Id = ((short)Categories.ExpenseType), Title = "نوع هزینه" },
             new Category { Id = ((short)Categories.Location), Title = "لوکیشن" },
             new Category { Id = ((short)Categories.FundAndBank), Title = "صندوق و بانک"},
+            new Category { Id = ((short)Categories.ProjectType), Title = "نوع پروژه"},
             new Category { Id = ((short)Categories.ProjectMaterial), Title = "تجهیزات پروژه"},
             new Category { Id = ((short)Categories.ScheduleCancelationReason), Title = "علت لغو نوبت"},
             new Category { Id = ((short)Categories.FailedProjectReason), Title = "علت عدم موفقیت پروژه"},

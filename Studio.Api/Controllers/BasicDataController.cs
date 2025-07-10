@@ -1,9 +1,11 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common;
 using Studio.Application.Dtos;
+using Studio.Application.Features.BasicInfo.Commands.CreateSubItems;
 using Studio.Application.Features.BasicInfo.Commands.DeleteItem;
 using Studio.Application.Features.BasicInfo.Commands.UpdateItem;
 using Studio.Application.Features.BasicInfo.Queries.GetAllCategories;
+using Studio.Application.Features.BasicInfo.Queries.GetAllSubItems;
 using Studio.Application.Features.BasicInfo.Queries.GetItem;
 using Studio.Application.Features.BasicInfo.Queries.GetItems;
 using Studio.Application.Features.Items.Commands.CreateItem;
@@ -17,6 +19,9 @@ public class BasicDataController : BaseController
 {
     [HttpPost]
     public async Task<ActionResult<Result<Guid>>> Create(CreateItemCommand command)
+        => await Mediator.Send(command);
+    [HttpPost]
+    public async Task<ActionResult<Result<Guid>>> CreateSubItems(CreateSubItemsCommand command)
         => await Mediator.Send(command);
     [HttpPut]
     public async Task<ActionResult<Result<Guid>>> Update(UpdateItemCommand command)
@@ -76,6 +81,11 @@ public class BasicDataController : BaseController
     public async Task<ActionResult<List<ItemComboBoxDto>>> FundAndBanks([FromQuery] GetAllItemsQuery query)
     {
         query.CategoryId = (short)Categories.FundAndBank;
+        return await Mediator.Send(query);
+    }
+    [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> GetSubItems([FromQuery] GetAllSubItemsQuery query)
+    {
         return await Mediator.Send(query);
     }
     [HttpGet]

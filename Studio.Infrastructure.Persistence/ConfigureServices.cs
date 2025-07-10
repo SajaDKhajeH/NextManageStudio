@@ -1,12 +1,11 @@
-﻿using Studio.Application.Common;
-using Studio.Infrastructure.Persistence.Context;
-using Studio.Infrastructure.Persistence.Interceptors;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Studio.Application.Common;
+using Studio.Infrastructure.Persistence.Context;
+using Studio.Infrastructure.Persistence.Interceptors;
 using System.Data;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Studio.Application.Common.Interfaces;
 
 namespace Studio.Infrastructure.Persistence;
 
@@ -23,6 +22,7 @@ public static class ConfigureServices
         services.AddDbContext<StudioDbContext>((provider, options) =>
              options.UseSqlServer(connectionString,
                  builder => builder.MigrationsAssembly(typeof(StudioDbContext).Assembly.FullName))
+             .LogTo(Console.WriteLine, Microsoft.Extensions.Logging.LogLevel.Information)
              .ReplaceService<IModelCacheKeyFactory, TenantModelCacheKeyFactory>());
 
 
