@@ -10,4 +10,11 @@ public class CreateProjectCommand : IRequest<Result<Guid>>
     public bool IsForce { get; set; }
     public Guid? DesignerId { get; set; }
     public Guid? EditorId { get; set; }
+    public List<ProjectCheckListItemModel> CheckListItems { get; set; }
+}
+public class ProjectCheckListItemModel
+{
+    public Guid ItemId { get; set; }
+    public bool IsDone { get; set; }
+    public string Description { get; set; }
 }

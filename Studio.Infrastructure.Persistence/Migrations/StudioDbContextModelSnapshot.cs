@@ -1524,6 +1524,51 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("Project", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectCheckListItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<bool>("IsDone")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("ProjectCheckListItem", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectExpense", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2287,6 +2332,25 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Status");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectCheckListItem", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
+                        .WithMany("CheckList")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Item");
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectExpense", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.Projects.Project", null)
@@ -2423,6 +2487,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.Project", b =>
                 {
+                    b.Navigation("CheckList");
+
                     b.Navigation("Locations");
 
                     b.Navigation("Materials");

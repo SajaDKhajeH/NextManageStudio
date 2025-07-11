@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Studio.Domain.Entities.Projects;
 using Studio.Infrastructure.Persistence.Extensions;
 
-namespace Studio.Infrastructure.Persistence.Configuration;
+namespace Studio.Infrastructure.Persistence.Configuration.Projects;
 
 public class ProjectConfig : IEntityTypeConfiguration<Project>
 {

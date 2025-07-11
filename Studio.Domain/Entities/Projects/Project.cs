@@ -21,6 +21,7 @@ public class Project : BaseEntity<Guid>
     public ICollection<ProjectExpense> Locations { get; set; }
     public ICollection<ProjectFile> Pictures { get; set; }
     public ICollection<ProjectFile> Videos { get; set; }
+    public ICollection<ProjectCheckListItem> CheckList { get; set; }
     public bool IsForce { get; set; }
     public string PicturesDirectory { get; set; }
     public string VideosDirectory { get; set; }

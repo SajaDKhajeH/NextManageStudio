@@ -32,5 +32,6 @@ public partial class StudioUnitOfWork
     public DbSet<Schedule> Schedules => _context.Set<Schedule>();
     public DbSet<Project> Projects => _context.Set<Project>();
     public DbSet<ProjectStatus> ProjectStatuses => _context.Set<ProjectStatus>();
+    public DbSet<ProjectCheckListItem> ProjectCheckListItems => _context.Set<ProjectCheckListItem>();
     public DbSet<ViewFamily> ViewFamilies => _context.Set<ViewFamily>();
 }

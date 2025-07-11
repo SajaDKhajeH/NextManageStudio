@@ -18,11 +18,26 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
             VideosDirectory = request.VideosDirectory,
             IsForce = request.IsForce,
             StatusId = Guid.Empty,
-            DesginerId = request.DesignerId, 
-            EditorId = request.EditorId,    
+            DesginerId = request.DesignerId,
+            EditorId = request.EditorId,
         };
 
+        if (request.CheckListItems?.Any() ?? false)
+        {
+            var itemsIds = request.CheckListItems.Select(x => x.ItemId).ToArray();
+            var items = uow.Items.Where(x => itemsIds.Contains(x.Id)).ToList();
+            project.CheckList = request.CheckListItems.Select(x => new ProjectCheckListItem
+            {
+                ItemId = x.ItemId,
+                Priority = items.Single(y => y.Id == x.ItemId).Priority,
+                Title = items.Single(y => y.Id == x.ItemId).Title,
+                IsDone = x.IsDone,  
+                Description = x.Description
+            }).ToList();
+        }
+
         uow.Projects.Add(project);
+
         var result = await uow.SaveChangesAsync(cancellationToken);
         if (!result.Success)
             return result.Failed<Guid>();

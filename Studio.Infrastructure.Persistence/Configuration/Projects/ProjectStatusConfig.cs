@@ -1,14 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.EntityFrameworkCore;
 using Studio.Domain.Entities.Projects;
 using Studio.Infrastructure.Persistence.Extensions;
 
-namespace Studio.Infrastructure.Persistence.Configuration;
+namespace Studio.Infrastructure.Persistence.Configuration.Projects;
 
 public class ProjectStatusConfig : IEntityTypeConfiguration<ProjectStatus>
 {
