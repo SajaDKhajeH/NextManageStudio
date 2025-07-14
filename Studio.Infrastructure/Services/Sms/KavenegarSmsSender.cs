@@ -4,7 +4,7 @@ using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using System.Web;
 
-namespace Studio.Infrastructure.Services;
+namespace Studio.Infrastructure.Services.Sms;
 
 internal class KavenegarSmsSender : ISmsSender
 {

@@ -3,11 +3,11 @@
 public class Result
 {
 
-    public bool Success { get; init; }
+    public bool Success { get; set; }
     public bool IsFailure
         => !Success;
 
-    public string Message { get; init; }
+    public string Message { get; set; }
 
     public Result()
       => Success = true;
@@ -34,7 +34,7 @@ public class Result<T> : Result
             Data = data
         };
     }
-    public T Data { get; init; }
+    public T Data { get; set; }
     public static new Result<T> Failed(string msg)
     {
         return new Result<T>()

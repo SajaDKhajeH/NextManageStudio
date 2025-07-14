@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Studio.Application.Common.Interfaces;
 using Studio.Infrastructure.Services;
+using Studio.Infrastructure.Services.PG;
 using Studio.Infrastructure.Tenancy;
 using System.Reflection;
 
@@ -20,6 +21,7 @@ public static class ConfigureServices
         services.AddMemoryCache();
         services.AddSingleton<ITenantService, TenantService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddScoped<IPaymentGateway, Zarrinpal>();
 
         return services;
     }
