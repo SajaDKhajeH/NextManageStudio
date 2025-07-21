@@ -46,6 +46,12 @@ public static class RoleSeed
                 Name = Roles.Photographer.ToString(),
                 Title = "عکاس"
             },
+            new Role
+            {
+                Id = ((byte)Roles.Videographer),
+                Name = Roles.Videographer.ToString(),
+                Title = "فیلم بردار"
+            },
             GetSecretaryRole()
         ];
     }

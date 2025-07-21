@@ -1743,6 +1743,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Id = (byte)8,
+                            Name = "Videographer",
+                            Title = "فیلم بردار"
+                        },
+                        new
+                        {
                             Id = (byte)5,
                             Name = "Secretary",
                             Title = "منشی"

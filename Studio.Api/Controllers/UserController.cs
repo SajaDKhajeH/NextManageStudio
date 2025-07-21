@@ -44,6 +44,12 @@ public class UserController : BaseController
         return await Mediator.Send(query);
     }
     [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllVideographers([FromQuery] GetAllUsersQuery query)
+    {
+        query.Role = Domain.Enums.Roles.Videographer;
+        return await Mediator.Send(query);
+    }
+    [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllDesigners([FromQuery] GetAllUsersQuery query)
     {
         query.Role = Domain.Enums.Roles.Designer;

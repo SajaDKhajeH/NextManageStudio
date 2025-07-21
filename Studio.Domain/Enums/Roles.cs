@@ -9,5 +9,6 @@ public enum Roles : byte
     Photographer = 4,
     Secretary = 5,
     PhotographerInHospital = 6,
-    Editor = 7
+    Editor = 7,
+    Videographer = 8,
 }
