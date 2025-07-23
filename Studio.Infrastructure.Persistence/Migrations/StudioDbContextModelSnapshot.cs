@@ -1578,6 +1578,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(18,2)");
 
@@ -1589,6 +1592,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("ProjectId2")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
@@ -1745,7 +1751,19 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (byte)8,
                             Name = "Videographer",
-                            Title = "فیلم بردار"
+                            Title = "فیلمبردار"
+                        },
+                        new
+                        {
+                            Id = (byte)7,
+                            Name = "Editor",
+                            Title = "تدوینگر"
+                        },
+                        new
+                        {
+                            Id = (byte)9,
+                            Name = "EditorSupervisor",
+                            Title = "سرپرست تدوین"
                         },
                         new
                         {

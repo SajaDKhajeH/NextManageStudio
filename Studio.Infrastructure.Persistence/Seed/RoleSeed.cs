@@ -50,7 +50,19 @@ public static class RoleSeed
             {
                 Id = ((byte)Roles.Videographer),
                 Name = Roles.Videographer.ToString(),
-                Title = "فیلم بردار"
+                Title = "فیلمبردار"
+            },
+            new Role
+            {
+                Id = ((byte)Roles.Editor),
+                Name = Roles.Editor.ToString(),
+                Title = "تدوینگر"
+            },
+            new Role
+            {
+                Id = ((byte)Roles.EditorSupervisor),
+                Name = Roles.EditorSupervisor.ToString(),
+                Title = "سرپرست تدوین"
             },
             GetSecretaryRole()
         ];

@@ -9,6 +9,7 @@ using Studio.Application.Features.Users.Queries.GetAllUsers;
 using Studio.Application.Features.Users.Queries.GetUser;
 using Studio.Application.Features.Users.Queries.GetUsers;
 using Studio.Shared.Dtos;
+using System;
 
 namespace Studio.Api.Controllers;
 
@@ -28,37 +29,73 @@ public class UserController : BaseController
     [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllUsersForFamilyFilter([FromQuery] GetAllUsersQuery query)
     {
-        query.Role = Domain.Enums.Roles.Admin | Domain.Enums.Roles.Secretary | Domain.Enums.Roles.PhotographerInHospital;
+        Domain.Enums.Roles[] filters =
+        {       Domain.Enums.Roles.Admin ,
+                Domain.Enums.Roles.Secretary ,
+                Domain.Enums.Roles.PhotographerInHospital
+        };
+        query.Role = filters;
         return await Mediator.Send(query);
     }
     [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetInvoiceCreators([FromQuery] GetAllUsersQuery query)
     {
-        query.Role = Domain.Enums.Roles.Admin | Domain.Enums.Roles.Secretary;
+        Domain.Enums.Roles[] filters =
+        {
+                Domain.Enums.Roles.Admin ,
+                Domain.Enums.Roles.Secretary ,
+        };
+        query.Role = filters;
         return await Mediator.Send(query);
     }
     [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllPhotographers([FromQuery] GetAllUsersQuery query)
     {
-        query.Role = Domain.Enums.Roles.Photographer;
+        Domain.Enums.Roles[] filters =
+        {
+                Domain.Enums.Roles.Photographer
+        };
+        query.Role = filters;
         return await Mediator.Send(query);
     }
     [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllVideographers([FromQuery] GetAllUsersQuery query)
     {
-        query.Role = Domain.Enums.Roles.Videographer;
+        Domain.Enums.Roles[] filters =
+{
+                Domain.Enums.Roles.Videographer
+        };
+        query.Role = filters;
         return await Mediator.Send(query);
     }
     [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllDesigners([FromQuery] GetAllUsersQuery query)
     {
-        query.Role = Domain.Enums.Roles.Designer;
+        Domain.Enums.Roles[] filters =
+{
+                Domain.Enums.Roles.Designer
+        };
+        query.Role = filters;
+        return await Mediator.Send(query);
+    }
+    [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllEditors([FromQuery] GetAllUsersQuery query)
+    {
+        Domain.Enums.Roles[] filters =
+{
+                Domain.Enums.Roles.Editor
+        };
+        query.Role = filters;
         return await Mediator.Send(query);
     }
     [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllSecretaries([FromQuery] GetAllUsersQuery query)
     {
-        query.Role = Domain.Enums.Roles.Secretary;
+        Domain.Enums.Roles[] filters =
+{
+                Domain.Enums.Roles.Secretary
+        };
+        query.Role = filters;
         return await Mediator.Send(query);
     }
     [HttpPut]

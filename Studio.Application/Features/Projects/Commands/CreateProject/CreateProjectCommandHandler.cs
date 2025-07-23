@@ -7,19 +7,31 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
 {
     public async Task<Result<Guid>> Handle(CreateProjectCommand request, CancellationToken cancellationToken)
     {
+        var projectStatusId = await uow.ProjectStatuses
+            .OrderBy(x => x.Priority)
+            .Select(x => x.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (projectStatusId == Guid.Empty)
+        {
+            return Result<Guid>.Failed("لطفاً ابتدا وضعیت های پروژه را تعریف کنید!");
+        }
+
         var startDate = new PersianDate(request.StartDate);
+        var endDate = new PersianDate(request.EndDate);
         var project = new Project
         {
-            Title = request.Title,
+            Title = request.ProjectTitle,
             FamilyId = request.FamilyId,
             StartDate = startDate.Date,
             StartDateMiladi = startDate.MiladiDate.Value,
-            PicturesDirectory = request.PicturesDirectory,
-            VideosDirectory = request.VideosDirectory,
+            EndDate = endDate.Date,
+            EndDateMiladi = endDate.MiladiDate.Value,
+            PicturesDirectory = request.PhotoBaseDir,
+            VideosDirectory = request.VideoBaseDir,
             IsForce = request.IsForce,
-            StatusId = Guid.Empty,
+            StatusId = projectStatusId,
             DesginerId = request.DesignerId,
-            EditorId = request.EditorId,
+            EditorId = request.EditorId
         };
 
         if (request.CheckListItems?.Any() ?? false)
@@ -31,8 +43,54 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
                 ItemId = x.ItemId,
                 Priority = items.Single(y => y.Id == x.ItemId).Priority,
                 Title = items.Single(y => y.Id == x.ItemId).Title,
-                IsDone = x.IsDone,  
+                IsDone = x.IsDone,
                 Description = x.Description
+            }).ToList();
+        }
+        if (request.Materials?.Any() ?? false)
+        {
+            project.Materials = request.Materials.Select(x => new ProjectExpense
+            {
+                Description = x.Desc,
+                Id = x.Id,
+                ItemId = x.Material.Id,
+                Title = x.Material.Title,
+                Price = x.Expense
+            }).ToList();
+        }
+
+        if (request.Locations?.Any() ?? false)
+        {
+            project.Locations = request.Locations.Select(x => new ProjectExpense
+            {
+                Description = x.Desc,
+                Id = x.Id,
+                ItemId = x.Location.Id,
+                Title = x.Location.Title,
+                Price = x.Expense
+            }).ToList();
+        }
+
+        if (request.Photos?.Any() ?? false)
+        {
+            project.Pictures = request.Photos.Select(x => new ProjectFile
+            {
+                Description = x.Desc,
+                Id = x.Id,
+                Title = x.Code,
+                WorkerId = x.Grapher
+            }).ToList();
+        }
+
+
+        if (request.Videos?.Any() ?? false)
+        {
+            project.Videos = request.Videos.Select(x => new ProjectFile
+            {
+                Description = x.Desc,
+                Id = x.Id,
+                Title = x.Code,
+                WorkerId = x.Grapher
             }).ToList();
         }
 

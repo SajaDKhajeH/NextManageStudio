@@ -8,13 +8,19 @@ public class CreateProjectCommandValidator : AbstractValidator<CreateProjectComm
 {
     public CreateProjectCommandValidator(IStringLocalizer<SharedResource> localizer)
     {
-        RuleFor(x => x.Title)
+        RuleFor(x => x.ProjectTitle)
             .NotEmpty()
             .WithMessage(localizer["Title is required."])
             .MaximumLength(255)
             .WithMessage(localizer["TitleMaxLength"]);
 
         RuleFor(x => x.StartDate)
+            .NotEmpty()
+            .WithMessage(localizer["DateRequired"])
+            .Must(x => new PersianDate(x).HasDate)
+            .WithMessage(localizer["InvalidDate"]);
+
+        RuleFor(x => x.EndDate)
             .NotEmpty()
             .WithMessage(localizer["DateRequired"])
             .Must(x => new PersianDate(x).HasDate)
