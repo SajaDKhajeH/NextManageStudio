@@ -34,17 +34,16 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
             EditorId = request.EditorId
         };
 
-        if (request.CheckListItems?.Any() ?? false)
+        if (request.CheckList?.Any() ?? false)
         {
-            var itemsIds = request.CheckListItems.Select(x => x.ItemId).ToArray();
-            var items = uow.Items.Where(x => itemsIds.Contains(x.Id)).ToList();
-            project.CheckList = request.CheckListItems.Select(x => new ProjectCheckListItem
+            //var items = uow.Items.Where(x => itemsIds.Contains(x.Id)).ToList();
+            project.CheckList = request.CheckList.Select(x => new ProjectCheckListItem
             {
                 ItemId = x.ItemId,
-                Priority = items.Single(y => y.Id == x.ItemId).Priority,
-                Title = items.Single(y => y.Id == x.ItemId).Title,
-                IsDone = x.IsDone,
-                Description = x.Description
+                Priority = x.Priority,
+                Title = x.Title,
+                //IsDone = x.IsDone,
+                //Description = x.des
             }).ToList();
         }
         if (request.Materials?.Any() ?? false)

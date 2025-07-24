@@ -6,7 +6,11 @@ public class GetCheckListQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<G
 {
     public async Task<List<ProjectCheckListDto>> Handle(GetCheckListQuery request, CancellationToken cancellationToken)
     {
-        List<ProjectCheckListDto> items = new List<ProjectCheckListDto>();
+        var items = new List<ProjectCheckListDto>();
+        if (!request.ProjectId.HasValue && !request.ProjectTypeId.HasValue)
+        {
+            return items;
+        }
         if (request.ProjectId.HasValue)
         {
             var projectCheckList = await uow.Projects
@@ -14,7 +18,7 @@ public class GetCheckListQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<G
             .Where(x => x.Id == request.ProjectId)
             .SelectMany(x => x.CheckList.Select(chk => new ProjectCheckListDto
             {
-                Id = chk.ItemId,
+                ItemId = chk.ItemId,
                 Title = chk.Title,
                 DateTime = chk.CreationTime.ToShamsi(),
                 Creator = chk.CreatedById.ToString(),
@@ -26,6 +30,7 @@ public class GetCheckListQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<G
             {
                 items.Add(new ProjectCheckListDto
                 {
+                    ItemId = chkList.ItemId,
                     Title = chkList.Title,
                     Creator = chkList.Creator,
                     DateTime = chkList.DateTime,
@@ -48,9 +53,10 @@ public class GetCheckListQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<G
                .Where(x => x.Id == request.ProjectTypeId)
                .SelectMany(x => x.SubItems.Select(subItem => new ProjectCheckListDto
                {
-                   Id = subItem.Id,
-                   Title = subItem.Title
-               }))
+                   ItemId = subItem.Id,
+                   Title = subItem.Title,
+                   Priority = subItem.Priority,
+               })).OrderBy(x => x.Priority)
                .ToListAsync(cancellationToken);
         }
 

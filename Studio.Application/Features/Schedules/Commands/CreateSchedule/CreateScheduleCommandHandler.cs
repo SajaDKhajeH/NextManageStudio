@@ -52,7 +52,8 @@ public class CreateScheduleCommandHandler(IStudioUnitOfWork uow)
             PhotographerId = request.PhotographerId,
             PhotoTopicId = request.PhotoTopicId.Value,
             Time = request.Time,
-            ScheduleStep = Domain.Enums.ScheduleSteps.Unknown
+            ProjectId = request.ProjectId
+            //ScheduleStep = Domain.Enums.ScheduleSteps.Unknown
         };
         await uow.Schedules.AddAsync(schedule, cancellationToken);
         var result = await uow.SaveChangesAsync(cancellationToken);

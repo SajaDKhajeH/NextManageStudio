@@ -22,4 +22,6 @@ public class SchedulesViewModel
     public string LocationTitle { get; set; }
     public Guid? TurnId { get; set; }
     public string TurnTitle { get; set; }
+    public Guid? ProjectId { get; set; }
+    public string ProjectTitle { get; set; }
 }

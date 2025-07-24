@@ -1539,7 +1539,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasDefaultValueSql("GETDATE()");
 
                     b.Property<string>("Description")
-                        .IsRequired()
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
@@ -1839,9 +1838,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("ProjectId")
                         .HasColumnType("uniqueidentifier");
-
-                    b.Property<byte>("ScheduleStep")
-                        .HasColumnType("tinyint");
 
                     b.Property<Guid?>("SchedulerId")
                         .HasColumnType("uniqueidentifier");

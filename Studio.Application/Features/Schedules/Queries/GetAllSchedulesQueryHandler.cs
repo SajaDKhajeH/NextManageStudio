@@ -21,7 +21,9 @@ public class GetAllSchedulesQueryHandler(IStudioUnitOfWork uow) : IRequestHandle
                 LocationTitle = x.Location == null ? "" : x.Location.Title,
                 TurnId = x.PhotoTopicId,
                 TurnTitle = x.PhotoTopic.Title,
-                Time = x.Time
+                Time = x.Time,
+                ProjectId = x.ProjectId,
+                ProjectTitle = x.Project == null ? "" : x.Project.Title
             }).ToListAsync(cancellationToken);
         return data;
     }

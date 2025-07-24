@@ -14,7 +14,7 @@ public class ProjectCheckListItemConfig : IEntityTypeConfiguration<ProjectCheckL
 
         entity.Property(x => x.Description)
             .HasMaxLength(4000)
-            .IsRequired();
+            .IsRequired(false);
 
         entity.Property(e => e.CreationTime)
          .HasColumnType("datetime2(0)")

@@ -1,4 +1,5 @@
 ﻿using Studio.Application.Dtos;
+using Studio.Application.Features.Projects.Queries.GetCheckList;
 
 namespace Studio.Application.Features.Projects.Commands.CreateProject;
 
@@ -13,7 +14,7 @@ public class CreateProjectCommand : IRequest<Result<Guid>>
     public string PhotoBaseDir { get; set; }
     public Guid? EditorId { get; set; }
     public string VideoBaseDir { get; set; }
-    public List<ProjectCheckListItemModel> CheckListItems { get; set; }
+    public List<ProjectCheckListDto> CheckList { get; set; }
     public List<ProjectFileItemModel> Photos { get; set; }
     public List<ProjectFileItemModel> Videos { get; set; }
     public List<ProjectMaterialModel> Materials { get; set; }
@@ -39,10 +40,4 @@ public class ProjectLocationModel
     public decimal Expense { get; set; }
     public string Desc { get; set; }
     public TitleModel Location { get; set; }
-}
-public class ProjectCheckListItemModel
-{
-    public Guid ItemId { get; set; }
-    public bool IsDone { get; set; }
-    public string Description { get; set; }
 }

@@ -10,4 +10,5 @@ public class CreateScheduleCommand : IRequest<Result<Guid>>
     public Guid? PhotographerId { get; set; }
     public Guid? LocationId { get; set; }
     public Guid? PhotoTopicId { get; set; }
+    public Guid? ProjectId { get; set; }
 }

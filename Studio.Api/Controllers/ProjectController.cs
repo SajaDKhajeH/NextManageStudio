@@ -1,6 +1,9 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common;
+using Studio.Application.Dtos;
 using Studio.Application.Features.Projects.Commands.CreateProject;
+using Studio.Application.Features.Projects.Queries.GetAllProjects;
+using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
 using Studio.Application.Features.Projects.Queries.GetCheckList;
 
 namespace Studio.Api.Controllers;
@@ -14,4 +17,11 @@ public class ProjectController : BaseController
     [HttpGet]
     public async Task<ActionResult<List<ProjectCheckListDto>>> GetCheckList([FromQuery] GetCheckListQuery query)
     => await Mediator.Send(query);
+
+    [HttpGet]
+    public async Task<ActionResult<Result<List<GetAllProjectsWithDetailDto>>>> GetAllProjectsWithDetail([FromQuery] GetAllProjectsWithDetailQuery query)
+        => await Mediator.Send(query);
+    [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllProjects([FromQuery] GetAllProjectsQuery query)
+        => await Mediator.Send(query);
 }

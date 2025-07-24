@@ -3,5 +3,5 @@
 public class GetCheckListQuery : IRequest<List<ProjectCheckListDto>>
 {
     public Guid? ProjectId { get; set; }
-    public Guid ProjectTypeId { get; set; }
+    public Guid? ProjectTypeId { get; set; }
 }
