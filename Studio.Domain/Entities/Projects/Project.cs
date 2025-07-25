@@ -3,6 +3,8 @@
 public class Project : BaseEntity<Guid>
 {
     public string Title { get; set; }
+    public Guid ProjectTypeId { get; set; }
+    public Item ProjectType { get; set; }
     public string StartDate { get; set; }
     public DateTime StartDateMiladi { get; set; }
     public string EndDate { get; set; }

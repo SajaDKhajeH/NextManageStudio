@@ -1,4 +1,5 @@
-﻿using Studio.Domain.Entities.Projects;
+﻿using Studio.Domain.Entities;
+using Studio.Domain.Entities.Projects;
 using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Projects.Commands.CreateProject;
@@ -20,6 +21,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
         var endDate = new PersianDate(request.EndDate);
         var project = new Project
         {
+            Id = Guid.NewGuid(),
             Title = request.ProjectTitle,
             FamilyId = request.FamilyId,
             StartDate = startDate.Date,
@@ -31,7 +33,8 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
             IsForce = request.IsForce,
             StatusId = projectStatusId,
             DesginerId = request.DesignerId,
-            EditorId = request.EditorId
+            EditorId = request.EditorId,
+            ProjectTypeId = request.ProjectTypeId
         };
 
         if (request.CheckList?.Any() ?? false)
@@ -95,6 +98,12 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
 
         uow.Projects.Add(project);
 
+        if (request.ScheduleId.HasValue)
+        {
+            var schedule = uow.Schedules.Where(x => x.Id == request.ScheduleId.Value).Single();
+            schedule.ProjectId = project.Id;
+            uow.Schedules.Update(schedule);
+        }
         var result = await uow.SaveChangesAsync(cancellationToken);
         if (!result.Success)
             return result.Failed<Guid>();

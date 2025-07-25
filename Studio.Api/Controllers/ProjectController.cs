@@ -5,6 +5,7 @@ using Studio.Application.Features.Projects.Commands.CreateProject;
 using Studio.Application.Features.Projects.Queries.GetAllProjects;
 using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
 using Studio.Application.Features.Projects.Queries.GetCheckList;
+using Studio.Application.Features.Projects.Queries.GetProject;
 
 namespace Studio.Api.Controllers;
 
@@ -23,5 +24,8 @@ public class ProjectController : BaseController
         => await Mediator.Send(query);
     [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllProjects([FromQuery] GetAllProjectsQuery query)
+        => await Mediator.Send(query);
+    [HttpGet]
+    public async Task<ActionResult<Result<CreateProjectCommand>>> Get([FromQuery] GetProjectQuery query)
         => await Mediator.Send(query);
 }

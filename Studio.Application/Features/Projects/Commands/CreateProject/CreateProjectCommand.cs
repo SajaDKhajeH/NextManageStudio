@@ -6,6 +6,8 @@ namespace Studio.Application.Features.Projects.Commands.CreateProject;
 public class CreateProjectCommand : IRequest<Result<Guid>>
 {
     public string ProjectTitle { get; set; }
+    public Guid ProjectTypeId { get; set; }
+    public Guid? ScheduleId { get; set; }
     public Guid FamilyId { get; set; }
     public string StartDate { get; set; }
     public string EndDate { get; set; }

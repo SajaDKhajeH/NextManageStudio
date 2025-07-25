@@ -1483,6 +1483,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
+                    b.Property<Guid>("ProjectTypeId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("StartDate")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -1518,6 +1521,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("EditorId");
 
                     b.HasIndex("FamilyId");
+
+                    b.HasIndex("ProjectTypeId");
 
                     b.HasIndex("StatusId");
 
@@ -2337,6 +2342,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Studio.Domain.Entities.Item", "ProjectType")
+                        .WithMany()
+                        .HasForeignKey("ProjectTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("Studio.Domain.Entities.Projects.ProjectStatus", "Status")
                         .WithMany()
                         .HasForeignKey("StatusId")
@@ -2348,6 +2359,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Editor");
 
                     b.Navigation("Family");
+
+                    b.Navigation("ProjectType");
 
                     b.Navigation("Status");
                 });
