@@ -20,7 +20,7 @@ public class ProjectController : BaseController
     => await Mediator.Send(query);
 
     [HttpGet]
-    public async Task<ActionResult<Result<List<GetAllProjectsWithDetailDto>>>> GetAllProjectsWithDetail([FromQuery] GetAllProjectsWithDetailQuery query)
+    public async Task<ActionResult<Result<List<GetAllProjectsWithDetailViewModel>>>> GetAllProjectsWithDetail([FromQuery] GetAllProjectsWithDetailQuery query)
         => await Mediator.Send(query);
     [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllProjects([FromQuery] GetAllProjectsQuery query)

@@ -104,6 +104,10 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
 
             invoice.InvoiceDetails.Add(invoiceDetail);
         }
+
+        if (invoice.InvoiceDetails.Any())
+            invoice.SumPrice = invoice.InvoiceDetails.Sum(x => x.SumPrice);
+
         invoice.InvoiceChanges.Add(new InvoiceChange
         {
             ChangeText = $"ویرایش فاکتور توسط {user.FullName}",

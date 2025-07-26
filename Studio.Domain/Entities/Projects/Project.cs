@@ -1,4 +1,6 @@
-﻿namespace Studio.Domain.Entities.Projects;
+﻿using Studio.Domain.Entities.Invoices;
+
+namespace Studio.Domain.Entities.Projects;
 
 public class Project : BaseEntity<Guid>
 {
@@ -24,6 +26,7 @@ public class Project : BaseEntity<Guid>
     public ICollection<ProjectFile> Pictures { get; set; }
     public ICollection<ProjectFile> Videos { get; set; }
     public ICollection<ProjectCheckListItem> CheckList { get; set; }
+    public ICollection<Invoice> Invoices { get; set; }
     public bool IsForce { get; set; }
     public string PicturesDirectory { get; set; }
     public string VideosDirectory { get; set; }

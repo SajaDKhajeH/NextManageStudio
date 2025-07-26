@@ -96,6 +96,8 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
 
             invoice.InvoiceDetails.Add(invoiceDetail);
         }
+        if (invoice.InvoiceDetails.Any())
+            invoice.SumPrice = invoice.InvoiceDetails.Sum(x => x.SumPrice);
         invoice.InvoiceChanges = new List<InvoiceChange>()
         {
              new InvoiceChange
@@ -118,7 +120,7 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
         {
             Text = text,
             SentAt = DateTime.UtcNow,
-            
+
             IsSms = true,
             IsEmail = false
         };
