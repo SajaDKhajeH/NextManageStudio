@@ -8,6 +8,7 @@ using Studio.Application.Features.Invoices.Commands.UpdateInvoice;
 using Studio.Application.Features.Invoices.Queries;
 using Studio.Application.Features.Invoices.Queries.GetInvoice;
 using Studio.Application.Features.Invoices.Queries.GetInvoices;
+using Studio.Application.Features.Invoices.Queries.GetInvoicesOfProject;
 using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
@@ -31,14 +32,18 @@ public class InvoiceController : BaseController
     }
     [HttpPut("UpdateDeliveredStatus")]
     public async Task<ActionResult<Result>> UpdateDeliveredStatus(UpdateInvoiceDeliveredStatusCommand command)
-    => await Mediator.Send(command);
+        => await Mediator.Send(command);
     [HttpGet]
     public async Task<ActionResult<Result<GetInvoiceDto>>> Get([FromQuery] GetInvoiceQuery query)
-    => await Mediator.Send(query);
+        => await Mediator.Send(query);
     [HttpGet]
     public async Task<ActionResult<PaginatedResultDto<InvoiceDto>>> GetInvoices([FromQuery] GetInvoicesQuery query)
-    => await Mediator.Send(query);
+        => await Mediator.Send(query);
     [HttpGet]
     public async Task<ActionResult<Result<GetInvoiceDto>>> GetForPrint([FromQuery] GetInvoiceQuery query)
-=> await Mediator.Send(query);
+        => await Mediator.Send(query);
+    [HttpGet]
+    public async Task<ActionResult<List<InvoicesOfProjectDto>>> InvoicesOfProject([FromQuery] GetAllInvoicesOfProjectQuery query)
+        => await Mediator.Send(query);
+    
 }

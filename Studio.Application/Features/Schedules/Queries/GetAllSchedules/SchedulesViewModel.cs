@@ -1,6 +1,6 @@
 ﻿using Studio.Shared.Extentions;
 
-namespace Studio.Application.Features.Schedules.Queries;
+namespace Studio.Application.Features.Schedules.Queries.GetAllSchedules;
 
 public class SchedulesViewModel
 {

@@ -75,7 +75,8 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
             IsArchive = request.IsArchive,
             Delivered = request.Delivered,
             NeedEditedPictures = request.NeedEditedPictures,
-            InvoiceStatusId = request.Status
+            InvoiceStatusId = request.Status,
+            ProjectId = request.ProjectId
         };
         invoice.InvoiceDetails = new List<InvoiceDetail>();
         foreach (var detail in request.InvoiceDetails)

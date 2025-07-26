@@ -505,6 +505,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("PhotographerId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("SumDiscount")
                         .HasColumnType("decimal(18,2)");
 
@@ -532,6 +535,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("InvoiceStatusId");
 
                     b.HasIndex("PhotographerId");
+
+                    b.HasIndex("ProjectId");
 
                     b.HasIndex("TypePhotographyId");
 
@@ -1783,6 +1788,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("CancelCauseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CancelDesc")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<decimal>("Cost")
                         .HasColumnType("decimal(18,2)");
 
@@ -1823,6 +1834,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("InvoiceId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("IsCanceled")
+                        .HasColumnType("bit");
+
                     b.Property<Guid?>("LocationId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1854,6 +1868,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("time(0)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CancelCauseId");
 
                     b.HasIndex("DesignerId");
 
@@ -2187,6 +2203,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasForeignKey("PhotographerId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId");
+
                     b.HasOne("Studio.Domain.Entities.Item", "TypePhotography")
                         .WithMany()
                         .HasForeignKey("TypePhotographyId")
@@ -2199,6 +2219,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("InvoiceStatus");
 
                     b.Navigation("Photographer");
+
+                    b.Navigation("Project");
 
                     b.Navigation("TypePhotography");
                 });
@@ -2424,6 +2446,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Studio.Domain.Entities.Schedule", b =>
                 {
+                    b.HasOne("Studio.Domain.Entities.Item", "CancelCause")
+                        .WithMany()
+                        .HasForeignKey("CancelCauseId");
+
                     b.HasOne("Studio.Domain.Entities.User", "Designer")
                         .WithMany()
                         .HasForeignKey("DesignerId");
@@ -2459,6 +2485,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasOne("Studio.Domain.Entities.User", "Scheduler")
                         .WithMany()
                         .HasForeignKey("SchedulerId");
+
+                    b.Navigation("CancelCause");
 
                     b.Navigation("Designer");
 

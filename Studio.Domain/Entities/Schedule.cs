@@ -28,4 +28,8 @@ public class Schedule : BaseEntity<Guid>
     public Item PhotoTopic { get; set; }
     public int Duration { get; set; }
     public decimal Cost { get; set; }
+    public bool IsCanceled { get; set; }
+    public Guid? CancelCauseId { get; set; }
+    public Item CancelCause { get; set; }
+    public string CancelDesc { get; set; }
 }

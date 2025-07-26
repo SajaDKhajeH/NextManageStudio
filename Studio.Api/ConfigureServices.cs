@@ -21,7 +21,8 @@ public static class ConfigureServices
                     var sql = "SELECT DomainName FROM base.Tenant WHERE Active=1";
                     var origins = (await db.QueryAsync<string>(sql)).ToArray();
                     var o = new List<string>();
-                    o.AddRange(origins);
+                    o.AddRange(origins.Select(x => $"http://{x}").ToArray());
+                    o.AddRange(origins.Select(x => $"https://{x}").ToArray());
                     o.Add("http://localhost:60582");//"http://front.studiomanagement.ir"
                     builder.WithOrigins(o.ToArray())
                            .AllowAnyHeader()

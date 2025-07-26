@@ -1,4 +1,4 @@
-﻿namespace Studio.Application.Features.Schedules.Queries;
+﻿namespace Studio.Application.Features.Schedules.Queries.GetAllSchedules;
 
 public class GetAllSchedulesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetAllSchedulesQuery, List<SchedulesViewModel>>
 {

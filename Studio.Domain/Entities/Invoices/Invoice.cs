@@ -1,4 +1,6 @@
-﻿namespace Studio.Domain.Entities.Invoices;
+﻿using Studio.Domain.Entities.Projects;
+
+namespace Studio.Domain.Entities.Invoices;
 
 public class Invoice : BaseEntity<Guid>
 {
@@ -28,6 +30,8 @@ public class Invoice : BaseEntity<Guid>
     public bool IsArchive { get; set; }
     public bool Delivered { get; set; }
     public bool NeedEditedPictures { get; set; }
+    public Guid? ProjectId { get; set; }
+    public Project Project { get; set; }
     public ICollection<InvoiceDetail> InvoiceDetails { get; set; }
     public ICollection<InvoiceChange> InvoiceChanges { get; set; }
 }
