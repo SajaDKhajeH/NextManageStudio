@@ -3,6 +3,7 @@ using Studio.Application.Common;
 using Studio.Application.Dtos;
 using Studio.Application.Features.Projects.Commands.ChangeProjectStatus;
 using Studio.Application.Features.Projects.Commands.CreateProject;
+using Studio.Application.Features.Projects.Commands.DeleteProject;
 using Studio.Application.Features.Projects.Queries.GetAllProjects;
 using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
 using Studio.Application.Features.Projects.Queries.GetCheckList;
@@ -18,6 +19,12 @@ public class ProjectController : BaseController
     [HttpPatch]
     public async Task<ActionResult<Result>> ChangeStatus(ChangeProjectStatusCommand command)
         => await Mediator.Send(command);
+
+    [HttpDelete]
+    public async Task<ActionResult<Result>> Delete([FromQuery] DeleteProjectCommand command)
+    {
+        return await Mediator.Send(command);
+    }
 
     [HttpGet]
     public async Task<ActionResult<List<ProjectCheckListDto>>> GetCheckList([FromQuery] GetCheckListQuery query)
