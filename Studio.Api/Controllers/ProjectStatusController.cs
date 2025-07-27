@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common;
 using Studio.Application.Features.ProjectStatuses.Commands.CreateProjectStatus;
 using Studio.Application.Features.ProjectStatuses.Commands.UpdateProjectStatus;
+using Studio.Application.Features.ProjectStatuses.Queries.GetAllProjectStatuses;
 using Studio.Application.Features.ProjectStatuses.Queries.GetProjectStatus;
 using Studio.Application.Features.ProjectStatuses.Queries.GetProjectStatuses;
 using Studio.Shared.Dtos;
@@ -24,5 +25,8 @@ public class ProjectStatusController : BaseController
         => await Mediator.Send(query);
     [HttpGet]
     public async Task<ActionResult<Result<GetProjectStatusDto>>> Get([FromQuery] GetProjectStatusQuery query)
+        => await Mediator.Send(query);
+    [HttpGet]
+    public async Task<ActionResult<List<GetProjectStatusesDto>>> GetAllProjectStatuses([FromQuery] GetAllProjectStatusesQuery query)
         => await Mediator.Send(query);
 }

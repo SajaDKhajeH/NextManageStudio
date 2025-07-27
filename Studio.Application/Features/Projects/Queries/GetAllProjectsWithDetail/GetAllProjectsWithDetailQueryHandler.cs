@@ -22,7 +22,7 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
                 CreationDate = x.P.CreationTime.ToShamsi(),
                 CreationTime = x.P.CreationTime.TimeOfDay.ToTime(),
                 Creator = $"{x.U.FirstName} {x.U.LastName}",
-                Status = x.P.StatusId
+                StatusId = x.P.StatusId
             }).ToListAsync(cancellationToken);
 
         return Result<List<GetAllProjectsWithDetailViewModel>>.Ok(projects);

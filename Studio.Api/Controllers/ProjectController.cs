@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common;
 using Studio.Application.Dtos;
+using Studio.Application.Features.Projects.Commands.ChangeProjectStatus;
 using Studio.Application.Features.Projects.Commands.CreateProject;
 using Studio.Application.Features.Projects.Queries.GetAllProjects;
 using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
@@ -13,6 +14,9 @@ public class ProjectController : BaseController
 {
     [HttpPost]
     public async Task<ActionResult<Result<Guid>>> Create(CreateProjectCommand command)
+        => await Mediator.Send(command);
+    [HttpPatch]
+    public async Task<ActionResult<Result>> ChangeStatus(ChangeProjectStatusCommand command)
         => await Mediator.Send(command);
 
     [HttpGet]
