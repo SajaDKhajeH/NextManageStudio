@@ -30,5 +30,20 @@ public class CreateProjectCommandValidator : AbstractValidator<CreateProjectComm
           .NotEmpty()
           .WithMessage("family is required");
 
+        RuleFor(x => x)
+            .Must(CheckProjectRangeDate)
+            .WithMessage("بازه زمانی بین تاریخ شروع و پایان پروژه معتبر نیست");
+
+    }
+    private bool CheckProjectRangeDate(CreateProjectCommand project)
+    {
+        var endDate = new PersianDate(project.EndDate).MiladiDate;
+        var startDate = new PersianDate(project.StartDate).MiladiDate;
+
+        if (endDate < startDate)
+        {
+            return false;
+        }
+        return true;
     }
 }
