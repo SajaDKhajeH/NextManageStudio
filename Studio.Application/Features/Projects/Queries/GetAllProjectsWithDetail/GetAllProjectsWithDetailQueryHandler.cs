@@ -21,7 +21,8 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
                 EndDateMiladi = x.P.EndDateMiladi,
                 CreationDate = x.P.CreationTime.ToShamsi(),
                 CreationTime = x.P.CreationTime.TimeOfDay.ToTime(),
-                Creator = $"{x.U.FirstName} {x.U.LastName}"
+                Creator = $"{x.U.FirstName} {x.U.LastName}",
+                Status = x.P.StatusId
             }).ToListAsync(cancellationToken);
 
         return Result<List<GetAllProjectsWithDetailViewModel>>.Ok(projects);

@@ -470,6 +470,7 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             projectStatus.CreationTime = _creationTime;
             projectStatus.TenantId = tenantId;
             projectStatus.Description = projectStatus.Title;
+            projectStatus.Color = "#808080";
         }
         return projectStatuses;
     }

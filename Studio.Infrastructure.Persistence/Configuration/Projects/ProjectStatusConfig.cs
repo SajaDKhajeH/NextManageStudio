@@ -15,7 +15,12 @@ public class ProjectStatusConfig : IEntityTypeConfiguration<ProjectStatus>
             .HasMaxLength(255)
             .IsRequired();
 
-             entity.Property(x => x.Description)
+        entity.Property(x => x.Color)
+            .HasMaxLength(8)
+            .HasDefaultValue("#808080")
+            .IsRequired();
+
+        entity.Property(x => x.Description)
             .HasMaxLength(4000)
             .IsRequired();
     }

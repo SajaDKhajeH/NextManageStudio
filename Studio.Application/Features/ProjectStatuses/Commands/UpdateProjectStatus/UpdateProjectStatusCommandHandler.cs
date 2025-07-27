@@ -77,17 +77,22 @@ namespace Studio.Application.Features.ProjectStatuses.Commands.UpdateProjectStat
                 }
             }
 
-
-            var item = new ProjectStatus
+            var item = await uow.ProjectStatuses
+                .Where(x => x.Id == request.Id)
+                .SingleOrDefaultAsync(cancellationToken);
+            if (item == null)
             {
-                Title = request.Title,
-                Description = request.Description,
-                Priority = request.Priority,
-                Active = request.Active,
-                StepKey = stepKey
-            };
+                return Result<Guid>.Failed("موردی با این شناسه یافت نشد");
+            }
 
-            uow.ProjectStatuses.Add(item);
+            item.Title = request.Title;
+            item.Description = request.Description;
+            item.Priority = request.Priority;
+            item.Active = request.Active;
+            item.StepKey = stepKey;
+            item.Color = request.Color;
+
+            uow.ProjectStatuses.Update(item);
 
             var res = await uow.SaveChangesAsync(cancellationToken);
 

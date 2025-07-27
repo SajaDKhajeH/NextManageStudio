@@ -1662,6 +1662,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Active")
                         .HasColumnType("bit");
 
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)")
+                        .HasDefaultValue("#198754");
+
                     b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
@@ -2204,7 +2211,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
-                        .WithMany()
+                        .WithMany("Invoices")
                         .HasForeignKey("ProjectId");
 
                     b.HasOne("Studio.Domain.Entities.Item", "TypePhotography")
@@ -2549,6 +2556,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Studio.Domain.Entities.Projects.Project", b =>
                 {
                     b.Navigation("CheckList");
+
+                    b.Navigation("Invoices");
 
                     b.Navigation("Locations");
 

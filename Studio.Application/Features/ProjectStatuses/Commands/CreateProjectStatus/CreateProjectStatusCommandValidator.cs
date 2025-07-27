@@ -7,7 +7,7 @@ public class CreateProjectStatusCommandValidator : AbstractValidator<CreateProje
     public CreateProjectStatusCommandValidator()
     {
         RuleFor(p => p.Title).NotEmpty().MaximumLength(255);
-        RuleFor(p => p.Description).NotEmpty();
+        //RuleFor(p => p.Description).NotEmpty();
         RuleFor(p => p.Priority).NotEmpty();
     }
 }

@@ -17,12 +17,13 @@ public class GetProjectStatusesQueryHandler(IStudioUnitOfWork uow) : IRequestHan
         .OrderBy(x => x.Priority)
         .Skip(request.PageIndex * request.PageSize)
         .Take(request.PageSize)
-        .Select(i => new GetProjectStatusesDto
+        .Select(x => new GetProjectStatusesDto
         {
-            Id = i.Id,
-            Title = i.Title,
-            Active = i.Active,
-            Priority = i.Priority
+            Id = x.Id,
+            Title = x.Title,
+            Active = x.Active,
+            Priority = x.Priority,
+            Color = x.Color
         }).ToListAsync(cancellationToken);
 
         var totalCount = await query.CountAsync(cancellationToken);

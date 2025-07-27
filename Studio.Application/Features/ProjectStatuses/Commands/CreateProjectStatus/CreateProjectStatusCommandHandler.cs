@@ -75,7 +75,8 @@ public class CreateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
             Description = request.Description,
             Priority = request.Priority,
             Active = request.Active,
-            StepKey = stepKey
+            StepKey = stepKey,
+            Color = request.Color
         };
 
         uow.ProjectStatuses.Add(item);

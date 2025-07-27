@@ -7,4 +7,5 @@ public class CreateProjectStatusCommand : IRequest<Result<Guid>>
     public int Priority { get; set; }
     public bool Active { get; set; }
     public byte Step { get; set; }
+    public string Color { get; set; }
 }

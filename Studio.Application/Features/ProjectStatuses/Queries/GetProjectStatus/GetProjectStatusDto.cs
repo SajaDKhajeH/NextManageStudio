@@ -7,5 +7,6 @@ public class GetProjectStatusDto
     public int Priority { get; set; }
     public byte Step { get; set; }
     public bool Active { get; set; }
+    public string Color { get; set; }
     public string Description { get; set; }
 }

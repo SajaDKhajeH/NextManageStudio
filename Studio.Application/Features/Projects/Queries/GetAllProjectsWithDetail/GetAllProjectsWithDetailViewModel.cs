@@ -14,6 +14,7 @@ public class GetAllProjectsWithDetailViewModel
     public string Creator { get; set; }
     public string CreationDate { get; set; }
     public string CreationTime { get; set; }
+    public Guid Status { get; set; }
     public int RemindDays => (int)(EndDateMiladi.Date - DateTime.Now.Date).TotalDays;
     [JsonIgnore]
     public DateTime EndDateMiladi { get; set; }

@@ -5,7 +5,8 @@ public class GetProjectStatusQueryHandler(IStudioUnitOfWork uow) : IRequestHandl
     public async Task<Result<GetProjectStatusDto>> Handle(GetProjectStatusQuery request, CancellationToken cancellationToken)
     {
         var projectStatus = await uow.ProjectStatuses
-        .FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+            .Where(x => x.Id == request.Id)
+            .FirstOrDefaultAsync(cancellationToken);
 
         if (projectStatus == null)
         {
@@ -19,7 +20,8 @@ public class GetProjectStatusQueryHandler(IStudioUnitOfWork uow) : IRequestHandl
             Active = projectStatus.Active,
             Description = projectStatus.Description,
             Priority = projectStatus.Priority,
-            Step = ((byte)projectStatus.StepKey)
+            Step = ((byte)projectStatus.StepKey),
+            Color = projectStatus.Color
         };
         return Result<GetProjectStatusDto>.Ok(p);
     }
