@@ -8,6 +8,38 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
     {
         var projectsQuery = uow.Projects.AsQueryable();
 
+        if (!string.IsNullOrEmpty(request.StartDate))
+        {
+            //projectsQuery = projectsQuery.Where(x => x.StartDate > request.StartDate);
+        }
+        if (!string.IsNullOrEmpty(request.EndDate))
+        {
+            //projectsQuery = projectsQuery.Where(x => x.EndDate > request.EndDate);
+        }
+        if (request.FamilyId.HasValue)
+        {
+            projectsQuery = projectsQuery.Where(x => x.FamilyId == request.FamilyId);
+        }
+        if (request.ProjectTypeId.HasValue)
+        {
+            projectsQuery = projectsQuery.Where(x => x.ProjectTypeId == request.ProjectTypeId);
+        }
+        if (request.DesignerId.HasValue)
+        {
+            projectsQuery = projectsQuery.Where(x => x.DesginerId == request.DesignerId);
+        }
+        if (request.PhotographerId.HasValue)
+        {
+            projectsQuery = projectsQuery.Where(x => x.Pictures.Any(y => y.WorkerId == request.PhotographerId));
+        }
+        if (request.EditorId.HasValue)
+        {
+            projectsQuery = projectsQuery.Where(x => x.EditorId == request.EditorId);
+        }
+        if (request.VideographerId.HasValue)
+        {
+            projectsQuery = projectsQuery.Where(x => x.Videos.Any(y => y.WorkerId == request.VideographerId));
+        }
         var projects = await projectsQuery
             .Join(uow.Users, p => p.CreatedById, u => u.Id, (p, u) => new { P = p, U = u })
             .Select(x => new GetAllProjectsWithDetailViewModel
