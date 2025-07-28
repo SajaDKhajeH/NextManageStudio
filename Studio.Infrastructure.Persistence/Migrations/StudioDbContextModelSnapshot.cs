@@ -1004,6 +1004,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("PayTypeId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
@@ -1022,6 +1025,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("InvoiceId");
 
                     b.HasIndex("PayTypeId");
+
+                    b.HasIndex("ProjectId");
 
                     b.ToTable("Pay", "base");
                 });
@@ -1667,7 +1672,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(8)
                         .HasColumnType("nvarchar(8)")
-                        .HasDefaultValue("#198754");
+                        .HasDefaultValue("#808080");
 
                     b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
@@ -2314,6 +2319,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId");
+
                     b.Navigation("CashBank");
 
                     b.Navigation("CreatedBy");
@@ -2323,6 +2332,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Invoice");
 
                     b.Navigation("PayType");
+
+                    b.Navigation("Project");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Permissions.Permission", b =>

@@ -15,7 +15,10 @@ public class CreatePaymentCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
             PayTypeId = request.PayTypeId,
             TrackingCode = request.TrackingCode,
             Description = request.Desc,
-            CashBankId = request.CashBankId
+            CashBankId = request.CashBankId,
+            ProjectId = request.ProjectId,
+            BedPrice = 0,
+            BesPrice = request.Price
         };
 
         uow.Payments.Add(pay);
