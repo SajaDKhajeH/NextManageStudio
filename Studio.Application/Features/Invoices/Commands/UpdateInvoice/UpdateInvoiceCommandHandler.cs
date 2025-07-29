@@ -2,11 +2,13 @@
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.ValueObjects;
+using Studio.Shared.Constants;
 
 namespace Studio.Application.Features.Invoices.Commands.UpdateInvoice;
 
 public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+     ITenantService tenantService)
     : IRequestHandler<UpdateInvoiceCommand, Result<Guid>>
 {
     public async Task<Result<Guid>> Handle(UpdateInvoiceCommand request, CancellationToken cancellationToken = default)
@@ -70,11 +72,9 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
         invoice.Date = new PersianDate(request.Date).Date;
         invoice.SumPrice = request.SumPrice;
         invoice.SumDiscount = request.SumDiscount;
-        invoice.TaxPrice = request.TaxPrice;
-        invoice.TaxPercent = request.TaxPercent;
         invoice.PaidPrice = request.PaidPrice;
         invoice.DetailCount = request.DetailCount;
-        invoice.DiscountPercent = request.DiscountPercent;
+        //invoice.DiscountPercent = request.DiscountPercent;
         invoice.Description = request.Desc;
         invoice.IsForceDesign = request.IsForceDesign;
         invoice.TypePhotographyId = request.TypePhotographyId;
@@ -107,6 +107,20 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
 
         if (invoice.InvoiceDetails.Any())
             invoice.SumPrice = invoice.InvoiceDetails.Sum(x => x.SumPrice);
+
+        var taxPercent = byte.Parse(await uow.Settings
+           .Where(x => x.TenantId == tenantService.CurrentTenant.TenantId && x.Key == SettingKeys.TaxPercent)
+           .Select(x => x.Value)
+           .FirstOrDefaultAsync(cancellationToken) ?? "0");
+
+        if (taxPercent > 0)
+        {
+            var priceForTax = invoice.SumPrice - invoice.SumDiscount;
+            var taxPrice = (priceForTax * taxPercent) / 100;
+
+            invoice.TaxPrice = taxPrice;
+            invoice.TaxPercent = taxPercent;
+        }
 
         invoice.InvoiceChanges.Add(new InvoiceChange
         {

@@ -7,11 +7,9 @@ public class CreateInvoiceCommand : IRequest<Result<Guid>>
     public decimal SumPrice { get; set; }
     public int Status { get; set; }
     public decimal SumDiscount { get; set; }
-    public decimal TaxPrice { get; set; }
-    public byte TaxPercent { get; set; }
     public decimal PaidPrice { get; set; }
     public byte DetailCount { get; set; }
-    public decimal DiscountPercent { get; set; }
+    //public decimal DiscountPercent { get; set; }
     public string Desc { get; set; }
     public bool IsForceDesign { get; set; }
     public Guid? TypePhotographyId { get; set; }
