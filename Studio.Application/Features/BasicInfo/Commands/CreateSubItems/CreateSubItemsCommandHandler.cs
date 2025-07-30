@@ -30,7 +30,10 @@ namespace Studio.Application.Features.BasicInfo.Commands.CreateSubItems
                 }
                 else
                 {
-                    subItem = new Item();
+                    if (reqSubItem.Active)
+                        subItem = new Item();
+                    else
+                        continue;
                 }
 
                 subItem.Title = reqSubItem.Title;
@@ -38,9 +41,17 @@ namespace Studio.Application.Features.BasicInfo.Commands.CreateSubItems
                 subItem.Active = reqSubItem.Active;
                 subItem.Priority = reqSubItem.Priority;
 
-                if (!reqSubItem.Id.HasValue)
+                if (!reqSubItem.Id.HasValue && subItem.Active)
                 {
                     item.SubItems.Add(subItem);
+                }
+            }
+
+            foreach (var deactiveSubItem in item.SubItems.Where(x => !x.Active))
+            {
+                if (!uow.ProjectCheckListItems.Any(x => x.ItemId == deactiveSubItem.Id))
+                {
+                    item.SubItems.Remove(deactiveSubItem);
                 }
             }
 

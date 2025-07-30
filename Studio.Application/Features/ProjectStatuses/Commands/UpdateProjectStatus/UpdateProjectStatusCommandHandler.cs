@@ -1,6 +1,4 @@
-﻿using Studio.Domain.Entities.Projects;
-
-namespace Studio.Application.Features.ProjectStatuses.Commands.UpdateProjectStatus
+﻿namespace Studio.Application.Features.ProjectStatuses.Commands.UpdateProjectStatus
 {
     public class UpdateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<UpdateProjectStatusCommand, Result<Guid>>
     {
@@ -83,6 +81,17 @@ namespace Studio.Application.Features.ProjectStatuses.Commands.UpdateProjectStat
             if (item == null)
             {
                 return Result<Guid>.Failed("موردی با این شناسه یافت نشد");
+            }
+            if (!request.Active)
+            {
+                var hasProjectWithThisStatus = await uow.Projects
+                    .Where(x => x.StatusId == request.Id)
+                    .AnyAsync(cancellationToken);
+
+                if (hasProjectWithThisStatus)
+                {
+                    return Result<Guid>.Failed("ابتدا تکلیف پروژه هایی که با این نوع ثبت شده اند را مشخص کنید");
+                }
             }
 
             item.Title = request.Title;

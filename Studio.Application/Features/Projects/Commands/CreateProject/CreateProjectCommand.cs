@@ -34,12 +34,12 @@ public class ProjectMaterialModel
     public Guid Id { get; set; }
     public decimal Expense { get; set; }
     public string Desc { get; set; }
-    public TitleModel Material { get; set; }
+    public ItemComboBoxDto Material { get; set; }
 }
 public class ProjectLocationModel
 {
     public Guid Id { get; set; }
     public decimal Expense { get; set; }
     public string Desc { get; set; }
-    public TitleModel Location { get; set; }
+    public ItemComboBoxDto Location { get; set; }
 }

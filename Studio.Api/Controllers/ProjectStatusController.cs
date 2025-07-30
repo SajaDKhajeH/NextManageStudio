@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common;
 using Studio.Application.Features.ProjectStatuses.Commands.CreateProjectStatus;
+using Studio.Application.Features.ProjectStatuses.Commands.DeleteProjectStatus;
 using Studio.Application.Features.ProjectStatuses.Commands.UpdateProjectStatus;
 using Studio.Application.Features.ProjectStatuses.Queries.GetAllProjectStatuses;
 using Studio.Application.Features.ProjectStatuses.Queries.GetProjectStatus;
@@ -29,4 +30,8 @@ public class ProjectStatusController : BaseController
     [HttpGet]
     public async Task<ActionResult<List<GetProjectStatusesDto>>> GetAllProjectStatuses([FromQuery] GetAllProjectStatusesQuery query)
         => await Mediator.Send(query);
+
+    [HttpDelete]
+    public async Task<ActionResult<Result>> Delete([FromQuery] DeleteProjectStatusCommand command)
+        => await Mediator.Send(command);
 }

@@ -14,11 +14,11 @@ public class ProductController : BaseController
 {
     [HttpPost]
     public async Task<ActionResult<Result<Guid>>> Create(CreateProductCommand command)
-    => await Mediator.Send(command);
+        => await Mediator.Send(command);
 
     [HttpPut]
     public async Task<ActionResult<Result<Guid>>> Update(UpdateProductCommand command)
-    => await Mediator.Send(command);
+        => await Mediator.Send(command);
 
     [HttpDelete]
     public async Task<ActionResult<Result>> Delete([FromQuery] Guid id)
@@ -34,8 +34,8 @@ public class ProductController : BaseController
     }
     [HttpGet]
     public async Task<ActionResult<PaginatedResultDto<ProductDto>>> GetProducts([FromQuery] GetProductsQuery query)
-    => await Mediator.Send(query);
+        => await Mediator.Send(query);
     [HttpGet]
     public async Task<ActionResult<Result<int>>> GetLastPriority([FromQuery] GetLastPriorityQuery query)
-      => await Mediator.Send(query);
+        => await Mediator.Send(query);
 }
