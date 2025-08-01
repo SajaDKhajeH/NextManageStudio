@@ -1564,6 +1564,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("StatusId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("StepId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
@@ -1590,6 +1593,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProjectTypeId");
 
                     b.HasIndex("StatusId");
+
+                    b.HasIndex("StepId");
 
                     b.ToTable("Project", "base");
                 });
@@ -2475,6 +2480,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Studio.Domain.Entities.Item", "Step")
+                        .WithMany()
+                        .HasForeignKey("StepId");
+
                     b.Navigation("Designer");
 
                     b.Navigation("Editor");
@@ -2486,6 +2495,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("ProjectType");
 
                     b.Navigation("Status");
+
+                    b.Navigation("Step");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectCheckListItem", b =>

@@ -25,11 +25,13 @@ public class Project : BaseEntity<Guid>
     public ICollection<ProjectExpense> Materials { get; set; }
     public ICollection<ProjectExpense> Locations { get; set; }
     public ICollection<ProjectFile> Pictures { get; set; }
+    public string PicturesDirectory { get; set; }
+    public Guid? StepId { get; set; }
+    public Item Step { get; set; }
     public ICollection<ProjectFile> Videos { get; set; }
     public ICollection<ProjectCheckListItem> CheckList { get; set; }
     public ICollection<Invoice> Invoices { get; set; }
     public bool IsForce { get; set; }
-    public string PicturesDirectory { get; set; }
     public string VideosDirectory { get; set; }
     public ICollection<Schedule> Schedules { get; set; }
     public bool IsFailed { get; set; }

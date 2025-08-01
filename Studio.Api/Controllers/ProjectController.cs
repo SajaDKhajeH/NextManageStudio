@@ -7,9 +7,9 @@ using Studio.Application.Features.Projects.Commands.DeleteProject;
 using Studio.Application.Features.Projects.Commands.FailedProject;
 using Studio.Application.Features.Projects.Queries.GetAllProjects;
 using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
+using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForDesigner;
 using Studio.Application.Features.Projects.Queries.GetCheckList;
 using Studio.Application.Features.Projects.Queries.GetProject;
-using Studio.Application.Features.Schedules.Commands.CancelSchedule;
 
 namespace Studio.Api.Controllers;
 
@@ -27,9 +27,7 @@ public class ProjectController : BaseController
 
     [HttpDelete]
     public async Task<ActionResult<Result>> Delete([FromQuery] DeleteProjectCommand command)
-    {
-        return await Mediator.Send(command);
-    }
+        => await Mediator.Send(command);
 
     [HttpGet]
     public async Task<ActionResult<List<ProjectCheckListDto>>> GetCheckList([FromQuery] GetCheckListQuery query)
@@ -38,6 +36,10 @@ public class ProjectController : BaseController
     [HttpGet]
     public async Task<ActionResult<Result<List<GetAllProjectsWithDetailViewModel>>>> GetAllProjectsWithDetail([FromQuery] GetAllProjectsWithDetailQuery query)
         => await Mediator.Send(query);
+    [HttpGet]
+    public async Task<ActionResult<Result<List<GetAllProjectsWithDetailForDesignerViewModel>>>> GetAllProjectsWithDetailForDesigner([FromQuery] GetAllProjectsWithDetailForDesignerQuery query)
+        => await Mediator.Send(query);
+    
     [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllProjects([FromQuery] GetAllProjectsQuery query)
         => await Mediator.Send(query);

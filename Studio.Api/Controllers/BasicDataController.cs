@@ -5,11 +5,13 @@ using Studio.Application.Features.BasicInfo.Commands.CreateSubItems;
 using Studio.Application.Features.BasicInfo.Commands.DeleteItem;
 using Studio.Application.Features.BasicInfo.Commands.UpdateItem;
 using Studio.Application.Features.BasicInfo.Queries.GetAllCategories;
+using Studio.Application.Features.BasicInfo.Queries.GetAllItemsDetailed;
 using Studio.Application.Features.BasicInfo.Queries.GetAllSubItems;
 using Studio.Application.Features.BasicInfo.Queries.GetItem;
 using Studio.Application.Features.BasicInfo.Queries.GetItems;
 using Studio.Application.Features.Items.Commands.CreateItem;
 using Studio.Application.Features.Items.Queries.GetAllItems;
+using Studio.Application.Features.Items.Queries.GetAllItemsDetailed;
 using Studio.Domain.Enums;
 using Studio.Shared.Dtos;
 
@@ -108,4 +110,16 @@ public class BasicDataController : BaseController
     [HttpGet]
     public async Task<ActionResult<List<CategoryDto>>> GetCategories([FromQuery] GetAllCategoriesQuery query)
         => await Mediator.Send(query);
+    [HttpGet]
+    public async Task<ActionResult<List<GetAllItemsDetailedDto>>> GetDesignerSteps([FromQuery] GetAllItemsDetailedQuery query)
+    {
+        query.CategoryId = (short)Categories.DesignerSteps;
+        return await Mediator.Send(query);
+    }
+    [HttpGet]
+    public async Task<ActionResult<List<GetAllItemsDetailedDto>>> GetEditorSteps([FromQuery] GetAllItemsDetailedQuery query)
+    {
+        query.CategoryId = (short)Categories.EditorSteps;
+        return await Mediator.Send(query);
+    }
 }
