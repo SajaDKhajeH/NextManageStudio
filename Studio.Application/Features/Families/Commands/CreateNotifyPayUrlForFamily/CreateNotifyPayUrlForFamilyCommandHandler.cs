@@ -1,10 +1,6 @@
 ﻿using Studio.Application.Common.Interfaces;
-using Studio.Application.Features.Costs.Commands.CreateCost;
-using Studio.Domain.Entities;
 using Studio.Domain.NotifyHelper;
-using Studio.Domain.ValueObjects;
 using Studio.Shared.Extentions;
-using static System.Net.Mime.MediaTypeNames;
 
 namespace Studio.Application.Features.Families.Commands.CreateNotifyPayUrlForFamily;
 
@@ -32,7 +28,7 @@ public class CreateNotifyPayUrlForFamilyCommandHandler(IStudioUnitOfWork uow, IT
             .Replace(Constants.Keys.Price, request.Price.ToPersianPrice())
             .Replace(Constants.Keys.Url, url);
 
-        var notification = new Notification
+        var notification = new Domain.Entities.Notification
         {
             Text = text,
             SentAt = DateTime.UtcNow,

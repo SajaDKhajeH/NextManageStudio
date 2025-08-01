@@ -17,7 +17,7 @@ internal class ProductCreatedEventHandler : INotificationHandler<ProductCreatedE
     public async Task Handle(ProductCreatedEvent notification, CancellationToken cancellationToken)
     {
         // Process SMS Notifications
-        if (notification.NotificationMode.HasFlag(NotificationModes.SMS))
+        if (notification.NotificationMode == NotificationModes.SMS)
         {
             string smsMessage = $"Invoice {notification.ProductId} has been created for {notification.InvoiceAmount:C}.";
             await _smsSender.SendSmsAsync(notification.CustomerPhoneNumber, smsMessage);

@@ -407,6 +407,14 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             },
             new NotificationTemplate
             {
+                Key = CancelSchedule.CancelScheduleReasonKey,
+                Title = "لغو نوبت",
+                Keywords = CancelSchedule.Keys.GetAllKeys,
+                DescForUser ="رمانی که نوبتی با این نوع لغو می شود این پیام برای شخصی که انتخاب کردید ارسال می شود",
+                TemplateText = "سلام {{نام پرسنل}} نوبت {{عنوان خانواده}} برای تاریخ {{تاریخ نوبت}} و ساعت {{ساعت نوبت}} به علت {{علت لغو}} لغو شده است.   در صورت نیاز اقدام مقتضی مبذول گردد! 😊"
+            },
+            new NotificationTemplate
+            {
                 Key = PayUrl.PayUrlKey,
                 Title = "لینک پرداخت",
                 Keywords = PayUrl.Keys.GetAllKeys,
@@ -424,6 +432,7 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             notificationTemplate.SendToMother = true;
             notificationTemplate.SendToFather = true;
             notificationTemplate.SendSms = true;
+            notificationTemplate.IsBaseTemplate = true;
         }
         return notificationTemplates;
     }

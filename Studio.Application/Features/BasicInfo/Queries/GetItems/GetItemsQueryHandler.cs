@@ -5,10 +5,9 @@ namespace Studio.Application.Features.Items.Queries.GetItems;
 
 public class GetItemsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetItemsQuery, PaginatedResultDto<ItemDto>>
 {
-    private readonly IStudioUnitOfWork _uow = uow;
     public async Task<PaginatedResultDto<ItemDto>> Handle(GetItemsQuery request, CancellationToken cancellationToken)
     {
-        var query = _uow.Items.AsNoTracking().Where(x => x.CategoryId == request.Category);
+        var query = uow.Items.AsNoTracking().Where(x => x.CategoryId == request.Category);
 
         if (!string.IsNullOrEmpty(request.SearchText))
         {
@@ -23,6 +22,7 @@ public class GetItemsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetIt
         .Select(i => new ItemDto
         {
             Id = i.Id,
+            NotificationTemplateId = i.NotificationTemplateId,
             Title = i.Title,
             Active = i.Active,
             Priority = i.Priority

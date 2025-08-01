@@ -10,10 +10,10 @@ public class GetAllItemsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
          .Where(x => x.Active && x.CategoryId == request.CategoryId)
          .OrderBy(x => x.Priority)
          .ThenByDescending(x => x.CreationTime)
-        .Select(i => new ItemComboBoxDto
+        .Select(x => new ItemComboBoxDto
         {
-            Id = i.Id,
-            Title = i.Title
+            Id = x.Id,
+            Title = x.Title
         }).ToListAsync(cancellationToken);
 
         return items;

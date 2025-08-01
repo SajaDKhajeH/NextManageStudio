@@ -756,6 +756,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<Guid?>("NotificationTemplateId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<short>("Priority")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("smallint")
@@ -774,6 +777,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("CategoryId");
 
                     b.HasIndex("ItemId");
+
+                    b.HasIndex("NotificationTemplateId");
 
                     b.ToTable("Item", "base");
                 });
@@ -882,6 +887,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<string>("DescForUser")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
+
+                    b.Property<bool>("IsBaseTemplate")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Key")
                         .IsRequired()
@@ -2279,7 +2287,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .WithMany("SubItems")
                         .HasForeignKey("ItemId");
 
+                    b.HasOne("Studio.Domain.Entities.NotificationTemplate", "NotificationTemplate")
+                        .WithMany()
+                        .HasForeignKey("NotificationTemplateId");
+
                     b.Navigation("Category");
+
+                    b.Navigation("NotificationTemplate");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Notification", b =>

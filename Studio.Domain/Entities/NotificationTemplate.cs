@@ -12,6 +12,10 @@ public class NotificationTemplate : BaseEntity<Guid>
     public int SendDaysToEvent { get; set; }
     public int Priority { get; set; }
     public bool Active { get; set; }
+    /// <summary>
+    /// برای مواردی مثل علت لغو نوبت که قراره کاربر تمپلت بسازه از این فیلد میفهمیم این ردیف اونی هست که خدموون اول زدیم
+    /// </summary>
+    public bool IsBaseTemplate { get; set; }
     public bool SendSms { get; set; }
     public bool SendEmail { get; set; }
     public ICollection<User> User { get; set; }

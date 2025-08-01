@@ -2,9 +2,7 @@
 
 public class Item : BaseEntity<Guid>
 {
-    public Item()
-    {
-    }
+    public Item() { }
     public Item(string title)
     {
         Title = title;
@@ -15,4 +13,6 @@ public class Item : BaseEntity<Guid>
     public bool Active { get; set; }
     public short Priority { get; set; }
     public ICollection<Item> SubItems { get; set; }
+    public Guid? NotificationTemplateId { get; set; }
+    public NotificationTemplate NotificationTemplate { get; set; }
 }

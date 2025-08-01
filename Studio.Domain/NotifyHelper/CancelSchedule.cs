@@ -4,6 +4,7 @@ namespace Studio.Domain.NotifyHelper;
 public class CancelSchedule
 {
     public const string CancelScheduleKey = "CancelSchedule";
+    public const string CancelScheduleReasonKey = "CancelScheduleReason";
 
     public static string GenerateText(string text, string familyTitle, string date, string time)
     {
@@ -12,12 +13,22 @@ public class CancelSchedule
             .Replace(Keys.Date, date)
             .Replace(Keys.Time, time);
     }
+    public static string GenerateText(string text, string userTitle, string date, string time, string cancelReason)
+    {
+        return text
+            .Replace(Keys.UserTitle, userTitle)
+            .Replace(Keys.CancelReason, cancelReason)
+            .Replace(Keys.Date, date)
+            .Replace(Keys.Time, time);
+    }
 
     public static class Keys
     {
         public const string FamilyTitle = Constants.Keys.FamilyTitle;
+        public const string UserTitle = Constants.Keys.PersonTitle;
+        public const string CancelReason = "{{علت لغو}}";
         public const string Date = "{{تاریخ نوبت}}";
         public const string Time = "{{ساعت نوبت}}";
-        public static string GetAllKeys => $"{FamilyTitle}-{Date}-{Time}";
+        public static string GetAllKeys => $"{UserTitle}-{Date}-{Time}";
     }
 }

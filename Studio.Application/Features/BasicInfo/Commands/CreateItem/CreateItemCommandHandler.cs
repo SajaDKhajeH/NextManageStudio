@@ -1,4 +1,6 @@
 ﻿using Studio.Domain.Entities;
+using Studio.Domain.Enums;
+using Studio.Domain.NotifyHelper;
 
 namespace Studio.Application.Features.Items.Commands.CreateItem;
 
@@ -37,6 +39,9 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
             Priority = request.Priority
         };
 
+        var templateId = await InsertNotificationTemplateIfNeed(item, cancellationToken);
+        item.NotificationTemplateId = templateId;
+
         uow.Items.Add(item);
 
         var res = await uow.SaveChangesAsync(cancellationToken);
@@ -45,5 +50,21 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
             return res.Failed<Guid>();
 
         return Result<Guid>.Ok(item.Id);
+    }
+
+    private async Task<Guid?> InsertNotificationTemplateIfNeed(Item item, CancellationToken cancellationToken)
+    {
+        if ((Categories)item.CategoryId == Categories.ScheduleCancelationReason)
+        {
+            var template = await uow.NotificationTemplates
+          .Where(x => x.Key == CancelSchedule.CancelScheduleReasonKey && x.IsBaseTemplate)
+          .SingleAsync(cancellationToken);
+
+            var not = Domain.NotifyHelper.Notification.CloneTemplate(template);
+
+            uow.NotificationTemplates.Add(not);
+            return not.Id;
+        }
+        return null;
     }
 }
