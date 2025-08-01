@@ -756,10 +756,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("smallint");
 
                     b.Property<string>("Color")
-                        .ValueGeneratedOnAdd()
                         .HasMaxLength(8)
-                        .HasColumnType("nvarchar(8)")
-                        .HasDefaultValue("#808080");
+                        .HasColumnType("nvarchar(8)");
 
                     b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
