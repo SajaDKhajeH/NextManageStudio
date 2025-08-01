@@ -1,4 +1,5 @@
 ﻿using Studio.Domain.Entities.Invoices;
+using Studio.Domain.Events;
 
 namespace Studio.Domain.Entities.Projects;
 
@@ -31,4 +32,29 @@ public class Project : BaseEntity<Guid>
     public string PicturesDirectory { get; set; }
     public string VideosDirectory { get; set; }
     public ICollection<Schedule> Schedules { get; set; }
+    public bool IsFailed { get; set; }
+    public Guid? FailedReasonId { get; set; }
+    public Item FailedReason { get; set; }
+    public string FailedDesc { get; set; }
+
+
+
+
+    private readonly List<IDomainEvent> _domainEvents = new List<IDomainEvent>();
+    public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
+
+    public void AddDomainEvent(IDomainEvent domainEvent)
+    {
+        _domainEvents.Add(domainEvent);
+    }
+
+    public void RemoveDomainEvent(IDomainEvent domainEvent)
+    {
+        _domainEvents.Remove(domainEvent);
+    }
+
+    public void ClearDomainEvents()
+    {
+        _domainEvents.Clear();
+    }
 }

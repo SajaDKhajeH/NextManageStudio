@@ -4,10 +4,12 @@ using Studio.Application.Dtos;
 using Studio.Application.Features.Projects.Commands.ChangeProjectStatus;
 using Studio.Application.Features.Projects.Commands.CreateProject;
 using Studio.Application.Features.Projects.Commands.DeleteProject;
+using Studio.Application.Features.Projects.Commands.FailedProject;
 using Studio.Application.Features.Projects.Queries.GetAllProjects;
 using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
 using Studio.Application.Features.Projects.Queries.GetCheckList;
 using Studio.Application.Features.Projects.Queries.GetProject;
+using Studio.Application.Features.Schedules.Commands.CancelSchedule;
 
 namespace Studio.Api.Controllers;
 
@@ -18,6 +20,9 @@ public class ProjectController : BaseController
         => await Mediator.Send(command);
     [HttpPatch]
     public async Task<ActionResult<Result>> ChangeStatus(ChangeProjectStatusCommand command)
+        => await Mediator.Send(command);
+    [HttpPatch]
+    public async Task<ActionResult<Result>> Failed(FailedProjectCommand command)
         => await Mediator.Send(command);
 
     [HttpDelete]

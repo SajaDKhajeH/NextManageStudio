@@ -93,6 +93,13 @@ public class BasicDataController : BaseController
         return await Mediator.Send(query);
     }
     [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> FailedProjectReasons([FromQuery] GetAllItemsQuery query)
+    {
+        query.CategoryId = (short)Categories.FailedProjectReason;
+        return await Mediator.Send(query);
+    }
+    
+    [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetCancelScheduleReasons([FromQuery] GetAllItemsQuery query)
     {
         query.CategoryId = (short)Categories.ScheduleCancelationReason;

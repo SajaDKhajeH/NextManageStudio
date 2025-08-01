@@ -65,6 +65,17 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
             uow.NotificationTemplates.Add(not);
             return not.Id;
         }
+        else if ((Categories)item.CategoryId == Categories.FailedProjectReason)
+        {
+            var template = await uow.NotificationTemplates
+          .Where(x => x.Key == FailedProject.FailedProjectReasonKey && x.IsBaseTemplate)
+          .SingleAsync(cancellationToken);
+
+            var not = Domain.NotifyHelper.Notification.CloneTemplate(template);
+
+            uow.NotificationTemplates.Add(not);
+            return not.Id;
+        }
         return null;
     }
 }

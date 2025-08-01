@@ -1499,8 +1499,17 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(0)")
                         .HasDefaultValueSql("GETDATE()");
 
+                    b.Property<string>("FailedDesc")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("FailedReasonId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsFailed")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsForce")
                         .HasColumnType("bit");
@@ -1552,6 +1561,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("DesignerId");
 
                     b.HasIndex("EditorId");
+
+                    b.HasIndex("FailedReasonId");
 
                     b.HasIndex("FamilyId");
 
@@ -2415,6 +2426,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("EditorId");
 
+                    b.HasOne("Studio.Domain.Entities.Item", "FailedReason")
+                        .WithMany()
+                        .HasForeignKey("FailedReasonId");
+
                     b.HasOne("Studio.Domain.Entities.Family", "Family")
                         .WithMany()
                         .HasForeignKey("FamilyId")
@@ -2436,6 +2451,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Designer");
 
                     b.Navigation("Editor");
+
+                    b.Navigation("FailedReason");
 
                     b.Navigation("Family");
 

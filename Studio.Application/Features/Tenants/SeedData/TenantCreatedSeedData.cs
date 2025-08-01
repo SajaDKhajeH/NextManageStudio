@@ -410,8 +410,15 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
                 Key = CancelSchedule.CancelScheduleReasonKey,
                 Title = "لغو نوبت",
                 Keywords = CancelSchedule.Keys.GetAllKeys,
-                DescForUser ="رمانی که نوبتی با این نوع لغو می شود این پیام برای شخصی که انتخاب کردید ارسال می شود",
+                DescForUser ="زمانی که نوبتی با این نوع لغو می شود این پیام برای شخصی که انتخاب کردید ارسال می شود",
                 TemplateText = "سلام {{نام پرسنل}} نوبت {{عنوان خانواده}} برای تاریخ {{تاریخ نوبت}} و ساعت {{ساعت نوبت}} به علت {{علت لغو}} لغو شده است.   در صورت نیاز اقدام مقتضی مبذول گردد! 😊"
+            },new NotificationTemplate
+            {
+                Key = FailedProject.FailedProjectReasonKey,
+                Title = "عدم موفقیت پروژه",
+                Keywords = FailedProject.Keys.GetAllKeys,
+                DescForUser ="زمانی که پروژه ای با این نوع ناموفق می شود این پیام برای شخصی که انتخاب کردید ارسال می شود",
+                TemplateText = "پروژه شکست خورد"
             },
             new NotificationTemplate
             {

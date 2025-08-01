@@ -22,6 +22,7 @@ public class ChangeProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
 
         uow.Projects.Update(project);
 
+        
         var result = await uow.SaveChangesAsync(cancellationToken);
         if (!result.Success)
         {
