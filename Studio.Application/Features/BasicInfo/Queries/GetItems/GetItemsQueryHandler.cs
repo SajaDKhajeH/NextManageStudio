@@ -19,13 +19,15 @@ public class GetItemsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetIt
         .ThenByDescending(x => x.CreationTime)
         .Skip(request.PageIndex * request.PageSize)
         .Take(request.PageSize)
-        .Select(i => new ItemDto
+        .Select(x => new ItemDto
         {
-            Id = i.Id,
-            NotificationTemplateId = i.NotificationTemplateId,
-            Title = i.Title,
-            Active = i.Active,
-            Priority = i.Priority
+            Id = x.Id,
+            NotificationTemplateId = x.NotificationTemplateId,
+            PreStepNotificationTemplateId = x.PreStepNotificationTemplateId,
+            Title = x.Title,
+            Active = x.Active,
+            Priority = x.Priority,
+            Color = x.Color
         }).ToListAsync(cancellationToken);
 
         var totalCount = await query.CountAsync(cancellationToken);

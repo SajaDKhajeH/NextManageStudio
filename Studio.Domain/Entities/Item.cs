@@ -12,7 +12,10 @@ public class Item : BaseEntity<Guid>
     public string Title { get; set; }
     public bool Active { get; set; }
     public short Priority { get; set; }
+    public string Color { get; set; }
     public ICollection<Item> SubItems { get; set; }
     public Guid? NotificationTemplateId { get; set; }
     public NotificationTemplate NotificationTemplate { get; set; }
+    public Guid? PreStepNotificationTemplateId { get; set; }
+    public NotificationTemplate PreStepNotificationTemplate { get; set; }
 }

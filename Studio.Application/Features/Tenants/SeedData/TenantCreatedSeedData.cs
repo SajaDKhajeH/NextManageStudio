@@ -419,6 +419,20 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
                 Keywords = FailedProject.Keys.GetAllKeys,
                 DescForUser ="زمانی که پروژه ای با این نوع ناموفق می شود این پیام برای شخصی که انتخاب کردید ارسال می شود",
                 TemplateText = "پروژه شکست خورد"
+            },new NotificationTemplate
+            {
+                Key = DesignerStepChange.DesignerStepChangeKey,
+                Title = DesignerStepChange.DesignerStepChangeTitle,
+                Keywords = DesignerStepChange.Keys.GetAllKeysForDesignerStepChange,
+                DescForUser = DesignerStepChange.DesignerStepChangeUserDesc,
+                TemplateText = DesignerStepChange.DesignerStepChangeText
+            },new NotificationTemplate
+            {
+                Key = DesignerStepChange.DesignerStepChangeToPreKey,
+                Title = DesignerStepChange.DesignerStepChangeToPreTitle,
+                Keywords = DesignerStepChange.Keys.GetAllKeysForDesignerStepChangeToPre,
+                DescForUser = DesignerStepChange.DesignerStepChangeToPreUserDesc,
+                TemplateText = DesignerStepChange.DesignerStepChangeToPreText
             },
             new NotificationTemplate
             {

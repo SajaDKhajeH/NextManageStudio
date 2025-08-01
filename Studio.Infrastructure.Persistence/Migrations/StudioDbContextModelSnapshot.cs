@@ -149,6 +149,18 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Id = (short)110,
                             IsSystemic = false,
                             Title = "علت عدم موفقیت پروژه"
+                        },
+                        new
+                        {
+                            Id = (short)120,
+                            IsSystemic = false,
+                            Title = "مراحل آماده سازی عکس"
+                        },
+                        new
+                        {
+                            Id = (short)130,
+                            IsSystemic = false,
+                            Title = "مراحل آماده سازی فیلم"
                         });
                 });
 
@@ -743,6 +755,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<short>("CategoryId")
                         .HasColumnType("smallint");
 
+                    b.Property<string>("Color")
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)")
+                        .HasDefaultValue("#808080");
+
                     b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
@@ -774,6 +792,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("NotificationTemplateId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("PreStepNotificationTemplateId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<short>("Priority")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("smallint")
@@ -794,6 +815,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("ItemId");
 
                     b.HasIndex("NotificationTemplateId");
+
+                    b.HasIndex("PreStepNotificationTemplateId");
 
                     b.ToTable("Item", "base");
                 });
@@ -2327,9 +2350,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("NotificationTemplateId");
 
+                    b.HasOne("Studio.Domain.Entities.NotificationTemplate", "PreStepNotificationTemplate")
+                        .WithMany()
+                        .HasForeignKey("PreStepNotificationTemplateId");
+
                     b.Navigation("Category");
 
                     b.Navigation("NotificationTemplate");
+
+                    b.Navigation("PreStepNotificationTemplate");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Notification", b =>

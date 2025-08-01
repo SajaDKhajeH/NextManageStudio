@@ -14,4 +14,6 @@ public enum Categories : short
     ProjectMaterial = 90,//تجهیزات پروژه
     ScheduleCancelationReason = 100,//علت لغو نوبت
     FailedProjectReason = 110,//علت عدم موفقیت پروژه
+    DesignerSteps = 120,//مراحل آماده سازی عکس
+    EditorSteps = 130,//مراحل آماده سازی فیلم
 }

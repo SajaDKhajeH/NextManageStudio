@@ -39,6 +39,7 @@ public class UpdateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<U
         item.Title = request.Title;
         item.Active = request.Active;
         item.Priority = request.Priority;
+        item.Color = request.Color;
 
         uow.Items.Update(item);
 

@@ -4,5 +4,6 @@ public record CreateItemCommand(
     string Title,
     short CategoryId,
     bool Active,
-    short Priority
+    short Priority,
+    string Color
 ) : IRequest<Result<Guid>>;

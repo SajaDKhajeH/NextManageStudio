@@ -21,6 +21,8 @@ internal static class CategorySeed
             new Category { Id = ((short)Categories.ProjectMaterial), Title = "تجهیزات پروژه"},
             new Category { Id = ((short)Categories.ScheduleCancelationReason), Title = "علت لغو نوبت"},
             new Category { Id = ((short)Categories.FailedProjectReason), Title = "علت عدم موفقیت پروژه"},
+            new Category { Id = ((short)Categories.DesignerSteps), Title = "مراحل آماده سازی عکس"},
+            new Category { Id = ((short)Categories.EditorSteps), Title = "مراحل آماده سازی فیلم"},
         ];
     }
 }

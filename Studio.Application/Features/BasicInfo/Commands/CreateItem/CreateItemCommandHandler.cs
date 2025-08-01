@@ -36,11 +36,14 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
             Title = request.Title,
             CategoryId = request.CategoryId,
             Active = request.Active,
-            Priority = request.Priority
+            Priority = request.Priority,
+            Color = request.Color
         };
 
         var templateId = await InsertNotificationTemplateIfNeed(item, cancellationToken);
+        var preStepTemplateId = await InsertPreStepNotificationTemplateIfNeed(item, cancellationToken);
         item.NotificationTemplateId = templateId;
+        item.PreStepNotificationTemplateId = preStepTemplateId;
 
         uow.Items.Add(item);
 
@@ -50,6 +53,22 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
             return res.Failed<Guid>();
 
         return Result<Guid>.Ok(item.Id);
+    }
+
+    private async Task<Guid?> InsertPreStepNotificationTemplateIfNeed(Item item, CancellationToken cancellationToken)
+    {
+        if ((Categories)item.CategoryId == Categories.DesignerSteps)
+        {
+            var template = await uow.NotificationTemplates
+          .Where(x => x.Key == DesignerStepChange.DesignerStepChangeToPreKey && x.IsBaseTemplate)
+          .SingleAsync(cancellationToken);
+
+            var not = Domain.NotifyHelper.Notification.CloneTemplate(template);
+
+            uow.NotificationTemplates.Add(not);
+            return not.Id;
+        }
+        return null;
     }
 
     private async Task<Guid?> InsertNotificationTemplateIfNeed(Item item, CancellationToken cancellationToken)
@@ -69,6 +88,17 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
         {
             var template = await uow.NotificationTemplates
           .Where(x => x.Key == FailedProject.FailedProjectReasonKey && x.IsBaseTemplate)
+          .SingleAsync(cancellationToken);
+
+            var not = Domain.NotifyHelper.Notification.CloneTemplate(template);
+
+            uow.NotificationTemplates.Add(not);
+            return not.Id;
+        }
+        else if ((Categories)item.CategoryId == Categories.DesignerSteps)
+        {
+            var template = await uow.NotificationTemplates
+          .Where(x => x.Key == DesignerStepChange.DesignerStepChangeKey && x.IsBaseTemplate)
           .SingleAsync(cancellationToken);
 
             var not = Domain.NotifyHelper.Notification.CloneTemplate(template);

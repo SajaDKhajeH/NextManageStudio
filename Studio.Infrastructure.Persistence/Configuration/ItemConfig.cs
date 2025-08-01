@@ -29,5 +29,8 @@ public class ItemConfig : IEntityTypeConfiguration<Item>
         entity
             .Property(d => d.Priority)
             .HasDefaultValue(0);
+
+        entity.Property(x => x.Color)
+            .HasMaxLength(8);
     }
 }
