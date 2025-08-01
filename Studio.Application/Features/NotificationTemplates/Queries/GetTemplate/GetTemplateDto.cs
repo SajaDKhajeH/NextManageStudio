@@ -12,4 +12,5 @@ public class GetTemplateDto
     public int SendDaysToEvent { get; set; }
     public int Priority { get; set; }
     public bool Active { get; set; }
+    public Guid[] Users { get; set; }
 }

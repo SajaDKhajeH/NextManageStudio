@@ -35,28 +35,28 @@ internal class KavenegarSmsSender : ISmsSender
         {
             Text = text,
             Mobile = receiver,
-            
         });
+        await _uow.SaveChangesAsync();
         string apiKey = "";
         string sender = "";
         text = HttpUtility.HtmlEncode(text);
-        var result = await _circuitBreakerPolicy.ExecuteAsync(async () =>
-        {
-            var content = new FormUrlEncodedContent
-            (
-                new[]
-                {
-                    new KeyValuePair<string, string>("receiver",receiver),
-                    new KeyValuePair<string, string>("text",text)
-                }
-            );
-            string req = $"v1/{apiKey}/sms/send.json?receptor={receiver}&sender={sender}&message={text}";
-            return await _httpClient.PostAsync(req, content);
-        });
-        if (!result.IsSuccessStatusCode)
-        {
-            return new("Error on Sending message");
-        }
+        //var result = await _circuitBreakerPolicy.ExecuteAsync(async () =>
+        //{
+        //    var content = new FormUrlEncodedContent
+        //    (
+        //        new[]
+        //        {
+        //            new KeyValuePair<string, string>("receiver",receiver),
+        //            new KeyValuePair<string, string>("text",text)
+        //        }
+        //    );
+        //    string req = $"v1/{apiKey}/sms/send.json?receptor={receiver}&sender={sender}&message={text}";
+        //    return await _httpClient.PostAsync(req, content);
+        //});
+        //if (!result.IsSuccessStatusCode)
+        //{
+        //    return new("Error on Sending message");
+        //}
 
         return new();
     }

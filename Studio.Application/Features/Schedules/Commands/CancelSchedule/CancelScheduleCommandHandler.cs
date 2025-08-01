@@ -1,14 +1,17 @@
-﻿namespace Studio.Application.Features.Schedules.Commands.CancelSchedule;
+﻿using Studio.Application.Features.Schedules.Events;
+using Studio.Domain.Entities;
+using Studio.Domain.Events;
+using Studio.Shared.Extentions;
 
-public class CancelScheduleCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CancelScheduleCommand, Result<Guid>>
+namespace Studio.Application.Features.Schedules.Commands.CancelSchedule;
+
+public class CancelScheduleCommandHandler(IStudioUnitOfWork uow, IDomainEventDispatcher domainEventDispatcher) : IRequestHandler<CancelScheduleCommand, Result<Guid>>
 {
     public async Task<Result<Guid>> Handle(CancelScheduleCommand request, CancellationToken cancellationToken)
     {
         var schedule = await uow.Schedules
-                .Where
-                (x =>
-                    x.Id == request.Id
-                ).SingleOrDefaultAsync(cancellationToken);
+                .Where(x => x.Id == request.Id)
+                .SingleOrDefaultAsync(cancellationToken);
 
         if (schedule == null)
         {
@@ -31,11 +34,29 @@ public class CancelScheduleCommandHandler(IStudioUnitOfWork uow) : IRequestHandl
 
         uow.Schedules.Update(schedule);
 
+        var familyTitle = await uow.Schedules
+            .Where(x => x.Id == request.Id)
+            .Select(x => x.Family.Title)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        schedule.AddDomainEvent(new CancelScheduleEvent
+        {
+            CancelReasonId = request.CancelReasonId,
+            Date = schedule.Date,
+            Time = schedule.Time.ToTime(),
+            FamilyTitle = familyTitle
+        });
+
         var result = await uow.SaveChangesAsync(cancellationToken);
         if (!result.Success)
         {
+            schedule.ClearDomainEvents();
             return Result<Guid>.Failed(result.Message);
         }
+
+        await domainEventDispatcher.DispatchEventsAsync(schedule.DomainEvents);
+        schedule.ClearDomainEvents();
+
         return Result<Guid>.Ok(schedule.Id);
     }
 }

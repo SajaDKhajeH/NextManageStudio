@@ -2,6 +2,7 @@
 using Studio.Application.Common.Interfaces;
 using Studio.Infrastructure.Services;
 using Studio.Infrastructure.Services.PG;
+using Studio.Infrastructure.Services.Sms;
 using Studio.Infrastructure.Tenancy;
 using System.Reflection;
 
@@ -22,6 +23,8 @@ public static class ConfigureServices
         services.AddSingleton<ITenantService, TenantService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IPaymentGateway, Zarrinpal>();
+        services.AddScoped<ISmsSender, KavenegarSmsSender>();
+
 
         return services;
     }

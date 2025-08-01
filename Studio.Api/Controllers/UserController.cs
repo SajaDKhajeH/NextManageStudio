@@ -82,7 +82,7 @@ public class UserController : BaseController
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllEditors([FromQuery] GetAllUsersQuery query)
     {
         Domain.Enums.Roles[] filters =
-{
+        {
                 Domain.Enums.Roles.Editor
         };
         query.Role = filters;
@@ -92,7 +92,7 @@ public class UserController : BaseController
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllSecretaries([FromQuery] GetAllUsersQuery query)
     {
         Domain.Enums.Roles[] filters =
-{
+        {
                 Domain.Enums.Roles.Secretary
         };
         query.Role = filters;
@@ -100,7 +100,7 @@ public class UserController : BaseController
     }
     [HttpPut]
     public async Task<ActionResult<Result<Guid>>> Update(UpdateUserCommand command)
-   => await Mediator.Send(command);
+        => await Mediator.Send(command);
     [HttpPost]
     public async Task<ActionResult<Result<Guid>>> Create(CreateUserCommand command)
        => await Mediator.Send(command);

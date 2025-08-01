@@ -22,7 +22,6 @@ public static class ConfigureServices
 
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
 
-
         return services;
     }
 }

@@ -23,6 +23,21 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("NotificationTemplateUser", b =>
+                {
+                    b.Property<Guid>("NotificationTemplatesId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UsersId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("NotificationTemplatesId", "UsersId");
+
+                    b.HasIndex("UsersId");
+
+                    b.ToTable("NotificationTemplateUser", "base");
+                });
+
             modelBuilder.Entity("RoleUser", b =>
                 {
                     b.Property<byte>("RolesId")
@@ -2065,9 +2080,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int?>("MaxDiscountPriceAllow")
                         .HasColumnType("int");
 
-                    b.Property<Guid?>("NotificationTemplateId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Password")
                         .IsRequired()
                         .HasMaxLength(59)
@@ -2081,8 +2093,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(59)
                         .HasColumnType("nvarchar(59)");
-
-                    b.HasIndex("NotificationTemplateId");
 
                     b.HasDiscriminator().HasValue("User");
 
@@ -2105,6 +2115,21 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Phone = "",
                             UserName = "admin"
                         });
+                });
+
+            modelBuilder.Entity("NotificationTemplateUser", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.NotificationTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("NotificationTemplatesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UsersId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("RoleUser", b =>
@@ -2537,13 +2562,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Scheduler");
                 });
 
-            modelBuilder.Entity("Studio.Domain.Entities.User", b =>
-                {
-                    b.HasOne("Studio.Domain.Entities.NotificationTemplate", null)
-                        .WithMany("User")
-                        .HasForeignKey("NotificationTemplateId");
-                });
-
             modelBuilder.Entity("Studio.Domain.Entities.Category", b =>
                 {
                     b.Navigation("Items");
@@ -2566,11 +2584,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Studio.Domain.Entities.Item", b =>
                 {
                     b.Navigation("SubItems");
-                });
-
-            modelBuilder.Entity("Studio.Domain.Entities.NotificationTemplate", b =>
-                {
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Permissions.Page", b =>

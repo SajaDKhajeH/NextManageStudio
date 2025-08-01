@@ -38,7 +38,10 @@ public class CreateProductCommandHandler(IStudioUnitOfWork uow, IDomainEventDisp
         var result = await uow.SaveChangesAsync(cancellationToken);
 
         if (!result.Success)
+        {
+            product.ClearDomainEvents();
             return result.Failed<Guid>();
+        }
 
         await domainEventDispatcher.DispatchEventsAsync(product.DomainEvents);
         product.ClearDomainEvents();

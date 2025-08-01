@@ -18,5 +18,5 @@ public class NotificationTemplate : BaseEntity<Guid>
     public bool IsBaseTemplate { get; set; }
     public bool SendSms { get; set; }
     public bool SendEmail { get; set; }
-    public ICollection<User> User { get; set; }
+    public ICollection<User> Users { get; set; }
 }

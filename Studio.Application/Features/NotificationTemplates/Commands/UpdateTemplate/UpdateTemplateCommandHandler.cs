@@ -4,18 +4,30 @@ public class UpdateTemplateCommandHandler(IStudioUnitOfWork uow) : IRequestHandl
 {
     public async Task<Result<Guid>> Handle(UpdateTemplateCommand request, CancellationToken cancellationToken)
     {
-        var tmp = await uow.NotificationTemplates.FindAsync(request.Id, cancellationToken);
+        var tmp = await uow.NotificationTemplates
+            .Include(x => x.Users)
+            .Where(x => x.Id == request.Id)
+            .SingleOrDefaultAsync(cancellationToken);
 
         if (tmp == null)
         {
             return Result<Guid>.Failed("Template not found.");
         }
-        tmp.Title = request.Title;
+        if (!string.IsNullOrEmpty(request.Title))
+            tmp.Title = request.Title;
         tmp.TemplateText = request.NotificationTemplate;
-        tmp.SendDaysToEvent = request.SendDaysToEvent;  
+        tmp.SendDaysToEvent = request.SendDaysToEvent;
         tmp.SendToFather = request.SendToFather;
         tmp.SendToMother = request.SendToMother;
         tmp.Active = request.Active;
+
+        if (request.Users != null && request.Users.Any())
+        {
+            tmp.Users = uow.Users
+                .Where(x => request.Users.Contains(x.Id))
+                .Select(x => x)
+                .ToList();
+        }
 
         uow.NotificationTemplates.Update(tmp);
 

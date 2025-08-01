@@ -1,5 +1,6 @@
 ﻿using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Projects;
+using Studio.Domain.Events;
 
 namespace Studio.Domain.Entities;
 
@@ -32,4 +33,23 @@ public class Schedule : BaseEntity<Guid>
     public Guid? CancelCauseId { get; set; }
     public Item CancelCause { get; set; }
     public string CancelDesc { get; set; }
+
+
+    private readonly List<IDomainEvent> _domainEvents = new List<IDomainEvent>();
+    public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
+
+    public void AddDomainEvent(IDomainEvent domainEvent)
+    {
+        _domainEvents.Add(domainEvent);
+    }
+
+    public void RemoveDomainEvent(IDomainEvent domainEvent)
+    {
+        _domainEvents.Remove(domainEvent);
+    }
+
+    public void ClearDomainEvents()
+    {
+        _domainEvents.Clear();
+    }
 }

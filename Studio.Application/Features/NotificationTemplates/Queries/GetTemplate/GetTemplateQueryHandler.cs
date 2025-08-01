@@ -5,7 +5,8 @@ public class GetTemplateQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
     public async Task<Result<GetTemplateDto>> Handle(GetTemplateQuery request, CancellationToken cancellationToken)
     {
         var notification = await uow.NotificationTemplates
-        .FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+            .Include(x => x.Users)
+            .FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
 
         if (notification == null)
         {
@@ -23,8 +24,12 @@ public class GetTemplateQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
             SendToMother = notification.SendToMother,
             SendToFather = notification.SendToFather,
             SendDaysToEvent = notification.SendDaysToEvent,
-            Active = notification.Active,
+            Active = notification.Active
         };
+        if (notification.Users != null)
+        {
+            notif.Users = notification.Users.Select(x => x.Id).ToArray();
+        }
         return Result<GetTemplateDto>.Ok(notif);
     }
 }

@@ -1,5 +1,4 @@
-﻿using Studio.Application.Common.Interfaces;
-using Studio.Domain.Enums;
+﻿using Studio.Domain.Enums;
 using Studio.Domain.Events;
 
 namespace Studio.Application.Features.Products.Events;

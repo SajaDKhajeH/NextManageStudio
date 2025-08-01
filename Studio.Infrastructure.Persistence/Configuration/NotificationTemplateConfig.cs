@@ -48,5 +48,9 @@ public class NotificationTemplateConfig : IEntityTypeConfiguration<NotificationT
             .Property(d => d.TemplateText)
             .HasMaxLength(4000)
             .IsRequired();
+
+        entity
+            .HasMany(x => x.Users)
+            .WithMany(x => x.NotificationTemplates);
     }
 }

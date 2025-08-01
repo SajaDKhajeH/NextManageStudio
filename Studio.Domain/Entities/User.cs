@@ -10,4 +10,5 @@ public class User : Person
     public string Description { get; set; } = string.Empty;
     public string Address { get; set; } = string.Empty;
     public ICollection<Role> Roles { get; set; }
+    public ICollection<NotificationTemplate> NotificationTemplates { get; set; }
 }
