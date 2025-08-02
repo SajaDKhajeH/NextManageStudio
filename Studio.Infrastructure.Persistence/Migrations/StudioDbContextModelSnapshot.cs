@@ -38,28 +38,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("NotificationTemplateUser", "base");
                 });
 
-            modelBuilder.Entity("RoleUser", b =>
-                {
-                    b.Property<byte>("RolesId")
-                        .HasColumnType("tinyint");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("RolesId", "UserId");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("RoleUser", "base");
-
-                    b.HasData(
-                        new
-                        {
-                            RolesId = (byte)1,
-                            UserId = new Guid("8d668396-4cab-4f58-964c-d48d764fb8cf")
-                        });
-                });
-
             modelBuilder.Entity("Studio.Domain.Entities.Category", b =>
                 {
                     b.Property<short>("Id")
@@ -2043,15 +2021,64 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = 1,
-                            Active = true,
+                            Active = false,
                             ApiKey = "SajadAPIkEYYYYy",
                             BusinessName = "مدیر کل سیستم",
                             CreationTime = new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified),
-                            DomainName = "localhost",
+                            DomainName = "-",
                             FullName = "سجاد خواجه",
                             Mobile = "09132391801",
-                            WebsiteUrl = "https://localhost:44393"
+                            WebsiteUrl = "-"
                         });
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.UserRole", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid?>("DeletedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<Guid?>("ModifiedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<byte>("RoleId")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserRole", "base");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.ViewFamily", b =>
@@ -2165,21 +2192,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasOne("Studio.Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UsersId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("RoleUser", b =>
-                {
-                    b.HasOne("Studio.Domain.Entities.Role", null)
-                        .WithMany()
-                        .HasForeignKey("RolesId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Studio.Domain.Entities.User", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -2617,6 +2629,25 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Scheduler");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.UserRole", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Role", "Role")
+                        .WithMany("RoleUsers")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.User", "User")
+                        .WithMany("UserRoles")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Category", b =>
                 {
                     b.Navigation("Items");
@@ -2663,6 +2694,16 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Schedules");
 
                     b.Navigation("Videos");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Role", b =>
+                {
+                    b.Navigation("RoleUsers");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.User", b =>
+                {
+                    b.Navigation("UserRoles");
                 });
 #pragma warning restore 612, 618
         }

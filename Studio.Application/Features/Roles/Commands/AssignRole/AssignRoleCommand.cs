@@ -2,6 +2,6 @@
 {
     public record AssignRoleCommand(
         Guid UserId,
-        string[] Roles
+        string[] RoleIds
       ) : IRequest<Result>;
 }

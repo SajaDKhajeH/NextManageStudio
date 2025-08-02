@@ -18,6 +18,10 @@ public class RoleConfig : IEntityTypeConfiguration<Role>
             .HasMaxLength(59)
             .IsRequired();
 
-        entity.HasData(RoleSeed.Get());
+        entity
+            .HasMany(x => x.RoleUsers)
+            .WithOne(x => x.Role)
+            .HasForeignKey(x => x.RoleId);
+        //entity.HasData(RoleSeed.Get());
     }
 }

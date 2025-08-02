@@ -1,4 +1,5 @@
-﻿using Studio.Shared.Dtos;
+﻿using Studio.Application.Dtos;
+using Studio.Shared.Dtos;
 
 namespace Studio.Application.Features.Users.Queries.GetUsers;
 
@@ -28,7 +29,11 @@ public class GetUsersQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
                 UserName = x.UserName,
                 Mobile = x.Mobile,
                 Active = x.Active,
-                Roles = string.Join("-", x.Roles.Select(y => y.Title))
+                Roles = x.UserRoles.Select(x => new ItemComboBoxDto<byte> 
+                { 
+                    Id = x.RoleId,
+                    Title = x.Role.Title
+                }).ToList()
             }).ToListAsync(cancellationToken);
 
         return new PaginatedResultDto<UserDto>()

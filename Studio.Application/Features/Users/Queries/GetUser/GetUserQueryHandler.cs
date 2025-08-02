@@ -9,7 +9,7 @@ public class GetUserQueryHandler(IStudioUnitOfWork uow,
     public async Task<Result<GetUserDto>> Handle(GetUserQuery request,
                                          CancellationToken cancellationToken = default)
     {
-        var user = await uow.Users.Include(x => x.Roles)
+        var user = await uow.Users.Include(x => x.UserRoles)
         .Where(x => x.Id == request.Id)
         .Select(x => new GetUserDto
         {
@@ -23,7 +23,7 @@ public class GetUserQueryHandler(IStudioUnitOfWork uow,
             Mobile = x.Mobile,
             Password = x.Password,
             Phone = x.Phone,
-            RoleId = x.Roles.Select(x => x.Id).First(),
+            RoleId = x.UserRoles.Select(x => x.RoleId).First(),
             UserName = x.UserName,
             Gender = x.Gender
         }).FirstOrDefaultAsync(cancellationToken);

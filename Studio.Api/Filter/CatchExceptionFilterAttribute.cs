@@ -40,6 +40,7 @@ public class CatchExceptionFilterAttribute : ExceptionFilterAttribute
 
     public override void OnException(ExceptionContext context)
     {
+        Console.WriteLine(context.Exception);
         HandleException(context);
         base.OnException(context);
     }

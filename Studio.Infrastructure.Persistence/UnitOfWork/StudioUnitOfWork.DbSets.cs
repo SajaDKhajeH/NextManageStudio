@@ -11,6 +11,7 @@ public partial class StudioUnitOfWork
     public DbSet<Tenant> Tenants => _context.Set<Tenant>();
     public DbSet<User> Users => _context.Set<User>();
     public DbSet<Role> Roles => _context.Set<Role>();
+    public DbSet<UserRole> UserRoles => _context.Set<UserRole>();
     public DbSet<Item> Items => _context.Set<Item>();
     public DbSet<Category> Categories => _context.Set<Category>();
     public DbSet<Person> Persons => _context.Set<Person>();

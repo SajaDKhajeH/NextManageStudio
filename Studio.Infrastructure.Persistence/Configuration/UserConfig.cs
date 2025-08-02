@@ -37,8 +37,8 @@ public class UserConfig : IEntityTypeConfiguration<User>
         entity.Property(p => p.Address)
             .HasMaxLength(4000);
 
-        entity.HasMany(x => x.Roles)
-            .WithMany();
+        //entity.HasMany(x => x.Roles)
+        //    .WithMany();
 
         entity.HasData(UserSeed.GetAdmin());
     }

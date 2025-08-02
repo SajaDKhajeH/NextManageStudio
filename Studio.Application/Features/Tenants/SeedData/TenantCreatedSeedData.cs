@@ -87,14 +87,20 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             Gender = Domain.Enums.Gender.Male,
             CreatedById = _creationBy,
             TenantId = tenantId,
-            CreationTime = _creationTime,
-            Roles = _uow.Roles.Where(x => x.Id == (byte)Domain.Enums.Roles.Admin).ToList()
+            CreationTime = _creationTime
         };
+        admin.UserRoles =
+        [
+            new UserRole
+            {
+                RoleId = (byte)Domain.Enums.Roles.Admin
+            },
+        ];
         return admin;
     }
     private User GetSecretary()
     {
-        return new User
+        var sec = new User
         {
             Id = Guid.NewGuid(),
             FirstName = "منشی",
@@ -105,9 +111,16 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             Gender = Domain.Enums.Gender.Female,
             CreatedById = _creationBy,
             TenantId = tenantId,
-            CreationTime = _creationTime,
-            Roles = _uow.Roles.Where(x => x.Id == (byte)Domain.Enums.Roles.Secretary).ToList()
+            CreationTime = _creationTime
         };
+        sec.UserRoles =
+        [
+         new UserRole
+            {
+                RoleId = (byte)Domain.Enums.Roles.Secretary
+            },
+        ];
+        return sec;
     }
     #endregion
     #region Settings

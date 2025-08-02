@@ -19,6 +19,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Item> Items { get; }
     public DbSet<Category> Categories { get; }
     public DbSet<Role> Roles { get; }
+    public DbSet<UserRole> UserRoles { get; }
     public DbSet<Person> Persons { get; }
     public DbSet<Family> Families { get; }
     public DbSet<Child> Children { get; }

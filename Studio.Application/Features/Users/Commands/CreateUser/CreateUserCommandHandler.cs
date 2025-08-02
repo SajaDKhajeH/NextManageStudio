@@ -13,13 +13,6 @@ public class CreateUserCommandHandler(IStudioUnitOfWork uow,
         using var transaction = await uow.BeginTransactionAsync();
         try
         {
-            var role = await uow.Roles.SingleOrDefaultAsync(x => x.Id == request.RoleId, cancellationToken);
-            if (role == null)
-            {
-                await transaction.RollbackAsync();
-                return Result<Guid>.Failed("نقش کاربر نامعتبر است!");
-            }
-
             if (!string.IsNullOrEmpty(request.Mobile))
             {
                 var isDuplicateMobile = await uow.Users
@@ -61,34 +54,30 @@ public class CreateUserCommandHandler(IStudioUnitOfWork uow,
                 MaxDiscountPriceAllow = request.MaxDiscount,
                 Phone = request.Phone
             };
-            user.Roles = new List<Role>()
-            {
-                role
-            };
             uow.Users.Add(user);
 
-            if (request.RoleId == (int)Domain.Enums.Roles.Secretary)
-            {
-                short[] secretaryDefaultRoles =
-                {
-                    ((short)Domain.Enums.Pages.Dashboard),
-                    ((short)Domain.Enums.Pages.Family),
-                    ((short)Domain.Enums.Pages.ManageInvoice),
-                    ((short)Domain.Enums.Pages.InvoiceStatus),
-                    ((short)Domain.Enums.Pages.AddEditInvoice)
-                };
-                var tenantId = tenantService.CurrentTenant.TenantId;
-                var userId = currentUserService.UserId;
-                var pages = uow.Pages.Where(x => secretaryDefaultRoles.Contains(x.Id));
-                uow.Permissions.AddRange(pages.Select(x => new Domain.Entities.Permissions.Permission
-                {
-                    TenantId = tenantId,
-                    CreationBy = userId,
-                    CreationTime = DateTime.Now,
-                    PageId = x.Id,
-                    UserId = user.Id
-                }));
-            }
+            //if (request.RoleId == (int)Domain.Enums.Roles.Secretary)
+            //{
+            //    short[] secretaryDefaultRoles =
+            //    {
+            //        ((short)Domain.Enums.Pages.Dashboard),
+            //        ((short)Domain.Enums.Pages.Family),
+            //        ((short)Domain.Enums.Pages.ManageInvoice),
+            //        ((short)Domain.Enums.Pages.InvoiceStatus),
+            //        ((short)Domain.Enums.Pages.AddEditInvoice)
+            //    };
+            //    var tenantId = tenantService.CurrentTenant.TenantId;
+            //    var userId = currentUserService.UserId;
+            //    var pages = uow.Pages.Where(x => secretaryDefaultRoles.Contains(x.Id));
+            //    uow.Permissions.AddRange(pages.Select(x => new Domain.Entities.Permissions.Permission
+            //    {
+            //        TenantId = tenantId,
+            //        CreationBy = userId,
+            //        CreationTime = DateTime.Now,
+            //        PageId = x.Id,
+            //        UserId = user.Id
+            //    }));
+            //}
 
             var res = await uow.SaveChangesAsync(cancellationToken);
             if (!res.Success)

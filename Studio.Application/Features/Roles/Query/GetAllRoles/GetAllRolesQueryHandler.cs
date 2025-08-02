@@ -1,15 +1,19 @@
-﻿using Studio.Application.Dtos;
+﻿namespace Studio.Application.Features.Roles.Query.GetAllRoles;
 
-namespace Studio.Application.Features.Roles.Query.GetAllRoles;
-
-public class GetAllRolesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetAllRolesQuery, List<ItemComboBoxDto<byte>>>
+public class GetAllRolesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetAllRolesQuery, List<GetAllRolesDto>>
 {
-    public async Task<List<ItemComboBoxDto<byte>>> Handle(GetAllRolesQuery request, CancellationToken cancellationToken)
+    public async Task<List<GetAllRolesDto>> Handle(GetAllRolesQuery request, CancellationToken cancellationToken)
     {
-        return await uow.Roles.Select(x => new ItemComboBoxDto<byte>
-        {
-            Title = x.Title,
-            Id = x.Id
-        }).ToListAsync(cancellationToken);
+        var userId = request.UserId.HasValue ? request.UserId.Value : Guid.Empty;
+        var roles = await uow.Roles
+            .Include(x => x.RoleUsers)
+            .Select(x => new GetAllRolesDto
+            {
+                Title = x.Title,
+                Id = x.Id,
+                HasRole = userId == Guid.Empty ? false : x.RoleUsers.Any(y => y.UserId == userId),
+            }).ToListAsync(cancellationToken);
+
+        return roles;
     }
 }

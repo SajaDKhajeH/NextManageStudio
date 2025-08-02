@@ -1,9 +1,11 @@
-﻿namespace Studio.Application.Features.Users.Queries.GetUsers;
+﻿using Studio.Application.Dtos;
+
+namespace Studio.Application.Features.Users.Queries.GetUsers;
 
 public class UserDto
 {
     public Guid Id { get; set; }
-    public string Roles { get; set; }
+    public List<ItemComboBoxDto<byte>> Roles { get; set; }
     public string FirstName { get; set; }
     public string LastName { get; set; }
     public string FullName => $"{FirstName} {LastName}";

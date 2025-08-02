@@ -1,18 +1,10 @@
-﻿using Studio.Domain.Entities;
-
-namespace Studio.Application.Features.Users.Commands.UpdateUser;
+﻿namespace Studio.Application.Features.Users.Commands.UpdateUser;
 
 public class UpdateUserCommandHandler(IStudioUnitOfWork uow)
 : IRequestHandler<UpdateUserCommand, Result<Guid>>
 {
     public async Task<Result<Guid>> Handle(UpdateUserCommand request, CancellationToken cancellationToken = default)
     {
-        var role = await uow.Roles.SingleOrDefaultAsync(x => x.Id == request.RoleId, cancellationToken);
-        if (role == null)
-        {
-            return Result<Guid>.Failed("نقش کاربر نامعتبر است!");
-        }
-
         if (!string.IsNullOrEmpty(request.Mobile))
         {
             var isDuplicateMobile = await uow.Users
@@ -37,7 +29,7 @@ public class UpdateUserCommandHandler(IStudioUnitOfWork uow)
             }
         }
 
-        var user = await uow.Users.Include(x => x.Roles).SingleAsync(x => x.Id == request.Id, cancellationToken);
+        var user = await uow.Users.SingleAsync(x => x.Id == request.Id, cancellationToken);
         user.FirstName = request.FirstName;
         user.LastName = request.LastName;
         user.Gender = request.Gender;
@@ -49,10 +41,6 @@ public class UpdateUserCommandHandler(IStudioUnitOfWork uow)
         user.Mobile = request.Mobile;
         user.MaxDiscountPriceAllow = request.MaxDiscount;
         user.Phone = request.Phone;
-        user.Roles = new List<Role>()
-        {
-            role
-        };
         uow.Users.Update(user);
         var res = await uow.SaveChangesAsync(cancellationToken);
         if (!res.Success)

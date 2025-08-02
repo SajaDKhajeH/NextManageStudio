@@ -22,6 +22,7 @@ public static class ModelBuilderExtentions
     public static void AddGlobalFilters(this ModelBuilder modelBuilder, int tenantId)
     {
         modelBuilder.Entity<Person>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+        modelBuilder.Entity<UserRole>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
         modelBuilder.Entity<Family>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
         modelBuilder.Entity<Child>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
         modelBuilder.Entity<Invoice>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);

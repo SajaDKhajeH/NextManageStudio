@@ -3,7 +3,6 @@
 namespace Studio.Application.Features.Users.Commands.CreateUser;
 
 public record CreateUserCommand(
-     byte RoleId,
      string FirstName,
      string LastName,
      bool Active,
