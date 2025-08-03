@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
+using Studio.Domain.Entities.Permissions;
 using Studio.Domain.Entities.Projects;
 using System.Reflection;
 
@@ -36,6 +37,8 @@ public static class ModelBuilderExtentions
         modelBuilder.Entity<Schedule>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
         modelBuilder.Entity<Project>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
         modelBuilder.Entity<ProjectStatus>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+
+        modelBuilder.Entity<DataPermission>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
 
         modelBuilder.Entity<NotificationTemplate>().HasQueryFilter(x => x.TenantId == tenantId);
         modelBuilder.Entity<ViewFamily>().HasQueryFilter(x => x.TenantId == tenantId);

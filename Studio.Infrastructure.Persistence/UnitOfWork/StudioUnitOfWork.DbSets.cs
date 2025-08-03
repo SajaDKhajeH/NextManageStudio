@@ -23,6 +23,7 @@ public partial class StudioUnitOfWork
     public DbSet<Product> Products => _context.Set<Product>();
     public DbSet<ProductGroup> ProductGroups => _context.Set<ProductGroup>();
     public DbSet<Permission> Permissions => _context.Set<Permission>();
+    public DbSet<DataPermission> DataPermissions => _context.Set<DataPermission>();
     public DbSet<Page> Pages => _context.Set<Page>();
     public DbSet<Setting> Settings => _context.Set<Setting>();
     public DbSet<InvoiceStatus> InvoiceStatuses => _context.Set<InvoiceStatus>();
