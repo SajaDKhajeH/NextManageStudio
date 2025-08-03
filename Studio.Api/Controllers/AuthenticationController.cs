@@ -21,7 +21,8 @@ public class AuthenticationController(JwtTokenHelper _jwtTokenHelper) : BaseCont
         if (res.Success)
         {
             var user = res.Data;
-            var token = _jwtTokenHelper.GenerateToken(user.Id, loginQuery.Username, user.Roles);
+            var roles = user.Roles.Select(x => x.Name).ToArray();
+            var token = _jwtTokenHelper.GenerateToken(user.Id, loginQuery.Username, roles);
             res.Data.Token = token;
         }
         return res;

@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Localization;
+using Studio.Application.Dtos;
 
 namespace Studio.Application.Features.Authentication.Queries.Login;
 
@@ -38,8 +39,12 @@ public class AuthenticationQueryHandler(IStudioUnitOfWork uow,
         {
             Id = user.Id,
             FullName = $"{user.FirstName} {user.LastName}",
-            RoleIds = user.UserRoles.Select(x => x.RoleId).ToArray(),
-            Roles = user.UserRoles.Select(r => r.Role.Name).ToArray(),
+            Roles = user.UserRoles.Select(r => new LoginUserRoleDto
+            {
+                Id = r.RoleId,
+                Title = r.Role.Title,
+                Name = r.Role.Name
+            }).ToList()
         };
         return Result<LoginUserDto>.Ok(loginUserDto);
     }
