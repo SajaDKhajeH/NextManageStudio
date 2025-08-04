@@ -1,12 +1,11 @@
-﻿using Dapper;
+﻿using System.Data;
+using Dapper;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
-using Studio.Application.Common;
 using Studio.Infrastructure.Tenancy;
 using Studio.Shared.Tenancy;
-using System.Data;
 
 namespace Studio.Infrastructure.Middlewares
 {
@@ -31,6 +30,7 @@ namespace Studio.Infrastructure.Middlewares
             var tenant = new TenantResolver().ResolveTenant(context, _logger);
             if (string.IsNullOrEmpty(tenant))
             {
+                //TODO::
                 if(context.Request.Path.HasValue && (context.Request.Path.Value ?? "").Contains("swagger"))
                 {
                     await _next(context);

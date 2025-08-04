@@ -1,5 +1,4 @@
 ﻿using Microsoft.Extensions.Localization;
-using Studio.Application.Dtos;
 
 namespace Studio.Application.Features.Authentication.Queries.Login;
 
