@@ -11,7 +11,7 @@ public class GetAllRolesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
             {
                 Title = x.Title,
                 Id = x.Id,
-                HasRole = userId == Guid.Empty ? false : x.RoleUsers.Any(y => y.UserId == userId),
+                HasRole = userId == Guid.Empty ? false : x.RoleUsers.Any(y => y.Active && y.UserId == userId),
             }).ToListAsync(cancellationToken);
 
         return roles;

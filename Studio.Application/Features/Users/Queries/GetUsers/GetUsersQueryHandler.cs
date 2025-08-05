@@ -1,17 +1,14 @@
-﻿using Studio.Application.Dtos;
-using Studio.Shared.Dtos;
+﻿using Studio.Shared.Dtos;
 
 namespace Studio.Application.Features.Users.Queries.GetUsers;
 
-public class GetUsersQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
+public class GetUsersQueryHandler(IStudioUnitOfWork uow)
 : IRequestHandler<GetUsersQuery, PaginatedResultDto<UserDto>>
 {
-    private readonly IStudioUnitOfWork _uow = applicationUnitOfWork;
-
     public async Task<PaginatedResultDto<UserDto>> Handle(GetUsersQuery request,
                                          CancellationToken cancellationToken = default)
     {
-        var filteredUsers = _uow.Users
+        var filteredUsers = uow.Users
             .Where(x => string.IsNullOrEmpty(request.SearchText) ||
             x.FirstName.Contains(request.SearchText) ||
             x.LastName.Contains(request.SearchText));
@@ -29,9 +26,11 @@ public class GetUsersQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
                 UserName = x.UserName,
                 Mobile = x.Mobile,
                 Active = x.Active,
-                Roles = x.UserRoles.Select(x => new ItemComboBoxDto<byte> 
-                { 
-                    Id = x.RoleId,
+                Roles = x.UserRoles.Where(x => x.Active).Select(x => new UserRoleDto
+                {
+                    Id = x.Id,
+                    RoleId = x.RoleId,
+                    UserId = x.UserId,
                     Title = x.Role.Title
                 }).ToList()
             }).ToListAsync(cancellationToken);

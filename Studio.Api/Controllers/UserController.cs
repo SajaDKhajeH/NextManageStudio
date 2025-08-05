@@ -8,6 +8,7 @@ using Studio.Application.Features.Users.Commands.UpdateUser;
 using Studio.Application.Features.Users.Queries.GetAllUsers;
 using Studio.Application.Features.Users.Queries.GetUser;
 using Studio.Application.Features.Users.Queries.GetUsers;
+using Studio.Application.Features.Users.Queries.UserDataPermissions;
 using Studio.Shared.Dtos;
 using System;
 
@@ -108,4 +109,24 @@ public class UserController : BaseController
     [HttpDelete]
     public async Task<ActionResult<Result>> Delete([FromQuery] DeleteUserCommand command)
        => await Mediator.Send(command);
+
+
+    [HttpGet]
+    public async Task<ActionResult<Result<List<UserDataPermissionsDto>>>> GetDesignerSteps([FromQuery] UserDataPermissionsQuery query)
+    {
+        query.PermissionCategory = Domain.Enums.DataPermissionCategories.DesignerSteps;
+        return await Mediator.Send(query);
+    }
+    [HttpGet]
+    public async Task<ActionResult<Result<List<UserDataPermissionsDto>>>> GetEditorSteps([FromQuery] UserDataPermissionsQuery query)
+    {
+        query.PermissionCategory = Domain.Enums.DataPermissionCategories.EditorSteps;
+        return await Mediator.Send(query);
+    }
+    [HttpGet]
+    public async Task<ActionResult<Result<List<UserDataPermissionsDto>>>> GetProjectTypes([FromQuery] UserDataPermissionsQuery query)
+    {
+        query.PermissionCategory = Domain.Enums.DataPermissionCategories.ProjectType;
+        return await Mediator.Send(query);
+    }
 }

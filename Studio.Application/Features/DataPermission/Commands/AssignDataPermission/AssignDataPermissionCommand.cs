@@ -1,6 +1,8 @@
 ﻿namespace Studio.Application.Features.DataPermission.Commands.AssignDataPermission;
 
-public record AssignDataPermissionCommand(
-     Guid UserRoleId,
-List<AssignDataPermissionDto> Data
-) : IRequest<Result>;
+public class AssignDataPermissionCommand : IRequest<Result>
+{
+    public Guid UserRoleId { get; set; }
+    public Domain.Enums.DataPermissionCategories? Category { get; set; }
+    public List<AssignDataPermissionDto> Data { get; set; }
+}

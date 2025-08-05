@@ -7,6 +7,21 @@ namespace Studio.Api.Controllers;
 public class DataPermissionController : BaseController
 {
     [HttpPost]
-    public async Task<ActionResult<Result>> Assign([FromBody] AssignDataPermissionCommand assignDataPermissionCommand, CancellationToken cancellationToken = default)
-        => await Mediator.Send(assignDataPermissionCommand, cancellationToken);
+    public async Task<ActionResult<Result>> AssignDesignerSteps([FromBody] AssignDataPermissionCommand assignDataPermissionCommand, CancellationToken cancellationToken = default)
+    {
+        assignDataPermissionCommand.Category = Domain.Enums.DataPermissionCategories.DesignerSteps;
+        return await Mediator.Send(assignDataPermissionCommand, cancellationToken);
+    }
+    [HttpPost]
+    public async Task<ActionResult<Result>> AssignEditorSteps([FromBody] AssignDataPermissionCommand assignDataPermissionCommand, CancellationToken cancellationToken = default)
+    {
+        assignDataPermissionCommand.Category = Domain.Enums.DataPermissionCategories.EditorSteps;
+        return await Mediator.Send(assignDataPermissionCommand, cancellationToken);
+    }
+    [HttpPost]
+    public async Task<ActionResult<Result>> AssignProjectTypes([FromBody] AssignDataPermissionCommand assignDataPermissionCommand, CancellationToken cancellationToken = default)
+    {
+        assignDataPermissionCommand.Category = Domain.Enums.DataPermissionCategories.ProjectType;
+        return await Mediator.Send(assignDataPermissionCommand, cancellationToken);
+    }
 }

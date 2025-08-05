@@ -11,12 +11,35 @@ public class AssignRoleCommandHandler(IStudioUnitOfWork uow)
             .Include(x => x.UserRoles)
             .Where(x => x.Id == request.UserId)
             .SingleAsync(cancellationToken);
-        user.UserRoles = request.RoleIds.Select(r => new UserRole
+
+        foreach (var role in user.UserRoles)
         {
-            RoleId = (byte)Enum.Parse(typeof(Domain.Enums.Roles), r),
-            UserId = request.UserId
-        }).ToList();
-        uow.Users.Update(user);
+            if (!request.RoleIds.Any(x => (byte)Enum.Parse(typeof(Domain.Enums.Roles), x) == role.RoleId))
+            {
+                role.Active = false;
+            }
+            uow.UserRoles.Update(role);
+        }
+        foreach (var requestRole in request.RoleIds)
+        {
+            var role = user.UserRoles.SingleOrDefault(x => (byte)Enum.Parse(typeof(Domain.Enums.Roles), requestRole) == x.RoleId);
+            if (role == null)
+            {
+                user.UserRoles.Add(new UserRole
+                {
+                    RoleId = (byte)Enum.Parse(typeof(Domain.Enums.Roles), requestRole),
+                    UserId = request.UserId,
+                    Active = true,
+                    TenantId = user.TenantId
+                });
+            }
+            else
+            {
+                role.Active = true;
+                uow.UserRoles.Update(role);
+            }
+        }
+       
         var res = await uow.SaveChangesAsync(cancellationToken);
         return res;
     }

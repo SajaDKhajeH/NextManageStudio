@@ -12,6 +12,7 @@ public class AuthenticationQueryHandler(IStudioUnitOfWork uow,
         var user = await uow.Users
             .Include(x => x.UserRoles)
             .ThenInclude(userRole => userRole.Role)
+            .Where(x => x.UserRoles.Any(y => y.Active))
             .Where(x => x.UserName == request.Username
                                              && x.Password == request.Password)
                                   .Select(x => new

@@ -2,6 +2,7 @@
 
 public enum DataPermissionCategories
 {
+    //dont change numbers or change front too. personnel.aspx
     ProjectType = 1,
     ProjectStatus = 2,
     DesignerSteps = 3,

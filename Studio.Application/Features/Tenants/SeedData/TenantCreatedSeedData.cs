@@ -94,7 +94,8 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             new UserRole
             {
                 RoleId = (byte)Domain.Enums.Roles.Admin,
-                TenantId = tenantId
+                TenantId = tenantId,
+                Active = true
             },
         ];
         return admin;
@@ -119,7 +120,8 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
          new UserRole
             {
                 RoleId = (byte)Domain.Enums.Roles.Secretary,
-                TenantId = tenantId
+                TenantId = tenantId,
+                Active = true
             },
         ];
         return sec;
