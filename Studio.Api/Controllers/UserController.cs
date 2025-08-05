@@ -129,4 +129,10 @@ public class UserController : BaseController
         query.PermissionCategory = Domain.Enums.DataPermissionCategories.ProjectType;
         return await Mediator.Send(query);
     }
+    [HttpGet]
+    public async Task<ActionResult<Result<List<UserDataPermissionsDto>>>> GetProjectStatuses([FromQuery] UserDataPermissionsQuery query)
+    {
+        query.PermissionCategory = Domain.Enums.DataPermissionCategories.ProjectStatus;
+        return await Mediator.Send(query);
+    }
 }

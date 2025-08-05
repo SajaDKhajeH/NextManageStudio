@@ -1,4 +1,6 @@
-﻿namespace Studio.Application.Features.Users.Queries.UserDataPermissions
+﻿using Studio.Application.Dtos;
+
+namespace Studio.Application.Features.Users.Queries.UserDataPermissions
 {
     public class UserDataPermissionsQueryHandler(IStudioUnitOfWork uow)
         : IRequestHandler<UserDataPermissionsQuery, Result<List<UserDataPermissionsDto>>>
@@ -7,13 +9,27 @@
                                              CancellationToken cancellationToken = default)
         {
             var dataCategory = (short)request.DataCategory;
-            var items = await uow.Items
-                .Where(x => x.CategoryId == dataCategory)
-                .Select(x => new
+            List<ItemComboBoxDto> items;
+            if (request.PermissionCategory == Domain.Enums.DataPermissionCategories.ProjectStatus)
+            {
+                items = await uow.ProjectStatuses
+                    .Where(x => x.Active)
+                .Select(x => new ItemComboBoxDto
                 {
-                    x.Id,
-                    x.Title
+                    Id = x.Id,
+                    Title = x.Title
                 }).ToListAsync(cancellationToken);
+            }
+            else
+            {
+                items = await uow.Items
+                .Where(x => x.CategoryId == dataCategory && x.Active)
+                .Select(x => new ItemComboBoxDto
+                {
+                    Id = x.Id,
+                    Title = x.Title
+                }).ToListAsync(cancellationToken);
+            }
 
             var userPermissions = await uow.DataPermissions
                 .Where(x => request.UserRoleId != null && x.UserRoleId == request.UserRoleId)
