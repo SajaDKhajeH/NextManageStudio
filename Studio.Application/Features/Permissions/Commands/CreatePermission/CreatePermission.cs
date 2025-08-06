@@ -2,5 +2,5 @@
 
 public record CreatePermissionCommand(
     short[] PageIds,
-    Guid PersonId
+    Guid UserRoleId
 ) : IRequest<Result>;

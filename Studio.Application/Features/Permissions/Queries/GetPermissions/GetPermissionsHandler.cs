@@ -13,7 +13,7 @@ public class GetPermissionsHandler(IStudioUnitOfWork uow)
                 Id = x.Id,
                 Name = x.Name,
                 Title = x.Title,
-                HasPermission = x.Permissions.Any(y => y.UserId == request.UserId)
+                HasPermission = x.Permissions.Any(y => y.UserRoleId == request.UserRoleId)
             })
             .ToListAsync(cancellationToken);
         return permissions;

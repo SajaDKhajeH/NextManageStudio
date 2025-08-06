@@ -39,4 +39,17 @@ public class CurrentUserService : ICurrentUserService
             return userRoleClaims.Select(x => Enum.Parse<Roles>(x.Value)).ToArray();
         }
     }
+
+    public Guid UserRoleId
+    {
+        get
+        {
+            var user = _httpContextAccessor.HttpContext?.User;
+            if (user == null)
+                return Guid.Empty;
+
+            var userRoleIdClaim = user.FindFirst("UserRoleId");
+            return userRoleIdClaim != null ? Guid.Parse(userRoleIdClaim.Value) : Guid.Empty;
+        }
+    }
 }

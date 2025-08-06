@@ -22,9 +22,9 @@ public class CreatePermissionCommandHandler(ITenantService tenantService,
             CreationBy = userId,
             CreationTime = DateTime.Now,
             PageId = x,
-            UserId = request.PersonId
+            UserRoleId = request.UserRoleId
         });
-        var deletePermissions = _uow.Permissions.Where(x => x.TenantId == tenantId && x.UserId == request.PersonId);
+        var deletePermissions = _uow.Permissions.Where(x => x.TenantId == tenantId && x.UserRoleId == request.UserRoleId);
         _uow.Permissions.RemoveRange(deletePermissions);
         _uow.Permissions.AddRange(createPermissions);
         await _uow.SaveChangesAsync(cancellationToken);

@@ -8,7 +8,7 @@ internal static class UserSeed
     {
         return new User
         {
-            Id = new Guid("8D668396-4CAB-4F58-964C-D48D764FB8CF"),
+            Id = new Guid(SeedConstants.AdminId),
             FirstName = "مدیر",
             LastName = "اصلی",
             Active = false,

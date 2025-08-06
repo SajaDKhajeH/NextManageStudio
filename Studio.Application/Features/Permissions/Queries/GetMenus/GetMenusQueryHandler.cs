@@ -10,8 +10,8 @@ namespace Studio.Application.Features.Permissions.Queries.GetMenus
             var pagesQuery = uow.Pages.Where(x => x.ShowOnMenu).AsQueryable();
             if (!currentUserService.Roles.Any(x => x == Domain.Enums.Roles.Admin))
             {
-                var userId = currentUserService.UserId;
-                pagesQuery = pagesQuery.Where(x => x.Permissions.Any(y => y.User.Id == userId));
+                var userRoleId = currentUserService.UserRoleId;
+                pagesQuery = pagesQuery.Where(x => x.Permissions.Any(y => y.UserRole.Id == userRoleId));
             }
             var pages = await pagesQuery.OrderBy(x => x.Priority).ToListAsync(cancellationToken);
             return pages.Select(x => new MenusDto

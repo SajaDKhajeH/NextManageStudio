@@ -1,4 +1,5 @@
 ﻿using Microsoft.IdentityModel.Tokens;
+using Studio.Application.Features.Authentication.Queries.Login;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -13,8 +14,7 @@ public class JwtTokenHelper
     {
         _configuration = configuration;
     }
-
-    public string GenerateToken(Guid userId, string username, string[] roles)
+    public string GenerateToken(LoginUserDto user, LoginUserRoleDto role)
     {
         var jwtSettings = _configuration.GetSection("JwtSettings");
         var secretKey = jwtSettings["Secret"];
@@ -24,10 +24,11 @@ public class JwtTokenHelper
 
         var claims = new List<Claim>
         {
-            new Claim("UserId", userId.ToString()),
-            new Claim(JwtRegisteredClaimNames.NameId, username)
+            new Claim("UserId", user.Id.ToString()),
+            new Claim(ClaimTypes.Role, role.Name),
+            new Claim("UserRoleId", role.UserRoleId.ToString()),
+            new Claim(JwtRegisteredClaimNames.NameId, user.UserName)
         };
-        claims.AddRange(roles.Select(x => new Claim(ClaimTypes.Role, x)));
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
@@ -40,4 +41,5 @@ public class JwtTokenHelper
 
         return new JwtSecurityTokenHandler().WriteToken(tokenDescriptor);
     }
+
 }

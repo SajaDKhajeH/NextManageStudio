@@ -7,9 +7,9 @@ namespace Studio.Application.Features.Permissions.Commands.CreatePermission
     {
         public CreatePermissionCommandValidator(IStringLocalizer<SharedResource> localizer)
         {
-            RuleFor(p => p.PersonId)
+            RuleFor(p => p.UserRoleId)
                 .NotEmpty()
-                .WithMessage(localizer["PersonIdRequired"]);
+                .WithMessage(localizer["UserRoleIdRequired"]);
         }
     }
 }
