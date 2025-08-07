@@ -18,11 +18,17 @@ public class ChangeProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
             return Result.Failed("پروژه در همین وضعیت است");
         }
 
+        //var projectStatus = await uow.ProjectStatuses.Where(x => x.Id == request.StatusId).SingleAsync(cancellationToken);
+
+        //if (projectStatus.StepKey == Domain.Enums.ProjectStatuses.ReadyForWorking)
+        //{
+        //}
+
         project.StatusId = request.StatusId;
 
         uow.Projects.Update(project);
 
-        
+
         var result = await uow.SaveChangesAsync(cancellationToken);
         if (!result.Success)
         {

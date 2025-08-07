@@ -19,7 +19,14 @@ public class GetProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
             DesignerId = x.DesginerId,
             PhotoBaseDir = x.PicturesDirectory,
             EditorId = x.EditorId,
-            VideoBaseDir = x.VideosDirectory
+            VideoBaseDir = x.VideosDirectory,
+            Locations = x.Locations.Select(x => new ProjectLocationModel
+            {
+                Id = x.Id,
+                Desc = x.Description,
+                Expense = x.Price,
+                Location = new Dtos.ItemComboBoxDto { Id = x.ItemId, Title = x.Title }
+            }).ToList()
         }).FirstOrDefaultAsync(cancellationToken);
         if (project == null)
         {

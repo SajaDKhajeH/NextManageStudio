@@ -53,7 +53,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
             project.Materials = request.Materials.Select(x => new ProjectExpense
             {
                 Description = x.Desc,
-                Id = x.Id,
+                Id = x.Id ?? Guid.NewGuid(),
                 ItemId = x.Material.Id,
                 Title = x.Material.Title,
                 Price = x.Expense
@@ -65,7 +65,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
             project.Locations = request.Locations.Select(x => new ProjectExpense
             {
                 Description = x.Desc,
-                Id = x.Id,
+                Id = x.Id ?? Guid.NewGuid(),
                 ItemId = x.Location.Id,
                 Title = x.Location.Title,
                 Price = x.Expense
@@ -77,7 +77,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
             project.Pictures = request.Photos.Select(x => new ProjectFile
             {
                 Description = x.Desc,
-                Id = x.Id,
+                Id = x.Id ?? Guid.NewGuid(),
                 Title = x.Code,
                 WorkerId = x.Grapher
             }).ToList();
@@ -89,7 +89,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
             project.Videos = request.Videos.Select(x => new ProjectFile
             {
                 Description = x.Desc,
-                Id = x.Id,
+                Id = x.Id ?? Guid.NewGuid(),
                 Title = x.Code,
                 WorkerId = x.Grapher
             }).ToList();

@@ -24,21 +24,21 @@ public class CreateProjectCommand : IRequest<Result<Guid>>
 }
 public class ProjectFileItemModel
 {
-    public Guid Id { get; set; }
+    public Guid? Id { get; set; }
     public string Code { get; set; }
     public string Desc { get; set; }
     public Guid? Grapher { get; set; }
 }
 public class ProjectMaterialModel
 {
-    public Guid Id { get; set; }
+    public Guid? Id { get; set; }
     public decimal Expense { get; set; }
     public string Desc { get; set; }
     public ItemComboBoxDto Material { get; set; }
 }
 public class ProjectLocationModel
 {
-    public Guid Id { get; set; }
+    public Guid? Id { get; set; }
     public decimal Expense { get; set; }
     public string Desc { get; set; }
     public ItemComboBoxDto Location { get; set; }

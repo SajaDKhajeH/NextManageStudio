@@ -33,6 +33,8 @@ public partial class StudioUnitOfWork
     public DbSet<Pay> Payments => _context.Set<Pay>();
     public DbSet<Schedule> Schedules => _context.Set<Schedule>();
     public DbSet<Project> Projects => _context.Set<Project>();
+    public DbSet<ProjectExpense> ProjectExpenses => _context.Set<ProjectExpense>();
+    public DbSet<ProjectFile> ProjectFiles => _context.Set<ProjectFile>();
     public DbSet<ProjectStatus> ProjectStatuses => _context.Set<ProjectStatus>();
     public DbSet<ProjectCheckListItem> ProjectCheckListItems => _context.Set<ProjectCheckListItem>();
     public DbSet<ViewFamily> ViewFamilies => _context.Set<ViewFamily>();

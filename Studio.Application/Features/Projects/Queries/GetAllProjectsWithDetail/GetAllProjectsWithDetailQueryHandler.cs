@@ -54,7 +54,11 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
                 CreationDate = x.P.CreationTime.ToShamsi(),
                 CreationTime = x.P.CreationTime.TimeOfDay.ToTime(),
                 Creator = $"{x.U.FirstName} {x.U.LastName}",
-                StatusId = x.P.StatusId
+                StatusId = x.P.StatusId,
+                Designer = x.P.Designer == null ? "---" : $"{x.P.Designer.FirstName} {x.P.Designer.LastName}",
+                DesignerStep = x.P.DesignerStep == null ? "---" : x.P.DesignerStep.Title,
+                Editor = x.P.Editor == null ? "---" : $"{x.P.Editor.FirstName} {x.P.Editor.LastName}",
+                EditorStep = x.P.EditorStep == null ? "---" : x.P.EditorStep.Title,
             }).ToListAsync(cancellationToken);
 
         return Result<List<GetAllProjectsWithDetailViewModel>>.Ok(projects);
