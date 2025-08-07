@@ -79,7 +79,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
                 Description = x.Desc,
                 Id = x.Id ?? Guid.NewGuid(),
                 Title = x.Code,
-                WorkerId = x.Grapher
+                WorkerId = x.Worker.Id
             }).ToList();
         }
 
@@ -91,7 +91,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
                 Description = x.Desc,
                 Id = x.Id ?? Guid.NewGuid(),
                 Title = x.Code,
-                WorkerId = x.Grapher
+                WorkerId = x.Worker.Id
             }).ToList();
         }
 

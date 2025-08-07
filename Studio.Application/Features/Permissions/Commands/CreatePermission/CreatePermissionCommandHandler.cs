@@ -5,12 +5,9 @@ namespace Studio.Application.Features.Permissions.Commands.CreatePermission;
 
 public class CreatePermissionCommandHandler(ITenantService tenantService,
     ICurrentUserService currentUserService,
-    IStudioUnitOfWork unitOfWork)
+    IStudioUnitOfWork uow)
       : IRequestHandler<CreatePermissionCommand, Result>
 {
-    private readonly IStudioUnitOfWork _uow = unitOfWork;
-
-
     public async Task<Result> Handle(CreatePermissionCommand request,
                                            CancellationToken cancellationToken)
     {
@@ -24,11 +21,10 @@ public class CreatePermissionCommandHandler(ITenantService tenantService,
             PageId = x,
             UserRoleId = request.UserRoleId
         });
-        var deletePermissions = _uow.Permissions.Where(x => x.TenantId == tenantId && x.UserRoleId == request.UserRoleId);
-        _uow.Permissions.RemoveRange(deletePermissions);
-        _uow.Permissions.AddRange(createPermissions);
-        await _uow.SaveChangesAsync(cancellationToken);
-        var result = await _uow.SaveChangesAsync(cancellationToken);
+        var deletePermissions = uow.Permissions.Where(x => x.TenantId == tenantId && x.UserRoleId == request.UserRoleId);
+        uow.Permissions.RemoveRange(deletePermissions);
+        uow.Permissions.AddRange(createPermissions);
+        var result = await uow.SaveChangesAsync(cancellationToken);
         return result;
     }
 }

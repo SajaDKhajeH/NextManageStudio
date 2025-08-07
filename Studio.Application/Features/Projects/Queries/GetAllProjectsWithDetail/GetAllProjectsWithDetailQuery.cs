@@ -10,4 +10,6 @@ public class GetAllProjectsWithDetailQuery : IRequest<Result<List<GetAllProjects
     public Guid? PhotographerId { get; set; }
     public Guid? EditorId { get; set; }
     public Guid? VideographerId { get; set; }
+    public Guid? DesignerStep { get; set; }
+    public Guid? EditorStep { get; set; }
 }

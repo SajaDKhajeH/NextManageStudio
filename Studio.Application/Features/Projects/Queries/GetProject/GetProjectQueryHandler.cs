@@ -1,4 +1,6 @@
 ﻿using Studio.Application.Features.Projects.Commands.CreateProject;
+using Studio.Application.Features.Projects.Queries.GetCheckList;
+using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Projects.Queries.GetProject;
 
@@ -26,7 +28,45 @@ public class GetProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
                 Desc = x.Description,
                 Expense = x.Price,
                 Location = new Dtos.ItemComboBoxDto { Id = x.ItemId, Title = x.Title }
-            }).ToList()
+            }).ToList(),
+            Materials = x.Materials.Select(x => new ProjectMaterialModel
+            {
+                Id = x.Id,
+                Desc = x.Description,
+                Expense = x.Price,
+                Material = new Dtos.ItemComboBoxDto { Id = x.ItemId, Title = x.Title }
+            }).ToList(),
+            Photos = x.Pictures.Select(x => new ProjectFileItemModel
+            {
+                Id = x.Id,
+                Desc = x.Description,
+                Code = x.Title,
+                Worker = new Dtos.ItemComboBoxDto
+                {
+                    Id = x.WorkerId ?? Guid.Empty,
+                    Title = $"{x.Worker.FirstName} {x.Worker.LastName}"
+                }
+            }).ToList(),
+            Videos = x.Videos.Select(x => new ProjectFileItemModel
+            {
+                Id = x.Id,
+                Desc = x.Description,
+                Code = x.Title,
+                Worker = new Dtos.ItemComboBoxDto
+                {
+                    Id = x.WorkerId ?? Guid.Empty,
+                    Title = $"{x.Worker.FirstName} {x.Worker.LastName}"
+                }
+            }).ToList(),
+            CheckList = x.CheckList.Select(x => new ProjectCheckListDto
+            {
+                Title = x.Title,
+                Creator = x.CreatedById.ToString(),
+                Done = x.IsDone,
+                DateTime = x.CreationTime.ToShamsiWithTime(),
+                ItemId = x.ItemId,
+                Priority = x.Priority
+            }).ToList(),
         }).FirstOrDefaultAsync(cancellationToken);
         if (project == null)
         {

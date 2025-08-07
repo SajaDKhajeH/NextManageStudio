@@ -27,7 +27,7 @@ public class ProjectFileItemModel
     public Guid? Id { get; set; }
     public string Code { get; set; }
     public string Desc { get; set; }
-    public Guid? Grapher { get; set; }
+    public ItemComboBoxDto Worker { get; set; }
 }
 public class ProjectMaterialModel
 {

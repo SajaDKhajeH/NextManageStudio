@@ -91,7 +91,7 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
                 Description = x.Desc,
                 Id = x.Id.HasValue ? x.Id.Value : Guid.Empty,
                 Title = x.Code,
-                WorkerId = x.Grapher
+                WorkerId = x.Worker.Id
             }).ToList();
         }
         else
@@ -106,7 +106,7 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
                 Description = x.Desc,
                 Id = x.Id.HasValue ? x.Id.Value : Guid.Empty,
                 Title = x.Code,
-                WorkerId = x.Grapher
+                WorkerId = x.Worker.Id
             }).ToList();
         }
         else

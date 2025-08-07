@@ -40,6 +40,14 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
         {
             projectsQuery = projectsQuery.Where(x => x.Videos.Any(y => y.WorkerId == request.VideographerId));
         }
+        if (request.DesignerStep.HasValue)
+        {
+            projectsQuery = projectsQuery.Where(x => x.DesignerStepId == request.DesignerStep.Value);
+        }
+        if (request.EditorStep.HasValue)
+        {
+            projectsQuery = projectsQuery.Where(x => x.EditorStepId == request.EditorStep.Value);
+        }
         var projects = await projectsQuery
             .Join(uow.Users, p => p.CreatedById, u => u.Id, (p, u) => new { P = p, U = u })
             .Select(x => new GetAllProjectsWithDetailViewModel
