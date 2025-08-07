@@ -8,13 +8,13 @@ using Studio.Application.Features.Users.Commands.UpdateUser;
 using Studio.Application.Features.Users.Queries.GetAllUsers;
 using Studio.Application.Features.Users.Queries.GetUser;
 using Studio.Application.Features.Users.Queries.GetUsers;
+using Studio.Application.Features.Users.Queries.GetWorkerSteps;
 using Studio.Application.Features.Users.Queries.UserDataPermissions;
 using Studio.Shared.Dtos;
 using System;
 
 namespace Studio.Api.Controllers;
 
-[Authorize("Admin")]
 public class UserController : BaseController
 {
     [HttpGet]
@@ -135,4 +135,7 @@ public class UserController : BaseController
         query.PermissionCategory = Domain.Enums.DataPermissionCategories.ProjectStatus;
         return await Mediator.Send(query);
     }
+    [HttpGet]
+    public async Task<ActionResult<Result<List<GetWorkerStepsDto>>>> GetWorkerStepsWithDetail([FromQuery] GetWorkerStepsQuery query)
+        => await Mediator.Send(query);
 }

@@ -26,8 +26,10 @@ public class Project : BaseEntity<Guid>
     public ICollection<ProjectExpense> Locations { get; set; }
     public ICollection<ProjectFile> Pictures { get; set; }
     public string PicturesDirectory { get; set; }
-    public Guid? StepId { get; set; }
-    public Item Step { get; set; }
+    public Guid? DesignerStepId { get; set; }
+    public Item DesignerStep { get; set; }
+    public Guid? EditorStepId { get; set; }
+    public Item EditorStep { get; set; }
     public ICollection<ProjectFile> Videos { get; set; }
     public ICollection<ProjectCheckListItem> CheckList { get; set; }
     public ICollection<Invoice> Invoices { get; set; }

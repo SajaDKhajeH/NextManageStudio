@@ -1,9 +1,10 @@
-﻿using Studio.Domain.Enums;
+﻿using Studio.Application.Common.Interfaces;
+using Studio.Domain.Enums;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForDesigner;
 
-public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetAllProjectsWithDetailForDesignerQuery, Result<List<GetAllProjectsWithDetailForDesignerViewModel>>>
+public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService) : IRequestHandler<GetAllProjectsWithDetailForDesignerQuery, Result<List<GetAllProjectsWithDetailForDesignerViewModel>>>
 {
     public async Task<Result<List<GetAllProjectsWithDetailForDesignerViewModel>>> Handle(GetAllProjectsWithDetailForDesignerQuery request, CancellationToken cancellationToken)
     {
@@ -47,11 +48,25 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
             projectsQuery = projectsQuery.Where(x => x.Videos.Any(y => y.WorkerId == request.VideographerId));
         }
 
-        var firstStep = uow.Items
+        var setps = await uow.Items
                 .Where(x => x.CategoryId == (short)Categories.DesignerSteps)
                 .OrderBy(x => x.Priority)
                 .Select(x => x.Id)
-                .FirstOrDefault();
+                .ToListAsync(cancellationToken);
+
+        Guid firstStep = Guid.Empty;
+        foreach (var step in setps)
+        {
+            if (uow.DataPermissions.Any(x => x.RowId == step && x.UserRoleId == currentUserService.UserRoleId && x.CanView))
+            {
+                firstStep = step;
+                break;
+            }
+        }
+        if (firstStep == Guid.Empty)
+        {
+            return Result<List<GetAllProjectsWithDetailForDesignerViewModel>>.Failed("شما به هیچ مرحله ای دسترسی ندارید!");
+        }
 
         var projects = await projectsQuery
             .Join(uow.Users, p => p.CreatedById, u => u.Id, (p, u) => new { P = p, U = u })
@@ -67,7 +82,7 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
                 CreationDate = x.P.CreationTime.ToShamsi(),
                 CreationTime = x.P.CreationTime.TimeOfDay.ToTime(),
                 Creator = $"{x.U.FirstName} {x.U.LastName}",
-                StatusId = x.P.StepId ?? firstStep
+                StatusId = x.P.DesignerStepId ?? firstStep
             }).ToListAsync(cancellationToken);
 
         return Result<List<GetAllProjectsWithDetailForDesignerViewModel>>.Ok(projects);

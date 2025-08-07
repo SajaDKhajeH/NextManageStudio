@@ -24,6 +24,7 @@ namespace Studio.Application.Features.Users.Queries.UserDataPermissions
             {
                 items = await uow.Items
                 .Where(x => x.CategoryId == dataCategory && x.Active)
+                .OrderBy(x => x.Priority)
                 .Select(x => new ItemComboBoxDto
                 {
                     Id = x.Id,

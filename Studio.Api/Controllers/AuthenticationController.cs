@@ -21,12 +21,12 @@ public class AuthenticationController(JwtTokenHelper _jwtTokenHelper) : BaseCont
         if (res.Success)
         {
             var user = res.Data;
-            if(user.Roles.Count == 1)
+            if (user.Roles.Count == 1)
             {
                 var token = _jwtTokenHelper.GenerateToken(user, user.Roles.Single());
                 res.Data.Token = token;
             }
-     
+
         }
         return res;
     }

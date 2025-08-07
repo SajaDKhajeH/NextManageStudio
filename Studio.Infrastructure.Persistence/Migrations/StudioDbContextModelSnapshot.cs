@@ -1291,14 +1291,14 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("UserId")
+                    b.Property<Guid>("UserRoleId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
                     b.HasIndex("PageId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserRoleId");
 
                     b.ToTable("Permission", "base");
                 });
@@ -1538,7 +1538,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("DesignerId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("DesignerStepId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid?>("EditorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("EditorStepId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("EndDate")
@@ -1597,9 +1603,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("StatusId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid?>("StepId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
@@ -1617,7 +1620,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("DesignerId");
 
+                    b.HasIndex("DesignerStepId");
+
                     b.HasIndex("EditorId");
+
+                    b.HasIndex("EditorStepId");
 
                     b.HasIndex("FailedReasonId");
 
@@ -1626,8 +1633,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProjectTypeId");
 
                     b.HasIndex("StatusId");
-
-                    b.HasIndex("StepId");
 
                     b.ToTable("Project", "base");
                 });
@@ -2507,15 +2512,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Studio.Domain.Entities.User", "User")
+                    b.HasOne("Studio.Domain.Entities.UserRole", "UserRole")
                         .WithMany()
-                        .HasForeignKey("UserId")
+                        .HasForeignKey("UserRoleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Page");
 
-                    b.Navigation("User");
+                    b.Navigation("UserRole");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Product", b =>
@@ -2535,9 +2540,17 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("DesignerId");
 
+                    b.HasOne("Studio.Domain.Entities.Item", "DesignerStep")
+                        .WithMany()
+                        .HasForeignKey("DesignerStepId");
+
                     b.HasOne("Studio.Domain.Entities.User", "Editor")
                         .WithMany()
                         .HasForeignKey("EditorId");
+
+                    b.HasOne("Studio.Domain.Entities.Item", "EditorStep")
+                        .WithMany()
+                        .HasForeignKey("EditorStepId");
 
                     b.HasOne("Studio.Domain.Entities.Item", "FailedReason")
                         .WithMany()
@@ -2561,13 +2574,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Studio.Domain.Entities.Item", "Step")
-                        .WithMany()
-                        .HasForeignKey("StepId");
-
                     b.Navigation("Designer");
 
+                    b.Navigation("DesignerStep");
+
                     b.Navigation("Editor");
+
+                    b.Navigation("EditorStep");
 
                     b.Navigation("FailedReason");
 
@@ -2576,8 +2589,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("ProjectType");
 
                     b.Navigation("Status");
-
-                    b.Navigation("Step");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectCheckListItem", b =>
