@@ -31,7 +31,7 @@ public class CreateNotifyPayUrlForFamilyCommandHandler(IStudioUnitOfWork uow, IT
         var notification = new Domain.Entities.Notification
         {
             Text = text,
-            SentAt = DateTime.UtcNow,
+            SendAt = DateTime.UtcNow,
             IsSms = true,
             IsEmail = false
         };

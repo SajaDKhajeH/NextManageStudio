@@ -6,7 +6,7 @@ public class Notification : BaseEntity<Guid>
     public Person Person { get; set; }
     public string Text { get; set; }
     public string Mobile { get; set; }
-    public DateTime SentAt { get; set; }
+    public DateTime SendAt { get; set; }
     public DateTime? SentTime { get; set; }
     public bool IsSms { get; set; }
     public bool IsEmail { get; set; }
@@ -29,7 +29,7 @@ public class Notification : BaseEntity<Guid>
             ModifiedById = ModifiedById,
             ModifiedTime = ModifiedTime,
             PersonId = PersonId,
-            SentAt = SentAt,
+            SendAt = SendAt,
             TenantId = TenantId,
             Text = Text
         };

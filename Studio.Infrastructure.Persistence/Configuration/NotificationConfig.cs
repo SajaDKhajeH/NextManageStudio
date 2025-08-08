@@ -16,7 +16,7 @@ public class NotificationConfig : IEntityTypeConfiguration<Notification>
     {
         entity.SetBaseEntityConfig();
 
-        entity.Property(e => e.SentAt)
+        entity.Property(e => e.SendAt)
             .HasColumnType("datetime2(0)")
             .HasDefaultValueSql("GETDATE()")
             .IsRequired();

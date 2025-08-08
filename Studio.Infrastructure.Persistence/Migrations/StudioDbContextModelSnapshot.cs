@@ -777,7 +777,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("PersonId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTime>("SentAt")
+                    b.Property<DateTime>("SendAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasDefaultValueSql("GETDATE()");
