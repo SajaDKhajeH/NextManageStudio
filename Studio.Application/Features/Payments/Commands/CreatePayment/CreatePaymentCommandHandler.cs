@@ -7,9 +7,23 @@ public class CreatePaymentCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
 {
     public async Task<Result<Guid>> Handle(CreatePaymentCommand request, CancellationToken cancellationToken)
     {
+        if (!request.FamilyId.HasValue)
+        {
+            if (request.ProjectId.HasValue)
+            {
+                request.FamilyId = await uow.Projects
+                    .Where(x => x.Id == request.ProjectId)
+                    .Select(x => x.FamilyId)
+                    .SingleAsync(cancellationToken);
+            }
+            else
+            {
+                return Result<Guid>.Failed("برای دریافت بیعانه باید خانواده یا پروژه مشخص باشد");
+            }
+        }
         var pay = new Pay
         {
-            FamilyId = request.FamilyId,
+            FamilyId = request.FamilyId.Value,
             Date = DateTime.Now.ToShamsi(),
             MiladiDate = DateTime.Now,
             PayTypeId = request.PayTypeId,
@@ -37,6 +51,5 @@ public class CreatePaymentCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
         {
             return result.Failed<Guid>();
         }
-
     }
 }

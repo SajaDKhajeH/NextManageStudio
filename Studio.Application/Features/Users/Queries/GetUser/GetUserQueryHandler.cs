@@ -9,6 +9,7 @@ public class GetUserQueryHandler(IStudioUnitOfWork uow,
     public async Task<Result<GetUserDto>> Handle(GetUserQuery request,
                                          CancellationToken cancellationToken = default)
     {
+        var adminRole = (short)Domain.Enums.Roles.Admin;
         var user = await uow.Users.Include(x => x.UserRoles)
         .Where(x => x.Id == request.Id)
         .Select(x => new GetUserDto
@@ -23,7 +24,7 @@ public class GetUserQueryHandler(IStudioUnitOfWork uow,
             Mobile = x.Mobile,
             Password = x.Password,
             Phone = x.Phone,
-            RoleId = x.UserRoles.Select(x => x.RoleId).First(),
+            IsAdmin = x.UserRoles.Any(y => y.RoleId == adminRole),
             UserName = x.UserName,
             Gender = x.Gender
         }).FirstOrDefaultAsync(cancellationToken);
@@ -33,7 +34,7 @@ public class GetUserQueryHandler(IStudioUnitOfWork uow,
             return Result<GetUserDto>.Failed("کاربری با این شناسه یافت نشد!");
         }
 
-        if (user.RoleId == ((short)Domain.Enums.Roles.Admin))
+        if (user.IsAdmin)
         {
             if (user.Id != currentUserService.UserId)
             {

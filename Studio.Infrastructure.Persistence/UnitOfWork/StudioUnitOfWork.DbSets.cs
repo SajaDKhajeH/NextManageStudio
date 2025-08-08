@@ -26,7 +26,6 @@ public partial class StudioUnitOfWork
     public DbSet<DataPermission> DataPermissions => _context.Set<DataPermission>();
     public DbSet<Page> Pages => _context.Set<Page>();
     public DbSet<Setting> Settings => _context.Set<Setting>();
-    public DbSet<InvoiceStatus> InvoiceStatuses => _context.Set<InvoiceStatus>();
     public DbSet<Notification> Notifications => _context.Set<Notification>();
     public DbSet<NotificationTemplate> NotificationTemplates => _context.Set<NotificationTemplate>();
     public DbSet<Cost> Costs => _context.Set<Cost>();

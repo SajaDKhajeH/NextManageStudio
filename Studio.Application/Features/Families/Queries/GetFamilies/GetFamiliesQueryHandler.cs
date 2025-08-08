@@ -25,7 +25,7 @@ public class GetFamiliesQueryHandler(IStudioUnitOfWork uow)
 
         var toDate = new PersianDate(request.ToDate);
         if (toDate.HasDate)
-            familiesQuery = familiesQuery.Where(x => x.CreationTime.Date >= toDate.MiladiDate);
+            familiesQuery = familiesQuery.Where(x => x.CreationTime.Date <= toDate.MiladiDate);
 
         familiesQuery = familiesQuery
             .Where(x => string.IsNullOrEmpty(request.SearchText) ||

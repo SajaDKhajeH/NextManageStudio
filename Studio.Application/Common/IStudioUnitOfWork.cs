@@ -24,7 +24,6 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Family> Families { get; }
     public DbSet<Child> Children { get; }
     public DbSet<Invoice> Invoices { get; }
-    public DbSet<InvoiceStatus> InvoiceStatuses { get; }
     public DbSet<InvoiceDetail> InvoiceDetails { get; }
     public DbSet<InvoiceChange> InvoiceChanges { get; }
     public DbSet<Product> Products { get; }

@@ -12,7 +12,6 @@ public class GetInvoiceQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
             Date = x.Date,
             Desc = x.Description,
             DiscountPercent = x.DiscountPercent,
-            StatusId = x.InvoiceStatusId,
             TypePhotographiId = x.TypePhotographyId,
             PhotographerId = x.PhotographerId,
             ForceDesign = x.IsForceDesign,

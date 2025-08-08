@@ -1,5 +1,4 @@
 ﻿using Studio.Domain.Entities;
-using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.NotifyHelper;
 using KeyWords = Studio.Domain.Enums.NotificationTemplateKeyWords;
@@ -58,9 +57,6 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             item.CreationTime = _creationTime;
         }
         _uow.Items.AddRange(basicDatas);
-        #endregion
-        #region InvoiceStatus
-        _uow.InvoiceStatuses.AddRange(GetInvoiceStatuses());
         #endregion
         #region ProductGroups
         _uow.ProductGroups.AddRange(GetProductGroups());
@@ -196,82 +192,6 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             new Item("تولدی"),
             new Item("هدیه")
         ];
-    }
-    #endregion
-    #region InvoiceStatus
-    private InvoiceStatus[] GetInvoiceStatuses()
-    {
-        InvoiceStatus[] invoiceTypes =
-        [
-            new InvoiceStatus
-            {
-                //Incomplete
-                Title = "پیش فاکتور",
-                NotificationTemplate = "",
-            },
-            new InvoiceStatus
-            {
-                //WaitForAcceptCustomer
-                Title = "در انتظار تایید مشتری",
-                NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما منتظر تایید شما برای ارسال به چاپخانه هست",
-            },
-            new InvoiceStatus
-            {
-                //WaitForPay
-                Title = "در انتظار انتخاب توسط مشتری",
-                NotificationTemplate = "",
-            },
-            new InvoiceStatus
-            {
-                //ReadyToDesign
-                Title = "آماده برای طراحی",
-                NotificationTemplate = "",
-            },
-            new InvoiceStatus
-            {
-                //Designing
-                Title = "در دست طراحی",
-                NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما در دست طراحی قرار گرفته است",
-            },
-            new InvoiceStatus
-            {
-                //ReadyForPrint
-                Title = "آماده برای چاپ",
-                NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما آماده چاپ هست",
-            },
-            new InvoiceStatus
-            {
-                //SendToPrintingHouse
-                Title = "ارسال به چاپخانه",
-                NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما به چاپخانه ارسال شد",
-            },
-            new InvoiceStatus
-            {
-                //ReadyToDeliver
-                Title = "آماده تحویل",
-                NotificationTemplate = "سلام {{عنوان خانواده}} عزیز سفارش شما آماده تحویل هست",
-            },
-            new InvoiceStatus
-            {
-                //DeliveredToCustomer
-                Title = "تحویل به مشتری",
-                NotificationTemplate = ""
-            }
-        ];
-        for (int i = 0; i < invoiceTypes.Length; i++)
-        {
-            var invoiceType = invoiceTypes[i];
-            invoiceType.Priority = i + 1;
-            invoiceType.Active = true;
-            invoiceType.IsEditable = true;
-            invoiceType.IsRemovable = false;
-            invoiceType.CreatedById = _creationBy;
-            invoiceType.CreationTime = _creationTime;
-            invoiceType.TenantId = tenantId;
-            invoiceType.SendToFather = false;
-            invoiceType.SendToMother = false;
-        }
-        return invoiceTypes;
     }
     #endregion
     #region ProductGroups

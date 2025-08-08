@@ -14,13 +14,13 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
 
     public async Task<Result<Guid>> Handle(CreateInvoiceCommand request, CancellationToken cancellationToken = default)
     {
-        if (request.Status != (int)Domain.Enums.InvoiceStatus.Incomplete)
-        {
-            if (request.InvoiceDetails.Count == 0)
-            {
-                return Result<Guid>.Failed("لطفاً اقلام فاکتور را مشخص کنید");
-            }
-        }
+        //if (request.Status != (int)Domain.Enums.InvoiceStatus.Incomplete)
+        //{
+        //    if (request.InvoiceDetails.Count == 0)
+        //    {
+        //        return Result<Guid>.Failed("لطفاً اقلام فاکتور را مشخص کنید");
+        //    }
+        //}
         var user = await uow.Users
             .Where(x => x.Id == currentUserService.UserId)
             .Select(x => new
@@ -48,7 +48,6 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
         {
             return Result<Guid>.Failed("اقلام هدیه را نمی توانید بیش از یکی ثبت کنید");
         }
-        var status = await uow.InvoiceStatuses.SingleAsync(x => x.Id == request.Status, cancellationToken);
         var family = await uow.Families
             .Where(x => x.Id == request.FamilyId)
             .Select(x => new
@@ -77,7 +76,6 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
             IsArchive = request.IsArchive,
             Delivered = request.Delivered,
             NeedEditedPictures = request.NeedEditedPictures,
-            InvoiceStatusId = request.Status,
             ProjectId = request.ProjectId
         };
         invoice.InvoiceDetails = new List<InvoiceDetail>();
@@ -126,33 +124,33 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
         };
         uow.Invoices.Add(invoice);
 
-        //TODO::
-        var text = status.NotificationTemplate;
-        //text = text.Replace("{{عنوان خانواده}}", familyInfo.F_Title);
-        //text = text.Replace("{{مجموع فاکتور}}", factorInfo.F_SumPrice.ShowPrice(TextAfterPrice));
-        //text = text.Replace("{{مجموع تخفیف}}", (factorInfo.F_SumDiscountPrice == null || factorInfo.F_SumDiscountPrice == 0 ? "---" : factorInfo.F_SumDiscountPrice.Value.ShowPrice(TextAfterPrice)));
-        //text = text.Replace("{{مانده حساب}}", (factorInfo.ModPrice == 0 ? "---" : factorInfo.ModPrice.ShowPrice(TextAfterPrice)));
-        //text = text.Replace("{{لینک فاکتور}}", FactorLink);
-        var notification = new Notification
-        {
-            Text = text,
-            SentAt = DateTime.UtcNow,
+        ////TODO::
+        //var text = status.NotificationTemplate;
+        ////text = text.Replace("{{عنوان خانواده}}", familyInfo.F_Title);
+        ////text = text.Replace("{{مجموع فاکتور}}", factorInfo.F_SumPrice.ShowPrice(TextAfterPrice));
+        ////text = text.Replace("{{مجموع تخفیف}}", (factorInfo.F_SumDiscountPrice == null || factorInfo.F_SumDiscountPrice == 0 ? "---" : factorInfo.F_SumDiscountPrice.Value.ShowPrice(TextAfterPrice)));
+        ////text = text.Replace("{{مانده حساب}}", (factorInfo.ModPrice == 0 ? "---" : factorInfo.ModPrice.ShowPrice(TextAfterPrice)));
+        ////text = text.Replace("{{لینک فاکتور}}", FactorLink);
+        //var notification = new Notification
+        //{
+        //    Text = text,
+        //    SentAt = DateTime.UtcNow,
 
-            IsSms = true,
-            IsEmail = false
-        };
-        if (status.SendToFather && family.FatherId.HasValue)
-        {
-            var fatherNotif = notification.Clone();
-            fatherNotif.PersonId = family.FatherId.Value;
-            uow.Notifications.Add(fatherNotif);
-        }
-        if (status.SendToMother && family.MotherId.HasValue)
-        {
-            var motherNotif = notification.Clone();
-            motherNotif.PersonId = family.MotherId.Value;
-            uow.Notifications.Add(motherNotif);
-        }
+        //    IsSms = true,
+        //    IsEmail = false
+        //};
+        //if (status.SendToFather && family.FatherId.HasValue)
+        //{
+        //    var fatherNotif = notification.Clone();
+        //    fatherNotif.PersonId = family.FatherId.Value;
+        //    uow.Notifications.Add(fatherNotif);
+        //}
+        //if (status.SendToMother && family.MotherId.HasValue)
+        //{
+        //    var motherNotif = notification.Clone();
+        //    motherNotif.PersonId = family.MotherId.Value;
+        //    uow.Notifications.Add(motherNotif);
+        //}
 
 
         var result = await uow.SaveChangesAsync(cancellationToken);

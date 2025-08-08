@@ -6,8 +6,6 @@ public class Invoice : BaseEntity<Guid>
 {
     public Guid FamilyId { get; set; }
     public Family Family { get; set; }
-    public int InvoiceStatusId { get; set; } 
-    public InvoiceStatus InvoiceStatus { get; set; }
     public int InvoiceNumber { get; set; }
     public string Date { get; set; }
     public DateTime DateMiladi { get; set; }

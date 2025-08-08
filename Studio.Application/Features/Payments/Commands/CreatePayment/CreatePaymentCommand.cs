@@ -2,7 +2,7 @@
 
 public class CreatePaymentCommand : IRequest<Result<Guid>>
 {
-    public Guid FamilyId { get; set; }
+    public Guid? FamilyId { get; set; }
     public Guid? CashBankId { get; set; }
     public Guid? ProjectId { get; set; }
     public decimal Price { get; set; }

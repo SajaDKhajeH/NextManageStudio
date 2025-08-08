@@ -9,7 +9,6 @@ public class GetInvoiceDto
     public decimal DiscountPercent { get; set; }
     public Guid? TypePhotographiId { get; set; }
     public Guid? PhotographerId { get; set; }
-    public int StatusId { get; set; }
     public bool ForceDesign { get; set; }
     public bool NeedEditedPictures { get; set; }
     public List<GetInvoiceDetailDto> InvoiceDetails { get; set; }

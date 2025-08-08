@@ -28,7 +28,6 @@ public static class ModelBuilderExtentions
         modelBuilder.Entity<Child>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
         modelBuilder.Entity<Invoice>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
         modelBuilder.Entity<InvoiceDetail>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
-        modelBuilder.Entity<InvoiceStatus>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
         modelBuilder.Entity<Product>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
         modelBuilder.Entity<ProductGroup>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
         modelBuilder.Entity<Item>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);

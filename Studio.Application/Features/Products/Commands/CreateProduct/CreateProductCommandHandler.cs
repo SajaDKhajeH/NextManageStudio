@@ -1,11 +1,8 @@
-﻿using Studio.Application.Features.Products.Events;
-using Studio.Domain.Entities;
-using Studio.Domain.Enums;
-using Studio.Domain.Events;
+﻿using Studio.Domain.Entities;
 
 namespace Studio.Application.Features.Products.Commands.CreateProduct;
 
-public class CreateProductCommandHandler(IStudioUnitOfWork uow, IDomainEventDispatcher domainEventDispatcher) : IRequestHandler<CreateProductCommand, Result<Guid>>
+public class CreateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateProductCommand, Result<Guid>>
 {
     public async Task<Result<Guid>> Handle(CreateProductCommand request, CancellationToken cancellationToken)
     {
@@ -34,17 +31,11 @@ public class CreateProductCommandHandler(IStudioUnitOfWork uow, IDomainEventDisp
             CheckInventory = request.CheckInventory
         };
         uow.Products.Add(product);
-        product.AddDomainEvent(new ProductCreatedEvent(product.Id, "0913", "@gna", 1000, NotificationModes.SMS));
         var result = await uow.SaveChangesAsync(cancellationToken);
 
         if (!result.Success)
-        {
-            product.ClearDomainEvents();
             return result.Failed<Guid>();
-        }
-
-        await domainEventDispatcher.DispatchEventsAsync(product.DomainEvents);
-        product.ClearDomainEvents();
+     
 
         return Result<Guid>.Ok(product.Id);
     }

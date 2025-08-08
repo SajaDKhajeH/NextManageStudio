@@ -11,7 +11,9 @@ public class GetUsersQueryHandler(IStudioUnitOfWork uow)
         var filteredUsers = uow.Users
             .Where(x => string.IsNullOrEmpty(request.SearchText) ||
             x.FirstName.Contains(request.SearchText) ||
-            x.LastName.Contains(request.SearchText));
+            x.LastName.Contains(request.SearchText) ||
+            (x.Mobile ?? "").Contains(request.SearchText) ||
+            (x.UserName ?? "").Contains(request.SearchText));
 
         var totalCount = await filteredUsers.CountAsync(cancellationToken);
         var users = await filteredUsers

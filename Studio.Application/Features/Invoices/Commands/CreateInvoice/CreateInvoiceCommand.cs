@@ -5,7 +5,6 @@ public class CreateInvoiceCommand : IRequest<Result<Guid>>
     public Guid FamilyId { get; set; }
     public string Date { get; set; }
     public decimal SumPrice { get; set; }
-    public int Status { get; set; }
     public decimal SumDiscount { get; set; }
     public decimal PaidPrice { get; set; }
     public byte DetailCount { get; set; }

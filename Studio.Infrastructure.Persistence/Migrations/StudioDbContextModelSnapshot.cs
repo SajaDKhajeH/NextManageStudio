@@ -481,9 +481,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int>("InvoiceNumber")
                         .HasColumnType("int");
 
-                    b.Property<int>("InvoiceStatusId")
-                        .HasColumnType("int");
-
                     b.Property<bool>("IsArchive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -536,8 +533,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("DesignerId");
 
                     b.HasIndex("FamilyId");
-
-                    b.HasIndex("InvoiceStatusId");
 
                     b.HasIndex("PhotographerId");
 
@@ -648,75 +643,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProductId");
 
                     b.ToTable("InvoiceDetail", "base");
-                });
-
-            modelBuilder.Entity("Studio.Domain.Entities.Invoices.InvoiceStatus", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("Active")
-                        .HasColumnType("bit");
-
-                    b.Property<Guid>("CreatedById")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreationTime")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2(0)")
-                        .HasDefaultValueSql("GETDATE()");
-
-                    b.Property<bool>("Deleted")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(false);
-
-                    b.Property<Guid?>("DeletedById")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("DeletedTime")
-                        .HasColumnType("datetime2(0)");
-
-                    b.Property<bool>("IsEditable")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsRemovable")
-                        .HasColumnType("bit");
-
-                    b.Property<Guid?>("ModifiedById")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("ModifiedTime")
-                        .HasColumnType("datetime2(0)");
-
-                    b.Property<string>("NotificationTemplate")
-                        .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)");
-
-                    b.Property<int>("Priority")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("SendToFather")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("SendToMother")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("TenantId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(110)
-                        .HasColumnType("nvarchar(110)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("InvoiceStatus", "base");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Item", b =>
@@ -2349,12 +2275,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Studio.Domain.Entities.Invoices.InvoiceStatus", "InvoiceStatus")
-                        .WithMany()
-                        .HasForeignKey("InvoiceStatusId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("Studio.Domain.Entities.User", "Photographer")
                         .WithMany()
                         .HasForeignKey("PhotographerId")
@@ -2372,8 +2292,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Designer");
 
                     b.Navigation("Family");
-
-                    b.Navigation("InvoiceStatus");
 
                     b.Navigation("Photographer");
 

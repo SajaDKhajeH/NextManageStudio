@@ -7,7 +7,7 @@ public class GetUserDto
     public Guid Id { get; set; }
     public string FirstName { get; set; }
     public string LastName { get; set; }
-    public int RoleId { get; set; }
+    public bool IsAdmin { get; set; }
     public string Mobile { get; set; }
     public string Phone { get; set; }
     public string UserName { get; set; }
