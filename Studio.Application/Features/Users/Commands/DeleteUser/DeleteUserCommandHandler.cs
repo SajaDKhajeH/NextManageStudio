@@ -20,13 +20,11 @@ public class DeleteUserCommandHandler(IStudioUnitOfWork uow)
         bool hasSchedule = await uow.Schedules
             .Where
                 (x =>
-                    x.PhotographerId == request.Id ||
-                    x.DesignerId == request.Id |
                     x.SchedulerId == request.Id
                 ).AnyAsync(cancellationToken);
         if (hasSchedule)
         {
-            return Result.Failed("درخواست هایی وجود دارد که برای پرسنل شما هست اجازه حذف ندارید");
+            return Result.Failed("نوبت هایی وجود دارد که برای پرسنل شما هست اجازه حذف ندارید");
         }
 
         uow.Users.Remove(user);

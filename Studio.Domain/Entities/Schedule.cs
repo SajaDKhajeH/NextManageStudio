@@ -15,10 +15,6 @@ public class Schedule : BaseEntity<Guid>
     public TimeSpan Time { get; set; }
     public Guid? SchedulerId { get; set; }
     public User Scheduler { get; set; }
-    public Guid? PhotographerId { get; set; }
-    public User Photographer { get; set; }
-    public Guid? DesignerId { get; set; }
-    public User Designer { get; set; }
     public Guid? InvoiceId { get; set; }
     public Invoice Invoice { get; set; }
     public string Description { get; set; }

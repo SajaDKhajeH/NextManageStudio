@@ -1,5 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc.Filters;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Serilog;
 using Studio.Application.Common.Exceptions;
 
 namespace Studio.Api.Filter;
@@ -7,13 +8,16 @@ namespace Studio.Api.Filter;
 public class CatchExceptionFilterAttribute : ExceptionFilterAttribute
 {
     private readonly IDictionary<Type, Action<ExceptionContext>> _exceptionHandlers;
-
+    Serilog.ILogger _logger;
     public CatchExceptionFilterAttribute()
     {
         _exceptionHandlers = new Dictionary<Type, Action<ExceptionContext>>
             {
                 { typeof(ValidationException), HandleValidationException },
             };
+
+        _logger = Log.Logger;
+
     }
 
     private void HandleException(ExceptionContext context)
@@ -40,7 +44,7 @@ public class CatchExceptionFilterAttribute : ExceptionFilterAttribute
 
     public override void OnException(ExceptionContext context)
     {
-        Console.WriteLine(context.Exception);
+        _logger.Error(context.Exception, "CatchExceptionFilter");
         HandleException(context);
         base.OnException(context);
     }

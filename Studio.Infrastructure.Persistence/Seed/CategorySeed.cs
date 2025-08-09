@@ -12,7 +12,6 @@ internal static class CategorySeed
             new Category { Id = ((short)Categories.NoCategory), Title = "بدون دسته بندی" },
             new Category { Id = ((short)Categories.DiscoveryMethod), Title = "نحوه آشنایی" },
             new Category { Id = ((short)Categories.PayType), Title = "نحوه پرداخت",IsSystemic = true },
-            new Category { Id = ((short)Categories.PhotoTopic), Title = "موضوع عکاسی" },
             new Category { Id = ((short)Categories.HospitalOfBirth), Title = " بیمارستان محل تولد" },
             new Category { Id = ((short)Categories.ExpenseType), Title = "نوع هزینه" },
             new Category { Id = ((short)Categories.Location), Title = "لوکیشن" },

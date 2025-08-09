@@ -14,6 +14,22 @@ public class PersianDate
             return Date.ToMiladi();
         }
     }
+    public bool IsValidDate
+    {
+        get
+        {
+            DateTime? d = null;
+            try
+            {
+                d = MiladiDate;
+            }
+            catch
+            {
+                d = null;
+            }
+            return d != null;
+        }
+    }
     public bool HasDate { get; private set; }
     public PersianDate(string persianDate)
     {

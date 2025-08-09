@@ -76,12 +76,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
-                            Id = (short)30,
-                            IsSystemic = false,
-                            Title = "موضوع عکاسی"
-                        },
-                        new
-                        {
                             Id = (short)40,
                             IsSystemic = false,
                             Title = " بیمارستان محل تولد"
@@ -1099,14 +1093,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
-                            Id = (short)5,
-                            Name = "RequestStatus.aspx",
-                            Priority = 40,
-                            ShowOnMenu = true,
-                            Title = "وضعیت فاکتورها"
-                        },
-                        new
-                        {
                             Id = (short)6,
                             Name = "FactorPaids.aspx",
                             Priority = 50,
@@ -1163,27 +1149,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
-                            Id = (short)13,
-                            Name = "AddEditFactor.aspx",
-                            Priority = 120,
-                            ShowOnMenu = false,
-                            Title = "ثبت فاکتور"
-                        },
-                        new
-                        {
                             Id = (short)14,
                             Name = "OnlineAppointmentSettings.aspx",
                             Priority = 130,
                             ShowOnMenu = true,
                             Title = "تنظیمات نوبت دهی آنلاین"
-                        },
-                        new
-                        {
-                            Id = (short)15,
-                            Name = "Permission.aspx",
-                            Priority = 140,
-                            ShowOnMenu = true,
-                            Title = "دسترسی ها"
                         },
                         new
                         {
@@ -1858,9 +1828,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<Guid?>("DesignerId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("Duration")
                         .HasColumnType("int");
 
@@ -1888,9 +1855,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("PhotoTopicId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid?>("PhotographerId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid?>("ProjectId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1907,8 +1871,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CancelCauseId");
 
-                    b.HasIndex("DesignerId");
-
                     b.HasIndex("FamilyId");
 
                     b.HasIndex("InvoiceId");
@@ -1916,8 +1878,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("LocationId");
 
                     b.HasIndex("PhotoTopicId");
-
-                    b.HasIndex("PhotographerId");
 
                     b.HasIndex("ProjectId");
 
@@ -2572,10 +2532,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("CancelCauseId");
 
-                    b.HasOne("Studio.Domain.Entities.User", "Designer")
-                        .WithMany()
-                        .HasForeignKey("DesignerId");
-
                     b.HasOne("Studio.Domain.Entities.Family", "Family")
                         .WithMany()
                         .HasForeignKey("FamilyId")
@@ -2596,10 +2552,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Studio.Domain.Entities.User", "Photographer")
-                        .WithMany()
-                        .HasForeignKey("PhotographerId");
-
                     b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
                         .WithMany("Schedules")
                         .HasForeignKey("ProjectId");
@@ -2610,8 +2562,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Navigation("CancelCause");
 
-                    b.Navigation("Designer");
-
                     b.Navigation("Family");
 
                     b.Navigation("Invoice");
@@ -2619,8 +2569,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Location");
 
                     b.Navigation("PhotoTopic");
-
-                    b.Navigation("Photographer");
 
                     b.Navigation("Project");
 

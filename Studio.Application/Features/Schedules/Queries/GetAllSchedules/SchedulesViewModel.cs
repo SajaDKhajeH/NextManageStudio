@@ -14,8 +14,6 @@ public class SchedulesViewModel
     public string Date { get; set; }
     public decimal BedPrice { get; set; }
     public Guid FamilyId { get; set; }
-    public Guid? PhotographerId { get; set; }
-    public string PhotographerName { get; set; }
     public string DurationText => Duration.ToTimeString();
     public int Duration { get; set; }
     public Guid? LocationId { get; set; }

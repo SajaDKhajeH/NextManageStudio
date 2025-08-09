@@ -5,7 +5,6 @@ public enum Categories : short
     NoCategory = 0,
     DiscoveryMethod = 10,//نحوه آشنایی
     PayType = 20,//نحوه پرداخت
-    PhotoTopic = 30,//موضوع عکاسی
     HospitalOfBirth = 40,// بیمارستان محل تولد
     ExpenseType = 50,//نوع هزینه
     Location = 60,//لوکیشن

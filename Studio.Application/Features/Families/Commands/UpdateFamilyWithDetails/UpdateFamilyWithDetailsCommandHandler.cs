@@ -29,7 +29,6 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 }
 
                 Person father = null;
-                var fatherBirthDate = new PersianDate(request.Father.BirthDate);
                 if (request.Father.Id.HasValue)
                 {
                     father = await uow.Persons.SingleAsync(x => x.Id == request.Father.Id.Value);
@@ -41,7 +40,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                         Id = Guid.NewGuid()
                     };
                 }
-
+                var fatherBirthDate = new PersianDate(request.Father.BirthDate);
                 father.FirstName = request.Father.FirstName;
                 father.LastName = request.Father.LastName;
                 father.Mobile = request.Father.Mobile;
@@ -81,7 +80,6 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 }
 
                 Person mother = null;
-                var motherBirthDate = new PersianDate(request.Mother.BirthDate);
                 if (request.Mother.Id.HasValue)
                 {
                     mother = await uow.Persons.SingleAsync(x => x.Id == request.Mother.Id.Value);
@@ -93,7 +91,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                         Id = Guid.NewGuid()
                     };
                 }
-
+                var motherBirthDate = new PersianDate(request.Mother.BirthDate);
                 mother.FirstName = request.Mother.FirstName;
                 mother.LastName = request.Mother.LastName;
                 mother.Mobile = request.Mother.Mobile;

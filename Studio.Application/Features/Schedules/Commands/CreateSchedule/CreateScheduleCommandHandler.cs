@@ -49,7 +49,6 @@ public class CreateScheduleCommandHandler(IStudioUnitOfWork uow)
             Duration = request.Duration,
             FamilyId = request.FamilyId,
             LocationId = request.LocationId,
-            PhotographerId = request.PhotographerId,
             PhotoTopicId = request.PhotoTopicId.Value,
             Time = request.Time,
             ProjectId = request.ProjectId

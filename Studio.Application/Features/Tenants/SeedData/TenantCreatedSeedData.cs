@@ -40,14 +40,14 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
         }
         basicDatas.AddRange(expenseTypes);
         #endregion
-        #region PhotoTopics
-        var photoTopics = GetPhotoTopics();
-        for (int i = 0; i < photoTopics.Length; i++)
+        #region ProjectTypes
+        var projectTypes = GetProjectTypes();
+        for (int i = 0; i < projectTypes.Length; i++)
         {
-            photoTopics[i].Priority = (short)(i + 1);
-            photoTopics[i].CategoryId = ((short)Domain.Enums.Categories.PhotoTopic);
+            projectTypes[i].Priority = (short)(i + 1);
+            projectTypes[i].CategoryId = ((short)Domain.Enums.Categories.ProjectType);
         }
-        basicDatas.AddRange(photoTopics);
+        basicDatas.AddRange(projectTypes);
         #endregion
         foreach (var item in basicDatas)
         {
@@ -180,7 +180,7 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             new Item("وام")
         ];
     }
-    private Item[] GetPhotoTopics()
+    private Item[] GetProjectTypes()
     {
         return
         [
