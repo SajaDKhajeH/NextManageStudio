@@ -63,9 +63,9 @@ public class GetProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
             CheckList = x.CheckList.Select(x => new ProjectCheckListDto
             {
                 Title = x.Title,
-                Creator = x.CreatedById.ToString(),
-                Done = x.IsDone,
-                DateTime = x.CreationTime.ToShamsiWithTime(),
+                DoneBy = x.DoneBy == null ? "-" : $"{x.DoneBy.FirstName} {x.DoneBy.LastName}",
+                IsDone = x.IsDone,
+                DoneTime = x.DoneTime == null ? "-" : x.DoneTime.Value.ToShamsiWithTime(),
                 ItemId = x.ItemId,
                 Priority = x.Priority
             }).ToList(),

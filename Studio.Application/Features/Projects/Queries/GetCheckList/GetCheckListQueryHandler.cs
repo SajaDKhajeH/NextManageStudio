@@ -21,11 +21,10 @@ public class GetCheckListQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<G
             {
                 ItemId = chk.ItemId,
                 Title = chk.Title,
-                DateTime = chk.CreationTime.ToShamsi(),
-                Creator = chk.CreatedById.ToString(),
-                Done = chk.IsDone
-            }))
-            .ToListAsync(cancellationToken);
+                DoneTime = chk.DoneTime == null ? "-" : chk.DoneTime.Value.ToShamsiWithTime(),
+                DoneBy = chk.DoneBy == null ? "-" : $"{chk.DoneBy.FirstName} {chk.DoneBy.LastName}",
+                IsDone = chk.IsDone
+            })).ToListAsync(cancellationToken);
 
             foreach (var chkList in projectCheckList)
             {
@@ -33,18 +32,10 @@ public class GetCheckListQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<G
                 {
                     ItemId = chkList.ItemId,
                     Title = chkList.Title,
-                    Creator = chkList.Creator,
-                    DateTime = chkList.DateTime,
-                    Done = chkList.Done
+                    DoneBy = chkList.DoneBy,
+                    DoneTime = chkList.DoneTime,
+                    IsDone = chkList.IsDone
                 });
-                //var item = items.SingleOrDefault(x => x.Id == chkList.Id);
-                //if (item != null)
-                //{
-                //    item.Title = chkList.Title;
-                //    item.DateTime = chkList.DateTime;
-                //    item.Creator = chkList.Creator;
-                //    item.Done = chkList.Done;
-                //}
             }
         }
         else

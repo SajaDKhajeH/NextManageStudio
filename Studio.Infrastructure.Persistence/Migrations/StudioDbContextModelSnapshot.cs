@@ -1539,17 +1539,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("CreatedById")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreationTime")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2(0)")
-                        .HasDefaultValueSql("GETDATE()");
-
                     b.Property<string>("Description")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
+
+                    b.Property<Guid?>("DoneById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DoneTime")
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<bool>("IsDone")
                         .HasColumnType("bit");
@@ -1569,6 +1567,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(255)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DoneById");
 
                     b.HasIndex("ItemId");
 
@@ -2471,6 +2471,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectCheckListItem", b =>
                 {
+                    b.HasOne("Studio.Domain.Entities.User", "DoneBy")
+                        .WithMany()
+                        .HasForeignKey("DoneById");
+
                     b.HasOne("Studio.Domain.Entities.Item", "Item")
                         .WithMany()
                         .HasForeignKey("ItemId")
@@ -2482,6 +2486,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("DoneBy");
 
                     b.Navigation("Item");
 

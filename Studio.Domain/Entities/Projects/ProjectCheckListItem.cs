@@ -9,8 +9,9 @@ public class ProjectCheckListItem
     public Item Item { get; set; }
     public Guid ProjectId { get; set; }
     public Project Project { get; set; }
-    public DateTime CreationTime { get; set; }
-    public Guid CreatedById { get; set; }
+    public DateTime? DoneTime { get; set; }
+    public Guid? DoneById { get; set; }
+    public User DoneBy { get; set; }
     public bool IsDone { get; set; }
     public string Description { get; set; }
 }

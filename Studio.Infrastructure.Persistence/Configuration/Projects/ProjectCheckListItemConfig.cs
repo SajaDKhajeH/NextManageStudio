@@ -16,13 +16,12 @@ public class ProjectCheckListItemConfig : IEntityTypeConfiguration<ProjectCheckL
             .HasMaxLength(4000)
             .IsRequired(false);
 
-        entity.Property(e => e.CreationTime)
+        entity.Property(e => e.DoneTime)
          .HasColumnType("datetime2(0)")
-         .HasDefaultValueSql("GETDATE()")
-         .IsRequired();
+         .IsRequired(false);
 
-        entity.Property(e => e.CreatedById)
-            .IsRequired();
+        entity.Property(e => e.DoneById)
+            .IsRequired(false);
 
         entity.Property(e => e.ProjectId)
             .IsRequired();

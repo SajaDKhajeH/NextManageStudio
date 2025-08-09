@@ -4,8 +4,8 @@ public class ProjectCheckListDto
 {
     public Guid ItemId { get; set; }
     public string Title { get; set; }
-    public bool? Done { get; set; }
-    public string Creator { get; set; }
-    public string DateTime { get; set; }
+    public bool? IsDone { get; set; }
+    public string DoneBy { get; set; }
+    public string DoneTime { get; set; }
     public int Priority { get; set; }
 }
