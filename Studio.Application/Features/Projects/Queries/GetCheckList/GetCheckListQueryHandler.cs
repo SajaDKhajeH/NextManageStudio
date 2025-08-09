@@ -1,4 +1,5 @@
-﻿using Studio.Shared.Extentions;
+﻿using Studio.Application.Features.Projects.Dtos;
+using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Projects.Queries.GetCheckList;
 

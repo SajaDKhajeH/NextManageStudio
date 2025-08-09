@@ -1,5 +1,7 @@
-﻿using Studio.Application.Features.Projects.Commands.CreateProject;
-using Studio.Application.Features.Projects.Queries.GetCheckList;
+﻿using Studio.Application.Dtos;
+using Studio.Application.Features.Projects.Commands.CreateProject;
+using Studio.Application.Features.Projects.Commands.Shared;
+using Studio.Application.Features.Projects.Dtos;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Projects.Queries.GetProject;
@@ -27,21 +29,21 @@ public class GetProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
                 Id = x.Id,
                 Desc = x.Description,
                 Expense = x.Price,
-                Location = new Dtos.ItemComboBoxDto { Id = x.ItemId, Title = x.Title }
+                Location = new ItemComboBoxDto { Id = x.ItemId, Title = x.Title }
             }).ToList(),
             Materials = x.Materials.Select(x => new ProjectMaterialModel
             {
                 Id = x.Id,
                 Desc = x.Description,
                 Expense = x.Price,
-                Material = new Dtos.ItemComboBoxDto { Id = x.ItemId, Title = x.Title }
+                Material = new ItemComboBoxDto { Id = x.ItemId, Title = x.Title }
             }).ToList(),
             Photos = x.Pictures.Select(x => new ProjectFileItemModel
             {
                 Id = x.Id,
                 Desc = x.Description,
                 Code = x.Title,
-                Worker = new Dtos.ItemComboBoxDto
+                Worker = new ItemComboBoxDto
                 {
                     Id = x.WorkerId ?? Guid.Empty,
                     Title = $"{x.Worker.FirstName} {x.Worker.LastName}"
@@ -52,7 +54,7 @@ public class GetProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
                 Id = x.Id,
                 Desc = x.Description,
                 Code = x.Title,
-                Worker = new Dtos.ItemComboBoxDto
+                Worker = new ItemComboBoxDto
                 {
                     Id = x.WorkerId ?? Guid.Empty,
                     Title = $"{x.Worker.FirstName} {x.Worker.LastName}"

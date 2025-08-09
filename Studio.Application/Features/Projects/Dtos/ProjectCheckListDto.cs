@@ -1,4 +1,4 @@
-﻿namespace Studio.Application.Features.Projects.Queries.GetCheckList;
+﻿namespace Studio.Application.Features.Projects.Dtos;
 
 public class ProjectCheckListDto
 {

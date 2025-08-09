@@ -1,49 +1,11 @@
-﻿using FluentValidation;
-using Microsoft.Extensions.Localization;
-using Studio.Domain.ValueObjects;
+﻿using Microsoft.Extensions.Localization;
+using Studio.Application.Features.Projects.Commands.Shared;
 
 namespace Studio.Application.Features.Projects.Commands.CreateProject;
 
-public class CreateProjectCommandValidator : AbstractValidator<CreateProjectCommand>
+public class CreateProjectCommandValidator : ProjectUpsertValidator<CreateProjectCommand>
 {
-    public CreateProjectCommandValidator(IStringLocalizer<SharedResource> localizer)
+    public CreateProjectCommandValidator(IStringLocalizer<SharedResource> localizer) : base(localizer)
     {
-        RuleFor(x => x.ProjectTitle)
-            .NotEmpty()
-            .WithMessage(localizer["Title is required."])
-            .MaximumLength(255)
-            .WithMessage(localizer["TitleMaxLength"]);
-
-        RuleFor(x => x.StartDate)
-            .NotEmpty()
-            .WithMessage(localizer["DateRequired"])
-            .Must(x => new PersianDate(x).HasDate)
-            .WithMessage(localizer["InvalidDate"]);
-
-        RuleFor(x => x.EndDate)
-            .NotEmpty()
-            .WithMessage(localizer["DateRequired"])
-            .Must(x => new PersianDate(x).HasDate)
-            .WithMessage(localizer["InvalidDate"]);
-
-        RuleFor(x => x.FamilyId)
-          .NotEmpty()
-          .WithMessage("family is required");
-
-        RuleFor(x => x)
-            .Must(CheckProjectRangeDate)
-            .WithMessage("بازه زمانی بین تاریخ شروع و پایان پروژه معتبر نیست");
-
-    }
-    private bool CheckProjectRangeDate(CreateProjectCommand project)
-    {
-        var endDate = new PersianDate(project.EndDate).MiladiDate;
-        var startDate = new PersianDate(project.StartDate).MiladiDate;
-
-        if (endDate < startDate)
-        {
-            return false;
-        }
-        return true;
     }
 }

@@ -6,6 +6,7 @@ using Studio.Application.Features.Projects.Commands.CreateProject;
 using Studio.Application.Features.Projects.Commands.DeleteProject;
 using Studio.Application.Features.Projects.Commands.FailedProject;
 using Studio.Application.Features.Projects.Commands.UpdateProject;
+using Studio.Application.Features.Projects.Dtos;
 using Studio.Application.Features.Projects.Queries.GetAllProjects;
 using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
 using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForDesigner;
