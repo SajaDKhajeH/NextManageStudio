@@ -68,7 +68,7 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
             Date = x.Date,
             SumPrice = x.SumPrice,
             SumDiscount = x.SumDiscount,
-            FinanStatus = x.Family.FinanStatus
+            FinanStatus = (x.FinalPrice - x.PaidPrice).ToFinanPrice()
         }).ToListAsync(cancellationToken);
 
         return new PaginatedResultDto<InvoiceDto>

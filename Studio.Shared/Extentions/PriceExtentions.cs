@@ -11,4 +11,17 @@ public static class PriceExtentions
         }
         return p;
     }
+    public static string ToFinanPrice(this decimal price, string? unit)
+    {
+        if (price > 0)
+            return $"{price.ToString("N0").ToPersianNumber()}{(unit == null ? "" : $" {unit}")} بستانکار";
+        else if (price < 0)
+            return $"{Math.Abs(price).ToString("N0").ToPersianNumber()}{(unit == null ? "" : $" {unit}")} بدهکار";
+        else
+            return "تسویه";
+    }
+    public static string ToFinanPrice(this decimal price)
+    {
+        return ToFinanPrice(price, null);
+    }
 }

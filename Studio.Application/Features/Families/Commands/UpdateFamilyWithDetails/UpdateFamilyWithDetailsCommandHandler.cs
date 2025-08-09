@@ -22,9 +22,12 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                         .Select(x => x.Id)
                         .SingleOrDefaultAsync();
 
-                    if (duplicateFatherMobileId != request.Father.Id)
+                    if (duplicateFatherMobileId != Guid.Empty)
                     {
-                        return Result<Guid>.Failed("شماره موبایل پدر قبلا در سیستم ذخیره شده!");
+                        if (duplicateFatherMobileId != request.Father.Id)
+                        {
+                            return Result<Guid>.Failed("شماره موبایل پدر قبلا در سیستم ذخیره شده!");
+                        }
                     }
                 }
 
@@ -73,9 +76,12 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                         .Select(x => x.Id)
                         .SingleOrDefaultAsync();
 
-                    if (duplicateMotherMobileId != request.Mother.Id)
+                    if (duplicateMotherMobileId != Guid.Empty)
                     {
-                        return Result<Guid>.Failed("شماره موبایل مادر قبلا در سیستم ذخیره شده!");
+                        if (duplicateMotherMobileId != request.Mother.Id)
+                        {
+                            return Result<Guid>.Failed("شماره موبایل مادر قبلا در سیستم ذخیره شده!");
+                        }
                     }
                 }
 

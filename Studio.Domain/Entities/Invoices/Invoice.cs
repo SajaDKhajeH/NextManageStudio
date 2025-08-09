@@ -11,6 +11,13 @@ public class Invoice : BaseEntity<Guid>
     public DateTime DateMiladi { get; set; }
     public decimal SumPrice { get; set; }
     public decimal SumDiscount { get; set; }
+    public decimal FinalPrice
+    {
+        get
+        {
+            return SumPrice + TaxPrice - SumDiscount;
+        }
+    }
     public decimal TaxPrice { get; set; }
     public byte TaxPercent { get; set; }
     public decimal PaidPrice { get; set; }

@@ -33,6 +33,7 @@ public class Project : BaseEntity<Guid>
     public ICollection<ProjectFile> Videos { get; set; }
     public ICollection<ProjectCheckListItem> CheckList { get; set; }
     public ICollection<Invoice> Invoices { get; set; }
+    public ICollection<Pay> Payments { get; set; }
     public bool IsForce { get; set; }
     public string VideosDirectory { get; set; }
     public ICollection<Schedule> Schedules { get; set; }
