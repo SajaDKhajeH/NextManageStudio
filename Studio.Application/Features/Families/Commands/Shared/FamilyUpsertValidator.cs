@@ -9,7 +9,7 @@ public class FamilyUpsertValidator<T> : BaseAbstractValidator<T> where T : IFami
     public FamilyUpsertValidator(IStringLocalizer<SharedResource> localizer)
     {
         RuleFor(f => f.Title)
-     .NotEmpty()
+     .Must(CheckTitleEmpty)
      .WithMessage(localizer["Title is required."]);
 
         RuleFor(x => x.Father)

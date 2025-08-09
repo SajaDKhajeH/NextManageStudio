@@ -1,17 +1,11 @@
-﻿using FluentValidation;
-using Microsoft.Extensions.Localization;
+﻿using Microsoft.Extensions.Localization;
+using Studio.Application.Features.BasicInfo.Commands.Shared;
 
 namespace Studio.Application.Features.Items.Commands.CreateItem;
 
-public class CreateItemCommandValidator : BaseAbstractValidator<CreateItemCommand>
+public class CreateItemCommandValidator : ItemUpsertValidator<CreateItemCommand>
 {
-    public CreateItemCommandValidator(IStringLocalizer<SharedResource> localizer)
+    public CreateItemCommandValidator(IStringLocalizer<SharedResource> localizer) : base(localizer)
     {
-        RuleFor(i => i.Title)
-            .Must(CheckTitleEmpty).WithMessage(localizer["TitleRequired"])
-            .MaximumLength(100).WithMessage(localizer["TitleMaxLength"]);
-
-        RuleFor(i => i.CategoryId)
-            .NotEmpty().WithMessage(localizer["CategoryRequired"]);
     }
 }

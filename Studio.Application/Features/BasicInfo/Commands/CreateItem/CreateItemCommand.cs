@@ -1,4 +1,6 @@
-﻿namespace Studio.Application.Features.Items.Commands.CreateItem;
+﻿using Studio.Application.Features.BasicInfo.Commands.Shared;
+
+namespace Studio.Application.Features.Items.Commands.CreateItem;
 
 public record CreateItemCommand(
     string Title,
@@ -6,4 +8,4 @@ public record CreateItemCommand(
     bool Active,
     short Priority,
     string Color
-) : IRequest<Result<Guid>>;
+) : IItemUpsert, IRequest<Result<Guid>>;
