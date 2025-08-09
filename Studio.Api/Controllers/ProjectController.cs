@@ -2,6 +2,7 @@
 using Studio.Application.Common;
 using Studio.Application.Dtos;
 using Studio.Application.Features.Projects.Commands.ChangeProjectStatus;
+using Studio.Application.Features.Projects.Commands.CheckListDone;
 using Studio.Application.Features.Projects.Commands.CreateProject;
 using Studio.Application.Features.Projects.Commands.DeleteProject;
 using Studio.Application.Features.Projects.Commands.FailedProject;
@@ -36,7 +37,7 @@ public class ProjectController : BaseController
 
     [HttpGet]
     public async Task<ActionResult<List<ProjectCheckListDto>>> GetCheckList([FromQuery] GetCheckListQuery query)
-    => await Mediator.Send(query);
+        => await Mediator.Send(query);
 
     [HttpGet]
     public async Task<ActionResult<Result<List<GetAllProjectsWithDetailViewModel>>>> GetAllProjectsWithDetail([FromQuery] GetAllProjectsWithDetailQuery query)
@@ -50,5 +51,8 @@ public class ProjectController : BaseController
         => await Mediator.Send(query);
     [HttpGet]
     public async Task<ActionResult<Result<CreateProjectCommand>>> Get([FromQuery] GetProjectQuery query)
+        => await Mediator.Send(query);
+    [HttpPut]
+    public async Task<ActionResult<Result>> SetCheckListDone(CheckListDoneCommand query)
         => await Mediator.Send(query);
 }
