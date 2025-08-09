@@ -14,13 +14,6 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
 
     public async Task<Result<Guid>> Handle(CreateInvoiceCommand request, CancellationToken cancellationToken = default)
     {
-        //if (request.Status != (int)Domain.Enums.InvoiceStatus.Incomplete)
-        //{
-        //    if (request.InvoiceDetails.Count == 0)
-        //    {
-        //        return Result<Guid>.Failed("لطفاً اقلام فاکتور را مشخص کنید");
-        //    }
-        //}
         var user = await uow.Users
             .Where(x => x.Id == currentUserService.UserId)
             .Select(x => new
@@ -44,10 +37,6 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
         {
             return Result<Guid>.Failed("لطفا قیمت فروش تمامی اقلام فاکتور را مشخص کنید");
         }
-        if (request.InvoiceDetails.Any(x => x.IsGift && x.Count > 1))
-        {
-            return Result<Guid>.Failed("اقلام هدیه را نمی توانید بیش از یکی ثبت کنید");
-        }
         var family = await uow.Families
             .Where(x => x.Id == request.FamilyId)
             .Select(x => new
@@ -68,14 +57,7 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
             DetailCount = request.DetailCount,
             //DiscountPercent = request.DiscountPercent,
             Description = request.Desc,
-            IsForceDesign = request.IsForceDesign,
-            TypePhotographyId = request.TypePhotographyId,
-            PhotographerId = request.PhotographerId,
-            DesignerId = request.DesignerId,
-            IsGift = request.IsGift,
             IsArchive = request.IsArchive,
-            Delivered = request.Delivered,
-            NeedEditedPictures = request.NeedEditedPictures,
             ProjectId = request.ProjectId
         };
         invoice.InvoiceDetails = new List<InvoiceDetail>();
@@ -87,11 +69,9 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
                 ProductId = detail.ProductId,
                 Price = detail.Price,
                 Count = detail.Count,
-                ShotCount = detail.ShotCount,
                 SumPrice = detail.Price * detail.Count,
                 Description = detail.Desc,
                 BuyPrice = detail.BuyPrice,
-                IsGift = detail.IsGift
             };
 
             invoice.InvoiceDetails.Add(invoiceDetail);

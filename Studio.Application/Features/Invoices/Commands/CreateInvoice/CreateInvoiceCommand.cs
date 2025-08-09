@@ -8,25 +8,15 @@ public class CreateInvoiceCommand : IRequest<Result<Guid>>
     public decimal SumDiscount { get; set; }
     public decimal PaidPrice { get; set; }
     public byte DetailCount { get; set; }
-    //public decimal DiscountPercent { get; set; }
     public string Desc { get; set; }
-    public bool IsForceDesign { get; set; }
-    public Guid? TypePhotographyId { get; set; }
-    public Guid? PhotographerId { get; set; }
-    public Guid? DesignerId { get; set; }
-    public bool IsGift { get; set; }
     public bool IsArchive { get; set; }
-    public bool Delivered { get; set; }
-    public bool NeedEditedPictures { get; set; }
-    public Guid? ProjectId{ get; set; }
+    public Guid? ProjectId { get; set; }
     public List<CreateInvoiceDetailRequest> InvoiceDetails { get; set; }
 }
 public record CreateInvoiceDetailRequest(
 Guid ProductId,
 decimal Price,
 int Count,
-short ShotCount,
 string Desc,
-decimal BuyPrice,
-bool IsGift
+decimal BuyPrice
 );

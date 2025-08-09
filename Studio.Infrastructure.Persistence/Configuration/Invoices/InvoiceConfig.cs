@@ -20,24 +20,6 @@ public class InvoiceConfig : IEntityTypeConfiguration<Invoice>
         .OnDelete(DeleteBehavior.Cascade);
 
         entity
-        .HasOne(i => i.TypePhotography)
-        .WithMany()
-        .HasForeignKey(i => i.TypePhotographyId)
-        .OnDelete(DeleteBehavior.Restrict);
-
-        entity
-        .HasOne(i => i.Photographer)
-        .WithMany()
-        .HasForeignKey(i => i.PhotographerId)
-        .OnDelete(DeleteBehavior.Restrict);
-
-        entity
-        .HasOne(i => i.Designer)
-        .WithMany()
-        .HasForeignKey(i => i.DesignerId)
-        .OnDelete(DeleteBehavior.Restrict);
-
-        entity
         .HasMany(i => i.InvoiceDetails)
         .WithOne(d => d.Invoice)
         .HasForeignKey(d => d.InvoiceId)
@@ -58,10 +40,7 @@ public class InvoiceConfig : IEntityTypeConfiguration<Invoice>
 
         entity.Property(i => i.Description)
         .HasMaxLength(4000)
-        .IsRequired();
-
-        entity.Property(i => i.IsGift)
-        .IsRequired();
+        .IsRequired(false);
 
         entity.Property(i => i.IsArchive)
         .HasDefaultValue(false);

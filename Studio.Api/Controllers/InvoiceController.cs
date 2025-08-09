@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common;
 using Studio.Application.Features.Invoices.Commands.CreateInvoice;
 using Studio.Application.Features.Invoices.Commands.DeleteInvoice;
-using Studio.Application.Features.Invoices.Commands.UpdateDeliveredStatus;
 using Studio.Application.Features.Invoices.Commands.UpdateInvoice;
 using Studio.Application.Features.Invoices.Queries;
 using Studio.Application.Features.Invoices.Queries.GetInvoice;
@@ -30,9 +29,6 @@ public class InvoiceController : BaseController
         var command = new DeleteInvoiceCommand(id);
         return await Mediator.Send(command);
     }
-    [HttpPut("UpdateDeliveredStatus")]
-    public async Task<ActionResult<Result>> UpdateDeliveredStatus(UpdateInvoiceDeliveredStatusCommand command)
-        => await Mediator.Send(command);
     [HttpGet]
     public async Task<ActionResult<Result<GetInvoiceDto>>> Get([FromQuery] GetInvoiceQuery query)
         => await Mediator.Send(query);

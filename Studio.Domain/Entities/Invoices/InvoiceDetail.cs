@@ -11,6 +11,4 @@ public class InvoiceDetail : BaseEntity<Guid>
     public decimal SumPrice { get; set; }
     public string Description { get; set; }
     public decimal BuyPrice { get; set; }
-    public short ShotCount { get; set; }
-    public bool IsGift { get; set; }
 }

@@ -13,13 +13,6 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
 {
     public async Task<Result<Guid>> Handle(UpdateInvoiceCommand request, CancellationToken cancellationToken = default)
     {
-        //if (request.Status != (int)Domain.Enums.InvoiceStatus.Incomplete)
-        //{
-        //    if (request.InvoiceDetails.Count == 0)
-        //    {
-        //        return Result<Guid>.Failed("لطفاً اقلام فاکتور را مشخص کنید");
-        //    }
-        //}
         var user = await uow.Users
             .Where(x => x.Id == currentUserService.UserId)
             .Select(x => new
@@ -42,10 +35,6 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
         if (request.InvoiceDetails.Any(x => x.Price == 0))
         {
             return Result<Guid>.Failed("لطفا قیمت فروش تمامی اقلام فاکتور را مشخص کنید");
-        }
-        if (request.InvoiceDetails.Any(x => x.IsGift && x.Count > 1))
-        {
-            return Result<Guid>.Failed("اقلام هدیه را نمی توانید بیش از یکی ثبت کنید");
         }
 
         var family = await uow.Families
@@ -70,14 +59,7 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
         invoice.DetailCount = request.DetailCount;
         //invoice.DiscountPercent = request.DiscountPercent;
         invoice.Description = request.Desc;
-        invoice.IsForceDesign = request.IsForceDesign;
-        invoice.TypePhotographyId = request.TypePhotographyId;
-        invoice.PhotographerId = request.PhotographerId;
-        invoice.DesignerId = request.DesignerId;
-        invoice.IsGift = request.IsGift;
         invoice.IsArchive = request.IsArchive;
-        invoice.Delivered = request.Delivered;
-        invoice.NeedEditedPictures = request.NeedEditedPictures;
 
         invoice.InvoiceDetails = new List<InvoiceDetail>();
         foreach (var detail in request.InvoiceDetails)
@@ -88,11 +70,9 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
                 ProductId = detail.ProductId,
                 Price = detail.Price,
                 Count = detail.Count,
-                ShotCount = detail.ShotCount,
                 SumPrice = detail.Price * detail.Count,
                 Description = detail.Desc,
-                BuyPrice = detail.BuyPrice,
-                IsGift = detail.IsGift
+                BuyPrice = detail.BuyPrice
             };
 
             invoice.InvoiceDetails.Add(invoiceDetail);
@@ -122,33 +102,6 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
             CreatedById = currentUserService.UserId
         });
         uow.Invoices.Update(invoice);
-
-        ////TODO::
-        //var text = status.NotificationTemplate;
-        ////text = text.Replace("{{عنوان خانواده}}", familyInfo.F_Title);
-        ////text = text.Replace("{{مجموع فاکتور}}", factorInfo.F_SumPrice.ShowPrice(TextAfterPrice));
-        ////text = text.Replace("{{مجموع تخفیف}}", (factorInfo.F_SumDiscountPrice == null || factorInfo.F_SumDiscountPrice == 0 ? "---" : factorInfo.F_SumDiscountPrice.Value.ShowPrice(TextAfterPrice)));
-        ////text = text.Replace("{{مانده حساب}}", (factorInfo.ModPrice == 0 ? "---" : factorInfo.ModPrice.ShowPrice(TextAfterPrice)));
-        ////text = text.Replace("{{لینک فاکتور}}", FactorLink);
-        //var notification = new Notification
-        //{
-        //    Text = text,
-        //    SentAt = DateTime.UtcNow,
-        //    IsSms = true,
-        //    IsEmail = false
-        //};
-        //if (status.SendToFather && family.FatherId.HasValue)
-        //{
-        //    var fatherNotif = notification.Clone();
-        //    fatherNotif.PersonId = family.FatherId.Value;
-        //    uow.Notifications.Add(fatherNotif);
-        //}
-        //if (status.SendToMother && family.MotherId.HasValue)
-        //{
-        //    var motherNotif = notification.Clone();
-        //    motherNotif.PersonId = family.MotherId.Value;
-        //    uow.Notifications.Add(motherNotif);
-        //}
 
 
         var result = await uow.SaveChangesAsync(cancellationToken);

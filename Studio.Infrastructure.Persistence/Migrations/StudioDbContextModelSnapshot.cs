@@ -452,16 +452,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<bool>("Delivered")
-                        .HasColumnType("bit");
-
                     b.Property<string>("Description")
-                        .IsRequired()
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
-
-                    b.Property<Guid?>("DesignerId")
-                        .HasColumnType("uniqueidentifier");
 
                     b.Property<byte>("DetailCount")
                         .HasColumnType("tinyint");
@@ -480,26 +473,14 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<bool>("IsForceDesign")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsGift")
-                        .HasColumnType("bit");
-
                     b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<bool>("NeedEditedPictures")
-                        .HasColumnType("bit");
-
                     b.Property<decimal>("PaidPrice")
                         .HasColumnType("decimal(18,2)");
-
-                    b.Property<Guid?>("PhotographerId")
-                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid?>("ProjectId")
                         .HasColumnType("uniqueidentifier");
@@ -519,20 +500,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
-                    b.Property<Guid?>("TypePhotographyId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    b.HasIndex("DesignerId");
 
                     b.HasIndex("FamilyId");
 
-                    b.HasIndex("PhotographerId");
-
                     b.HasIndex("ProjectId");
-
-                    b.HasIndex("TypePhotographyId");
 
                     b.ToTable("Invoice", "base");
                 });
@@ -606,9 +578,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("InvoiceId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<bool>("IsGift")
-                        .HasColumnType("bit");
-
                     b.Property<Guid?>("ModifiedById")
                         .HasColumnType("uniqueidentifier");
 
@@ -620,9 +589,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uniqueidentifier");
-
-                    b.Property<short>("ShotCount")
-                        .HasColumnType("smallint");
 
                     b.Property<decimal>("SumPrice")
                         .HasColumnType("decimal(18,2)");
@@ -2224,40 +2190,19 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Studio.Domain.Entities.Invoices.Invoice", b =>
                 {
-                    b.HasOne("Studio.Domain.Entities.User", "Designer")
-                        .WithMany()
-                        .HasForeignKey("DesignerId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("Studio.Domain.Entities.Family", "Family")
                         .WithMany()
                         .HasForeignKey("FamilyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Studio.Domain.Entities.User", "Photographer")
-                        .WithMany()
-                        .HasForeignKey("PhotographerId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
                         .WithMany("Invoices")
                         .HasForeignKey("ProjectId");
 
-                    b.HasOne("Studio.Domain.Entities.Item", "TypePhotography")
-                        .WithMany()
-                        .HasForeignKey("TypePhotographyId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Designer");
-
                     b.Navigation("Family");
 
-                    b.Navigation("Photographer");
-
                     b.Navigation("Project");
-
-                    b.Navigation("TypePhotography");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Invoices.InvoiceChange", b =>

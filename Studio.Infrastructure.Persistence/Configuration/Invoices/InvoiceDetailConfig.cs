@@ -25,7 +25,6 @@ public class InvoiceDetailConfig : IEntityTypeConfiguration<InvoiceDetail>
         .HasForeignKey(d => d.ProductId)
         .OnDelete(DeleteBehavior.Restrict);
 
-        // تنظیم فیلد‌ها
         entity.Property(d => d.Price)
         .IsRequired();
 
@@ -36,12 +35,7 @@ public class InvoiceDetailConfig : IEntityTypeConfiguration<InvoiceDetail>
         .IsRequired();
 
         entity.Property(d => d.Description)
-        .HasMaxLength(4000);
-
-        entity.Property(d => d.IsGift)
-        .IsRequired();
-
-        entity.Property(d => d.ShotCount)
-        .IsRequired();
+        .HasMaxLength(4000)
+        .IsRequired(false);
     }
 }

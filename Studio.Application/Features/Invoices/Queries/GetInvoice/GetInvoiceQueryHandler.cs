@@ -12,21 +12,15 @@ public class GetInvoiceQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
             Date = x.Date,
             Desc = x.Description,
             DiscountPercent = x.DiscountPercent,
-            TypePhotographiId = x.TypePhotographyId,
-            PhotographerId = x.PhotographerId,
-            ForceDesign = x.IsForceDesign,
-            NeedEditedPictures = x.NeedEditedPictures,
             InvoiceDetails = x.InvoiceDetails.Select(d => new GetInvoiceDetailDto
             {
                 Count = d.Count,
                 Desc = d.Description,
                 Id = d.Id,
-                IsGift = d.IsGift,
                 Price = d.Price,
                 ProductGroupTitle = d.Product.Group.Title,
                 ProductId = d.ProductId,
                 ProductTitle = d.Product.Title,
-                ShotCount = d.ShotCount
             }).ToList()
         }).FirstOrDefaultAsync(cancellationToken);
         if (invoice == null)

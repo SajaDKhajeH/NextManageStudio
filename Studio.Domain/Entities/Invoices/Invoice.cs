@@ -17,17 +17,7 @@ public class Invoice : BaseEntity<Guid>
     public byte DetailCount { get; set; }
     public decimal DiscountPercent { get; set; }
     public string Description { get; set; }
-    public bool IsForceDesign { get; set; }
-    public Guid? TypePhotographyId { get; set; }
-    public Item TypePhotography { get; set; }
-    public Guid? PhotographerId { get; set; }
-    public User Photographer { get; set; }
-    public Guid? DesignerId { get; set; }
-    public User Designer { get; set; }
-    public bool IsGift { get; set; }
     public bool IsArchive { get; set; }
-    public bool Delivered { get; set; }
-    public bool NeedEditedPictures { get; set; }
     public Guid? ProjectId { get; set; }
     public Project Project { get; set; }
     public ICollection<InvoiceDetail> InvoiceDetails { get; set; }

@@ -57,8 +57,6 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
         // صفحه‌بندی داده‌ها
         var totalCount = await factorsQuery.CountAsync();
         var items = await factorsQuery
-        .OrderByDescending(f => f.IsForceDesign) // ترتیب براساس طراحی فورس
-        //.ThenBy(f => f.LastChange.CreationTime)           // سپس براساس تاریخ آخرین تغییر
         .Skip(request.PageIndex * request.PageSize)
         .Take(request.PageSize)
         .Select(x => new InvoiceDto
@@ -67,8 +65,6 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
             FamilyId = x.FamilyId,
             FamilyTitle = x.Family.Title,
             InvoiceNumber = x.InvoiceNumber,
-            Photographer = x.Photographer == null ? "" : $"{x.Photographer.FirstName} {x.Photographer.LastName}",
-            Designer = x.Designer == null ? "" : $"{x.Designer.FirstName} {x.Designer.LastName}",
             Date = x.Date,
             SumPrice = x.SumPrice,
             SumDiscount = x.SumDiscount,
