@@ -4,6 +4,7 @@ using Studio.Api;
 using System.Globalization;
 using Studio.Infrastructure.Middlewares;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,6 +38,12 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<StudioDbContext>();
+    db.Database.Migrate();
+}
 
 // Global exception handling middleware
 app.UseExceptionHandler(errorApp =>
