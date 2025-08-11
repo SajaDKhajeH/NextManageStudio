@@ -15,6 +15,8 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
         var projectsQuery = uow.Projects
             .Where(x => readyForDesignStatusIds.Contains(x.StatusId));
 
+        projectsQuery = projectsQuery.Where(x => x.DesginerId == null || x.DesginerId == currentUserService.UserId);
+
         if (!string.IsNullOrEmpty(request.StartDate))
         {
             //projectsQuery = projectsQuery.Where(x => x.StartDate > request.StartDate);
@@ -31,10 +33,10 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
         {
             projectsQuery = projectsQuery.Where(x => x.ProjectTypeId == request.ProjectTypeId);
         }
-        if (request.DesignerId.HasValue)
-        {
-            projectsQuery = projectsQuery.Where(x => x.DesginerId == request.DesignerId);
-        }
+        //if (request.DesignerId.HasValue)
+        //{
+        //    projectsQuery = projectsQuery.Where(x => x.DesginerId == request.DesignerId);
+        //}
         if (request.PhotographerId.HasValue)
         {
             projectsQuery = projectsQuery.Where(x => x.Pictures.Any(y => y.WorkerId == request.PhotographerId));
@@ -82,7 +84,7 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
                 CreationDate = x.P.CreationTime.ToShamsi(),
                 CreationTime = x.P.CreationTime.TimeOfDay.ToTime(),
                 Creator = $"{x.U.FirstName} {x.U.LastName}",
-                StatusId = x.P.DesignerStepId ?? firstStep
+                StatusId = x.P.DesignerStepId ?? (x.P.DesginerId == null ? Guid.Empty : firstStep)
             }).ToListAsync(cancellationToken);
 
         return Result<List<GetAllProjectsWithDetailForDesignerViewModel>>.Ok(projects);

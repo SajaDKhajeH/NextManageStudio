@@ -39,11 +39,6 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider.GetRequiredService<StudioDbContext>();
-    db.Database.Migrate();
-}
 
 // Global exception handling middleware
 app.UseExceptionHandler(errorApp =>

@@ -39,7 +39,16 @@ public class GetWorkerStepsQueryHandler(IStudioUnitOfWork uow, ICurrentUserServi
                     x.CanGoPre
                 }).ToListAsync(cancellationToken);
 
-        var data = new List<GetWorkerStepsDto>();
+        var data = new List<GetWorkerStepsDto>()
+        {
+            new GetWorkerStepsDto
+            {
+                Id = Guid.Empty,
+                Title = "پروژه های آزاد",
+                CanGoNext = true,
+                Color = "#ffff"
+            }
+        };
         foreach (var item in items)
         {
             var d = new GetWorkerStepsDto
