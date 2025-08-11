@@ -7,6 +7,6 @@ namespace Studio.Api.Controllers;
 public class NotificationController : BaseController
 {
     [HttpGet]
-    public async Task<ActionResult<PaginatedResultDto<GetNotifications  Dto>>> GetNotifications([FromQuery] GetNotificationsQuery query)
+    public async Task<ActionResult<PaginatedResultDto<GetNotificationsDto>>> GetNotifications([FromQuery] GetNotificationsQuery query)
         => await Mediator.Send(query);
 }
