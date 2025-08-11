@@ -1,5 +1,6 @@
 ﻿using Studio.Domain.Entities.Projects;
 using Studio.Domain.ValueObjects;
+using System.Text;
 
 namespace Studio.Application.Features.Projects.Commands.UpdateProject;
 
@@ -51,7 +52,7 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
         //    }).ToList();
         //}
 
-       
+
         if (request.Materials?.Any() ?? false)
         {
             project.Materials = request.Materials.Select(x => new ProjectExpense
@@ -116,16 +117,57 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
 
         uow.Projects.Update(project);
 
-        if (request.ScheduleId.HasValue)
-        {
-            var schedule = uow.Schedules.Where(x => x.Id == request.ScheduleId.Value).Single();
-            schedule.ProjectId = project.Id;
-            uow.Schedules.Update(schedule);
-        }
+        //if (request.ScheduleId.HasValue)
+        //{
+        //    var schedule = uow.Schedules.Where(x => x.Id == request.ScheduleId.Value).Single();
+        //    schedule.ProjectId = project.Id;
+        //    uow.Schedules.Update(schedule);
+        //}
+        LogUpdateProject(project);
         var result = await uow.SaveChangesAsync(cancellationToken);
         if (!result.Success)
             return result.Failed<Guid>();
 
         return Result<Guid>.Ok(project.Id);
+    }
+
+    private void LogUpdateProject(Project project)
+    {
+        var oldProject = uow.Projects.AsNoTracking().Single(x => x.Id == project.Id);
+        StringBuilder sb = new StringBuilder("ویرایش پروژه ");
+
+        if (!oldProject.Title.Equals(project.Title))
+        {
+            sb.AppendLine($"تغییر عنوان از {oldProject.Title} به {project.Title}");
+        }
+
+        if (!oldProject.StartDate.Equals(project.StartDate))
+        {
+            sb.AppendLine($"تغییر تاریخ شروع از {oldProject.StartDate} به {project.StartDate}");
+        }
+
+        if (!oldProject.EndDate.Equals(project.EndDate))
+        {
+            sb.AppendLine($"تغییر تاریخ شروع از {oldProject.EndDate} به {project.EndDate}");
+        }
+
+        if (!oldProject.ProjectTypeId.Equals(project.ProjectTypeId))
+        {
+            sb.AppendLine($"تغییر نوع پروژه از {oldProject.ProjectType.Title} به {project.ProjectType.Title}");
+        }
+
+        if (!oldProject.IsForce.Equals(project.IsForce))
+        {
+            Func<bool, string> GetForceText = force => force ? "فوری" : "غیرفوری";
+            sb.AppendLine($"تغییر وضعیت فوری پروژه از {GetForceText(oldProject.IsForce)} به {GetForceText(project.IsForce)}");
+        }
+        uow.ProjectLogs.Add(new ProjectLog
+        {
+            ProjectId = project.Id,
+            ProjectStatusId = project.StatusId,
+            DesignerStepId = project.DesignerStepId,
+            EditorStepId = project.EditorStepId,
+            Text = sb.ToString()
+        });
     }
 }

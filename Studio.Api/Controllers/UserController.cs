@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common;
 using Studio.Application.Dtos;
 using Studio.Application.Features.Users.Commands.CreateUser;
@@ -11,7 +10,6 @@ using Studio.Application.Features.Users.Queries.GetUsers;
 using Studio.Application.Features.Users.Queries.GetWorkerSteps;
 using Studio.Application.Features.Users.Queries.UserDataPermissions;
 using Studio.Shared.Dtos;
-using System;
 
 namespace Studio.Api.Controllers;
 
@@ -63,7 +61,7 @@ public class UserController : BaseController
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllVideographers([FromQuery] GetAllUsersQuery query)
     {
         Domain.Enums.Roles[] filters =
-{
+        {
                 Domain.Enums.Roles.Videographer
         };
         query.Role = filters;
@@ -73,7 +71,7 @@ public class UserController : BaseController
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllDesigners([FromQuery] GetAllUsersQuery query)
     {
         Domain.Enums.Roles[] filters =
-{
+        {
                 Domain.Enums.Roles.Designer
         };
         query.Role = filters;

@@ -38,14 +38,11 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
 
         if (request.CheckList?.Any() ?? false)
         {
-            //var items = uow.Items.Where(x => itemsIds.Contains(x.Id)).ToList();
             project.CheckList = request.CheckList.Select(x => new ProjectCheckListItem
             {
                 ItemId = x.ItemId,
                 Priority = x.Priority,
                 Title = x.Title,
-                //IsDone = x.IsDone,
-                //Description = x.des
             }).ToList();
         }
         if (request.Materials?.Any() ?? false)
@@ -103,10 +100,21 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
             schedule.ProjectId = project.Id;
             uow.Schedules.Update(schedule);
         }
+        LogCreateProject(project);
         var result = await uow.SaveChangesAsync(cancellationToken);
         if (!result.Success)
             return result.Failed<Guid>();
 
         return Result<Guid>.Ok(project.Id);
+    }
+
+    private void LogCreateProject(Project project)
+    {
+        uow.ProjectLogs.Add(new ProjectLog
+        {
+            ProjectId = project.Id,
+            ProjectStatusId = project.StatusId,
+            Text = $"ایجاد پروژه {project.Title}"
+        });
     }
 }

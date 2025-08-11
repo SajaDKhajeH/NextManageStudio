@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Studio.Application.Common.Interfaces;
 using Studio.Domain.Common;
+using Studio.Domain.Entities.Projects;
 
 namespace Studio.Infrastructure.Persistence.Interceptors;
 
@@ -18,6 +19,11 @@ public class CreationInfoInterceptor(ICurrentUserService currentUserService) : S
             {
                 entity.CreationTime = DateTime.UtcNow;
                 entity.CreatedById = currentUserService.UserId;
+            }
+            else if (entry.Entity is ProjectLog projectLog /*&& entry.State == EntityState.Added always is add*/)
+            {
+                projectLog.CreationTime = DateTime.UtcNow;
+                projectLog.CreatedById = currentUserService.UserId;
             }
         }
 

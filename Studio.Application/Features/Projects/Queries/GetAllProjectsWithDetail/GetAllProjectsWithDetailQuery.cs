@@ -12,4 +12,5 @@ public class GetAllProjectsWithDetailQuery : IRequest<Result<List<GetAllProjects
     public Guid? VideographerId { get; set; }
     public Guid? DesignerStep { get; set; }
     public Guid? EditorStep { get; set; }
+    public Guid? CreatorId { get; set; }
 }

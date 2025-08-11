@@ -1,4 +1,5 @@
-﻿using Studio.Shared.Extentions;
+﻿using Studio.Domain.ValueObjects;
+using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
 
@@ -8,13 +9,15 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
     {
         var projectsQuery = uow.Projects.AsQueryable();
 
-        if (!string.IsNullOrEmpty(request.StartDate))
+        var startDate = new PersianDate(request.StartDate);
+        if (startDate.HasDate && startDate.IsValidDate)
         {
-            //projectsQuery = projectsQuery.Where(x => x.StartDate > request.StartDate);
+            projectsQuery = projectsQuery.Where(x => x.StartDateMiladi.Date >= startDate.MiladiDate);
         }
-        if (!string.IsNullOrEmpty(request.EndDate))
+        var endDate = new PersianDate(request.EndDate);
+        if (endDate.HasDate && endDate.IsValidDate)
         {
-            //projectsQuery = projectsQuery.Where(x => x.EndDate > request.EndDate);
+            projectsQuery = projectsQuery.Where(x => x.EndDateMiladi.Date <= endDate.MiladiDate);
         }
         if (request.FamilyId.HasValue)
         {
@@ -47,6 +50,10 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
         if (request.EditorStep.HasValue)
         {
             projectsQuery = projectsQuery.Where(x => x.EditorStepId == request.EditorStep.Value);
+        }
+        if (request.CreatorId.HasValue)
+        {
+            projectsQuery = projectsQuery.Where(x => x.CreatedById == request.CreatorId.Value);
         }
         var projects = await projectsQuery
             .Join(uow.Users, p => p.CreatedById, u => u.Id, (p, u) => new { P = p, U = u })

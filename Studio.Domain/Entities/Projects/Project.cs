@@ -20,7 +20,6 @@ public class Project : BaseEntity<Guid>
     public User Editor { get; set; }
     public Guid StatusId { get; set; }
     public ProjectStatus Status { get; set; }
-    //public Guid ProjectTypeId { get; set; }
     public ICollection<ProjectExpense> Personnels { get; set; }
     public ICollection<ProjectExpense> Materials { get; set; }
     public ICollection<ProjectExpense> Locations { get; set; }
@@ -34,6 +33,7 @@ public class Project : BaseEntity<Guid>
     public ICollection<ProjectCheckListItem> CheckList { get; set; }
     public ICollection<Invoice> Invoices { get; set; }
     public ICollection<Pay> Payments { get; set; }
+    public ICollection<ProjectLog> Logs { get; set; }
     public bool IsForce { get; set; }
     public string VideosDirectory { get; set; }
     public ICollection<Schedule> Schedules { get; set; }

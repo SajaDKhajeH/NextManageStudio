@@ -38,6 +38,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Pay> Payments { get; }
     public DbSet<Schedule> Schedules { get; }
     public DbSet<Project> Projects { get; }
+    public DbSet<ProjectLog> ProjectLogs { get; }
     public DbSet<ProjectExpense> ProjectExpenses { get; }
     public DbSet<ProjectFile> ProjectFiles { get; }
     public DbSet<ProjectStatus> ProjectStatuses { get; }

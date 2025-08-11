@@ -1123,8 +1123,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
-                            Id = (short)16,
-                            Name = "AddEditProject.aspx",
+                            Id = (short)15,
+                            Name = "ManageProject.aspx",
                             Priority = 21,
                             ShowOnMenu = true,
                             Title = "مدیریت پروژه"
@@ -1616,6 +1616,54 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("WorkerId");
 
                     b.ToTable("ProjectFile", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<Guid?>("DesignerStepId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("EditorStepId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ProjectStatusId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DesignerStepId");
+
+                    b.HasIndex("EditorStepId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("ProjectStatusId");
+
+                    b.ToTable("ProjectLog", "base");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectStatus", b =>
@@ -2300,7 +2348,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
-                        .WithMany()
+                        .WithMany("Payments")
                         .HasForeignKey("ProjectId");
 
                     b.Navigation("CashBank");
@@ -2477,6 +2525,37 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Worker");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectLog", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Item", "DesignerStep")
+                        .WithMany()
+                        .HasForeignKey("DesignerStepId");
+
+                    b.HasOne("Studio.Domain.Entities.Item", "EditorStep")
+                        .WithMany()
+                        .HasForeignKey("EditorStepId");
+
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
+                        .WithMany("Logs")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Projects.ProjectStatus", "ProjectStatus")
+                        .WithMany()
+                        .HasForeignKey("ProjectStatusId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DesignerStep");
+
+                    b.Navigation("EditorStep");
+
+                    b.Navigation("Project");
+
+                    b.Navigation("ProjectStatus");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Schedule", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.Item", "CancelCause")
@@ -2582,7 +2661,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Locations");
 
+                    b.Navigation("Logs");
+
                     b.Navigation("Materials");
+
+                    b.Navigation("Payments");
 
                     b.Navigation("Personnels");
 
