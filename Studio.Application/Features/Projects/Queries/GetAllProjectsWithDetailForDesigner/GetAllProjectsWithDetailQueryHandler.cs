@@ -51,10 +51,15 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
         }
 
         var setps = await uow.Items
-                .Where(x => x.CategoryId == (short)Categories.DesignerSteps)
+                .Where(x => x.Active && x.CategoryId == (short)Categories.DesignerSteps)
                 .OrderBy(x => x.Priority)
                 .Select(x => x.Id)
                 .ToListAsync(cancellationToken);
+
+        if (!setps.Any())
+        {
+            return Result<List<GetAllProjectsWithDetailForDesignerViewModel>>.Failed("ابتدا مراحل آماده سازی عکس را از اطلاعات پایه ثبت کنید");
+        }
 
         Guid firstStep = Guid.Empty;
         foreach (var step in setps)
@@ -67,7 +72,15 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
         }
         if (firstStep == Guid.Empty)
         {
-            return Result<List<GetAllProjectsWithDetailForDesignerViewModel>>.Failed("شما به هیچ مرحله ای دسترسی ندارید!");
+            bool isAdmin = currentUserService.Roles.Any(x => x == Domain.Enums.Roles.Admin);
+            if (isAdmin)
+            {
+                firstStep = uow.DataPermissions.OrderByDescending(x => x.CanView).Select(x => x.RowId).FirstOrDefault();
+            }
+            if (firstStep == Guid.Empty)
+            {
+                return Result<List<GetAllProjectsWithDetailForDesignerViewModel>>.Failed("شما به هیچ مرحله ای دسترسی ندارید!");
+            }
         }
 
         var projects = await projectsQuery

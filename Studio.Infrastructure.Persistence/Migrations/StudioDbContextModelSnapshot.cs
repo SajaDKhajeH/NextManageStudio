@@ -1128,6 +1128,22 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Priority = 21,
                             ShowOnMenu = true,
                             Title = "مدیریت پروژه"
+                        },
+                        new
+                        {
+                            Id = (short)16,
+                            Name = "DesignerProcessPhoto.aspx",
+                            Priority = 25,
+                            ShowOnMenu = true,
+                            Title = "آماده سازی عکس"
+                        },
+                        new
+                        {
+                            Id = (short)17,
+                            Name = "EditorProcessVideo.aspx",
+                            Priority = 28,
+                            ShowOnMenu = true,
+                            Title = "آماده سازی فیلم"
                         });
                 });
 

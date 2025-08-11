@@ -134,6 +134,15 @@ public class UserController : BaseController
         return await Mediator.Send(query);
     }
     [HttpGet]
-    public async Task<ActionResult<Result<List<GetWorkerStepsDto>>>> GetWorkerStepsWithDetail([FromQuery] GetWorkerStepsQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<Result<List<GetWorkerStepsDto>>>> GetDesignerStepsWithDetail([FromQuery] GetWorkerStepsQuery query)
+    {
+        query.Page = Domain.Enums.Pages.DesignerSteps; 
+        return await Mediator.Send(query);
+    }
+    [HttpGet]
+    public async Task<ActionResult<Result<List<GetWorkerStepsDto>>>> GetEditorStepsWithDetail([FromQuery] GetWorkerStepsQuery query)
+    {
+        query.Page = Domain.Enums.Pages.EditorSteps;
+        return await Mediator.Send(query);
+    }
 }

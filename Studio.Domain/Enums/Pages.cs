@@ -6,5 +6,7 @@ public enum Pages : short
     Family = 3,
     ManageInvoice = 4,
     AddEditInvoice = 13,
-    ManageProject = 15
+    ManageProject = 15,
+    DesignerSteps = 16,
+    EditorSteps = 17
 }
