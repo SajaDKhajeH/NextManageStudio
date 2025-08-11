@@ -1,5 +1,4 @@
 ﻿using Studio.Domain.Entities;
-using System.Threading;
 
 namespace Studio.Application.Features.BasicInfo.Commands.DeleteItem;
 
@@ -7,16 +6,19 @@ public class DeleteItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<D
 {
     public async Task<Result> Handle(DeleteItemCommand request, CancellationToken cancellationToken)
     {
-        var item = await uow.Items.FindAsync(request.Id, cancellationToken);
+        var item = await uow.Items
+            .Where(x => x.Id == request.Id)
+            .Include(x => x.Category)
+            .SingleOrDefaultAsync(cancellationToken);
         if (item == null)
         {
             return Result.Failed("شناسه ارسالی یافت نشد!");
         }
 
-        if (item.Category.IsSystemic)
-        {
-            return Result.Failed("این مورد سیستمی هست و اجازه حذف ندارید!");
-        }
+        //if (item.Category.IsSystemic)
+        //{
+        //    return Result.Failed("این مورد سیستمی هست و اجازه حذف ندارید!");
+        //}
 
         var canDelete = await CheckCanDeleteAsync(item, cancellationToken);
         if (!canDelete.Success)

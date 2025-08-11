@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Studio.Application.Common.Interfaces;
 using Studio.Domain.Common;
+using Studio.Domain.Entities.Projects;
 
 namespace Studio.Infrastructure.Persistence.Interceptors;
 
@@ -18,6 +19,11 @@ public class SetTenantIdInterceptor(ITenantService tenantService) : SaveChangesI
             {
                 if (entity.TenantId == 0)
                     entity.TenantId = tenantService.CurrentTenant.TenantId;
+            }
+            else if (entry.Entity is ProjectLog projectLog /*&& entry.State == EntityState.Added always is add*/)
+            {
+                if (projectLog.TenantId == 0)
+                    projectLog.TenantId = tenantService.CurrentTenant.TenantId;
             }
         }
 

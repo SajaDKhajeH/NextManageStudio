@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common;
 using Studio.Application.Dtos;
+using Studio.Application.Features.Products.Queries.GetProducts;
 using Studio.Application.Features.Projects.Commands.ChangeProjectStatus;
 using Studio.Application.Features.Projects.Commands.CheckListDone;
 using Studio.Application.Features.Projects.Commands.CreateProject;
@@ -13,6 +14,8 @@ using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
 using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForDesigner;
 using Studio.Application.Features.Projects.Queries.GetCheckList;
 using Studio.Application.Features.Projects.Queries.GetProject;
+using Studio.Application.Features.Projects.Queries.GetProjectLogs;
+using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
 
@@ -54,5 +57,8 @@ public class ProjectController : BaseController
         => await Mediator.Send(query);
     [HttpPut]
     public async Task<ActionResult<Result>> SetCheckListDone(CheckListDoneCommand query)
+        => await Mediator.Send(query);
+    [HttpGet]
+    public async Task<ActionResult<PaginatedResultDto<GetProjectLogsDto>>> GetLogs([FromQuery] GetProjectLogsQuery query)
         => await Mediator.Send(query);
 }

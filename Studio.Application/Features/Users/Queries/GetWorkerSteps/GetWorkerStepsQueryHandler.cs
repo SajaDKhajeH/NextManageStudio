@@ -8,15 +8,30 @@ public class GetWorkerStepsQueryHandler(IStudioUnitOfWork uow, ICurrentUserServi
 {
     public async Task<Result<List<GetWorkerStepsDto>>> Handle(GetWorkerStepsQuery request, CancellationToken cancellationToken)
     {
-        var role = await uow.UserRoles.Where(x => x.Id == currentUserService.UserRoleId)
+        var role = (Domain.Enums.Roles)await uow.UserRoles.Where(x => x.Id == currentUserService.UserRoleId)
             .Select(x => x.RoleId)
             .SingleAsync(cancellationToken);
 
-        short categoryId;
-        if ((Domain.Enums.Roles)role == Domain.Enums.Roles.Designer)
-            categoryId = (short)Categories.DesignerSteps;
-        else
-            categoryId = (short)Categories.EditorSteps;
+        short categoryId = 0;
+
+        var page = request.Page;
+        if (page == Pages.DesignerSteps)
+        {
+            var hasAccess = role == Domain.Enums.Roles.Designer || role == Domain.Enums.Roles.DesignSupervisor || role == Domain.Enums.Roles.Admin;
+            if (hasAccess)
+                categoryId = (short)Categories.DesignerSteps;
+        }
+        else if (page == Pages.EditorSteps)
+        {
+            var hasAccess = role == Domain.Enums.Roles.Editor || role == Domain.Enums.Roles.EditorSupervisor || role == Domain.Enums.Roles.Admin;
+            if (hasAccess)
+                categoryId = (short)Categories.EditorSteps;
+        }
+
+        if (categoryId == 0)
+        {
+            return Result<List<GetWorkerStepsDto>>.Failed("شما دسترسی لازم برای مشاهده اطلاعات این صفحه را ندارید!");
+        }
 
         var items = await uow.Items
                      .Where(x => x.Active && x.CategoryId == categoryId)
@@ -28,6 +43,12 @@ public class GetWorkerStepsQueryHandler(IStudioUnitOfWork uow, ICurrentUserServi
                         Title = x.Title,
                         Color = x.Color
                     }).ToListAsync(cancellationToken);
+
+        if (!items.Any())
+        {
+            string title = page == Pages.DesignerSteps ? "عکس" : page == Pages.EditorSteps ? "فیلم" : "";
+            return Result<List<GetWorkerStepsDto>>.Failed($"لطفاً ابتدا از اطلاعات پایه مراحل آماده سازی {title} را تعریف کنید");
+        }
 
         var userPermissions = await uow.DataPermissions
                 .Where(x => x.UserRoleId == currentUserService.UserRoleId && x.CanView)
