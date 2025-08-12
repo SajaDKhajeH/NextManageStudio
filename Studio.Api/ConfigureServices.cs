@@ -10,16 +10,16 @@ public static class ConfigureServices
 {
     public static IServiceCollection RegisterApiServices(this IServiceCollection services, IConfiguration configuration)
     {
-        // Add services to the container.
         services.AddCors(options =>
         {
             options.AddPolicy("TenantCORS",
-                async builder =>
+                //never be async
+                builder =>
                 {
                     using var scope = services.BuildServiceProvider().CreateScope();
                     var db = scope.ServiceProvider.GetRequiredService<IDbConnection>();
                     var sql = "SELECT DomainName FROM base.Tenant WHERE Active=1";
-                    var origins = (await db.QueryAsync<string>(sql)).ToArray();
+                    var origins = db.Query<string>(sql).ToArray();//never be async
                     var o = new List<string>();
                     o.AddRange(origins.Select(x => $"http://{x}").ToArray());
                     o.AddRange(origins.Select(x => $"https://{x}").ToArray());
