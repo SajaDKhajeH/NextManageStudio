@@ -8,10 +8,10 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
 {
     public async Task<Result<List<GetAllProjectsWithDetailForDesignerViewModel>>> Handle(GetAllProjectsWithDetailForDesignerQuery request, CancellationToken cancellationToken)
     {
-        var readyForDesignStatusIds = uow.ProjectStatuses
+        var readyForDesignStatusIds = await uow.ProjectStatuses
             .Where(x => x.StepKey == Domain.Enums.ProjectStatuses.ReadyForWorking)
             .Select(x => x.Id)
-            .ToList();
+            .ToListAsync(cancellationToken);
         var projectsQuery = uow.Projects
             .Where(x => readyForDesignStatusIds.Contains(x.StatusId));
 
@@ -21,6 +21,22 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
                 x.Pictures.Any()
             );
 
+        bool isAdmin = (Domain.Enums.Roles)(await uow.UserRoles
+            .Where(x => x.Id == currentUserService.UserRoleId)
+            .Select(x => x.RoleId)
+            .SingleAsync(cancellationToken)) == Domain.Enums.Roles.Admin;
+
+        if (!isAdmin)
+        {
+            var allowedProjectTypes = await uow.DataPermissions.Where
+                    (x =>
+                        x.UserRoleId == currentUserService.UserRoleId &&
+                        x.Category == DataPermissionCategories.ProjectType &&
+                        x.CanView
+                    ).Select(x => x.RowId).ToListAsync(cancellationToken);
+
+            projectsQuery = projectsQuery.Where(x => allowedProjectTypes.Contains(x.ProjectTypeId));
+        }
         if (!string.IsNullOrEmpty(request.StartDate))
         {
             //projectsQuery = projectsQuery.Where(x => x.StartDate > request.StartDate);
@@ -76,10 +92,12 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
         }
         if (firstStep == Guid.Empty)
         {
-            bool isAdmin = currentUserService.Roles.Any(x => x == Domain.Enums.Roles.Admin);
             if (isAdmin)
             {
-                firstStep = uow.DataPermissions.OrderByDescending(x => x.CanView).Select(x => x.RowId).FirstOrDefault();
+                firstStep = uow.DataPermissions
+                    .OrderByDescending(x => x.CanView)
+                    .Select(x => x.RowId)
+                    .FirstOrDefault();
             }
             if (firstStep == Guid.Empty)
             {

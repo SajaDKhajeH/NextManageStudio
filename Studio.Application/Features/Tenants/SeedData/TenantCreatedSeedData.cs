@@ -145,6 +145,12 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
                 TenantId = tenantId,
                 Key = Shared.Constants.SettingKeys.KavenegarSender,
                 Value = "KavenegarSender"
+            },
+            new Setting
+            {
+                TenantId = tenantId,
+                Key = Shared.Constants.SettingKeys.TaxPercent,
+                Value = "0"
             }
         ];
     }
