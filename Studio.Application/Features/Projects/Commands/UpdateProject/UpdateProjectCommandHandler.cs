@@ -13,7 +13,7 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
             .Include(x => x.Pictures)
             .Include(x => x.Videos)
             .Include(x => x.Locations)
-            .AsNoTracking()
+            //.AsNoTracking()
             .Where(x => x.Id == request.Id)
             .SingleOrDefaultAsync(cancellationToken);
 

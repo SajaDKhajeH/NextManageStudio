@@ -7,7 +7,6 @@ using Studio.Application.Features.Users.Commands.UpdateUser;
 using Studio.Application.Features.Users.Queries.GetAllUsers;
 using Studio.Application.Features.Users.Queries.GetUser;
 using Studio.Application.Features.Users.Queries.GetUsers;
-using Studio.Application.Features.Users.Queries.GetWorkerSteps;
 using Studio.Application.Features.Users.Queries.UserDataPermissions;
 using Studio.Shared.Dtos;
 
@@ -131,18 +130,6 @@ public class UserController : BaseController
     public async Task<ActionResult<Result<List<UserDataPermissionsDto>>>> GetProjectStatuses([FromQuery] UserDataPermissionsQuery query)
     {
         query.PermissionCategory = Domain.Enums.DataPermissionCategories.ProjectStatus;
-        return await Mediator.Send(query);
-    }
-    [HttpGet]
-    public async Task<ActionResult<Result<List<GetWorkerStepsDto>>>> GetDesignerStepsWithDetail([FromQuery] GetWorkerStepsQuery query)
-    {
-        query.Page = Domain.Enums.Pages.DesignerSteps; 
-        return await Mediator.Send(query);
-    }
-    [HttpGet]
-    public async Task<ActionResult<Result<List<GetWorkerStepsDto>>>> GetEditorStepsWithDetail([FromQuery] GetWorkerStepsQuery query)
-    {
-        query.Page = Domain.Enums.Pages.EditorSteps;
         return await Mediator.Send(query);
     }
 }

@@ -10,27 +10,28 @@ public static class ConfigureServices
 {
     public static IServiceCollection RegisterApiServices(this IServiceCollection services, IConfiguration configuration)
     {
+        using var scope = services.BuildServiceProvider().CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IDbConnection>();
+        var sql = "SELECT DomainName FROM base.Tenant WHERE Active=1";
+        var origins = db.Query<string>(sql).ToArray();//never be async
+        var o = new List<string>();
+        o.AddRange(origins.Select(x => $"http://{x}").ToArray());
+        o.AddRange(origins.Select(x => $"https://{x}").ToArray());
+        o.Add("http://localhost:57706");//"http://front.studiomanagement.ir"
         services.AddCors(options =>
         {
             options.AddPolicy("TenantCORS",
                 //never be async
                 builder =>
                 {
-                    using var scope = services.BuildServiceProvider().CreateScope();
-                    var db = scope.ServiceProvider.GetRequiredService<IDbConnection>();
-                    var sql = "SELECT DomainName FROM base.Tenant WHERE Active=1";
-                    var origins = db.Query<string>(sql).ToArray();//never be async
-                    var o = new List<string>();
-                    o.AddRange(origins.Select(x => $"http://{x}").ToArray());
-                    o.AddRange(origins.Select(x => $"https://{x}").ToArray());
-                    o.Add("http://localhost:60582");//"http://front.studiomanagement.ir"
+                    
                     builder.WithOrigins(o.ToArray())
                            .AllowAnyHeader()
                            .AllowAnyMethod()
                            .AllowCredentials(); //if working with cookie
                 });
         });
-
+        
         services.AddHttpContextAccessor();
 
         var jwtSettings = configuration.GetSection("JwtSettings");

@@ -34,6 +34,9 @@ public class PersianDate
     public PersianDate(string persianDate)
     {
         HasDate = !string.IsNullOrEmpty(persianDate);
-        Date = persianDate.ToEnglishNumber();
+        if (HasDate)
+        {
+            Date = persianDate.ToEnglishNumber();
+        }
     }
 }

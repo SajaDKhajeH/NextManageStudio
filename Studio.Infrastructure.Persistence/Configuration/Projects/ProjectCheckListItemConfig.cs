@@ -23,7 +23,7 @@ public class ProjectCheckListItemConfig : IEntityTypeConfiguration<ProjectCheckL
         entity.Property(e => e.DoneById)
             .IsRequired(false);
 
-        entity.Property(e => e.ProjectId)
+        entity.Property(e => e.ParentId)
             .IsRequired();
 
         entity.Property(e => e.ItemId)

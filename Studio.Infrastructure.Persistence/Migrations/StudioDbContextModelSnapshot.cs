@@ -1521,6 +1521,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<byte>("CheckListCategory")
+                        .HasColumnType("tinyint");
+
                     b.Property<string>("Description")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
@@ -1537,10 +1540,19 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ItemId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("ParentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("Priority")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("ProjectId")
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ProjectId1")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ProjectId2")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Title")
@@ -1555,6 +1567,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("ItemId");
 
                     b.HasIndex("ProjectId");
+
+                    b.HasIndex("ProjectId1");
+
+                    b.HasIndex("ProjectId2");
 
                     b.ToTable("ProjectCheckListItem", "base");
                 });
@@ -2490,17 +2506,21 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
                         .WithMany("CheckList")
-                        .HasForeignKey("ProjectId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("ProjectId");
+
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
+                        .WithMany("DesignerCheckList")
+                        .HasForeignKey("ProjectId1");
+
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
+                        .WithMany("EditorCheckList")
+                        .HasForeignKey("ProjectId2");
 
                     b.Navigation("DoneBy");
 
                     b.Navigation("Item");
-
-                    b.Navigation("Project");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectExpense", b =>
@@ -2525,11 +2545,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasForeignKey("FileId");
 
                     b.HasOne("Studio.Domain.Entities.Projects.Project", null)
-                        .WithMany("Pictures")
+                        .WithMany("Videos")
                         .HasForeignKey("ProjectId");
 
                     b.HasOne("Studio.Domain.Entities.Projects.Project", null)
-                        .WithMany("Videos")
+                        .WithMany("Pictures")
                         .HasForeignKey("ProjectId1");
 
                     b.HasOne("Studio.Domain.Entities.User", "Worker")
@@ -2672,6 +2692,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Studio.Domain.Entities.Projects.Project", b =>
                 {
                     b.Navigation("CheckList");
+
+                    b.Navigation("DesignerCheckList");
+
+                    b.Navigation("EditorCheckList");
 
                     b.Navigation("Invoices");
 

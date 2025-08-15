@@ -40,6 +40,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
         {
             project.CheckList = request.CheckList.Select(x => new ProjectCheckListItem
             {
+                ParentId = project.Id,
                 ItemId = x.ItemId,
                 Priority = x.Priority,
                 Title = x.Title,

@@ -62,7 +62,9 @@ app.UseExceptionHandler(errorApp =>
 });
 
 
+//should be before
 app.UseCors("TenantCORS");
+
 app.ConfigureInfrastructureMiddlewares();
 
 var supportedCultures = new[] { new CultureInfo("en"), new CultureInfo("fa") };
