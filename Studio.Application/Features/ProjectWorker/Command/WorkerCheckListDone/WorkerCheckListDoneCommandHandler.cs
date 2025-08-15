@@ -1,5 +1,4 @@
 ﻿using Studio.Application.Common.Interfaces;
-using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.ProjectWorker.Command.WorkerCheckListDone;
 

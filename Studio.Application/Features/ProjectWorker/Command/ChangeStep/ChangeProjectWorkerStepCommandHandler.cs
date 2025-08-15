@@ -17,6 +17,10 @@ public class ChangeProjectWorkerStepCommandHandler(IStudioUnitOfWork uow, ICurre
         {
             return Result<ChangeProjectWorkerStepResult>.Failed("پروژه ای با این شناسه یافت نشد");
         }
+        if (request.TargetStepId == Guid.Empty)
+        {
+            return Result<ChangeProjectWorkerStepResult>.Failed("امکان این تغییر وجود ندارد");
+        }
 
         var stepsQuery = new GetWorkerStepsQueryHandler(uow, currentUserService);
         var stepsRes = await stepsQuery.Handle(new GetWorkerStepsQuery
@@ -32,9 +36,21 @@ public class ChangeProjectWorkerStepCommandHandler(IStudioUnitOfWork uow, ICurre
         var targetStep = steps.Single(x => x.Id == request.TargetStepId);
         GetWorkerStepsDto currentStep = null;
         if (request.Category == CheckListCategories.ProjectDesignerStep)
+        {
             currentStep = project.DesignerStepId == null ? null : steps.Single(x => x.Id == project.DesignerStepId);
+            if (project.DesginerId != null && project.DesginerId != currentUserService.UserId)
+            {
+                return Result<ChangeProjectWorkerStepResult>.Failed("شخص دیگری به عنوان مسئول کار بر روی این پروژه انتخاب شده");
+            }
+        }
         else if (request.Category == CheckListCategories.ProjectEditorStep)
+        {
             currentStep = project.EditorStepId == null ? null : steps.Single(x => x.Id == project.EditorStepId);
+            if (project.EditorId != null && project.EditorId != currentUserService.UserId)
+            {
+                return Result<ChangeProjectWorkerStepResult>.Failed("شخص دیگری به عنوان مسئول کار بر روی این پروژه انتخاب شده");
+            }
+        }
 
         if (currentStep != null)
         {
@@ -56,54 +72,83 @@ public class ChangeProjectWorkerStepCommandHandler(IStudioUnitOfWork uow, ICurre
                 return Result<ChangeProjectWorkerStepResult>.Failed("شما مجوز رفتن به مرحله قبل را ندارید");
             }
 
-            var projectWorkerCheckList = await uow.ProjectCheckListItems
-                .Where(x => x.ParentId == currentStep.Id)
-                .ToListAsync(cancellationToken);
-
-            if (!projectWorkerCheckList.Any() && isGoingNext)
+            if (isGoingNext)
             {
-                var checkList = await uow.Items
-                    .Include(x => x.SubItems)
-                    .Where(x => x.Id == currentStep.Id)
-                    .SingleAsync(cancellationToken);
-                projectWorkerCheckList = checkList.SubItems.Select(x => new Domain.Entities.Projects.ProjectCheckListItem
+                var projectWorkerCheckList = await uow.ProjectCheckListItems
+                    .Where(x => x.ParentId == currentStep.Id)
+                    .ToListAsync(cancellationToken);
+
+                if (!projectWorkerCheckList.Any())
                 {
-                    ParentId = currentStep.Id,
-                    CheckListCategory = request.Category ?? CheckListCategories.None,
-                    ItemId = x.Id,
-                    Priority = x.Priority,
-                    Title = x.Title,
-                }).ToList();
-                if (projectWorkerCheckList.Any())
-                {
-                    uow.ProjectCheckListItems.AddRange(projectWorkerCheckList);
-                    var res = await uow.SaveChangesAsync(cancellationToken);
-                    if (!res.Success)
+                    var checkList = await uow.Items
+                        .Include(x => x.SubItems)
+                        .Where(x => x.Id == currentStep.Id)
+                        .SingleAsync(cancellationToken);
+                    projectWorkerCheckList = checkList.SubItems.Select(x => new Domain.Entities.Projects.ProjectCheckListItem
                     {
-                        return Result<ChangeProjectWorkerStepResult>.Failed(res.Message);
+                        ParentId = currentStep.Id,
+                        CheckListCategory = request.Category ?? CheckListCategories.None,
+                        ItemId = x.Id,
+                        Priority = x.Priority,
+                        Title = x.Title,
+                    }).ToList();
+                    if (projectWorkerCheckList.Any())
+                    {
+                        uow.ProjectCheckListItems.AddRange(projectWorkerCheckList);
+                        var res = await uow.SaveChangesAsync(cancellationToken);
+                        if (!res.Success)
+                        {
+                            return Result<ChangeProjectWorkerStepResult>.Failed(res.Message);
+                        }
                     }
                 }
-            }
-            var hasUnDoneCheckList = projectWorkerCheckList.Any(x => !x.IsDone);
-            if (hasUnDoneCheckList)
-            {
-                return Result<ChangeProjectWorkerStepResult>.Ok(new ChangeProjectWorkerStepResult
+                //var hasUnDoneCheckList = projectWorkerCheckList.Any(x => !x.IsDone);
+                //if (hasUnDoneCheckList)
+                //{
+                //    return Result<ChangeProjectWorkerStepResult>.Ok(new ChangeProjectWorkerStepResult
+                //    {
+                //        HasUnDoneCheckList = true,
+                //        CheckList = projectWorkerCheckList.Select(x => new ProjectCheckListDto
+                //        {
+                //            Title = x.Title,
+                //            ItemId = x.ItemId,
+                //            IsDone = x.IsDone,
+                //            Priority = x.Priority
+                //        }).OrderBy(x => x.Priority).ToList()
+                //    });
+                //}
+                if (projectWorkerCheckList.Any())
                 {
-                    HasUnDoneCheckList = true,
-                    CheckList = projectWorkerCheckList.Select(x => new ProjectCheckListDto
+                    return Result<ChangeProjectWorkerStepResult>.Ok(new ChangeProjectWorkerStepResult
                     {
-                        Title = x.Title,
-                        ItemId = x.ItemId,
-                        IsDone = x.IsDone,
-                        Priority = x.Priority
-                    }).OrderBy(x => x.Priority).ToList()
-                });
+                        HasUnDoneCheckList = true,
+                        CheckList = projectWorkerCheckList.Select(x => new ProjectCheckListDto
+                        {
+                            Title = x.Title,
+                            ItemId = x.ItemId,
+                            IsDone = false,
+                            Priority = x.Priority
+                        }).OrderBy(x => x.Priority).ToList()
+                    });
+                }
             }
         }
         if (request.Category == CheckListCategories.ProjectDesignerStep)
+        {
             project.DesignerStepId = request.TargetStepId;
+            if (project.DesginerId == null)
+            {
+                project.DesginerId = currentUserService.UserId;
+            }
+        }
         else if (request.Category == CheckListCategories.ProjectEditorStep)
+        {
             project.EditorStepId = request.TargetStepId;
+            if (project.EditorId == null)
+            {
+                project.EditorId = currentUserService.UserId;
+            }
+        }
 
         uow.Projects.Update(project);
 

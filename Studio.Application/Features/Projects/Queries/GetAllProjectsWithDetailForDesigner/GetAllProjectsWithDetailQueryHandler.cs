@@ -15,7 +15,11 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
         var projectsQuery = uow.Projects
             .Where(x => readyForDesignStatusIds.Contains(x.StatusId));
 
-        projectsQuery = projectsQuery.Where(x => x.DesginerId == null || x.DesginerId == currentUserService.UserId);
+        projectsQuery = projectsQuery.Where
+            (x =>
+                (x.DesginerId == null || x.DesginerId == currentUserService.UserId) &&
+                x.Pictures.Any()
+            );
 
         if (!string.IsNullOrEmpty(request.StartDate))
         {
