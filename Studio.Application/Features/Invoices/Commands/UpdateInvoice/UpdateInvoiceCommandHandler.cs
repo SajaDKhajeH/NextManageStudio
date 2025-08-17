@@ -8,7 +8,7 @@ namespace Studio.Application.Features.Invoices.Commands.UpdateInvoice;
 
 public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
     ICurrentUserService currentUserService,
-     ITenantService tenantService)
+     ICurrentTenantService tenantService)
     : IRequestHandler<UpdateInvoiceCommand, Result<Guid>>
 {
     public async Task<Result<Guid>> Handle(UpdateInvoiceCommand request, CancellationToken cancellationToken = default)

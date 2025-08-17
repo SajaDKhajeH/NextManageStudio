@@ -5,7 +5,7 @@ using System.Data;
 
 namespace Studio.Application.Features.Families.Queries.GetFamilyEvents;
 
-public class GetFamilyEventsQueryHandler(IDbConnection dbConnection, ITenantService tenantService) : IRequestHandler<GetFamilyEventsQuery, List<GetFamilyEventsDto>>
+public class GetFamilyEventsQueryHandler(IDbConnection dbConnection, ICurrentTenantService tenantService) : IRequestHandler<GetFamilyEventsQuery, List<GetFamilyEventsDto>>
 {
     public async Task<List<GetFamilyEventsDto>> Handle(GetFamilyEventsQuery request, CancellationToken cancellationToken)
     {

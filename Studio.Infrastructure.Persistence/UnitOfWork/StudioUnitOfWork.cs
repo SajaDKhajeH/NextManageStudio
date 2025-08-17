@@ -47,4 +47,9 @@ public partial class StudioUnitOfWork(StudioDbContext studioDbContext)
     {
         return _context.Database.BeginTransactionAsync();
     }
+
+    public void UseTenant(int tenantId)
+    {
+        _context.UseTenant(tenantId);
+    }
 }

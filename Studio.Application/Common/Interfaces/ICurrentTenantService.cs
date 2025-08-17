@@ -2,7 +2,7 @@
 
 namespace Studio.Application.Common.Interfaces;
 
-public interface ITenantService
+public interface ICurrentTenantService
 {
     public TenantContext CurrentTenant { get; }
 }

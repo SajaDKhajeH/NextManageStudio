@@ -3,7 +3,7 @@ using Studio.Application.Features.Products.Queries.GetSetting;
 
 namespace Studio.Application.Features.Settings.Queries.GetSetting;
 
-public class GetSettingQueryHandler(IStudioUnitOfWork uow, ITenantService tenantService) : IRequestHandler<GetSettingQuery, string>
+public class GetSettingQueryHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService) : IRequestHandler<GetSettingQuery, string>
 {
     public async Task<string> Handle(GetSettingQuery request, CancellationToken cancellationToken)
     => await uow.Settings

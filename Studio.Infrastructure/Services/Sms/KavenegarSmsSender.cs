@@ -29,14 +29,9 @@ internal class KavenegarSmsSender : ISmsSender
         _httpClient.BaseAddress = new Uri(url);
     }
 
-    public async Task<Result> SendSmsAsync(string receiver, string text)
+    public async Task<Result<SendSmsResult>> SendSmsAsync(string receiver, string text, CancellationToken cancellationToken = default)
     {
-        _uow.Notifications.Add(new Domain.Entities.Notification
-        {
-            Text = text,
-            Mobile = receiver,
-        });
-        await _uow.SaveChangesAsync();
+       
         string apiKey = "";
         string sender = "";
         text = HttpUtility.HtmlEncode(text);
@@ -57,7 +52,11 @@ internal class KavenegarSmsSender : ISmsSender
         //{
         //    return new("Error on Sending message");
         //}
-
-        return new();
+        Random rnd = new Random();
+        return Result<SendSmsResult>.Ok(new SendSmsResult
+        {
+            Cost = rnd.Next(1000, 5000),
+            MessageId = Guid.NewGuid().ToString(),
+        });
     }
 }

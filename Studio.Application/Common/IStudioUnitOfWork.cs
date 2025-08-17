@@ -14,6 +14,7 @@ public interface IUnitOfWork : IDisposable, IAsyncDisposable
 
 public interface IStudioUnitOfWork : IUnitOfWork
 {
+    public void UseTenant(int tenantId);
     public DbSet<Tenant> Tenants { get; }
     public DbSet<User> Users { get; }
     public DbSet<Item> Items { get; }
