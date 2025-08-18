@@ -3,8 +3,11 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Studio.Application.Common;
+using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Families;
 using Studio.Infrastructure.Persistence.Context;
 using Studio.Infrastructure.Persistence.Interceptors;
+using Studio.Infrastructure.Persistence.Readers;
 using System.Data;
 
 namespace Studio.Infrastructure.Persistence;
@@ -15,8 +18,8 @@ public static class ConfigureServices
     {
         string connectionString = configuration.GetConnectionString("StudioConnectionString") ?? "";
 
-        services.AddSingleton<IDbConnectionFactory>(provider =>
-            new DbConnectionFactory(connectionString));
+        services.AddScoped<ISqlConnectionFactory>(provider =>
+            new SqlConnectionFactory(connectionString));
 
         services.AddScoped<AuditableEntityInterceptor>();
         services.AddDbContext<StudioDbContext>((provider, options) =>
@@ -25,12 +28,9 @@ public static class ConfigureServices
              .LogTo(Console.WriteLine, Microsoft.Extensions.Logging.LogLevel.Information)
              .ReplaceService<IModelCacheKeyFactory, TenantModelCacheKeyFactory>());
 
-
-        // Add IDbConnection as a scoped dependency
-        services.AddScoped<IDbConnection>(provider =>
-            provider.GetRequiredService<IDbConnectionFactory>().CreateConnection());
-
         services.AddScoped<IStudioUnitOfWork, StudioUnitOfWork>();
+
+        services.AddScoped<IFamilyEventsReader, FamilyEventsReader>();
 
         return services;
     }

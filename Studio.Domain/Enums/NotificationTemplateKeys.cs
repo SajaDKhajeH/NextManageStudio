@@ -4,6 +4,7 @@ public static class NotificationTemplateKeys
 {
     public static class Mahgard
     {
+        //IMPORTATNT: if change these keys should change in [base].[usp_FamilyChild_LunarCalendar] too
         public const string _1 = "Mahgard_1";
         public const string _2 = "Mahgard_2";
         public const string _3 = "Mahgard_3";
@@ -16,6 +17,17 @@ public static class NotificationTemplateKeys
         public const string _10 = "Mahgard_10";
         public const string _11 = "Mahgard_11";
         public const string Year = "Mahgard_Year";
+        public static string[] All
+        {
+            get
+            {
+                return new string[]
+                {
+                    _1,_2, _3, _4, _5, _6, _7,_8,_9,_10,_11
+                    ,Year
+                };
+            }
+        }
     }
     public const string FatherBirthDate = "FatherBirthDate";
     public const string MotherBirthDate = "MotherBirthDate";

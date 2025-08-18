@@ -4,10 +4,13 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Families;
+using Studio.Application.Features.Notification;
 using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
 using Studio.Domain.Entities;
 using Studio.Domain.Enums;
+using System.Reflection.PortableExecutable;
 
 namespace Studio.Infrastructure.BackgroundServices.Notifications;
 
@@ -15,31 +18,29 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
 {
     private readonly IServiceProvider _sp;
     private readonly ILogger<BirthdaySmsSenderWorker> _logger;
-    INotificationTemplateRenderer _renderer;
-    ISmsSender _sms;
-    IStudioUnitOfWork _uow;
-    DateTime? skipDay = null;
+    private IFamilyEventsReader _reader;
+    private INotificationTemplateRenderer _renderer;
+    private ISmsSender _sms;
+    private IStudioUnitOfWork _uow;
+    private DateTime? skipDay = null;
 
 
-    public BirthdaySmsSenderWorker(IServiceProvider sp, ILogger<BirthdaySmsSenderWorker> logger)
+    public BirthdaySmsSenderWorker(
+        IServiceProvider sp,
+        ILogger<BirthdaySmsSenderWorker> logger)
     {
         _sp = sp;
         _logger = logger;
-
-        using var scope = _sp.CreateScope();
-        _uow = scope.ServiceProvider.GetRequiredService<IStudioUnitOfWork>();
-        _sms = scope.ServiceProvider.GetRequiredService<ISmsSender>();
-        _renderer = scope.ServiceProvider.GetRequiredService<INotificationTemplateRenderer>();
     }
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var delay = TimeSpan.FromHours(1); // در عمل: دقیقه‌ای/ساعتی
-        await Task.Delay(delay, stoppingToken);
+        //await Task.Delay(delay, stoppingToken);
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                if (DateTime.Now.Hour > 20 || DateTime.Now.Hour < 9)
+                if (NotificationConfig.IsValidTimeForSendNotification())
                 {
                     await Task.Delay(delay, stoppingToken);
                     continue;
@@ -58,7 +59,7 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
                 _uow = scope.ServiceProvider.GetRequiredService<IStudioUnitOfWork>();
                 _sms = scope.ServiceProvider.GetRequiredService<ISmsSender>();
                 _renderer = scope.ServiceProvider.GetRequiredService<INotificationTemplateRenderer>();
-
+                _reader = scope.ServiceProvider.GetRequiredService<IFamilyEventsReader>();
 
 
                 string[] birthDateKeys =
@@ -74,6 +75,8 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
                                 (x.N.Key == NotificationTemplateKeys.FatherBirthDate && x.N.SendToFather)
                                 ||
                                 (x.N.Key == NotificationTemplateKeys.MotherBirthDate && x.N.SendToMother)
+                                ||
+                                (NotificationTemplateKeys.Mahgard.All.Contains(x.N.Key) && (x.N.SendToMother || x.N.SendToFather))
                             )
                     )
                    .Select(x => new
@@ -89,35 +92,101 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
                 int totalCount = 0;
                 foreach (var template in templates)
                 {
-                    if (template.SendToFather && template.Key == NotificationTemplateKeys.FatherBirthDate)
+                    if (template.SendToFather)
                     {
-                        #region SendToFather
-                        var fathers = await _uow.Families.IgnoreQueryFilters().Where
-                            (x =>
-                                x.TenantId == template.TenantId &&
-                                x.Deleted == false &&
-                                x.Active &&
-                                x.Deleted == false &&
-                                x.Father.BirthDateMiladi!.Value.Month == today.Month &&
-                                x.Father.BirthDateMiladi!.Value.Day == today.Day
-                            ).Select(x => x.Father).ToListAsync(stoppingToken);
-                        totalCount += await SendNotificationsAsync(template.Id, template.TemplateText, fathers, stoppingToken);
-                        #endregion
+                        if (template.Key == NotificationTemplateKeys.FatherBirthDate)
+                        {
+                            #region SendToFather
+                            var fathers = await _uow.Families.IgnoreQueryFilters().Where
+                                (x =>
+                                    x.TenantId == template.TenantId &&
+                                    x.Deleted == false &&
+                                    x.Active &&
+                                    x.Deleted == false &&
+                                    x.FatherId != null &&
+                                    (x.Father!.Mobile ?? "") != "" &&
+                                    x.Father.BirthDateMiladi!.Value.Month == today.Month &&
+                                    x.Father.BirthDateMiladi!.Value.Day == today.Day
+                                ).Select(x => new PersonForSendSMS
+                                {
+                                    Id = x.FatherId!.Value,
+                                    FamilyTitle = x.Title,
+                                    Mobile = x.Father.Mobile,
+                                    TenantId = x.TenantId
+                                }).ToListAsync(stoppingToken);
+                            if (fathers.Any())
+                                totalCount += await SendNotificationsAsync(template.Id, template.TemplateText, fathers, stoppingToken);
+                            #endregion
+                        }
+                        else if (NotificationTemplateKeys.Mahgard.All.Contains(template.Key))
+                        {
+                            var events = await _reader.GetUpcomingEventsAsync(
+                                            template.TenantId,
+                                            today,
+                                            today,
+                                            stoppingToken);
+
+                            events = events.Where(x => x.Key == template.Key).ToList();
+                            var fathers = events
+                                .Where(x => (x.FatherMobile ?? "") != "")
+                                .Select(x => new PersonForSendSMS
+                                {
+                                    Id = x.FatherId,
+                                    FamilyTitle = x.FamilyTitle,
+                                    Mobile = x.FatherMobile,
+                                    TenantId = template.TenantId
+                                }).ToList();
+                            if (fathers.Any())
+                                totalCount += await SendNotificationsAsync(template.Id, template.TemplateText, fathers, stoppingToken);
+                        }
                     }
-                    if (template.SendToMother && template.Key == NotificationTemplateKeys.MotherBirthDate)
+                    if (template.SendToMother)
                     {
-                        #region SendToMother
-                        var mothers = await _uow.Families.IgnoreQueryFilters().Where
-                            (x =>
-                                x.TenantId == template.TenantId &&
-                                x.Deleted == false &&
-                                x.Active &&
-                                x.Deleted == false &&
-                                x.Mother.BirthDateMiladi!.Value.Month == today.Month &&
-                                x.Mother.BirthDateMiladi!.Value.Day == today.Day
-                            ).Select(x => x.Mother).ToListAsync(stoppingToken);
-                        totalCount += await SendNotificationsAsync(template.Id, template.TemplateText, mothers, stoppingToken);
-                        #endregion
+                        if (template.Key == NotificationTemplateKeys.MotherBirthDate)
+                        {
+                            #region SendToMother
+                            var mothers = await _uow.Families.IgnoreQueryFilters().Where
+                                (x =>
+                                    x.TenantId == template.TenantId &&
+                                    x.Deleted == false &&
+                                    x.Active &&
+                                    x.Deleted == false &&
+                                    x.MotherId != null &&
+                                    (x.Mother!.Mobile ?? "") != "" &&
+                                    x.Mother.BirthDateMiladi!.Value.Month == today.Month &&
+                                    x.Mother.BirthDateMiladi!.Value.Day == today.Day
+                                ).Select(x => new PersonForSendSMS
+                                {
+                                    Id = x.MotherId!.Value,
+                                    FamilyTitle = x.Title,
+                                    Mobile = x.Mother.Mobile,
+                                    TenantId = x.TenantId
+                                }).ToListAsync(stoppingToken);
+                            if (mothers.Any())
+                                totalCount += await SendNotificationsAsync(template.Id, template.TemplateText, mothers, stoppingToken);
+                            #endregion
+                        }
+                        else if (NotificationTemplateKeys.Mahgard.All.Contains(template.Key))
+                        {
+                            var events = await _reader.GetUpcomingEventsAsync(
+                                            template.TenantId,
+                                            today,
+                                            today,
+                                            stoppingToken);
+
+                            events = events.Where(x => x.Key == template.Key).ToList();
+                            var mothers = events
+                                .Where(x => (x.MotherMobile ?? "") != "")
+                                .Select(x => new PersonForSendSMS
+                                {
+                                    Id = x.MotherId,
+                                    FamilyTitle = x.FamilyTitle,
+                                    Mobile = x.MotherMobile,
+                                    TenantId = template.TenantId
+                                }).ToList();
+                            if (mothers.Any())
+                                totalCount += await SendNotificationsAsync(template.Id, template.TemplateText, mothers, stoppingToken);
+                        }
                     }
                 }
 
@@ -140,8 +209,14 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
             }
         }
     }
-
-    private async Task<int> SendNotificationsAsync(Guid templateId, string templateText, List<Person> persons, CancellationToken ct)
+    public class PersonForSendSMS
+    {
+        public Guid Id { get; set; }
+        public int TenantId { get; set; }
+        public string FamilyTitle { get; set; }
+        public string Mobile { get; set; }
+    }
+    private async Task<int> SendNotificationsAsync(Guid templateId, string templateText, List<PersonForSendSMS> persons, CancellationToken ct)
     {
         int counter = 0;
         foreach (var person in persons)
@@ -160,7 +235,7 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
             }
             var values = new Dictionary<NotificationPlaceholder, string>
             {
-                [NotificationPlaceholder.FamilyTitle] = $"{person.FirstName} {person.LastName}"
+                [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle
             };
 
             var text = _renderer.Render(templateText, values);

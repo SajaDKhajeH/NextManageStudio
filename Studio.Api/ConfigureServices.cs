@@ -1,6 +1,7 @@
 ﻿using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Studio.Application.Common.Interfaces;
 using System.Data;
 using System.Text;
 
@@ -11,8 +12,9 @@ public static class ConfigureServices
     public static IServiceCollection RegisterApiServices(this IServiceCollection services, IConfiguration configuration)
     {
         using var scope = services.BuildServiceProvider().CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<IDbConnection>();
+        var connectionFactory = scope.ServiceProvider.GetRequiredService<ISqlConnectionFactory>();
         var sql = "SELECT DomainName FROM base.Tenant WHERE Active=1";
+        var db = connectionFactory.CreateOpenConnectionAsync().GetAwaiter().GetResult();
         var origins = db.Query<string>(sql).ToArray();//never be async
         var o = new List<string>();
         o.AddRange(origins.Select(x => $"http://{x}").ToArray());
@@ -24,14 +26,14 @@ public static class ConfigureServices
                 //never be async
                 builder =>
                 {
-                    
+
                     builder.WithOrigins(o.ToArray())
                            .AllowAnyHeader()
                            .AllowAnyMethod()
                            .AllowCredentials(); //if working with cookie
                 });
         });
-        
+
         services.AddHttpContextAccessor();
 
         var jwtSettings = configuration.GetSection("JwtSettings");
