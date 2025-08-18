@@ -8,7 +8,7 @@ namespace Studio.Application.Features.Invoices.Commands.CreateInvoice;
 
 public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
     ICurrentUserService currentUserService,
-    ITenantService tenantService)
+    ICurrentTenantService tenantService)
     : IRequestHandler<CreateInvoiceCommand, Result<Guid>>
 {
 

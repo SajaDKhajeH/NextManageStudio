@@ -6,7 +6,7 @@ namespace Studio.Application.Features.InvoiceChanges.Queries.GetAllInvoiceChange
 
 public class GetAllInvoiceChangesQueryHandler(
     IStudioUnitOfWork uow,
-    ITenantService tenantService) : IRequestHandler<GetAllInvoiceChangesQuery, List<ItemComboBoxDto>>
+    ICurrentTenantService tenantService) : IRequestHandler<GetAllInvoiceChangesQuery, List<ItemComboBoxDto>>
 {
     public async Task<List<ItemComboBoxDto>> Handle(GetAllInvoiceChangesQuery request, CancellationToken cancellationToken)
     {

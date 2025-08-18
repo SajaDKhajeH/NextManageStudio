@@ -2,6 +2,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Studio.Application.Common.Behaviours;
 using Studio.Application.Features.Costs.Commands.UpdateCost;
+using Studio.Application.Features.Families;
+using Studio.Application.Notifications.Rendering;
 using Studio.Domain.Events;
 using System.Reflection;
 
@@ -21,6 +23,8 @@ public static class ConfigureServices
         services.AddLocalization(options => options.ResourcesPath = "Resources");
 
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
+        services.AddSingleton<INotificationTemplateRenderer, NotificationTemplateRenderer>();
+
 
         return services;
     }

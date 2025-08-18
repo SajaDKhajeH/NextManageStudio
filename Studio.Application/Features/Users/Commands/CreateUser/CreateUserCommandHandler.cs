@@ -4,7 +4,7 @@ using Studio.Domain.Entities;
 namespace Studio.Application.Features.Users.Commands.CreateUser;
 
 public class CreateUserCommandHandler(IStudioUnitOfWork uow,
-    ITenantService tenantService,
+    ICurrentTenantService tenantService,
     ICurrentUserService currentUserService)
     : IRequestHandler<CreateUserCommand, Result<Guid>>
 {

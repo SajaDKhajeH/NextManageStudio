@@ -3,7 +3,7 @@ using Studio.Domain.Entities.Permissions;
 
 namespace Studio.Application.Features.Permissions.Commands.CreatePermission;
 
-public class CreatePermissionCommandHandler(ITenantService tenantService,
+public class CreatePermissionCommandHandler(ICurrentTenantService tenantService,
     ICurrentUserService currentUserService,
     IStudioUnitOfWork uow)
       : IRequestHandler<CreatePermissionCommand, Result>

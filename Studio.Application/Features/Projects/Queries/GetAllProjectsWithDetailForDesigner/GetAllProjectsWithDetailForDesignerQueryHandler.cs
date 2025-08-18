@@ -1,0 +1,127 @@
+﻿using Studio.Application.Common.Interfaces;
+using Studio.Domain.Enums;
+using Studio.Shared.Extentions;
+
+namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForDesigner;
+
+public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService) : IRequestHandler<GetAllProjectsWithDetailForDesignerQuery, Result<List<GetAllProjectsWithDetailForDesignerViewModel>>>
+{
+    public async Task<Result<List<GetAllProjectsWithDetailForDesignerViewModel>>> Handle(GetAllProjectsWithDetailForDesignerQuery request, CancellationToken cancellationToken)
+    {
+        var readyForDesignStatusIds = await uow.ProjectStatuses
+            .Where(x => x.StepKey == Domain.Enums.ProjectStatuses.ReadyForWorking)
+            .Select(x => x.Id)
+            .ToListAsync(cancellationToken);
+        var projectsQuery = uow.Projects
+            .Where(x => readyForDesignStatusIds.Contains(x.StatusId));
+
+        projectsQuery = projectsQuery.Where
+            (x =>
+                (x.DesginerId == null || x.DesginerId == currentUserService.UserId) &&
+                x.Pictures.Any()
+            );
+
+        bool isAdmin = (Domain.Enums.Roles)(await uow.UserRoles
+            .Where(x => x.Id == currentUserService.UserRoleId)
+            .Select(x => x.RoleId)
+            .SingleAsync(cancellationToken)) == Domain.Enums.Roles.Admin;
+
+        if (!isAdmin)
+        {
+            var allowedProjectTypes = await uow.DataPermissions.Where
+                    (x =>
+                        x.UserRoleId == currentUserService.UserRoleId &&
+                        x.Category == DataPermissionCategories.ProjectType &&
+                        x.CanView
+                    ).Select(x => x.RowId).ToListAsync(cancellationToken);
+
+            projectsQuery = projectsQuery.Where(x => allowedProjectTypes.Contains(x.ProjectTypeId));
+        }
+        if (!string.IsNullOrEmpty(request.StartDate))
+        {
+            //projectsQuery = projectsQuery.Where(x => x.StartDate > request.StartDate);
+        }
+        if (!string.IsNullOrEmpty(request.EndDate))
+        {
+            //projectsQuery = projectsQuery.Where(x => x.EndDate > request.EndDate);
+        }
+        if (request.FamilyId.HasValue)
+        {
+            projectsQuery = projectsQuery.Where(x => x.FamilyId == request.FamilyId);
+        }
+        if (request.ProjectTypeId.HasValue)
+        {
+            projectsQuery = projectsQuery.Where(x => x.ProjectTypeId == request.ProjectTypeId);
+        }
+        //if (request.DesignerId.HasValue)
+        //{
+        //    projectsQuery = projectsQuery.Where(x => x.DesginerId == request.DesignerId);
+        //}
+        if (request.PhotographerId.HasValue)
+        {
+            projectsQuery = projectsQuery.Where(x => x.Pictures.Any(y => y.WorkerId == request.PhotographerId));
+        }
+        if (request.EditorId.HasValue)
+        {
+            projectsQuery = projectsQuery.Where(x => x.EditorId == request.EditorId);
+        }
+        if (request.VideographerId.HasValue)
+        {
+            projectsQuery = projectsQuery.Where(x => x.Videos.Any(y => y.WorkerId == request.VideographerId));
+        }
+
+        var setps = await uow.Items
+                .Where(x => x.Active && x.CategoryId == (short)Categories.DesignerSteps)
+                .OrderBy(x => x.Priority)
+                .Select(x => x.Id)
+                .ToListAsync(cancellationToken);
+
+        if (!setps.Any())
+        {
+            return Result<List<GetAllProjectsWithDetailForDesignerViewModel>>.Failed("ابتدا مراحل آماده سازی عکس را از اطلاعات پایه ثبت کنید");
+        }
+
+        Guid firstStep = Guid.Empty;
+        foreach (var step in setps)
+        {
+            if (uow.DataPermissions.Any(x => x.RowId == step && x.UserRoleId == currentUserService.UserRoleId && x.CanView))
+            {
+                firstStep = step;
+                break;
+            }
+        }
+        if (firstStep == Guid.Empty)
+        {
+            if (isAdmin)
+            {
+                firstStep = uow.DataPermissions
+                    .OrderByDescending(x => x.CanView)
+                    .Select(x => x.RowId)
+                    .FirstOrDefault();
+            }
+            if (firstStep == Guid.Empty)
+            {
+                return Result<List<GetAllProjectsWithDetailForDesignerViewModel>>.Failed("شما به هیچ مرحله ای دسترسی ندارید!");
+            }
+        }
+
+        var projects = await projectsQuery
+            .Join(uow.Users, p => p.CreatedById, u => u.Id, (p, u) => new { P = p, U = u })
+            .Select(x => new GetAllProjectsWithDetailForDesignerViewModel
+            {
+                Id = x.P.Id,
+                Title = x.P.Title,
+                Family = x.P.Family.Title,
+                Urgent = x.P.IsForce,
+                DebtAmount = x.P.Invoices.Sum(x => x.SumPrice - x.SumDiscount),
+                Date = x.P.StartDate,
+                EndDateMiladi = x.P.EndDateMiladi,
+                CreationDate = x.P.CreationTime.ToShamsi(),
+                CreationTime = x.P.CreationTime.TimeOfDay.ToTime(),
+                Creator = $"{x.U.FirstName} {x.U.LastName}",
+                StatusId = x.P.DesignerStepId ?? (x.P.DesginerId == null ? Guid.Empty : firstStep)
+            }).ToListAsync(cancellationToken);
+
+        return Result<List<GetAllProjectsWithDetailForDesignerViewModel>>.Ok(projects);
+    }
+}

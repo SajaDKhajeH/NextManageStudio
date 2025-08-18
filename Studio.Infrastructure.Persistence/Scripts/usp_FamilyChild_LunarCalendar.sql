@@ -4,6 +4,8 @@
 @NextNDays date,
 @NextNDaysSh VARCHAR(10)
 AS
+DECLARE @True BIT = 1
+DECLARE @False BIT = 0
 DECLARE @Today date=convert(DATE,GETDATE())
 DECLARE @TodaySh_Day INT=DAY(@TodaySh)
 DECLARE @TodaySh_Month INT=MONTH(@TodaySh)
@@ -103,8 +105,11 @@ SELECT
 	father.FirstName + ' ' + father.LastName FatherName,
 	mother.Mobile MotherMobile,
 	father.Mobile FatherMobile,
+	father.Id FatherId,
+	mother.Id MotherId,
 	fc.ChildName,
 	fc.BirthDate,
+	(CASE WHEN fc.IsBirthDate=1 THEN 'Mahgard_Year' ELSE 'Mahgard_'+CONVERT(VARCHAR(5),DATEDIFF(MONTH,fc.BirthDateMiladi,@NextNDays)) end) [Key],
 	(CASE WHEN fc.IsBirthDate=1 THEN N'تولد' ELSE N'ماهگرد '+ CONVERT(VARCHAR(5),DATEDIFF(MONTH,fc.BirthDateMiladi,@NextNDays))+N' ام' end) [DESC],
 	OrderBy
 FROM @FamilyChild fc

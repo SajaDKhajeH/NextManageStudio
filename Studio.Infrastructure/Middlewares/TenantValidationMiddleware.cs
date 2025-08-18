@@ -1,9 +1,11 @@
 ﻿using System.Data;
 using Dapper;
+using Microsoft.AspNetCore.Connections;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
+using Studio.Application.Common.Interfaces;
 using Studio.Infrastructure.Tenancy;
 using Studio.Shared.Tenancy;
 
@@ -63,7 +65,8 @@ namespace Studio.Infrastructure.Middlewares
         private async Task<TenantContext?> FetchTenantFromDatabase(string tenant)
         {
             using var scope = _serviceProvider.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<IDbConnection>();
+            var connectionFactory = scope.ServiceProvider.GetRequiredService<ISqlConnectionFactory>();
+            var db = connectionFactory.CreateOpenConnectionAsync().GetAwaiter().GetResult();
             var sql = "SELECT Id TenantId,BusinessName TenantName FROM base.Tenant WHERE DomainName=@tenant AND Active=1";
             var item = await db.QueryFirstOrDefaultAsync<TenantContext>(sql, new { tenant });
             return item;

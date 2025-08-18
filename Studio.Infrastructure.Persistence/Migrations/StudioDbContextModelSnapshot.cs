@@ -698,6 +698,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("CanceledTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<decimal?>("Cost")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
@@ -717,6 +720,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<string>("FailedText")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime?>("FailedTime")
+                        .HasColumnType("datetime2(0)");
+
                     b.Property<bool>("IsEmail")
                         .HasColumnType("bit");
 
@@ -734,6 +744,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<Guid?>("NotificationTemplateId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid?>("PersonId")
                         .HasColumnType("uniqueidentifier");
 
@@ -745,6 +758,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("SentTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("SuccessId")
+                        .HasMaxLength(127)
+                        .HasColumnType("nvarchar(127)");
+
+                    b.Property<Guid?>("TemplateId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
@@ -754,6 +774,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(4000)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("NotificationTemplateId");
 
                     b.HasIndex("PersonId");
 
@@ -2344,9 +2366,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Studio.Domain.Entities.Notification", b =>
                 {
+                    b.HasOne("Studio.Domain.Entities.NotificationTemplate", "NotificationTemplate")
+                        .WithMany()
+                        .HasForeignKey("NotificationTemplateId");
+
                     b.HasOne("Studio.Domain.Entities.Person", "Person")
                         .WithMany()
                         .HasForeignKey("PersonId");
+
+                    b.Navigation("NotificationTemplate");
 
                     b.Navigation("Person");
                 });

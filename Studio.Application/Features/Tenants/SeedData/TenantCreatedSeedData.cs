@@ -90,7 +90,9 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             new UserRole
             {
                 RoleId = (byte)Domain.Enums.Roles.Admin,
+                CreatedById = _creationBy,
                 TenantId = tenantId,
+                CreationTime = _creationTime,
                 Active = true
             },
         ];
@@ -116,7 +118,9 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
          new UserRole
             {
                 RoleId = (byte)Domain.Enums.Roles.Secretary,
+                CreatedById = _creationBy,
                 TenantId = tenantId,
+                CreationTime = _creationTime,
                 Active = true
             },
         ];
@@ -145,6 +149,12 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
                 TenantId = tenantId,
                 Key = Shared.Constants.SettingKeys.KavenegarSender,
                 Value = "KavenegarSender"
+            },
+            new Setting
+            {
+                TenantId = tenantId,
+                Key = Shared.Constants.SettingKeys.TaxPercent,
+                Value = "0"
             }
         ];
     }
@@ -389,6 +399,8 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             notificationTemplate.TenantId = tenantId;
             notificationTemplate.SendToMother = true;
             notificationTemplate.SendToFather = true;
+            notificationTemplate.CreatedById = _creationBy;
+            notificationTemplate.CreationTime = _creationTime;
             notificationTemplate.SendSms = true;
             notificationTemplate.IsBaseTemplate = true;
         }

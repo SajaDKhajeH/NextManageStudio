@@ -5,7 +5,7 @@ using Studio.Domain.Entities.Invoices;
 
 namespace Studio.Infrastructure.Persistence.Interceptors;
 
-public class InvoiceNumberInterceptor(ITenantService tenantService) : SaveChangesInterceptor
+public class InvoiceNumberInterceptor(ICurrentTenantService tenantService) : SaveChangesInterceptor
 {
     public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {

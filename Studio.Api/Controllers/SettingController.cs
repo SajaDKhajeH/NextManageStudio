@@ -5,7 +5,7 @@ using Studio.Application.Features.Products.Queries.GetSetting;
 using Studio.Shared.Constants;
 
 namespace Studio.Api.Controllers;
-public class SettingController(ITenantService tenantService) : BaseController
+public class SettingController(ICurrentTenantService tenantService) : BaseController
 {
     [HttpGet]
     [Authorize]

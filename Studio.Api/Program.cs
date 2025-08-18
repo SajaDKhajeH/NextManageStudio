@@ -1,10 +1,9 @@
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Localization;
 using Serilog;
 using Studio.Api;
-using System.Globalization;
 using Studio.Infrastructure.Middlewares;
-using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -56,7 +55,11 @@ app.UseExceptionHandler(errorApp =>
             // Example: logger.LogError(exception, "An unhandled exception occurred.");
 
             // Return a custom error response (could be more detailed if desired)
-            await context.Response.WriteAsJsonAsync(new { error = "Sorry, something went wrong." });
+            //TODO::
+            //Production:
+            //await context.Response.WriteAsJsonAsync(new { error = "Sorry, something went wrong." });
+            //Development:
+            await context.Response.WriteAsJsonAsync(new { error = exception.Message });
         }
     });
 });
@@ -70,7 +73,7 @@ app.ConfigureInfrastructureMiddlewares();
 var supportedCultures = new[] { new CultureInfo("en"), new CultureInfo("fa") };
 app.UseRequestLocalization(new RequestLocalizationOptions
 {
-    DefaultRequestCulture = new RequestCulture("fa","fa"),
+    DefaultRequestCulture = new RequestCulture("fa", "fa"),
     SupportedCultures = supportedCultures,
     SupportedUICultures = supportedCultures
 });

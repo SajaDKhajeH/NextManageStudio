@@ -6,7 +6,7 @@ using Studio.Domain.Entities.Projects;
 
 namespace Studio.Infrastructure.Persistence.Interceptors;
 
-public class SetTenantIdInterceptor(ITenantService tenantService) : SaveChangesInterceptor
+public class SetTenantIdInterceptor(ICurrentTenantService tenantService) : SaveChangesInterceptor
 {
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {
