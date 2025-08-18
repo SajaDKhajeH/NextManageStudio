@@ -35,7 +35,7 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var delay = TimeSpan.FromHours(1); // در عمل: دقیقه‌ای/ساعتی
-        //await Task.Delay(delay, stoppingToken);
+        await Task.Delay(delay, stoppingToken);
         while (!stoppingToken.IsCancellationRequested)
         {
             try
