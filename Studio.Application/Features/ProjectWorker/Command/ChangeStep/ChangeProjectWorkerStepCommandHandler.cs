@@ -1,7 +1,9 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Projects.Dtos;
 using Studio.Application.Features.ProjectWorker.Queries.GetWorkerSteps;
+using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
+using System.Threading;
 
 namespace Studio.Application.Features.ProjectWorker.Command.ChangeStep;
 
@@ -19,7 +21,7 @@ public class ChangeProjectWorkerStepCommandHandler(IStudioUnitOfWork uow, ICurre
         }
         if (request.TargetStepId == Guid.Empty)
         {
-            return Result<ChangeProjectWorkerStepResult>.Failed("امکان این تغییر وجود ندارد");
+            return await RemoveProjectWorkerAsync(project, request, cancellationToken);
         }
 
         var stepsQuery = new GetWorkerStepsQueryHandler(uow, currentUserService);
@@ -163,6 +165,32 @@ public class ChangeProjectWorkerStepCommandHandler(IStudioUnitOfWork uow, ICurre
             {
                 project.EditorId = currentUserService.UserId;
             }
+        }
+
+        uow.Projects.Update(project);
+
+        var result = await uow.SaveChangesAsync(cancellationToken);
+        if (!result.Success)
+        {
+            return Result<ChangeProjectWorkerStepResult>.Failed(result.Message);
+        }
+        return Result<ChangeProjectWorkerStepResult>.Ok(new ChangeProjectWorkerStepResult
+        {
+            HasUnDoneCheckList = false
+        });
+    }
+
+    private async Task<Result<ChangeProjectWorkerStepResult>> RemoveProjectWorkerAsync(Project project, ChangeProjectWorkerStepCommand request, CancellationToken cancellationToken)
+    {
+        if (request.Category == CheckListCategories.ProjectDesignerStep)
+        {
+            project.DesignerStepId = null;
+            project.DesginerId = null;
+        }
+        else if (request.Category == CheckListCategories.ProjectEditorStep)
+        {
+            project.EditorStepId = null;
+            project.EditorId = null;
         }
 
         uow.Projects.Update(project);
