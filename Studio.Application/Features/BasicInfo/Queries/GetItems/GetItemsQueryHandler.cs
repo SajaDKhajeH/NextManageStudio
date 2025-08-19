@@ -27,7 +27,8 @@ public class GetItemsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetIt
             Title = x.Title,
             Active = x.Active,
             Priority = x.Priority,
-            Color = x.Color
+            Color = x.Color,
+            NotificationActive = x.NotificationTemplate!.Active
         }).ToListAsync(cancellationToken);
 
         var totalCount = await query.CountAsync(cancellationToken);
