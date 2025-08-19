@@ -20,19 +20,14 @@ public class Project : BaseEntity<Guid>
     public User Editor { get; set; }
     public Guid StatusId { get; set; }
     public ProjectStatus Status { get; set; }
-    public ICollection<ProjectExpense> Personnels { get; set; }
-    public ICollection<ProjectExpense> Materials { get; set; }
-    public ICollection<ProjectExpense> Locations { get; set; }
-    public ICollection<ProjectFile> Pictures { get; set; }
+    public ICollection<ProjectExpense> ProjectExpenses { get; set; }
+    public ICollection<ProjectFile> ProjectFiles { get; set; }
     public string PicturesDirectory { get; set; }
     public Guid? DesignerStepId { get; set; }
     public Item DesignerStep { get; set; }
-    public ICollection<ProjectCheckListItem> DesignerCheckList { get; set; }
     public Guid? EditorStepId { get; set; }
     public Item EditorStep { get; set; }
-    public ICollection<ProjectCheckListItem> EditorCheckList { get; set; }
-    public ICollection<ProjectFile> Videos { get; set; }
-    public ICollection<ProjectCheckListItem> CheckList { get; set; }
+    public ICollection<ProjectCheckListItem> CheckLists { get; set; }
     public ICollection<Invoice> Invoices { get; set; }
     public ICollection<Pay> Payments { get; set; }
     public ICollection<ProjectLog> Logs { get; set; }

@@ -17,7 +17,7 @@ public class GetCheckListQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<G
             var projectCheckList = await uow.Projects
             .AsNoTracking()
             .Where(x => x.Id == request.ProjectId)
-            .SelectMany(x => x.CheckList.Select(chk => new ProjectCheckListDto
+            .SelectMany(x => x.CheckLists.Select(chk => new ProjectCheckListDto
             {
                 ItemId = chk.ItemId,
                 Title = chk.Title,

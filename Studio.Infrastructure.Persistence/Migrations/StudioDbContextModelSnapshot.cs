@@ -1568,13 +1568,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int>("Priority")
                         .HasColumnType("int");
 
-                    b.Property<Guid?>("ProjectId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("ProjectId1")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("ProjectId2")
+                    b.Property<Guid>("ProjectId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Title")
@@ -1589,10 +1583,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("ItemId");
 
                     b.HasIndex("ProjectId");
-
-                    b.HasIndex("ProjectId1");
-
-                    b.HasIndex("ProjectId2");
 
                     b.ToTable("ProjectCheckListItem", "base");
                 });
@@ -1612,13 +1602,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<Guid?>("ProjectId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<byte>("ProjectExpenseType")
+                        .HasColumnType("tinyint");
 
-                    b.Property<Guid?>("ProjectId1")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("ProjectId2")
+                    b.Property<Guid>("ProjectId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Title")
@@ -1627,10 +1614,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ProjectId");
-
-                    b.HasIndex("ProjectId1");
-
-                    b.HasIndex("ProjectId2");
 
                     b.ToTable("ProjectExpense", "base");
                 });
@@ -1647,10 +1630,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("FileId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid?>("ProjectId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<byte>("ProjectFileType")
+                        .HasColumnType("tinyint");
 
-                    b.Property<Guid?>("ProjectId1")
+                    b.Property<Guid>("ProjectId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Title")
@@ -1665,8 +1648,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProjectId");
 
-                    b.HasIndex("ProjectId1");
-
                     b.HasIndex("WorkerId");
 
                     b.ToTable("ProjectFile", "base");
@@ -1680,6 +1661,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(127)
+                        .HasColumnType("nvarchar(127)");
+
                     b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier");
 
@@ -1688,16 +1674,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(0)")
                         .HasDefaultValueSql("GETDATE()");
 
-                    b.Property<Guid?>("DesignerStepId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("EditorStepId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<bool>("IsSuccess")
+                        .HasColumnType("bit");
 
                     b.Property<Guid>("ProjectId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("ProjectStatusId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("TenantId")
@@ -1709,13 +1689,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DesignerStepId");
-
-                    b.HasIndex("EditorStepId");
-
                     b.HasIndex("ProjectId");
-
-                    b.HasIndex("ProjectStatusId");
 
                     b.ToTable("ProjectLog", "base");
                 });
@@ -2534,36 +2508,28 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
-                        .WithMany("CheckList")
-                        .HasForeignKey("ProjectId");
-
-                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
-                        .WithMany("DesignerCheckList")
-                        .HasForeignKey("ProjectId1");
-
-                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
-                        .WithMany("EditorCheckList")
-                        .HasForeignKey("ProjectId2");
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
+                        .WithMany("CheckLists")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("DoneBy");
 
                     b.Navigation("Item");
+
+                    b.Navigation("Project");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectExpense", b =>
                 {
-                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
-                        .WithMany("Locations")
-                        .HasForeignKey("ProjectId");
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
+                        .WithMany("ProjectExpenses")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
-                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
-                        .WithMany("Materials")
-                        .HasForeignKey("ProjectId1");
-
-                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
-                        .WithMany("Personnels")
-                        .HasForeignKey("ProjectId2");
+                    b.Navigation("Project");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectFile", b =>
@@ -2572,13 +2538,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("FileId");
 
-                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
-                        .WithMany("Videos")
-                        .HasForeignKey("ProjectId");
-
-                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
-                        .WithMany("Pictures")
-                        .HasForeignKey("ProjectId1");
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
+                        .WithMany("ProjectFiles")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("Studio.Domain.Entities.User", "Worker")
                         .WithMany()
@@ -2586,38 +2550,20 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Navigation("File");
 
+                    b.Navigation("Project");
+
                     b.Navigation("Worker");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectLog", b =>
                 {
-                    b.HasOne("Studio.Domain.Entities.Item", "DesignerStep")
-                        .WithMany()
-                        .HasForeignKey("DesignerStepId");
-
-                    b.HasOne("Studio.Domain.Entities.Item", "EditorStep")
-                        .WithMany()
-                        .HasForeignKey("EditorStepId");
-
                     b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
                         .WithMany("Logs")
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Studio.Domain.Entities.Projects.ProjectStatus", "ProjectStatus")
-                        .WithMany()
-                        .HasForeignKey("ProjectStatusId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("DesignerStep");
-
-                    b.Navigation("EditorStep");
-
                     b.Navigation("Project");
-
-                    b.Navigation("ProjectStatus");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Schedule", b =>
@@ -2719,29 +2665,19 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.Project", b =>
                 {
-                    b.Navigation("CheckList");
-
-                    b.Navigation("DesignerCheckList");
-
-                    b.Navigation("EditorCheckList");
+                    b.Navigation("CheckLists");
 
                     b.Navigation("Invoices");
 
-                    b.Navigation("Locations");
-
                     b.Navigation("Logs");
-
-                    b.Navigation("Materials");
 
                     b.Navigation("Payments");
 
-                    b.Navigation("Personnels");
+                    b.Navigation("ProjectExpenses");
 
-                    b.Navigation("Pictures");
+                    b.Navigation("ProjectFiles");
 
                     b.Navigation("Schedules");
-
-                    b.Navigation("Videos");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Role", b =>

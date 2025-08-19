@@ -24,21 +24,24 @@ public class GetProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
             PhotoBaseDir = x.PicturesDirectory,
             EditorId = x.EditorId,
             VideoBaseDir = x.VideosDirectory,
-            Locations = x.Locations.Select(x => new ProjectLocationModel
+            Locations = x.ProjectExpenses.Where(x => x.ProjectExpenseType == Domain.Enums.ProjectExpenseTypes.Locations)
+            .Select(x => new ProjectLocationModel
             {
                 Id = x.Id,
                 Desc = x.Description,
                 Expense = x.Price,
                 Location = new ItemComboBoxDto { Id = x.ItemId, Title = x.Title }
             }).ToList(),
-            Materials = x.Materials.Select(x => new ProjectMaterialModel
+            Materials = x.ProjectExpenses.Where(x => x.ProjectExpenseType == Domain.Enums.ProjectExpenseTypes.Material)
+            .Select(x => new ProjectMaterialModel
             {
                 Id = x.Id,
                 Desc = x.Description,
                 Expense = x.Price,
                 Material = new ItemComboBoxDto { Id = x.ItemId, Title = x.Title }
             }).ToList(),
-            Photos = x.Pictures.Select(x => new ProjectFileItemModel
+            Photos = x.ProjectFiles.Where(x => x.ProjectFileType == Domain.Enums.ProjectFileTypes.Picture)
+            .Select(x => new ProjectFileItemModel
             {
                 Id = x.Id,
                 Desc = x.Description,
@@ -49,7 +52,8 @@ public class GetProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
                     Title = $"{x.Worker.FirstName} {x.Worker.LastName}"
                 }
             }).ToList(),
-            Videos = x.Videos.Select(x => new ProjectFileItemModel
+            Videos = x.ProjectFiles.Where(x => x.ProjectFileType == Domain.Enums.ProjectFileTypes.Video)
+            .Select(x => new ProjectFileItemModel
             {
                 Id = x.Id,
                 Desc = x.Description,
@@ -60,7 +64,7 @@ public class GetProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
                     Title = $"{x.Worker.FirstName} {x.Worker.LastName}"
                 }
             }).ToList(),
-            CheckList = x.CheckList.Select(x => new ProjectCheckListDto
+            CheckList = x.CheckLists.Select(x => new ProjectCheckListDto
             {
                 Title = x.Title,
                 DoneBy = x.DoneBy == null ? "-" : $"{x.DoneBy.FirstName} {x.DoneBy.LastName}",

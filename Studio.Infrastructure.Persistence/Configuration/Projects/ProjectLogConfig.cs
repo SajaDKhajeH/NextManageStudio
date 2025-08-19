@@ -24,5 +24,9 @@ public class ProjectLogConfig : IEntityTypeConfiguration<ProjectLog>
 
         entity.Property(x => x.Text)
             .IsRequired();
+
+        entity.Property(x => x.Action)
+            .HasMaxLength(127)
+            .IsRequired();
     }
 }

@@ -1,19 +1,20 @@
-﻿using Studio.Domain.Entities.Projects;
+﻿using Studio.Application.Common.Interfaces.Logging;
+using Studio.Domain.Entities.Projects;
 using Studio.Domain.ValueObjects;
+using System.Runtime.InteropServices.Marshalling;
+using System.Runtime.Serialization;
 using System.Text;
+using System.Threading.Tasks;
 
 namespace Studio.Application.Features.Projects.Commands.UpdateProject;
 
-public class UpdateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<UpdateProjectCommand, Result<Guid>>
+public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivityLogger activityLogger) : IRequestHandler<UpdateProjectCommand, Result<Guid>>
 {
     public async Task<Result<Guid>> Handle(UpdateProjectCommand request, CancellationToken cancellationToken)
     {
         var project = await uow.Projects
-            .Include(x => x.Materials)
-            .Include(x => x.Pictures)
-            .Include(x => x.Videos)
-            .Include(x => x.Locations)
-            //.AsNoTracking()
+            .Include(x => x.ProjectExpenses)
+            .Include(x => x.ProjectFiles)
             .Where(x => x.Id == request.Id)
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -52,68 +53,85 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
         //    }).ToList();
         //}
 
-
+        foreach (var expense in project.ProjectExpenses.Where(x => x.ProjectExpenseType == Domain.Enums.ProjectExpenseTypes.Material))
+        {
+            project.ProjectExpenses.Remove(expense);
+        }
         if (request.Materials?.Any() ?? false)
         {
-            project.Materials = request.Materials.Select(x => new ProjectExpense
+            foreach (var expense in request.Materials)
             {
-                Description = x.Desc,
-                Id = x.Id.HasValue ? x.Id.Value : Guid.Empty,
-                ItemId = x.Material.Id,
-                Title = x.Material.Title,
-                Price = x.Expense
-            }).ToList();
-        }
-        else
-        {
-            uow.ProjectExpenses.RemoveRange(project.Materials);
+                project.ProjectExpenses.Add(new ProjectExpense
+                {
+                    Description = expense.Desc,
+                    Id = expense.Id.HasValue ? expense.Id.Value : Guid.Empty,
+                    ItemId = expense.Material.Id,
+                    Title = expense.Material.Title,
+                    Price = expense.Expense,
+                    ProjectExpenseType = Domain.Enums.ProjectExpenseTypes.Material
+                });
+            }
         }
 
+        foreach (var expense in project.ProjectExpenses.Where(x => x.ProjectExpenseType == Domain.Enums.ProjectExpenseTypes.Locations))
+        {
+            project.ProjectExpenses.Remove(expense);
+        }
         if (request.Locations?.Any() ?? false)
         {
-            project.Locations = request.Locations.Select(x => new ProjectExpense
+            foreach (var expense in request.Locations)
             {
-                Description = x.Desc,
-                Id = x.Id.HasValue ? x.Id.Value : Guid.Empty,
-                ItemId = x.Location.Id,
-                Title = x.Location.Title,
-                Price = x.Expense
-            }).ToList();
-        }
-        else
-        {
-            uow.ProjectExpenses.RemoveRange(project.Locations);
+                project.ProjectExpenses.Add(new ProjectExpense
+                {
+                    Description = expense.Desc,
+                    Id = expense.Id.HasValue ? expense.Id.Value : Guid.Empty,
+                    ItemId = expense.Location.Id,
+                    Title = expense.Location.Title,
+                    Price = expense.Expense,
+                    ProjectExpenseType = Domain.Enums.ProjectExpenseTypes.Locations
+                });
+            }
         }
 
+        foreach (var file in project.ProjectFiles.Where(x => x.ProjectFileType == Domain.Enums.ProjectFileTypes.Picture))
+        {
+            project.ProjectFiles.Remove(file);
+        }
         if (request.Photos?.Any() ?? false)
         {
-            project.Pictures = request.Photos.Select(x => new ProjectFile
+            foreach (var file in request.Photos)
             {
-                Description = x.Desc,
-                Id = x.Id.HasValue ? x.Id.Value : Guid.Empty,
-                Title = x.Code,
-                WorkerId = x.Worker.Id
-            }).ToList();
-        }
-        else
-        {
-            uow.ProjectFiles.RemoveRange(project.Pictures);
+                project.ProjectFiles.Add(new ProjectFile
+                {
+                    Description = file.Desc,
+                    Id = file.Id.HasValue ? file.Id.Value : Guid.Empty,
+                    Title = file.Code,
+                    WorkerId = file.Worker.Id,
+                    ProjectFileType = Domain.Enums.ProjectFileTypes.Picture
+                });
+            }
         }
 
+
+        foreach (var file in project.ProjectFiles.Where(x => x.ProjectFileType == Domain.Enums.ProjectFileTypes.Video))
+        {
+            project.ProjectFiles.Remove(file);
+        }
         if (request.Videos?.Any() ?? false)
         {
-            project.Videos = request.Videos.Select(x => new ProjectFile
+            foreach (var file in request.Videos)
             {
-                Description = x.Desc,
-                Id = x.Id.HasValue ? x.Id.Value : Guid.Empty,
-                Title = x.Code,
-                WorkerId = x.Worker.Id
-            }).ToList();
+                project.ProjectFiles.Add(new ProjectFile
+                {
+                    Description = file.Desc,
+                    Id = file.Id.HasValue ? file.Id.Value : Guid.Empty,
+                    Title = file.Code,
+                    WorkerId = file.Worker.Id,
+                    ProjectFileType = Domain.Enums.ProjectFileTypes.Video
+                });
+            }
         }
-        else
-        {
-            uow.ProjectFiles.RemoveRange(project.Videos);
-        }
+
 
         uow.Projects.Update(project);
 
@@ -123,18 +141,23 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
         //    schedule.ProjectId = project.Id;
         //    uow.Schedules.Update(schedule);
         //}
-        LogUpdateProject(project);
+        string log = LogUpdateProject(project);
         var result = await uow.SaveChangesAsync(cancellationToken);
+        if (!string.IsNullOrEmpty(log))
+        {
+            await activityLogger.LogAsync(project.Id, "ویرایش پروژه", log, result.Success);
+        }
         if (!result.Success)
             return result.Failed<Guid>();
 
         return Result<Guid>.Ok(project.Id);
     }
 
-    private void LogUpdateProject(Project project)
+
+    private string LogUpdateProject(Project project)
     {
         var oldProject = uow.Projects.AsNoTracking().Single(x => x.Id == project.Id);
-        StringBuilder sb = new StringBuilder("ویرایش پروژه ");
+        StringBuilder sb = new StringBuilder();
 
         if (!oldProject.Title.Equals(project.Title))
         {
@@ -161,13 +184,6 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
             Func<bool, string> GetForceText = force => force ? "فوری" : "غیرفوری";
             sb.AppendLine($"تغییر وضعیت فوری پروژه از {GetForceText(oldProject.IsForce)} به {GetForceText(project.IsForce)}");
         }
-        uow.ProjectLogs.Add(new ProjectLog
-        {
-            ProjectId = project.Id,
-            ProjectStatusId = project.StatusId,
-            DesignerStepId = project.DesignerStepId,
-            EditorStepId = project.EditorStepId,
-            Text = sb.ToString()
-        });
+        return sb.ToString();
     }
 }

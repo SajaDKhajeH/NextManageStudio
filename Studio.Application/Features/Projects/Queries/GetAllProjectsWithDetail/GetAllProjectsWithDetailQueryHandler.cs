@@ -33,7 +33,7 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
         }
         if (request.PhotographerId.HasValue)
         {
-            projectsQuery = projectsQuery.Where(x => x.Pictures.Any(y => y.WorkerId == request.PhotographerId));
+            projectsQuery = projectsQuery.Where(x => x.ProjectFiles.Any(y => y.WorkerId == request.PhotographerId && y.ProjectFileType == Domain.Enums.ProjectFileTypes.Picture));
         }
         if (request.EditorId.HasValue)
         {
@@ -41,7 +41,7 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
         }
         if (request.VideographerId.HasValue)
         {
-            projectsQuery = projectsQuery.Where(x => x.Videos.Any(y => y.WorkerId == request.VideographerId));
+            projectsQuery = projectsQuery.Where(x => x.ProjectFiles.Any(y => y.WorkerId == request.VideographerId && y.ProjectFileType == Domain.Enums.ProjectFileTypes.Video));
         }
         if (request.DesignerStep.HasValue)
         {

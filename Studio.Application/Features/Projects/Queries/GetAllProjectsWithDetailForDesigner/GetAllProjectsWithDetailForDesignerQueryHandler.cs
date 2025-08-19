@@ -18,7 +18,7 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
         projectsQuery = projectsQuery.Where
             (x =>
                 (x.DesginerId == null || x.DesginerId == currentUserService.UserId) &&
-                x.Pictures.Any()
+                x.ProjectFiles.Any(x => x.ProjectFileType == ProjectFileTypes.Picture)
             );
 
         bool isAdmin = (Domain.Enums.Roles)(await uow.UserRoles
@@ -59,7 +59,7 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
         //}
         if (request.PhotographerId.HasValue)
         {
-            projectsQuery = projectsQuery.Where(x => x.Pictures.Any(y => y.WorkerId == request.PhotographerId));
+            projectsQuery = projectsQuery.Where(x => x.ProjectFiles.Any(y => y.WorkerId == request.PhotographerId && y.ProjectFileType == ProjectFileTypes.Picture));
         }
         if (request.EditorId.HasValue)
         {
@@ -67,7 +67,7 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
         }
         if (request.VideographerId.HasValue)
         {
-            projectsQuery = projectsQuery.Where(x => x.Videos.Any(y => y.WorkerId == request.VideographerId));
+            projectsQuery = projectsQuery.Where(x => x.ProjectFiles.Any(y => y.WorkerId == request.VideographerId && y.ProjectFileType == ProjectFileTypes.Video));
         }
 
         var setps = await uow.Items

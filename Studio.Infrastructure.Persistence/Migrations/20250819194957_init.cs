@@ -472,14 +472,14 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         principalSchema: "base",
                         principalTable: "Person",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.NoAction);
                     table.ForeignKey(
                         name: "FK_UserRole_Role_RoleId",
                         column: x => x.RoleId,
                         principalSchema: "base",
                         principalTable: "Role",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.NoAction);
                 });
 
             migrationBuilder.CreateTable(
@@ -575,7 +575,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         principalSchema: "base",
                         principalTable: "Family",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.NoAction);
                     table.ForeignKey(
                         name: "FK_Child_Family_FamilyId1",
                         column: x => x.FamilyId1,
@@ -799,6 +799,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     Title = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
+                    ProjectId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     Priority = table.Column<int>(type: "int", nullable: false),
                     ItemId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     CheckListCategory = table.Column<byte>(type: "tinyint", nullable: false),
@@ -806,10 +807,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     DoneTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
                     DoneById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     IsDone = table.Column<bool>(type: "bit", nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
-                    ProjectId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    ProjectId1 = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    ProjectId2 = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
+                    Description = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true)
                 },
                 constraints: table =>
                 {
@@ -832,19 +830,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         column: x => x.ProjectId,
                         principalSchema: "base",
                         principalTable: "Project",
-                        principalColumn: "Id");
-                    table.ForeignKey(
-                        name: "FK_ProjectCheckListItem_Project_ProjectId1",
-                        column: x => x.ProjectId1,
-                        principalSchema: "base",
-                        principalTable: "Project",
-                        principalColumn: "Id");
-                    table.ForeignKey(
-                        name: "FK_ProjectCheckListItem_Project_ProjectId2",
-                        column: x => x.ProjectId2,
-                        principalSchema: "base",
-                        principalTable: "Project",
-                        principalColumn: "Id");
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.NoAction);
                 });
 
             migrationBuilder.CreateTable(
@@ -853,13 +840,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ProjectId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ProjectExpenseType = table.Column<byte>(type: "tinyint", nullable: false),
                     ItemId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     Title = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Price = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ProjectId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    ProjectId1 = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    ProjectId2 = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
+                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -869,19 +855,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         column: x => x.ProjectId,
                         principalSchema: "base",
                         principalTable: "Project",
-                        principalColumn: "Id");
-                    table.ForeignKey(
-                        name: "FK_ProjectExpense_Project_ProjectId1",
-                        column: x => x.ProjectId1,
-                        principalSchema: "base",
-                        principalTable: "Project",
-                        principalColumn: "Id");
-                    table.ForeignKey(
-                        name: "FK_ProjectExpense_Project_ProjectId2",
-                        column: x => x.ProjectId2,
-                        principalSchema: "base",
-                        principalTable: "Project",
-                        principalColumn: "Id");
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.NoAction);
                 });
 
             migrationBuilder.CreateTable(
@@ -890,12 +865,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ProjectId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ProjectFileType = table.Column<byte>(type: "tinyint", nullable: false),
                     WorkerId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     FileId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     Title = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ProjectId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    ProjectId1 = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
+                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -917,13 +892,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         column: x => x.ProjectId,
                         principalSchema: "base",
                         principalTable: "Project",
-                        principalColumn: "Id");
-                    table.ForeignKey(
-                        name: "FK_ProjectFile_Project_ProjectId1",
-                        column: x => x.ProjectId1,
-                        principalSchema: "base",
-                        principalTable: "Project",
-                        principalColumn: "Id");
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.NoAction);
                 });
 
             migrationBuilder.CreateTable(
@@ -935,42 +905,22 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     TenantId = table.Column<int>(type: "int", nullable: false),
                     ProjectId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    DesignerStepId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    EditorStepId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    ProjectStatusId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     Text = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
-                    CreatedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    CreatedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    IsSuccess = table.Column<bool>(type: "bit", nullable: false),
+                    Action = table.Column<string>(type: "nvarchar(127)", maxLength: 127, nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_ProjectLog", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_ProjectLog_Item_DesignerStepId",
-                        column: x => x.DesignerStepId,
-                        principalSchema: "base",
-                        principalTable: "Item",
-                        principalColumn: "Id");
-                    table.ForeignKey(
-                        name: "FK_ProjectLog_Item_EditorStepId",
-                        column: x => x.EditorStepId,
-                        principalSchema: "base",
-                        principalTable: "Item",
-                        principalColumn: "Id");
-                    table.ForeignKey(
-                        name: "FK_ProjectLog_ProjectStatus_ProjectStatusId",
-                        column: x => x.ProjectStatusId,
-                        principalSchema: "base",
-                        principalTable: "ProjectStatus",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
                     table.ForeignKey(
                         name: "FK_ProjectLog_Project_ProjectId",
                         column: x => x.ProjectId,
                         principalSchema: "base",
                         principalTable: "Project",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.NoAction);
                 });
 
             migrationBuilder.CreateTable(
@@ -994,7 +944,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         principalSchema: "base",
                         principalTable: "Invoice",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.NoAction);
                 });
 
             migrationBuilder.CreateTable(
@@ -1028,7 +978,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         principalSchema: "base",
                         principalTable: "Invoice",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.NoAction);
                     table.ForeignKey(
                         name: "FK_InvoiceDetail_Product_ProductId",
                         column: x => x.ProductId,
@@ -1518,34 +1468,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 column: "ProjectId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_ProjectCheckListItem_ProjectId1",
-                schema: "base",
-                table: "ProjectCheckListItem",
-                column: "ProjectId1");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ProjectCheckListItem_ProjectId2",
-                schema: "base",
-                table: "ProjectCheckListItem",
-                column: "ProjectId2");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_ProjectExpense_ProjectId",
                 schema: "base",
                 table: "ProjectExpense",
                 column: "ProjectId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ProjectExpense_ProjectId1",
-                schema: "base",
-                table: "ProjectExpense",
-                column: "ProjectId1");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ProjectExpense_ProjectId2",
-                schema: "base",
-                table: "ProjectExpense",
-                column: "ProjectId2");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ProjectFile_FileId",
@@ -1560,40 +1486,16 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 column: "ProjectId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_ProjectFile_ProjectId1",
-                schema: "base",
-                table: "ProjectFile",
-                column: "ProjectId1");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_ProjectFile_WorkerId",
                 schema: "base",
                 table: "ProjectFile",
                 column: "WorkerId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_ProjectLog_DesignerStepId",
-                schema: "base",
-                table: "ProjectLog",
-                column: "DesignerStepId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ProjectLog_EditorStepId",
-                schema: "base",
-                table: "ProjectLog",
-                column: "EditorStepId");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_ProjectLog_ProjectId",
                 schema: "base",
                 table: "ProjectLog",
                 column: "ProjectId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ProjectLog_ProjectStatusId",
-                schema: "base",
-                table: "ProjectLog",
-                column: "ProjectStatusId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Schedule_CancelCauseId",
