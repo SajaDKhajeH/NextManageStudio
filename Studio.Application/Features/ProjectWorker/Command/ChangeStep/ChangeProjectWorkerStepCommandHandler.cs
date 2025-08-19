@@ -51,9 +51,23 @@ public class ChangeProjectWorkerStepCommandHandler(IStudioUnitOfWork uow, ICurre
                 return Result<ChangeProjectWorkerStepResult>.Failed("شخص دیگری به عنوان مسئول کار بر روی این پروژه انتخاب شده");
             }
         }
-
-        if (currentStep != null)
+        if (currentStep == null)
         {
+            #region نتواند بیش از یک مرحله جلو برود
+            if (steps.Any(x => x.Priority < targetStep.Priority && x.Id != Guid.Empty))
+            {
+                return Result<ChangeProjectWorkerStepResult>.Failed("لطفا مراحل را یکی یکی پیش ببرید!");
+            }
+            #endregion
+        }
+        else
+        {
+            #region نتواند بیش از یک مرحله جلو برود
+            if (steps.Any(x => x.Priority > currentStep.Priority && x.Priority < targetStep.Priority))
+            {
+                return Result<ChangeProjectWorkerStepResult>.Failed("لطفا مراحل را یکی یکی پیش ببرید!");
+            }
+            #endregion
             if (targetStep.Id == currentStep.Id)
             {
                 return Result<ChangeProjectWorkerStepResult>.Failed("شما الان در همین وضعیت قرار دارید");
@@ -133,6 +147,7 @@ public class ChangeProjectWorkerStepCommandHandler(IStudioUnitOfWork uow, ICurre
                 }
             }
         }
+
         if (request.Category == CheckListCategories.ProjectDesignerStep)
         {
             project.DesignerStepId = request.TargetStepId;

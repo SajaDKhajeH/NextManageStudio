@@ -82,14 +82,19 @@ public class GetWorkerStepsQueryHandler(IStudioUnitOfWork uow, ICurrentUserServi
                 Id = item.Id,
                 Title = item.Title,
                 Color = item.Color,
-                Priority = item.Priority
+                Priority = item.Priority,
+                CanGoNext = isAdmin,
+                CanGoPre = isAdmin
             };
-            var userPermission = userPermissions.SingleOrDefault(x => x.RowId == item.Id && x.CanView);
-            if (userPermission != null)
+            if (!isAdmin)
             {
-                d.Id = userPermission.RowId;
-                d.CanGoNext = userPermission.CanGoNext;
-                d.CanGoPre = userPermission.CanGoPre;
+                var userPermission = userPermissions.SingleOrDefault(x => x.RowId == item.Id && x.CanView);
+                if (userPermission != null)
+                {
+                    d.Id = userPermission.RowId;
+                    d.CanGoNext = userPermission.CanGoNext;
+                    d.CanGoPre = userPermission.CanGoPre;
+                }
             }
             data.Add(d);
         }
