@@ -41,9 +41,9 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
         };
 
         var templateId = await InsertNotificationTemplateIfNeed(item, cancellationToken);
-        var preStepTemplateId = await InsertPreStepNotificationTemplateIfNeed(item, cancellationToken);
+        //var preStepTemplateId = await InsertPreStepNotificationTemplateIfNeed(item, cancellationToken);
         item.NotificationTemplateId = templateId;
-        item.PreStepNotificationTemplateId = preStepTemplateId;
+        //item.PreStepNotificationTemplateId = preStepTemplateId;
 
         uow.Items.Add(item);
 
@@ -80,6 +80,7 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
           .SingleAsync(cancellationToken);
 
             var not = Domain.NotifyHelper.Notification.CloneTemplate(template);
+            not.Title += $"({item.Title})";
 
             uow.NotificationTemplates.Add(not);
             return not.Id;
@@ -102,6 +103,19 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
           .SingleAsync(cancellationToken);
 
             var not = Domain.NotifyHelper.Notification.CloneTemplate(template);
+            not.Title += $"({item.Title})";
+
+            uow.NotificationTemplates.Add(not);
+            return not.Id;
+        }
+        else if ((Categories)item.CategoryId == Categories.EditorSteps)
+        {
+            var template = await uow.NotificationTemplates
+          .Where(x => x.Key == EditorStepChange.EditorStepChangeKey && x.IsBaseTemplate)
+          .SingleAsync(cancellationToken);
+
+            var not = Domain.NotifyHelper.Notification.CloneTemplate(template);
+            not.Title += $"({item.Title})";
 
             uow.NotificationTemplates.Add(not);
             return not.Id;

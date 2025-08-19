@@ -16,6 +16,9 @@ public class Item : BaseEntity<Guid>
     public ICollection<Item> SubItems { get; set; }
     public Guid? NotificationTemplateId { get; set; }
     public NotificationTemplate NotificationTemplate { get; set; }
+    /// <summary>
+    /// ارسال پیامک بازگشت به مرحله قبل
+    /// </summary>
     public Guid? PreStepNotificationTemplateId { get; set; }
     public NotificationTemplate PreStepNotificationTemplate { get; set; }
 }

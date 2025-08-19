@@ -380,6 +380,20 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
                 Keywords = DesignerStepChange.Keys.GetAllKeysForDesignerStepChangeToPre,
                 DescForUser = DesignerStepChange.DesignerStepChangeToPreUserDesc,
                 TemplateText = DesignerStepChange.DesignerStepChangeToPreText
+            },new NotificationTemplate
+            {
+                Key = EditorStepChange.EditorStepChangeKey,
+                Title = EditorStepChange.EditorStepChangeTitle,
+                Keywords = EditorStepChange.Keys.GetAllKeysForEditorStepChange,
+                DescForUser = EditorStepChange.EditorStepChangeUserDesc,
+                TemplateText = EditorStepChange.EditorStepChangeText
+            },new NotificationTemplate
+            {
+                Key = EditorStepChange.EditorStepChangeToPreKey,
+                Title = EditorStepChange.EditorStepChangeToPreTitle,
+                Keywords = EditorStepChange.Keys.GetAllKeysForEditorStepChangeToPre,
+                DescForUser = EditorStepChange.EditorStepChangeToPreUserDesc,
+                TemplateText = EditorStepChange.EditorStepChangeToPreText
             },
             new NotificationTemplate
             {
