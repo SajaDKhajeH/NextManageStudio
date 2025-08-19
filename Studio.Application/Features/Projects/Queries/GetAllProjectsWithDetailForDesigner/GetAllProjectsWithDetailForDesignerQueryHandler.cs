@@ -84,7 +84,7 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
         Guid firstStep = Guid.Empty;
         foreach (var step in setps)
         {
-            if (uow.DataPermissions.Any(x => x.RowId == step && x.UserRoleId == currentUserService.UserRoleId && x.CanView))
+            if (uow.DataPermissions.Any(x => x.RowId == step && x.Category == DataPermissionCategories.DesignerSteps && x.UserRoleId == currentUserService.UserRoleId && x.CanView))
             {
                 firstStep = step;
                 break;
@@ -94,10 +94,7 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
         {
             if (isAdmin)
             {
-                firstStep = uow.DataPermissions
-                    .OrderByDescending(x => x.CanView)
-                    .Select(x => x.RowId)
-                    .FirstOrDefault();
+                firstStep = setps.First();
             }
             if (firstStep == Guid.Empty)
             {
