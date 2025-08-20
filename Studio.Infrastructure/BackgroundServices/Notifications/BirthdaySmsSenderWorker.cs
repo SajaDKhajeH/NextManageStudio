@@ -4,13 +4,13 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Dtos;
 using Studio.Application.Features.Families;
 using Studio.Application.Features.Notification;
 using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
 using Studio.Domain.Entities;
 using Studio.Domain.Enums;
-using System.Reflection.PortableExecutable;
 
 namespace Studio.Infrastructure.BackgroundServices.Notifications;
 
@@ -209,13 +209,7 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
             }
         }
     }
-    public class PersonForSendSMS
-    {
-        public Guid Id { get; set; }
-        public int TenantId { get; set; }
-        public string FamilyTitle { get; set; }
-        public string Mobile { get; set; }
-    }
+
     private async Task<int> SendNotificationsAsync(Guid templateId, string templateText, List<PersonForSendSMS> persons, CancellationToken ct)
     {
         int counter = 0;
