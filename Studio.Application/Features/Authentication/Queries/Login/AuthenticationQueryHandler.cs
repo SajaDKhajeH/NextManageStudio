@@ -30,15 +30,15 @@ public class AuthenticationQueryHandler(IStudioUnitOfWork uow,
                                   }).FirstOrDefaultAsync(cancellationToken);
         if (user == null)
         {
-            return Result<LoginUserDto>.Failed(localizer["LoginFailed"]);
+            return Result<LoginUserDto>.Failed("نام کاربری یا کلمه عبور اشتباه است!");
         }
         if (!user.Active)
         {
-            return Result<LoginUserDto>.Failed(localizer["DeactivateUser"]);
+            return Result<LoginUserDto>.Failed("حساب کاربری شما غیرفعال شده!");
         }
         if (!user.UserRoles.Any())
         {
-            return Result<LoginUserDto>.Failed(localizer["UserHasNoRoles"]);
+            return Result<LoginUserDto>.Failed("هیچ سمتی برای شما در سیستم تعریف نشده!");
         }
         var loginUserDto = new LoginUserDto
         {

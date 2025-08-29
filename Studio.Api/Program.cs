@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Localization;
 using Serilog;
 using Studio.Api;
+using Studio.Api.Middlewares;
 using Studio.Infrastructure.Middlewares;
 using System.Globalization;
 
@@ -80,15 +81,19 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 
 
 // Configure the HTTP request pipeline.
-//if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
+
 app.UseRouting();
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.UseMiddleware<UserValidationMiddleware>();
+
 app.MapControllers();
 app.Run();
