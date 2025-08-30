@@ -3,7 +3,7 @@
 public class CreateScheduleCommand : IRequest<Result<Guid>>
 {
     public string Date { get; set; }
-    public TimeSpan Time { get; set; }
+    public TimeSpan? Time { get; set; }
     public int Duration { get; set; }
     public string Desc { get; set; }
     public Guid FamilyId { get; set; }

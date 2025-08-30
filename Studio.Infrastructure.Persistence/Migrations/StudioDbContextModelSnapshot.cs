@@ -1906,7 +1906,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
-                    b.Property<TimeSpan>("Time")
+                    b.Property<TimeSpan?>("Time")
                         .HasColumnType("time(0)");
 
                     b.HasKey("Id");

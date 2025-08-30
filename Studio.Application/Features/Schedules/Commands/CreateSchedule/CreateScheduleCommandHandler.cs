@@ -10,7 +10,7 @@ public class CreateScheduleCommandHandler(IStudioUnitOfWork uow)
     public async Task<Result<Guid>> Handle(CreateScheduleCommand request, CancellationToken cancellationToken)
     {
         var persianDate = new PersianDate(request.Date);
-        if (request.Time.TotalSeconds > 0)
+        if (request.Time.HasValue)
         {
             var isReservedQuery = uow.Schedules
                 .Where(x => x.Time == request.Time && x.Date == persianDate.Date);

@@ -1,11 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Studio.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Studio.Infrastructure.Persistence.Extensions;
 
 namespace Studio.Infrastructure.Persistence.Configuration;
@@ -19,7 +14,7 @@ public class ScheduleConfig : IEntityTypeConfiguration<Schedule>
 
         entity.Property(e => e.Time)
             .HasColumnType("time(0)")
-            .IsRequired();
+            .IsRequired(false);
 
         entity.Property(e => e.MiladiDate)
             .HasColumnType("datetime2(0)")

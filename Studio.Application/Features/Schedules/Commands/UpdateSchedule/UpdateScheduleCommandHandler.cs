@@ -9,7 +9,7 @@ public class UpdateScheduleCommandHandler(IStudioUnitOfWork uow)
     public async Task<Result<Guid>> Handle(UpdateScheduleCommand request, CancellationToken cancellationToken)
     {
         var persianDate = new PersianDate(request.Date);
-        if (request.Time.TotalSeconds > 0)
+        if (request.Time.HasValue)
         {
             var isReservedQuery = uow.Schedules
                 .Where(x =>

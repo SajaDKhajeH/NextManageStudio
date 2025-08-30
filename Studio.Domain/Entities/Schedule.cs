@@ -12,7 +12,7 @@ public class Schedule : BaseEntity<Guid>
     public Project Project { get; set; }
     public string Date { get; set; }
     public DateTime MiladiDate { get; set; }
-    public TimeSpan Time { get; set; }
+    public TimeSpan? Time { get; set; }
     public Guid? SchedulerId { get; set; }
     public User Scheduler { get; set; }
     public Guid? InvoiceId { get; set; }

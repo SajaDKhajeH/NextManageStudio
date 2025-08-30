@@ -43,7 +43,7 @@ public class CancelScheduleCommandHandler(IStudioUnitOfWork uow, IDomainEventDis
         {
             CancelReasonId = request.CancelReasonId,
             Date = schedule.Date,
-            Time = schedule.Time.ToTime(),
+            Time = schedule.Time?.ToTime(),
             FamilyTitle = familyTitle
         });
 

@@ -5,9 +5,9 @@ namespace Studio.Application.Features.Schedules.Queries.GetAllSchedules;
 public class SchedulesViewModel
 {
     public Guid Id { get; set; }
-    public int Hour => Time.Hours;
-    public string ShortTime => Time.ToTime();
-    public TimeSpan Time { get; set; }
+    public int Hour => Time?.Hours ?? 0;
+    public string ShortTime => Time?.ToTime();
+    public TimeSpan? Time { get; set; }
     public string Desc { get; set; }
     public string FamilyTitle { get; set; }
     public string BaseFamilyTitle => FamilyTitle;
