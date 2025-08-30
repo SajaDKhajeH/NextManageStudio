@@ -11,16 +11,16 @@ public class PermissionController : BaseController
 {
     [HttpPost]
     [Authorize(Roles = "Admin,Secretary")]
-    public async Task<ActionResult<Result>> CreatePermission([FromBody] CreatePermissionCommand command)
-     => await Mediator.Send(command);
+    public async Task<ActionResult<Result>> CreatePermission([FromBody] CreatePermissionCommand command, CancellationToken ct)
+     => await Mediator.Send(command, ct);
 
     [HttpGet]
     [Authorize(Roles = "Admin,Secretary")]
-    public async Task<ActionResult<List<PermissionsDto>>> GetPermissions([FromQuery] GetPermissionsQuery command)
-       => await Mediator.Send(command);
+    public async Task<ActionResult<List<PermissionsDto>>> GetPermissions([FromQuery] GetPermissionsQuery command, CancellationToken ct)
+       => await Mediator.Send(command, ct);
 
     [HttpGet]
     [Authorize(Roles = "Admin,Secretary")]
-    public async Task<ActionResult<List<MenusDto>>> GetMenus([FromQuery] GetMenusQuery command)
-     => await Mediator.Send(command);
+    public async Task<ActionResult<List<MenusDto>>> GetMenus([FromQuery] GetMenusQuery command, CancellationToken ct)
+     => await Mediator.Send(command, ct);
 }

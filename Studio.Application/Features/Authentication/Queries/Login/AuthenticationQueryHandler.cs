@@ -8,7 +8,7 @@ public class AuthenticationQueryHandler(IStudioUnitOfWork uow,
     : IRequestHandler<LoginQuery, Result<LoginUserDto>>
 {
     public async Task<Result<LoginUserDto>> Handle(LoginQuery request,
-                                      CancellationToken cancellationToken = default)
+                                      CancellationToken cancellationToken)
     {
         var selectedRole = (byte)Domain.Enums.Roles.Unknown;
         if (!string.IsNullOrEmpty(request.SelectedRole))

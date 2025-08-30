@@ -8,7 +8,7 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
 {
     private readonly IStudioUnitOfWork _uow = applicationUnitOfWork;
 
-    public async Task<PaginatedResultDto<InvoiceDto>> Handle(GetInvoicesQuery request, CancellationToken cancellationToken = default)
+    public async Task<PaginatedResultDto<InvoiceDto>> Handle(GetInvoicesQuery request, CancellationToken cancellationToken)
     {
         var fromDate = request.FromDate.ToEnglishNumber();
         var toDate = request.ToDate.ToEnglishNumber();

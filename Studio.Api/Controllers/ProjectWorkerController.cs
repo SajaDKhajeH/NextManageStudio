@@ -10,42 +10,42 @@ namespace Studio.Api.Controllers;
 public class ProjectWorkerController : BaseController
 {
     [HttpPut]
-    public async Task<ActionResult<Result>> DesignerSetCheckListDone(WorkerCheckListDoneCommand query)
+    public async Task<ActionResult<Result>> DesignerSetCheckListDone(WorkerCheckListDoneCommand query, CancellationToken ct)
     {
         query.Category = Domain.Enums.CheckListCategories.ProjectDesignerStep;
-        return await Mediator.Send(query);
+        return await Mediator.Send(query, ct);
     }
     [HttpPut]
-    public async Task<ActionResult<Result>> EditorSetCheckListDone(WorkerCheckListDoneCommand query)
+    public async Task<ActionResult<Result>> EditorSetCheckListDone(WorkerCheckListDoneCommand query, CancellationToken ct)
     {
         query.Category = Domain.Enums.CheckListCategories.ProjectEditorStep;
-        return await Mediator.Send(query);
+        return await Mediator.Send(query, ct);
     }
     [HttpPatch]
-    public async Task<ActionResult<Result>> ChangeDesignerStep(ChangeProjectWorkerStepCommand command)
+    public async Task<ActionResult<Result>> ChangeDesignerStep(ChangeProjectWorkerStepCommand command, CancellationToken ct)
     {
         command.Category = Domain.Enums.CheckListCategories.ProjectDesignerStep;
-        return await Mediator.Send(command);
+        return await Mediator.Send(command, ct);
     }
     [HttpPatch]
-    public async Task<ActionResult<Result>> ChangeEditorStep(ChangeProjectWorkerStepCommand command)
+    public async Task<ActionResult<Result>> ChangeEditorStep(ChangeProjectWorkerStepCommand command, CancellationToken ct)
     {
         command.Category = Domain.Enums.CheckListCategories.ProjectEditorStep;
-        return await Mediator.Send(command);
+        return await Mediator.Send(command, ct);
     }
     [HttpGet]
-    public async Task<ActionResult<Result<List<GetAllProjectsWithDetailForDesignerViewModel>>>> GetAllProjectsWithDetailForDesigner([FromQuery] GetAllProjectsWithDetailForDesignerQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<Result<List<GetAllProjectsWithDetailForDesignerViewModel>>>> GetAllProjectsWithDetailForDesigner([FromQuery] GetAllProjectsWithDetailForDesignerQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<Result<List<GetWorkerStepsDto>>>> GetDesignerStepsWithDetail([FromQuery] GetWorkerStepsQuery query)
+    public async Task<ActionResult<Result<List<GetWorkerStepsDto>>>> GetDesignerStepsWithDetail([FromQuery] GetWorkerStepsQuery query, CancellationToken ct)
     {
         query.Category = Domain.Enums.CheckListCategories.ProjectDesignerStep;
-        return await Mediator.Send(query);
+        return await Mediator.Send(query, ct);
     }
     [HttpGet]
-    public async Task<ActionResult<Result<List<GetWorkerStepsDto>>>> GetEditorStepsWithDetail([FromQuery] GetWorkerStepsQuery query)
+    public async Task<ActionResult<Result<List<GetWorkerStepsDto>>>> GetEditorStepsWithDetail([FromQuery] GetWorkerStepsQuery query, CancellationToken ct)
     {
         query.Category = Domain.Enums.CheckListCategories.ProjectEditorStep;
-        return await Mediator.Send(query);
+        return await Mediator.Send(query, ct);
     }
 }

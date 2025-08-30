@@ -23,44 +23,44 @@ namespace Studio.Api.Controllers;
 public class ProjectController : BaseController
 {
     [HttpPost]
-    public async Task<ActionResult<Result<Guid>>> Create(CreateProjectCommand command, CancellationToken cancellationToken)
-        => await Mediator.Send(command, cancellationToken);
+    public async Task<ActionResult<Result<Guid>>> Create(CreateProjectCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
     [HttpPut]
-    public async Task<ActionResult<Result>> Update(UpdateProjectCommand command, CancellationToken cancellationToken)
-        => await Mediator.Send(command, cancellationToken);
+    public async Task<ActionResult<Result>> Update(UpdateProjectCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
     [HttpPatch]
-    public async Task<ActionResult<Result>> ChangeStatus(ChangeProjectStatusCommand command, CancellationToken cancellationToken)
-        => await Mediator.Send(command, cancellationToken);
+    public async Task<ActionResult<Result>> ChangeStatus(ChangeProjectStatusCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
     [HttpPatch]
-    public async Task<ActionResult<Result>> Failed(FailedProjectCommand command, CancellationToken cancellationToken)
-        => await Mediator.Send(command, cancellationToken);
+    public async Task<ActionResult<Result>> Failed(FailedProjectCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
 
     [HttpDelete]
-    public async Task<ActionResult<Result>> Delete([FromQuery] DeleteProjectCommand command, CancellationToken cancellationToken)
-        => await Mediator.Send(command, cancellationToken);
+    public async Task<ActionResult<Result>> Delete([FromQuery] DeleteProjectCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
 
     [HttpGet]
-    public async Task<ActionResult<List<ProjectCheckListDto>>> GetCheckList([FromQuery] GetCheckListQuery query, CancellationToken cancellationToken)
-        => await Mediator.Send(query, cancellationToken);
+    public async Task<ActionResult<List<ProjectCheckListDto>>> GetCheckList([FromQuery] GetCheckListQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
 
     [HttpGet]
-    public async Task<ActionResult<Result<List<GetAllProjectsWithDetailViewModel>>>> GetAllProjectsWithDetail([FromQuery] GetAllProjectsWithDetailQuery query, CancellationToken cancellationToken)
-        => await Mediator.Send(query, cancellationToken);
+    public async Task<ActionResult<Result<List<GetAllProjectsWithDetailViewModel>>>> GetAllProjectsWithDetail([FromQuery] GetAllProjectsWithDetailQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
 
     [HttpGet]
-    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllProjects([FromQuery] GetAllProjectsQuery query, CancellationToken cancellationToken)
-        => await Mediator.Send(query, cancellationToken);
+    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllProjects([FromQuery] GetAllProjectsQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<Result<CreateProjectCommand>>> Get([FromQuery] GetProjectQuery query, CancellationToken cancellationToken)
-        => await Mediator.Send(query, cancellationToken);
+    public async Task<ActionResult<Result<CreateProjectCommand>>> Get([FromQuery] GetProjectQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpPut]
-    public async Task<ActionResult<Result>> SetCheckListDone(CheckListDoneCommand query, CancellationToken cancellationToken)
-        => await Mediator.Send(query, cancellationToken);
+    public async Task<ActionResult<Result>> SetCheckListDone(CheckListDoneCommand query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<PaginatedResultDto<GetProjectLogsDto>>> GetLogs([FromQuery] GetProjectLogsQuery query, CancellationToken cancellationToken)
-        => await Mediator.Send(query, cancellationToken);
+    public async Task<ActionResult<PaginatedResultDto<GetProjectLogsDto>>> GetLogs([FromQuery] GetProjectLogsQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpPost]
     [Authorize]
-    public async Task<ActionResult<Result<List<Result>>>> SendSms(ProjectSendMessageCommand command, CancellationToken cancellationToken)
-        => await Mediator.Send(command, cancellationToken);
+    public async Task<ActionResult<Result<List<Result>>>> SendSms(ProjectSendMessageCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
 }

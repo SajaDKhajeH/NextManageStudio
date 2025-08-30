@@ -7,6 +7,6 @@ namespace Studio.Api.Controllers;
 public class ProductGroupController : BaseController
 {
     [HttpGet]
-    public async Task<ActionResult<List<ItemComboBoxDto<int>>>> GetGroups([FromQuery] GetProductGroupsQuery query)
-    => await Mediator.Send(query);
+    public async Task<ActionResult<List<ItemComboBoxDto<int>>>> GetGroups([FromQuery] GetProductGroupsQuery query, CancellationToken ct)
+    => await Mediator.Send(query, ct);
 }

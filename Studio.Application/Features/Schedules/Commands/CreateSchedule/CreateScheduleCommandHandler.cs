@@ -7,7 +7,7 @@ public class CreateScheduleCommandHandler(IStudioUnitOfWork uow)
     : IRequestHandler<CreateScheduleCommand, Result<Guid>>
 {
 
-    public async Task<Result<Guid>> Handle(CreateScheduleCommand request, CancellationToken cancellationToken = default)
+    public async Task<Result<Guid>> Handle(CreateScheduleCommand request, CancellationToken cancellationToken)
     {
         var persianDate = new PersianDate(request.Date);
         if (request.Time.TotalSeconds > 0)

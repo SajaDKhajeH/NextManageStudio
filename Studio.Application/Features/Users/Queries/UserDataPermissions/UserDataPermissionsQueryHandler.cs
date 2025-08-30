@@ -6,7 +6,7 @@ namespace Studio.Application.Features.Users.Queries.UserDataPermissions
         : IRequestHandler<UserDataPermissionsQuery, Result<List<UserDataPermissionsDto>>>
     {
         public async Task<Result<List<UserDataPermissionsDto>>> Handle(UserDataPermissionsQuery request,
-                                             CancellationToken cancellationToken = default)
+                                             CancellationToken cancellationToken)
         {
             var dataCategory = (short)request.DataCategory;
             List<ItemComboBoxDto> items;

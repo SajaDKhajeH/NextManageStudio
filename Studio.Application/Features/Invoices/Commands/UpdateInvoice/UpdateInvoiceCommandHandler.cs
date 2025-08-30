@@ -11,7 +11,7 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
      ICurrentTenantService tenantService)
     : IRequestHandler<UpdateInvoiceCommand, Result<Guid>>
 {
-    public async Task<Result<Guid>> Handle(UpdateInvoiceCommand request, CancellationToken cancellationToken = default)
+    public async Task<Result<Guid>> Handle(UpdateInvoiceCommand request, CancellationToken cancellationToken)
     {
         var user = await uow.Users
             .Where(x => x.Id == currentUserService.UserId)

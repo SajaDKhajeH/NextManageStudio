@@ -10,12 +10,12 @@ public class AuthenticationController(JwtTokenHelper _jwtTokenHelper) : BaseCont
 {
     [HttpPost]
     public async Task<ActionResult<Guid>> Register([FromBody] UserRegisterCommand userRegisterCommand,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
        => await Mediator.Send(userRegisterCommand, cancellationToken);
 
     [HttpPost]
     public async Task<ActionResult<Result>> Login([FromBody] LoginQuery loginQuery,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
         var res = await Mediator.Send(loginQuery, cancellationToken);
         if (res.Success)

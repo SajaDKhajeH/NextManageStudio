@@ -6,5 +6,5 @@ public interface IBirthdayRepository
 {
     Task<IReadOnlyList<BirthdayRecipient>> GetTodaysBirthdaysAsync(
         DateOnly today,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken);
 }

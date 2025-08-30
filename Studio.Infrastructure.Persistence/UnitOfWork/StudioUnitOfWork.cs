@@ -9,7 +9,7 @@ public partial class StudioUnitOfWork(StudioDbContext studioDbContext)
 {
     private readonly StudioDbContext _context = studioDbContext;
 
-    public async Task<Result> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public async Task<Result> SaveChangesAsync(CancellationToken cancellationToken)
     {
         try
         {

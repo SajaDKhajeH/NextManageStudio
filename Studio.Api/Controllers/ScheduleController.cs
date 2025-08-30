@@ -14,22 +14,22 @@ namespace Studio.Api.Controllers
     public class ScheduleController : BaseController
     {
         [HttpPost]
-        public async Task<ActionResult<Result<Guid>>> Create(CreateScheduleCommand command)
-            => await Mediator.Send(command);
+        public async Task<ActionResult<Result<Guid>>> Create(CreateScheduleCommand command, CancellationToken ct)
+            => await Mediator.Send(command, ct);
         [HttpPut]
-        public async Task<ActionResult<Result<Guid>>> Update(UpdateScheduleCommand command)
-            => await Mediator.Send(command);
+        public async Task<ActionResult<Result<Guid>>> Update(UpdateScheduleCommand command, CancellationToken ct)
+            => await Mediator.Send(command, ct);
         [HttpPatch]
-        public async Task<ActionResult<Result<Guid>>> Cancel(CancelScheduleCommand command)
-            => await Mediator.Send(command);
+        public async Task<ActionResult<Result<Guid>>> Cancel(CancelScheduleCommand command, CancellationToken ct)
+            => await Mediator.Send(command, ct);
         [HttpDelete]
-        public async Task<ActionResult<Result<DeleteCommandDto>>> Delete([FromQuery] DeleteScheduleCommand command)
-           => await Mediator.Send(command);
+        public async Task<ActionResult<Result<DeleteCommandDto>>> Delete([FromQuery] DeleteScheduleCommand command, CancellationToken ct)
+           => await Mediator.Send(command, ct);
         [HttpGet]
-        public async Task<ActionResult<List<SchedulesViewModel>>> GetAllSchedules([FromQuery] GetAllSchedulesQuery query)
-            => await Mediator.Send(query);
+        public async Task<ActionResult<List<SchedulesViewModel>>> GetAllSchedules([FromQuery] GetAllSchedulesQuery query, CancellationToken ct)
+            => await Mediator.Send(query, ct);
         [HttpGet]
-        public async Task<ActionResult<List<SchedulesOfProjectViewModel>>> SchedulesOfProject([FromQuery] GetAllSchedulesOfProjectQuery query)
-            => await Mediator.Send(query);
+        public async Task<ActionResult<List<SchedulesOfProjectViewModel>>> SchedulesOfProject([FromQuery] GetAllSchedulesOfProjectQuery query, CancellationToken ct)
+            => await Mediator.Send(query, ct);
     }
 }

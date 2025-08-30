@@ -16,30 +16,30 @@ public class InvoiceController : BaseController
 {
     [HttpPost]
     [Authorize(Roles = "Admin,Secretary")]
-    public async Task<ActionResult<Result<Guid>>> Create(CreateInvoiceCommand command)
-        => await Mediator.Send(command);
+    public async Task<ActionResult<Result<Guid>>> Create(CreateInvoiceCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
     [HttpPut]
     [Authorize(Roles = "Admin,Secretary")]
-    public async Task<ActionResult<Result<Guid>>> Update(UpdateInvoiceCommand command)
-        => await Mediator.Send(command);
+    public async Task<ActionResult<Result<Guid>>> Update(UpdateInvoiceCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
     [HttpDelete]
     [Authorize("Admin")]
-    public async Task<ActionResult<Result>> Delete([FromQuery] Guid id)
+    public async Task<ActionResult<Result>> Delete([FromQuery] Guid id, CancellationToken ct)
     {
         var command = new DeleteInvoiceCommand(id);
-        return await Mediator.Send(command);
+        return await Mediator.Send(command, ct);
     }
     [HttpGet]
-    public async Task<ActionResult<Result<GetInvoiceDto>>> Get([FromQuery] GetInvoiceQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<Result<GetInvoiceDto>>> Get([FromQuery] GetInvoiceQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<PaginatedResultDto<InvoiceDto>>> GetInvoices([FromQuery] GetInvoicesQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<PaginatedResultDto<InvoiceDto>>> GetInvoices([FromQuery] GetInvoicesQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<Result<GetInvoiceDto>>> GetForPrint([FromQuery] GetInvoiceQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<Result<GetInvoiceDto>>> GetForPrint([FromQuery] GetInvoiceQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<List<InvoicesOfProjectDto>>> InvoicesOfProject([FromQuery] GetAllInvoicesOfProjectQuery query)
-        => await Mediator.Send(query);
-    
+    public async Task<ActionResult<List<InvoicesOfProjectDto>>> InvoicesOfProject([FromQuery] GetAllInvoicesOfProjectQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
+
 }

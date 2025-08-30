@@ -3,7 +3,7 @@
 public class UpdateUserCommandHandler(IStudioUnitOfWork uow)
 : IRequestHandler<UpdateUserCommand, Result<Guid>>
 {
-    public async Task<Result<Guid>> Handle(UpdateUserCommand request, CancellationToken cancellationToken = default)
+    public async Task<Result<Guid>> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
     {
         if (!string.IsNullOrEmpty(request.Mobile))
         {

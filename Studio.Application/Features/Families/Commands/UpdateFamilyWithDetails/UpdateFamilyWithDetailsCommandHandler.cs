@@ -6,7 +6,7 @@ namespace Studio.Application.Features.Families.Commands.UpdateFamilyWithDetails;
 public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
  : IRequestHandler<UpdateFamilyWithDetailsCommand, Result<Guid>>
 {
-    public async Task<Result<Guid>> Handle(UpdateFamilyWithDetailsCommand request, CancellationToken cancellationToken = default)
+    public async Task<Result<Guid>> Handle(UpdateFamilyWithDetailsCommand request, CancellationToken cancellationToken)
     {
         using var transaction = await uow.BeginTransactionAsync();
 

@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
-using Studio.Application.Features.Payments.Commands.CreatePayment;
 
 namespace Studio.Api.Controllers
 {

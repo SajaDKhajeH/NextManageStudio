@@ -17,31 +17,31 @@ namespace Studio.Api.Controllers;
 public class FamilyController : BaseController
 {
     [HttpDelete]
-    public async Task<ActionResult<Result>> Delete([FromQuery] Guid id)
-        => await Mediator.Send(new DeleteFamilyCommand(id));
+    public async Task<ActionResult<Result>> Delete([FromQuery] Guid id, CancellationToken ct)
+        => await Mediator.Send(new DeleteFamilyCommand(id), ct);
 
     [HttpPost]
-    public async Task<ActionResult<Result<Guid>>> CreateFamilyWithDetails(CreateFamilyWithDetailsCommand command)
-        => await Mediator.Send(command);
+    public async Task<ActionResult<Result<Guid>>> CreateFamilyWithDetails(CreateFamilyWithDetailsCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
     [HttpPut]
-    public async Task<ActionResult<Result<Guid>>> UpdateFamilyWithDetails(UpdateFamilyWithDetailsCommand command)
-        => await Mediator.Send(command);
+    public async Task<ActionResult<Result<Guid>>> UpdateFamilyWithDetails(UpdateFamilyWithDetailsCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
     [HttpGet]
-    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllFamilies([FromQuery] GetAllFamiliesQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllFamilies([FromQuery] GetAllFamiliesQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<Result<GetFamilyDto>>> GetFamily([FromQuery] GetFamilyQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<Result<GetFamilyDto>>> GetFamily([FromQuery] GetFamilyQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<PaginatedResultDto<FamilyDto>>> GetFamilies([FromQuery] GetFamiliesQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<PaginatedResultDto<FamilyDto>>> GetFamilies([FromQuery] GetFamiliesQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<List<GetFamilyEventsDto>>> GetEvents([FromQuery] GetFamilyEventsQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<List<GetFamilyEventsDto>>> GetEvents([FromQuery] GetFamilyEventsQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<Result<GetFamilyNotificationDto>>> GetFamilyNotification([FromQuery] GetFamilyNotificationQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<Result<GetFamilyNotificationDto>>> GetFamilyNotification([FromQuery] GetFamilyNotificationQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpPost]
-    public async Task<ActionResult<Result<Guid>>> NotifyPayUrl([FromBody] CreatePaymentCommand command)
-        => await Mediator.Send(command);
+    public async Task<ActionResult<Result<Guid>>> NotifyPayUrl([FromBody] CreatePaymentCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
 }

@@ -8,7 +8,7 @@ namespace Studio.Application.Common;
 
 public interface IUnitOfWork : IDisposable, IAsyncDisposable
 {
-    public Task<Result> SaveChangesAsync(CancellationToken cancellationToken = default);
+    public Task<Result> SaveChangesAsync(CancellationToken cancellationToken);
     public Task<IDbContextTransaction> BeginTransactionAsync();
 }
 

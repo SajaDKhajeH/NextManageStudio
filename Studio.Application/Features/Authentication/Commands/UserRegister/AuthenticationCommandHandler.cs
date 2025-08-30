@@ -7,7 +7,7 @@ public class AuthenticationCommandHandler(IStudioUnitOfWork unitOfWork)
 {
     private readonly IStudioUnitOfWork _uow = unitOfWork;
 
-    public async Task<Guid> Handle(UserRegisterCommand request, CancellationToken cancellationToken = default)
+    public async Task<Guid> Handle(UserRegisterCommand request, CancellationToken cancellationToken)
     {
         var model = new User
         {

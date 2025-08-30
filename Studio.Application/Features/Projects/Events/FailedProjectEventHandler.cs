@@ -43,7 +43,7 @@ internal class FailedProjectEventHandler : INotificationHandler<FailedProjectEve
         {
             foreach (var user in failedProjectNotif.NotificationTemplate.Users)
             {
-                await _smsSender.SendSmsAsync(user.Mobile, text);
+                await _smsSender.SendSmsAsync(user.Mobile, text, cancellationToken);
             }
         }
     }

@@ -29,7 +29,7 @@ internal class KavenegarSmsSender : ISmsSender
         _httpClient.BaseAddress = new Uri(url);
     }
 
-    public async Task<Result<SendSmsResult>> SendSmsAsync(string receiver, string text, CancellationToken cancellationToken = default)
+    public async Task<Result<SendSmsResult>> SendSmsAsync(string receiver, string text, CancellationToken cancellationToken)
     {
        
         string apiKey = "";

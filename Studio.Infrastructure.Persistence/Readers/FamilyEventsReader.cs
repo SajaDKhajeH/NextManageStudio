@@ -20,7 +20,7 @@ public class FamilyEventsReader : IFamilyEventsReader
         int tenantId,
         DateTime fromDate,
         DateTime toDate,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
         using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 

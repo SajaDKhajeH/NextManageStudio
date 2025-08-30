@@ -45,7 +45,7 @@ internal class CancelScheduleEventHandler : INotificationHandler<CancelScheduleE
         {
             foreach (var user in scheduleCancelReasonNotif.NotificationTemplate.Users)
             {
-                await _smsSender.SendSmsAsync(user.Mobile, text);
+                await _smsSender.SendSmsAsync(user.Mobile, text, cancellationToken);
             }
         }
     }

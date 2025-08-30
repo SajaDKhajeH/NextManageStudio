@@ -14,24 +14,24 @@ namespace Studio.Api.Controllers;
 public class CostController : BaseController
 {
     [HttpPost]
-    public async Task<ActionResult<Result<Guid>>> Create([FromBody] CreateCostCommand command)
-     => await Mediator.Send(command);
+    public async Task<ActionResult<Result<Guid>>> Create([FromBody] CreateCostCommand command, CancellationToken ct)
+     => await Mediator.Send(command, ct);
     [HttpPut]
-    public async Task<ActionResult<Result<Guid>>> Update(UpdateCostCommand command)
-    => await Mediator.Send(command);
+    public async Task<ActionResult<Result<Guid>>> Update(UpdateCostCommand command, CancellationToken ct)
+    => await Mediator.Send(command, ct);
     [HttpDelete]
-    public async Task<ActionResult<Result>> Delete([FromQuery] Guid id)
+    public async Task<ActionResult<Result>> Delete([FromQuery] Guid id, CancellationToken ct)
     {
         var command = new DeleteCostCommand(id);
-        return await Mediator.Send(command);
+        return await Mediator.Send(command, ct);
     }
     [HttpGet]
-    public async Task<ActionResult<Result<GetCostDto>>> GetCost([FromQuery] Guid id)
+    public async Task<ActionResult<Result<GetCostDto>>> GetCost([FromQuery] Guid id, CancellationToken ct)
     {
         var query = new GetCostQuery(id);
-        return await Mediator.Send(query);
+        return await Mediator.Send(query, ct);
     }
     [HttpGet]
-    public async Task<ActionResult<PaginatedResultDto<CostDto>>> GetCosts([FromQuery] GetCostsQuery query)
-    => await Mediator.Send(query);
+    public async Task<ActionResult<PaginatedResultDto<CostDto>>> GetCosts([FromQuery] GetCostsQuery query, CancellationToken ct)
+    => await Mediator.Send(query, ct);
 }

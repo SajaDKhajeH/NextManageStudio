@@ -6,7 +6,7 @@ namespace Studio.Application.Features.Families.Commands.CreateFamilyWithDetails;
 public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
  : IRequestHandler<CreateFamilyWithDetailsCommand, Result<Guid>>
 {
-    public async Task<Result<Guid>> Handle(CreateFamilyWithDetailsCommand request, CancellationToken cancellationToken = default)
+    public async Task<Result<Guid>> Handle(CreateFamilyWithDetailsCommand request, CancellationToken cancellationToken)
     {
         using var transaction = await uow.BeginTransactionAsync();
 

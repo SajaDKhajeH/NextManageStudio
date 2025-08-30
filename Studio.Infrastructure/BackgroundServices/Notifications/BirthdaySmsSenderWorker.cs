@@ -264,7 +264,7 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
                 notif.FailedTime = DateTime.Now;
                 notif.FailedText = sendSMSRes.Message;
             }
-            await _uow.SaveChangesAsync();//not cancelable
+            await _uow.SaveChangesAsync(default);//not cancelable
 
             counter++;
         }

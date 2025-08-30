@@ -8,7 +8,7 @@ public class CreateUserCommandHandler(IStudioUnitOfWork uow,
     ICurrentUserService currentUserService)
     : IRequestHandler<CreateUserCommand, Result<Guid>>
 {
-    public async Task<Result<Guid>> Handle(CreateUserCommand request, CancellationToken cancellationToken = default)
+    public async Task<Result<Guid>> Handle(CreateUserCommand request, CancellationToken cancellationToken)
     {
         using var transaction = await uow.BeginTransactionAsync();
         try

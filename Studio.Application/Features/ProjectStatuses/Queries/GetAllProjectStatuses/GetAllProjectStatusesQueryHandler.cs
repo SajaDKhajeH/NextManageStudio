@@ -5,7 +5,7 @@ namespace Studio.Application.Features.ProjectStatuses.Queries.GetAllProjectStatu
 public class GetAllProjectStatusesQueryHandler(IStudioUnitOfWork uow)
 : IRequestHandler<GetAllProjectStatusesQuery, List<GetProjectStatusesDto>>
 {
-    public async Task<List<GetProjectStatusesDto>> Handle(GetAllProjectStatusesQuery request, CancellationToken cancellationToken = default)
+    public async Task<List<GetProjectStatusesDto>> Handle(GetAllProjectStatusesQuery request, CancellationToken cancellationToken)
     {
         var items = await uow.ProjectStatuses
             .Where(x => x.Active)

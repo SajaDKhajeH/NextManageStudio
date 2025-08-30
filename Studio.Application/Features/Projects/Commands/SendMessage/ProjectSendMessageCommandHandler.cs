@@ -117,7 +117,7 @@ public class ProjectSendMessageCommandHandler(IStudioUnitOfWork uow,
                     notif.FailedText = sendSMSRes.Message;
                     res = new Result() { Success = false, Message = $"{person.FamilyTitle} {sendSMSRes.Message}" };
                 }
-                await uow.SaveChangesAsync();
+                await uow.SaveChangesAsync(cancellationToken);
             }
             else
             {

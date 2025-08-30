@@ -8,7 +8,7 @@ public class GetFamiliesQueryHandler(IStudioUnitOfWork uow)
 : IRequestHandler<GetFamiliesQuery, PaginatedResultDto<FamilyDto>>
 {
     public async Task<PaginatedResultDto<FamilyDto>> Handle(GetFamiliesQuery request,
-                                         CancellationToken cancellationToken = default)
+                                         CancellationToken cancellationToken)
     {
         var familiesQuery = uow.ViewFamilies.AsQueryable();
 

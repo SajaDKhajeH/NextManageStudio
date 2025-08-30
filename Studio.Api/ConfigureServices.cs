@@ -14,7 +14,7 @@ public static class ConfigureServices
         using var scope = services.BuildServiceProvider().CreateScope();
         var connectionFactory = scope.ServiceProvider.GetRequiredService<ISqlConnectionFactory>();
         var sql = "SELECT DomainName FROM base.Tenant WHERE Active=1";
-        var db = connectionFactory.CreateOpenConnectionAsync().GetAwaiter().GetResult();
+        var db = connectionFactory.CreateOpenConnectionAsync(default).GetAwaiter().GetResult();
         var origins = db.Query<string>(sql).ToArray();//never be async
         var o = new List<string>();
         o.AddRange(origins.Select(x => $"http://{x}").ToArray());

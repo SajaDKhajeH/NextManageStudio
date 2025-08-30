@@ -8,5 +8,5 @@ public interface IFamilyEventsReader
         int tenantId,
         DateTime fromDate,
         DateTime toDate,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken);
 }

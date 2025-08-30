@@ -12,7 +12,7 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
     : IRequestHandler<CreateInvoiceCommand, Result<Guid>>
 {
 
-    public async Task<Result<Guid>> Handle(CreateInvoiceCommand request, CancellationToken cancellationToken = default)
+    public async Task<Result<Guid>> Handle(CreateInvoiceCommand request, CancellationToken cancellationToken)
     {
         var user = await uow.Users
             .Where(x => x.Id == currentUserService.UserId)
