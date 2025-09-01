@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Features.Costs.Commands.CreateCost;
 using Studio.Application.Features.Costs.Commands.DeleteCost;
@@ -10,7 +11,7 @@ using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
 
-[Authorize(Roles = "Admin,Secretary")]
+[Authorize(Roles = AuthRolesConstants.CoreStaffs)]
 public class CostController : BaseController
 {
     [HttpPost]

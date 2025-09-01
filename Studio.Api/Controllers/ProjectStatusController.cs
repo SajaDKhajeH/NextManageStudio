@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Features.ProjectStatuses.Commands.CreateProjectStatus;
 using Studio.Application.Features.ProjectStatuses.Commands.DeleteProjectStatus;
@@ -14,11 +15,11 @@ namespace Studio.Api.Controllers;
 public class ProjectStatusController : BaseController
 {
     [HttpPost]
-    [Authorize(Roles = "Admin,Secretary")]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<Result<Guid>>> Create(CreateProjectStatusCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpPut]
-    [Authorize(Roles = "Admin,Secretary")]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<Result<Guid>>> Update(UpdateProjectStatusCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpGet]

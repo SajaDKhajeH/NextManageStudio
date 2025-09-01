@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Features.Schedules.Commands.CancelSchedule;
 using Studio.Application.Features.Schedules.Commands.CreateSchedule;
@@ -10,7 +11,7 @@ using Studio.Application.Features.Schedules.Queries.GetAllSchedulesOfProject;
 
 namespace Studio.Api.Controllers
 {
-    [Authorize(Roles = "Admin,Secretary")]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public class ScheduleController : BaseController
     {
         [HttpPost]

@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForDesigner;
 using Studio.Application.Features.ProjectWorker.Command.ChangeStep;
@@ -37,12 +39,14 @@ public class ProjectWorkerController : BaseController
     public async Task<ActionResult<Result<List<GetAllProjectsWithDetailForDesignerViewModel>>>> GetAllProjectsWithDetailForDesigner([FromQuery] GetAllProjectsWithDetailForDesignerQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
     [HttpGet]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
     public async Task<ActionResult<Result<List<GetWorkerStepsDto>>>> GetDesignerStepsWithDetail([FromQuery] GetWorkerStepsQuery query, CancellationToken ct)
     {
         query.Category = Domain.Enums.CheckListCategories.ProjectDesignerStep;
         return await Mediator.Send(query, ct);
     }
     [HttpGet]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam}")]
     public async Task<ActionResult<Result<List<GetWorkerStepsDto>>>> GetEditorStepsWithDetail([FromQuery] GetWorkerStepsQuery query, CancellationToken ct)
     {
         query.Category = Domain.Enums.CheckListCategories.ProjectEditorStep;

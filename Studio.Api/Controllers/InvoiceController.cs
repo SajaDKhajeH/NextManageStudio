@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Features.Invoices.Commands.CreateInvoice;
 using Studio.Application.Features.Invoices.Commands.DeleteInvoice;
@@ -15,15 +16,15 @@ namespace Studio.Api.Controllers;
 public class InvoiceController : BaseController
 {
     [HttpPost]
-    [Authorize(Roles = "Admin,Secretary")]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<Result<Guid>>> Create(CreateInvoiceCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpPut]
-    [Authorize(Roles = "Admin,Secretary")]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<Result<Guid>>> Update(UpdateInvoiceCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpDelete]
-    [Authorize("Admin")]
+    [Authorize(AuthRolesConstants.Admin)]
     public async Task<ActionResult<Result>> Delete([FromQuery] Guid id, CancellationToken ct)
     {
         var command = new DeleteInvoiceCommand(id);

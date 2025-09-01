@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 using Studio.Application.Common;
 
 namespace Studio.Api.Middlewares
@@ -44,6 +45,22 @@ namespace Studio.Api.Middlewares
                     {
                         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                         await context.Response.WriteAsync("User Role deactivated");
+                        return;
+                    }
+                }
+            }
+            else
+            {
+                var endpoint = context.GetEndpoint();
+                if (endpoint != null)
+                {
+                    var allowAnon = endpoint.Metadata.GetMetadata<AllowAnonymousAttribute>() != null;
+                    var authorize = endpoint.Metadata.GetMetadata<AuthorizeAttribute>() != null;
+
+                    if (authorize && !allowAnon)
+                    {
+                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                        await context.Response.WriteAsync("need login!");
                         return;
                     }
                 }

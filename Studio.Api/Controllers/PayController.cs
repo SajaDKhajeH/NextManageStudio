@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Features.Payments.Commands.CreatePayment;
 using Studio.Application.Features.Payments.Commands.DeletePayment;
@@ -9,7 +10,7 @@ using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
 
-[Authorize(Roles = "Admin,Secretary")]
+[Authorize(Roles = AuthRolesConstants.CoreStaffs)]
 public class PayController : BaseController
 {
     [HttpPost]
