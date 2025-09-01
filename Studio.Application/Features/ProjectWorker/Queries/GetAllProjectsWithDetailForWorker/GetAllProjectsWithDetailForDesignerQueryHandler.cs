@@ -2,11 +2,11 @@
 using Studio.Domain.Enums;
 using Studio.Shared.Extentions;
 
-namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForDesigner;
+namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForWorker;
 
-public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService) : IRequestHandler<GetAllProjectsWithDetailForDesignerQuery, Result<List<GetAllProjectsWithDetailForDesignerViewModel>>>
+public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService) : IRequestHandler<GetAllProjectsWithDetailForWorkerQuery, Result<List<GetAllProjectsWithDetailForWorkerViewModel>>>
 {
-    public async Task<Result<List<GetAllProjectsWithDetailForDesignerViewModel>>> Handle(GetAllProjectsWithDetailForDesignerQuery request, CancellationToken cancellationToken)
+    public async Task<Result<List<GetAllProjectsWithDetailForWorkerViewModel>>> Handle(GetAllProjectsWithDetailForWorkerQuery request, CancellationToken cancellationToken)
     {
         var readyForDesignStatusIds = await uow.ProjectStatuses
             .Where(x => x.StepKey == Domain.Enums.ProjectStatuses.ReadyForWorking)
@@ -15,11 +15,16 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
         var projectsQuery = uow.Projects
             .Where(x => readyForDesignStatusIds.Contains(x.StatusId));
 
-        projectsQuery = projectsQuery.Where
-            (x =>
-                (x.DesginerId == null || x.DesginerId == currentUserService.UserId) &&
-                x.ProjectFiles.Any(x => x.ProjectFileType == ProjectFileTypes.Picture)
-            );
+        projectsQuery = projectsQuery.Where(x => x.DesginerId == null || x.DesginerId == currentUserService.UserId);
+
+        if (request.Category == CheckListCategories.ProjectDesignerStep)
+        {
+            projectsQuery = projectsQuery.Where(x => x.ProjectFiles.Any(x => x.ProjectFileType == ProjectFileTypes.Picture));
+        }
+        else if (request.Category == CheckListCategories.ProjectEditorStep)
+        {
+            projectsQuery = projectsQuery.Where(x => x.ProjectFiles.Any(x => x.ProjectFileType == ProjectFileTypes.Video));
+        }
 
         bool isAdmin = (Domain.Enums.Roles)(await uow.UserRoles
             .Where(x => x.Id == currentUserService.UserRoleId)
@@ -69,22 +74,24 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
         {
             projectsQuery = projectsQuery.Where(x => x.ProjectFiles.Any(y => y.WorkerId == request.VideographerId && y.ProjectFileType == ProjectFileTypes.Video));
         }
-
+        var categoryId = (short)(request.Category == CheckListCategories.ProjectDesignerStep ? Categories.DesignerSteps : Categories.EditorSteps);
         var setps = await uow.Items
-                .Where(x => x.Active && x.CategoryId == (short)Categories.DesignerSteps)
+                .Where(x => x.Active && x.CategoryId == categoryId)
                 .OrderBy(x => x.Priority)
                 .Select(x => x.Id)
                 .ToListAsync(cancellationToken);
 
         if (!setps.Any())
         {
-            return Result<List<GetAllProjectsWithDetailForDesignerViewModel>>.Failed("ابتدا مراحل آماده سازی عکس را از اطلاعات پایه ثبت کنید");
+            string objectTitle = request.Category == CheckListCategories.ProjectDesignerStep ? "عکس" : "فیلم";
+            return Result<List<GetAllProjectsWithDetailForWorkerViewModel>>.Failed($"ابتدا مراحل آماده سازی {objectTitle} را از اطلاعات پایه ثبت کنید");
         }
 
         Guid firstStep = Guid.Empty;
         foreach (var step in setps)
         {
-            if (uow.DataPermissions.Any(x => x.RowId == step && x.Category == DataPermissionCategories.DesignerSteps && x.UserRoleId == currentUserService.UserRoleId && x.CanView))
+            var permissionCategory = request.Category == CheckListCategories.ProjectDesignerStep ? DataPermissionCategories.DesignerSteps : DataPermissionCategories.EditorSteps;
+            if (uow.DataPermissions.Any(x => x.RowId == step && x.Category == permissionCategory && x.UserRoleId == currentUserService.UserRoleId && x.CanView))
             {
                 firstStep = step;
                 break;
@@ -98,13 +105,13 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
             }
             if (firstStep == Guid.Empty)
             {
-                return Result<List<GetAllProjectsWithDetailForDesignerViewModel>>.Failed("شما به هیچ مرحله ای دسترسی ندارید!");
+                return Result<List<GetAllProjectsWithDetailForWorkerViewModel>>.Failed("شما به هیچ مرحله ای دسترسی ندارید!");
             }
         }
-
+        bool isDesigner = request.Category == CheckListCategories.ProjectDesignerStep;
         var projects = await projectsQuery
             .Join(uow.Users, p => p.CreatedById, u => u.Id, (p, u) => new { P = p, U = u })
-            .Select(x => new GetAllProjectsWithDetailForDesignerViewModel
+            .Select(x => new GetAllProjectsWithDetailForWorkerViewModel
             {
                 Id = x.P.Id,
                 Title = x.P.Title,
@@ -116,9 +123,9 @@ public class GetAllProjectsWithDetailForDesignerQueryHandler(IStudioUnitOfWork u
                 CreationDate = x.P.CreationTime.ToShamsi(),
                 CreationTime = x.P.CreationTime.TimeOfDay.ToTime(),
                 Creator = $"{x.U.FirstName} {x.U.LastName}",
-                StatusId = x.P.DesignerStepId ?? (x.P.DesginerId == null ? Guid.Empty : firstStep)
+                StatusId = isDesigner ? (x.P.DesignerStepId ?? (x.P.DesginerId == null ? Guid.Empty : firstStep)) : (x.P.EditorStepId ?? (x.P.EditorId == null ? Guid.Empty : firstStep))
             }).ToListAsync(cancellationToken);
 
-        return Result<List<GetAllProjectsWithDetailForDesignerViewModel>>.Ok(projects);
+        return Result<List<GetAllProjectsWithDetailForWorkerViewModel>>.Ok(projects);
     }
 }

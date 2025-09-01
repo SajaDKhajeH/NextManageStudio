@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
-using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForDesigner;
+using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForWorker;
 using Studio.Application.Features.ProjectWorker.Command.ChangeStep;
 using Studio.Application.Features.ProjectWorker.Command.WorkerCheckListDone;
 using Studio.Application.Features.ProjectWorker.Queries.GetWorkerSteps;
@@ -36,8 +36,19 @@ public class ProjectWorkerController : BaseController
         return await Mediator.Send(command, ct);
     }
     [HttpGet]
-    public async Task<ActionResult<Result<List<GetAllProjectsWithDetailForDesignerViewModel>>>> GetAllProjectsWithDetailForDesigner([FromQuery] GetAllProjectsWithDetailForDesignerQuery query, CancellationToken ct)
-        => await Mediator.Send(query, ct);
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
+    public async Task<ActionResult<Result<List<GetAllProjectsWithDetailForWorkerViewModel>>>> GetAllProjectsWithDetailForDesigner([FromQuery] GetAllProjectsWithDetailForWorkerQuery query, CancellationToken ct)
+    {
+        query.Category = Domain.Enums.CheckListCategories.ProjectDesignerStep;
+        return await Mediator.Send(query, ct);
+    }
+    [HttpGet]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam}")]
+    public async Task<ActionResult<Result<List<GetAllProjectsWithDetailForWorkerViewModel>>>> GetAllProjectsWithDetailForEditor([FromQuery] GetAllProjectsWithDetailForWorkerQuery query, CancellationToken ct)
+    {
+        query.Category = Domain.Enums.CheckListCategories.ProjectEditorStep;
+        return await Mediator.Send(query, ct);
+    }
     [HttpGet]
     [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
     public async Task<ActionResult<Result<List<GetWorkerStepsDto>>>> GetDesignerStepsWithDetail([FromQuery] GetWorkerStepsQuery query, CancellationToken ct)

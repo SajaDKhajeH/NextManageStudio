@@ -1,8 +1,8 @@
 ﻿using System.Text.Json.Serialization;
 
-namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForDesigner;
+namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForWorker;
 
-public class GetAllProjectsWithDetailForDesignerViewModel
+public class GetAllProjectsWithDetailForWorkerViewModel
 {
     public Guid Id { get; set; }
     public string Title { get; set; }

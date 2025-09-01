@@ -1,7 +1,10 @@
-﻿namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForDesigner;
+﻿using Studio.Domain.Enums;
 
-public class GetAllProjectsWithDetailForDesignerQuery : IRequest<Result<List<GetAllProjectsWithDetailForDesignerViewModel>>>
+namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForWorker;
+
+public class GetAllProjectsWithDetailForWorkerQuery : IRequest<Result<List<GetAllProjectsWithDetailForWorkerViewModel>>>
 {
+    public CheckListCategories? Category { get; set; }
     public string StartDate { get; set; }
     public string EndDate { get; set; }
     public Guid? FamilyId { get; set; }

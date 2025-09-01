@@ -52,8 +52,11 @@ public class GetWorkerStepsQueryHandler(IStudioUnitOfWork uow, ICurrentUserServi
         }
 
         bool isAdmin = role == Domain.Enums.Roles.Admin;
+        var permissionCategory = request.Category == CheckListCategories.ProjectDesignerStep ? DataPermissionCategories.DesignerSteps : DataPermissionCategories.EditorSteps;
         var userPermissions = await uow.DataPermissions
-                .Where(x => x.UserRoleId == currentUserService.UserRoleId || isAdmin)
+                .Where(x => 
+                    (x.UserRoleId == currentUserService.UserRoleId && x.Category == permissionCategory)
+                    || isAdmin)
                 .AsNoTracking()
                 .Select(x => new
                 {
@@ -88,12 +91,19 @@ public class GetWorkerStepsQueryHandler(IStudioUnitOfWork uow, ICurrentUserServi
             };
             if (!isAdmin)
             {
-                var userPermission = userPermissions.SingleOrDefault(x => x.RowId == item.Id && x.CanView);
+                var userPermission = userPermissions.SingleOrDefault(x => x.RowId == item.Id);
                 if (userPermission != null)
                 {
-                    d.Id = userPermission.RowId;
-                    d.CanGoNext = userPermission.CanGoNext;
-                    d.CanGoPre = userPermission.CanGoPre;
+                    if (userPermission.CanView)
+                    {
+                        d.Id = userPermission.RowId;
+                        d.CanGoNext = userPermission.CanGoNext;
+                        d.CanGoPre = userPermission.CanGoPre;
+                    }
+                    else
+                    {
+                        continue;
+                    }
                 }
             }
             data.Add(d);
