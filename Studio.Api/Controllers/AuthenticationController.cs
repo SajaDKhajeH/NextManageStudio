@@ -1,23 +1,24 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Studio.Api.Helpers;
 using Studio.Application.Common;
-using Studio.Application.Features.Authentication.Commands.UserRegister;
+using Studio.Application.Features.Authentication.Commands.ChangePassword;
 using Studio.Application.Features.Authentication.Queries.Login;
 
 namespace Studio.Api.Controllers;
 
 public class AuthenticationController(JwtTokenHelper _jwtTokenHelper) : BaseController
 {
-    [HttpPost]
-    public async Task<ActionResult<Guid>> Register([FromBody] UserRegisterCommand userRegisterCommand,
-        CancellationToken cancellationToken)
-       => await Mediator.Send(userRegisterCommand, cancellationToken);
+    [HttpPatch]
+    [Authorize]
+    public async Task<ActionResult<Result>> ChangePassword([FromBody] ChangePasswordCommand commnand, CancellationToken ct)
+        => await Mediator.Send(commnand, ct);
 
     [HttpPost]
     public async Task<ActionResult<Result>> Login([FromBody] LoginQuery loginQuery,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        var res = await Mediator.Send(loginQuery, cancellationToken);
+        var res = await Mediator.Send(loginQuery, ct);
         if (res.Success)
         {
             var user = res.Data;

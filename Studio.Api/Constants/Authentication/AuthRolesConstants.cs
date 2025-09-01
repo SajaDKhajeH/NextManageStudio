@@ -1,6 +1,4 @@
-﻿using Studio.Domain.Enums;
-
-namespace Studio.Api.Constants.Authentication;
+﻿namespace Studio.Api.Constants.Authentication;
 public static class AuthRolesConstants
 {
     public const string Admin = "Admin";

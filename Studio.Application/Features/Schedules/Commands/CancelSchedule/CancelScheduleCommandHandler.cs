@@ -1,5 +1,4 @@
 ﻿using Studio.Application.Features.Schedules.Events;
-using Studio.Domain.Entities;
 using Studio.Domain.Events;
 using Studio.Shared.Extentions;
 
