@@ -9,7 +9,7 @@ public interface IProjectUpsert
     public long? ScheduleId { get; set; }
     public long FamilyId { get; set; }
     public string StartDate { get; set; }
-    public string EndDate { get; set; }
+    public string? EndDate { get; set; }
     public bool IsForce { get; set; }
     public long? DesignerId { get; set; }
     public string PhotoBaseDir { get; set; }

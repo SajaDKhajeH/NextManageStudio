@@ -2,7 +2,7 @@
 
 namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForWorker;
 
-public class GetAllProjectsWithDetailForWorkerQuery : IRequest<Result<List<GetAllProjectsWithDetailForWorkerViewModel>>>
+public class GetAllProjectsWithDetailForWorkerQuery : IRequest<Result<List<GetAllProjectsWithDetailForWorkerVM>>>
 {
     public CheckListCategories? Category { get; set; }
     public string StartDate { get; set; }

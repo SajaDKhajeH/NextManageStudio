@@ -1,10 +1,7 @@
 ﻿using Studio.Application.Common.Interfaces.Logging;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.ValueObjects;
-using System.Runtime.InteropServices.Marshalling;
-using System.Runtime.Serialization;
 using System.Text;
-using System.Threading.Tasks;
 
 namespace Studio.Application.Features.Projects.Commands.UpdateProject;
 
@@ -31,7 +28,7 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
         project.StartDate = startDate.Date;
         project.StartDateMiladi = startDate.MiladiDate.Value;
         project.EndDate = endDate.Date;
-        project.EndDateMiladi = endDate.MiladiDate.Value;
+        project.EndDateMiladi = endDate.MiladiDate;
         project.PicturesDirectory = request.PhotoBaseDir;
         project.VideosDirectory = request.VideoBaseDir;
         project.IsForce = request.IsForce;
@@ -73,7 +70,7 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             }
         }
 
-        foreach (var expense in project.ProjectExpenses.Where(x => x.ProjectExpenseType == Domain.Enums.ProjectExpenseTypes.Locations))
+        foreach (var expense in project.ProjectExpenses.Where(x => x.ProjectExpenseType == Domain.Enums.ProjectExpenseTypes.Location))
         {
             project.ProjectExpenses.Remove(expense);
         }
@@ -88,7 +85,27 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
                     ItemId = expense.Location.Id,
                     Title = expense.Location.Title,
                     Price = expense.Expense,
-                    ProjectExpenseType = Domain.Enums.ProjectExpenseTypes.Locations
+                    ProjectExpenseType = Domain.Enums.ProjectExpenseTypes.Location
+                });
+            }
+        }
+
+        foreach (var expense in project.ProjectExpenses.Where(x => x.ProjectExpenseType == Domain.Enums.ProjectExpenseTypes.Beneficiary))
+        {
+            project.ProjectExpenses.Remove(expense);
+        }
+        if (request.Beneficiaries?.Any() ?? false)
+        {
+            foreach (var expense in request.Beneficiaries)
+            {
+                project.ProjectExpenses.Add(new ProjectExpense
+                {
+                    Description = expense.Desc,
+                    Id = expense.Id.HasValue ? expense.Id.Value : 0,
+                    ItemId = expense.Beneficiary.Id,
+                    Title = expense.Beneficiary.Title,
+                    Price = expense.Expense,
+                    ProjectExpenseType = Domain.Enums.ProjectExpenseTypes.Beneficiary
                 });
             }
         }
@@ -169,9 +186,12 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             sb.AppendLine($"تغییر تاریخ شروع از {oldProject.StartDate} به {project.StartDate}");
         }
 
-        if (!oldProject.EndDate.Equals(project.EndDate))
+        if (!string.Equals(oldProject.EndDate ?? string.Empty,
+                     project.EndDate ?? string.Empty,
+                     StringComparison.Ordinal))
+
         {
-            sb.AppendLine($"تغییر تاریخ شروع از {oldProject.EndDate} به {project.EndDate}");
+            sb.AppendLine($"تغییر تاریخ پایان از {oldProject.EndDate ?? ""} به {project.EndDate ?? ""}");
         }
 
         if (!oldProject.ProjectTypeId.Equals(project.ProjectTypeId))

@@ -484,6 +484,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("FamilyId")
                         .HasColumnType("bigint");
 
+                    b.Property<long?>("FamilyId1")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("InvoiceNumber")
                         .HasColumnType("int");
 
@@ -522,6 +525,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("FamilyId");
+
+                    b.HasIndex("FamilyId1");
 
                     b.HasIndex("ProjectId");
 
@@ -1433,16 +1438,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<string>("EndDate")
-                        .IsRequired()
                         .HasMaxLength(10)
                         .IsUnicode(false)
                         .HasColumnType("char(10)")
                         .IsFixedLength();
 
-                    b.Property<DateTime>("EndDateMiladi")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2(0)")
-                        .HasDefaultValueSql("GETDATE()");
+                    b.Property<DateTime?>("EndDateMiladi")
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<string>("FailedDesc")
                         .HasColumnType("nvarchar(max)");
@@ -2270,6 +2272,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Studio.Domain.Entities.Family", null)
+                        .WithMany("Invoices")
+                        .HasForeignKey("FamilyId1");
+
                     b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
                         .WithMany("Invoices")
                         .HasForeignKey("ProjectId");
@@ -2640,6 +2646,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Studio.Domain.Entities.Family", b =>
                 {
                     b.Navigation("Children");
+
+                    b.Navigation("Invoices");
 
                     b.Navigation("Payments");
                 });

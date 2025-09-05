@@ -24,7 +24,7 @@ public class GetProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
             PhotoBaseDir = x.PicturesDirectory,
             EditorId = x.EditorId,
             VideoBaseDir = x.VideosDirectory,
-            Locations = x.ProjectExpenses.Where(x => x.ProjectExpenseType == Domain.Enums.ProjectExpenseTypes.Locations)
+            Locations = x.ProjectExpenses.Where(x => x.ProjectExpenseType == Domain.Enums.ProjectExpenseTypes.Location)
             .Select(x => new ProjectLocationModel
             {
                 Id = x.Id,
@@ -39,6 +39,14 @@ public class GetProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
                 Desc = x.Description,
                 Expense = x.Price,
                 Material = new ItemComboBoxDto { Id = x.ItemId, Title = x.Title }
+            }).ToList(),
+            Beneficiaries = x.ProjectExpenses.Where(x => x.ProjectExpenseType == Domain.Enums.ProjectExpenseTypes.Beneficiary)
+            .Select(x => new ProjectBeneficiaryModel
+            {
+                Id = x.Id,
+                Desc = x.Description,
+                Expense = x.Price,
+                Beneficiary = new ItemComboBoxDto { Id = x.ItemId, Title = x.Title }
             }).ToList(),
             Photos = x.ProjectFiles.Where(x => x.ProjectFileType == Domain.Enums.ProjectFileTypes.Picture)
             .Select(x => new ProjectFileItemModel

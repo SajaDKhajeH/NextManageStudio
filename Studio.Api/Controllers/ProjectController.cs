@@ -44,7 +44,7 @@ public class ProjectController : BaseController
         => await Mediator.Send(query, ct);
 
     [HttpGet]
-    public async Task<ActionResult<Result<List<GetAllProjectsWithDetailViewModel>>>> GetAllProjectsWithDetail([FromQuery] GetAllProjectsWithDetailQuery query, CancellationToken ct)
+    public async Task<ActionResult<Result<List<GetAllProjectsWithDetailVM>>>> GetAllProjectsWithDetail([FromQuery] GetAllProjectsWithDetailQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
 
     [HttpGet]

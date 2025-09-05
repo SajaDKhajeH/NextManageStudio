@@ -2,7 +2,7 @@
 
 namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForWorker;
 
-public class GetAllProjectsWithDetailForWorkerViewModel
+public class GetAllProjectsWithDetailForWorkerVM
 {
     public long Id { get; set; }
     public string Title { get; set; }
@@ -15,7 +15,10 @@ public class GetAllProjectsWithDetailForWorkerViewModel
     public string CreationDate { get; set; }
     public string CreationTime { get; set; }
     public long StatusId { get; set; }
-    public int RemindDays => (int)(EndDateMiladi.Date - DateTime.Now.Date).TotalDays;
+    public int RemindDays => EndDateMiladi is DateTime endDate
+        ? Math.Max(0, (endDate.Date - DateTime.Today).Days)
+        : 0;
+
     [JsonIgnore]
-    public DateTime EndDateMiladi { get; set; }
+    public DateTime? EndDateMiladi { get; set; }
 }

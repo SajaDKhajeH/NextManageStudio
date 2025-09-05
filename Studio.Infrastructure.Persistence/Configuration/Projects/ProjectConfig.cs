@@ -33,7 +33,7 @@ public class ProjectConfig : IEntityTypeConfiguration<Project>
             .HasMaxLength(10)
             .IsFixedLength()
             .IsUnicode(false)
-            .IsRequired();
+            .IsRequired(false);
 
         entity.Property(e => e.StartDateMiladi)
             .HasColumnType("datetime2(0)")
@@ -42,7 +42,6 @@ public class ProjectConfig : IEntityTypeConfiguration<Project>
 
         entity.Property(e => e.EndDateMiladi)
             .HasColumnType("datetime2(0)")
-            .HasDefaultValueSql("GETDATE()")
-            .IsRequired();
+            .IsRequired(false);
     }
 }

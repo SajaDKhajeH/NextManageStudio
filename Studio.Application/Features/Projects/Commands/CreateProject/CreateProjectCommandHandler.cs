@@ -33,7 +33,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             StartDate = startDate.Date,
             StartDateMiladi = startDate.MiladiDate.Value,
             EndDate = endDate.Date,
-            EndDateMiladi = endDate.MiladiDate.Value,
+            EndDateMiladi = endDate.MiladiDate,
             PicturesDirectory = request.PhotoBaseDir,
             VideosDirectory = request.VideoBaseDir,
             IsForce = request.IsForce,
@@ -76,7 +76,20 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
                 ItemId = x.Location.Id,
                 Title = x.Location.Title,
                 Price = x.Expense,
-                ProjectExpenseType = Domain.Enums.ProjectExpenseTypes.Locations
+                ProjectExpenseType = Domain.Enums.ProjectExpenseTypes.Location
+            }));
+        }
+
+        if (request.Beneficiaries?.Any() ?? false)
+        {
+            request.Beneficiaries.ForEach(x => project.ProjectExpenses.Add(new ProjectExpense
+            {
+                Description = x.Desc,
+                Id = x.Id ?? 0,
+                ItemId = x.Beneficiary.Id,
+                Title = x.Beneficiary.Title,
+                Price = x.Expense,
+                ProjectExpenseType = Domain.Enums.ProjectExpenseTypes.Beneficiary
             }));
         }
 

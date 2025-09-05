@@ -37,14 +37,14 @@ public class ProjectWorkerController : BaseController
     }
     [HttpGet]
     [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
-    public async Task<ActionResult<Result<List<GetAllProjectsWithDetailForWorkerViewModel>>>> GetAllProjectsWithDetailForDesigner([FromQuery] GetAllProjectsWithDetailForWorkerQuery query, CancellationToken ct)
+    public async Task<ActionResult<Result<List<GetAllProjectsWithDetailForWorkerVM>>>> GetAllProjectsWithDetailForDesigner([FromQuery] GetAllProjectsWithDetailForWorkerQuery query, CancellationToken ct)
     {
         query.Category = Domain.Enums.CheckListCategories.ProjectDesignerStep;
         return await Mediator.Send(query, ct);
     }
     [HttpGet]
     [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam}")]
-    public async Task<ActionResult<Result<List<GetAllProjectsWithDetailForWorkerViewModel>>>> GetAllProjectsWithDetailForEditor([FromQuery] GetAllProjectsWithDetailForWorkerQuery query, CancellationToken ct)
+    public async Task<ActionResult<Result<List<GetAllProjectsWithDetailForWorkerVM>>>> GetAllProjectsWithDetailForEditor([FromQuery] GetAllProjectsWithDetailForWorkerQuery query, CancellationToken ct)
     {
         query.Category = Domain.Enums.CheckListCategories.ProjectEditorStep;
         return await Mediator.Send(query, ct);

@@ -3,6 +3,6 @@
 public enum ProjectExpenseTypes : byte
 {
     Material = 1,//تجهیزات
-    Locations = 2,//لوکیشن ها
-    Personel = 3 //پرسنل
+    Location = 2,//لوکیشن
+    Beneficiary = 3 //ذی نفعان
 }

@@ -1,6 +1,6 @@
 ﻿namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
 
-public class GetAllProjectsWithDetailQuery : IRequest<Result<List<GetAllProjectsWithDetailViewModel>>>
+public class GetAllProjectsWithDetailQuery : IRequest<Result<List<GetAllProjectsWithDetailVM>>>
 {
     public string StartDate { get; set; }
     public string EndDate { get; set; }
@@ -13,4 +13,5 @@ public class GetAllProjectsWithDetailQuery : IRequest<Result<List<GetAllProjects
     public long? DesignerStep { get; set; }
     public long? EditorStep { get; set; }
     public long? CreatorId { get; set; }
+    public bool OnlyIndeptedFamilies { get; set; }
 }

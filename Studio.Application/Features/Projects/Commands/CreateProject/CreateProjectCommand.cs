@@ -21,4 +21,5 @@ public class CreateProjectCommand : IProjectUpsert, IRequest<Result<long>>
     public List<ProjectFileItemModel> Videos { get; set; }
     public List<ProjectMaterialModel> Materials { get; set; }
     public List<ProjectLocationModel> Locations { get; set; }
+    public List<ProjectBeneficiaryModel> Beneficiaries { get; set; }
 }

@@ -4,9 +4,9 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForWorker;
 
-public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService) : IRequestHandler<GetAllProjectsWithDetailForWorkerQuery, Result<List<GetAllProjectsWithDetailForWorkerViewModel>>>
+public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService) : IRequestHandler<GetAllProjectsWithDetailForWorkerQuery, Result<List<GetAllProjectsWithDetailForWorkerVM>>>
 {
-    public async Task<Result<List<GetAllProjectsWithDetailForWorkerViewModel>>> Handle(GetAllProjectsWithDetailForWorkerQuery request, CancellationToken cancellationToken)
+    public async Task<Result<List<GetAllProjectsWithDetailForWorkerVM>>> Handle(GetAllProjectsWithDetailForWorkerQuery request, CancellationToken cancellationToken)
     {
         var readyForDesignStatusIds = await uow.ProjectStatuses
             .Where(x => x.StepKey == Domain.Enums.ProjectStatuses.ReadyForWorking)
@@ -84,7 +84,7 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow
         if (!setps.Any())
         {
             string objectTitle = request.Category == CheckListCategories.ProjectDesignerStep ? "عکس" : "فیلم";
-            return Result<List<GetAllProjectsWithDetailForWorkerViewModel>>.Failed($"ابتدا مراحل آماده سازی {objectTitle} را از اطلاعات پایه ثبت کنید");
+            return Result<List<GetAllProjectsWithDetailForWorkerVM>>.Failed($"ابتدا مراحل آماده سازی {objectTitle} را از اطلاعات پایه ثبت کنید");
         }
 
         long firstStep = 0;
@@ -105,13 +105,13 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow
             }
             if (firstStep == 0)
             {
-                return Result<List<GetAllProjectsWithDetailForWorkerViewModel>>.Failed("شما به هیچ مرحله ای دسترسی ندارید!");
+                return Result<List<GetAllProjectsWithDetailForWorkerVM>>.Failed("شما به هیچ مرحله ای دسترسی ندارید!");
             }
         }
         bool isDesigner = request.Category == CheckListCategories.ProjectDesignerStep;
         var projects = await projectsQuery
             .Join(uow.Users, p => p.CreatedById, u => u.Id, (p, u) => new { P = p, U = u })
-            .Select(x => new GetAllProjectsWithDetailForWorkerViewModel
+            .Select(x => new GetAllProjectsWithDetailForWorkerVM
             {
                 Id = x.P.Id,
                 Title = x.P.Title,
@@ -126,6 +126,6 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow
                 StatusId = isDesigner ? (x.P.DesignerStepId ?? (x.P.DesginerId == null ? 0 : firstStep)) : (x.P.EditorStepId ?? (x.P.EditorId == null ? 0 : firstStep))
             }).ToListAsync(cancellationToken);
 
-        return Result<List<GetAllProjectsWithDetailForWorkerViewModel>>.Ok(projects);
+        return Result<List<GetAllProjectsWithDetailForWorkerVM>>.Ok(projects);
     }
 }

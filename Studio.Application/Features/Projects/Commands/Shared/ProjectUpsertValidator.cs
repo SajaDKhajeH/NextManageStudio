@@ -21,9 +21,7 @@ public class ProjectUpsertValidator<T> : BaseAbstractValidator<T> where T : IPro
             .WithMessage(localizer["InvalidDate"]);
 
         RuleFor(x => x.EndDate)
-            .NotEmpty()
-            .WithMessage(localizer["DateRequired"])
-            .Must(x => new PersianDate(x).HasDate)
+            .Must(CheckNullableDate)
             .WithMessage(localizer["InvalidDate"]);
 
         RuleFor(x => x.FamilyId)

@@ -10,8 +10,8 @@ public class Project : BaseEntity<long>
     public Item ProjectType { get; set; }
     public string StartDate { get; set; }
     public DateTime StartDateMiladi { get; set; }
-    public string EndDate { get; set; }
-    public DateTime EndDateMiladi { get; set; }
+    public string? EndDate { get; set; }
+    public DateTime? EndDateMiladi { get; set; }
     public long FamilyId { get; set; }
     public Family Family { get; set; }
     public long? DesginerId { get; set; }
