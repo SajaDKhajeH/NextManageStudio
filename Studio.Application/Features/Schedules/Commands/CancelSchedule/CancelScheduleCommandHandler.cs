@@ -4,9 +4,9 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Schedules.Commands.CancelSchedule;
 
-public class CancelScheduleCommandHandler(IStudioUnitOfWork uow, IDomainEventDispatcher domainEventDispatcher) : IRequestHandler<CancelScheduleCommand, Result<Guid>>
+public class CancelScheduleCommandHandler(IStudioUnitOfWork uow, IDomainEventDispatcher domainEventDispatcher) : IRequestHandler<CancelScheduleCommand, Result<long>>
 {
-    public async Task<Result<Guid>> Handle(CancelScheduleCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CancelScheduleCommand request, CancellationToken cancellationToken)
     {
         var schedule = await uow.Schedules
                 .Where(x => x.Id == request.Id)
@@ -14,17 +14,17 @@ public class CancelScheduleCommandHandler(IStudioUnitOfWork uow, IDomainEventDis
 
         if (schedule == null)
         {
-            return Result<Guid>.Failed("نوبتی با این شناسه یافت نشد");
+            return Result<long>.Failed("نوبتی با این شناسه یافت نشد");
         }
 
         if (request.IsCanceled && schedule.IsCanceled)
         {
-            return Result<Guid>.Failed("این نوبت قبلاً لغو شده");
+            return Result<long>.Failed("این نوبت قبلاً لغو شده");
         }
 
         if (request.IsCanceled && !request.CancelReasonId.HasValue)
         {
-            return Result<Guid>.Failed("لطفاً ابتدا علت لغو را مشخص کنید");
+            return Result<long>.Failed("لطفاً ابتدا علت لغو را مشخص کنید");
         }
 
         schedule.CancelCauseId = request.CancelReasonId;
@@ -50,12 +50,12 @@ public class CancelScheduleCommandHandler(IStudioUnitOfWork uow, IDomainEventDis
         if (!result.Success)
         {
             schedule.ClearDomainEvents();
-            return Result<Guid>.Failed(result.Message);
+            return Result<long>.Failed(result.Message);
         }
 
         await domainEventDispatcher.DispatchEventsAsync(schedule.DomainEvents);
         schedule.ClearDomainEvents();
 
-        return Result<Guid>.Ok(schedule.Id);
+        return Result<long>.Ok(schedule.Id);
     }
 }

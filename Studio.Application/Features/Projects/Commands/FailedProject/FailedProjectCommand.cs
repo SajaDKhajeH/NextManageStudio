@@ -1,8 +1,8 @@
 ﻿namespace Studio.Application.Features.Projects.Commands.FailedProject;
 
 public record FailedProjectCommand(
-Guid Id,
+long Id,
 bool IsFailed,
 string Desc,
-Guid? FailedReasonId
+long? FailedReasonId
 ) : IRequest<Result>;

@@ -101,7 +101,7 @@ public class QueueBirthdayGreetingsHandler
 
             var dispatch = new Notification
             {
-                Id = Guid.NewGuid(),
+                Id = 0,
                 PersonId = r.Id,
                 Mobile = r.Mobile,
                 //TemplateId = template.Id,

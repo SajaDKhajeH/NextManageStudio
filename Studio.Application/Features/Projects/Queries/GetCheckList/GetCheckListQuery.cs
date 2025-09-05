@@ -4,6 +4,6 @@ namespace Studio.Application.Features.Projects.Queries.GetCheckList;
 
 public class GetCheckListQuery : IRequest<List<ProjectCheckListDto>>
 {
-    public Guid? ProjectId { get; set; }
-    public Guid? ProjectTypeId { get; set; }
+    public long? ProjectId { get; set; }
+    public long? ProjectTypeId { get; set; }
 }

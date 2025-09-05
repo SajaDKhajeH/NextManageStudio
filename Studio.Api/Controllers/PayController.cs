@@ -14,7 +14,7 @@ namespace Studio.Api.Controllers;
 public class PayController : BaseController
 {
     [HttpPost]
-    public async Task<ActionResult<Result<Guid>>> Create([FromBody] CreatePaymentCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> Create([FromBody] CreatePaymentCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpDelete]
     public async Task<ActionResult<Result>> Delete([FromQuery] DeletePaymentCommand command, CancellationToken ct)

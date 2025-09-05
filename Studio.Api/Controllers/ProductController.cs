@@ -14,21 +14,21 @@ namespace Studio.Api.Controllers;
 public class ProductController : BaseController
 {
     [HttpPost]
-    public async Task<ActionResult<Result<Guid>>> Create(CreateProductCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> Create(CreateProductCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 
     [HttpPut]
-    public async Task<ActionResult<Result<Guid>>> Update(UpdateProductCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> Update(UpdateProductCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 
     [HttpDelete]
-    public async Task<ActionResult<Result>> Delete([FromQuery] Guid id, CancellationToken ct)
+    public async Task<ActionResult<Result>> Delete([FromQuery] long id, CancellationToken ct)
     {
         var command = new DeleteProductCommand(id);
         return await Mediator.Send(command, ct);
     }
     [HttpGet]
-    public async Task<ActionResult<Result<GetProductDto>>> GetProduct([FromQuery] Guid id, CancellationToken ct)
+    public async Task<ActionResult<Result<GetProductDto>>> GetProduct([FromQuery] long id, CancellationToken ct)
     {
         var query = new GetProductQuery(id);
         return await Mediator.Send(query, ct);

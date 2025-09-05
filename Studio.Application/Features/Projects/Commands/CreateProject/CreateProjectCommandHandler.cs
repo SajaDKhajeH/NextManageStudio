@@ -5,9 +5,9 @@ using Studio.Domain.ValueObjects;
 namespace Studio.Application.Features.Projects.Commands.CreateProject;
 
 public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivityLogger activityLogger)
-    : IRequestHandler<CreateProjectCommand, Result<Guid>>
+    : IRequestHandler<CreateProjectCommand, Result<long>>
 {
-    public async Task<Result<Guid>> Handle(CreateProjectCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CreateProjectCommand request, CancellationToken cancellationToken)
     {
         // 1) پیش‌نیاز: داشتن حداقل یک وضعیت پروژه
         var projectStatusId = await uow.ProjectStatuses
@@ -15,11 +15,11 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             .Select(x => x.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (projectStatusId == Guid.Empty)
+        if (projectStatusId == 0)
         {
             // توجه: در این نقطه پروژه‌ای وجود ندارد که به آن FK بدهیم.
             // اگر می‌خواهی این تلاش ناموفق هم لاگ شود، بهتر است یک جدول Activity عمومی بسازی یا ProjectId را nullable کنی.
-            return Result<Guid>.Failed("لطفاً ابتدا وضعیت های پروژه را تعریف کنید!");
+            return Result<long>.Failed("لطفاً ابتدا وضعیت های پروژه را تعریف کنید!");
         }
 
         // 2) ساخت پروژه
@@ -27,7 +27,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
         var endDate = new PersianDate(request.EndDate);
         var project = new Project
         {
-            Id = Guid.NewGuid(),
+            Id = 0,
             Title = request.ProjectTitle,
             FamilyId = request.FamilyId,
             StartDate = startDate.Date,
@@ -59,7 +59,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             request.Materials.ForEach(x => project.ProjectExpenses.Add(new ProjectExpense
             {
                 Description = x.Desc,
-                Id = x.Id ?? Guid.NewGuid(),
+                Id = x.Id ?? 0,
                 ItemId = x.Material.Id,
                 Title = x.Material.Title,
                 Price = x.Expense,
@@ -72,7 +72,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             request.Locations.ForEach(x => project.ProjectExpenses.Add(new ProjectExpense
             {
                 Description = x.Desc,
-                Id = x.Id ?? Guid.NewGuid(),
+                Id = x.Id ?? 0,
                 ItemId = x.Location.Id,
                 Title = x.Location.Title,
                 Price = x.Expense,
@@ -85,7 +85,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             request.Photos.ForEach(x => project.ProjectFiles.Add(new ProjectFile
             {
                 Description = x.Desc,
-                Id = x.Id ?? Guid.NewGuid(),
+                Id = x.Id ?? 0,
                 Title = x.Code,
                 WorkerId = x.Worker.Id,
                 ProjectFileType = Domain.Enums.ProjectFileTypes.Picture
@@ -97,7 +97,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             request.Videos.ForEach(x => project.ProjectFiles.Add(new ProjectFile
             {
                 Description = x.Desc,
-                Id = x.Id ?? Guid.NewGuid(),
+                Id = x.Id ?? 0,
                 Title = x.Code,
                 WorkerId = x.Worker.Id,
                 ProjectFileType = Domain.Enums.ProjectFileTypes.Video
@@ -132,7 +132,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             }
             catch { /* swallow: نمی‌گذاریم خطای لاگ مسیر را تغییر دهد */ }
 
-            return saveResult.Failed<Guid>();
+            return saveResult.Failed<long>();
         }
 
         // 7) لاگ موفقیت
@@ -144,6 +144,6 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             cancellationToken
         );
 
-        return Result<Guid>.Ok(project.Id);
+        return Result<long>.Ok(project.Id);
     }
 }

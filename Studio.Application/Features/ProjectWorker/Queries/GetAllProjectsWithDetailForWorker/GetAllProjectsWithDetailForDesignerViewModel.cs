@@ -4,7 +4,7 @@ namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailF
 
 public class GetAllProjectsWithDetailForWorkerViewModel
 {
-    public Guid Id { get; set; }
+    public long Id { get; set; }
     public string Title { get; set; }
     public string Family { get; set; }
     public bool Urgent { get; set; }
@@ -14,7 +14,7 @@ public class GetAllProjectsWithDetailForWorkerViewModel
     public string Creator { get; set; }
     public string CreationDate { get; set; }
     public string CreationTime { get; set; }
-    public Guid StatusId { get; set; }
+    public long StatusId { get; set; }
     public int RemindDays => (int)(EndDateMiladi.Date - DateTime.Now.Date).TotalDays;
     [JsonIgnore]
     public DateTime EndDateMiladi { get; set; }

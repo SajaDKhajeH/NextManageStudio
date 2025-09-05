@@ -4,5 +4,5 @@ namespace Studio.Application.Features.Schedules.Commands.UpdateSchedule;
 
 public class UpdateScheduleCommand : CreateScheduleCommand
 {
-    public Guid Id { get; set; }
+    public long Id { get; set; }
 }

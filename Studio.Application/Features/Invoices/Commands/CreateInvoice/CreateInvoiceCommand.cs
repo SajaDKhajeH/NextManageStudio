@@ -1,8 +1,8 @@
 ﻿namespace Studio.Application.Features.Invoices.Commands.CreateInvoice;
 
-public class CreateInvoiceCommand : IRequest<Result<Guid>>
+public class CreateInvoiceCommand : IRequest<Result<long>>
 {
-    public Guid FamilyId { get; set; }
+    public long FamilyId { get; set; }
     public string Date { get; set; }
     public decimal SumPrice { get; set; }
     public decimal SumDiscount { get; set; }
@@ -10,11 +10,11 @@ public class CreateInvoiceCommand : IRequest<Result<Guid>>
     public byte DetailCount { get; set; }
     public string Desc { get; set; }
     public bool IsArchive { get; set; }
-    public Guid? ProjectId { get; set; }
+    public long? ProjectId { get; set; }
     public List<CreateInvoiceDetailRequest> InvoiceDetails { get; set; }
 }
 public record CreateInvoiceDetailRequest(
-Guid ProductId,
+long ProductId,
 decimal Price,
 int Count,
 string Desc,

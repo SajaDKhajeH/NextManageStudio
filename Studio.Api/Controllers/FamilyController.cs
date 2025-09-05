@@ -17,14 +17,14 @@ namespace Studio.Api.Controllers;
 public class FamilyController : BaseController
 {
     [HttpDelete]
-    public async Task<ActionResult<Result>> Delete([FromQuery] Guid id, CancellationToken ct)
+    public async Task<ActionResult<Result>> Delete([FromQuery] long id, CancellationToken ct)
         => await Mediator.Send(new DeleteFamilyCommand(id), ct);
 
     [HttpPost]
-    public async Task<ActionResult<Result<Guid>>> CreateFamilyWithDetails(CreateFamilyWithDetailsCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> CreateFamilyWithDetails(CreateFamilyWithDetailsCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpPut]
-    public async Task<ActionResult<Result<Guid>>> UpdateFamilyWithDetails(UpdateFamilyWithDetailsCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> UpdateFamilyWithDetails(UpdateFamilyWithDetailsCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllFamilies([FromQuery] GetAllFamiliesQuery query, CancellationToken ct)
@@ -42,6 +42,6 @@ public class FamilyController : BaseController
     public async Task<ActionResult<Result<GetFamilyNotificationDto>>> GetFamilyNotification([FromQuery] GetFamilyNotificationQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
     [HttpPost]
-    public async Task<ActionResult<Result<Guid>>> NotifyPayUrl([FromBody] CreatePaymentCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> NotifyPayUrl([FromBody] CreatePaymentCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 }

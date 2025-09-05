@@ -2,9 +2,9 @@
 
 namespace Studio.Domain.Entities.Invoices;
 
-public class Invoice : BaseEntity<Guid>
+public class Invoice : BaseEntity<long>
 {
-    public Guid FamilyId { get; set; }
+    public long FamilyId { get; set; }
     public Family Family { get; set; }
     public int InvoiceNumber { get; set; }
     public string Date { get; set; }
@@ -25,7 +25,7 @@ public class Invoice : BaseEntity<Guid>
     public decimal DiscountPercent { get; set; }
     public string Description { get; set; }
     public bool IsArchive { get; set; }
-    public Guid? ProjectId { get; set; }
+    public long? ProjectId { get; set; }
     public Project Project { get; set; }
     public ICollection<InvoiceDetail> InvoiceDetails { get; set; }
     public ICollection<InvoiceChange> InvoiceChanges { get; set; }

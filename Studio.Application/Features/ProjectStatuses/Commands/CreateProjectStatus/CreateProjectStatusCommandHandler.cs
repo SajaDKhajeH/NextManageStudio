@@ -2,9 +2,9 @@
 
 namespace Studio.Application.Features.ProjectStatuses.Commands.CreateProjectStatus;
 
-public class CreateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateProjectStatusCommand, Result<Guid>>
+public class CreateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateProjectStatusCommand, Result<long>>
 {
-    public async Task<Result<Guid>> Handle(CreateProjectStatusCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CreateProjectStatusCommand request, CancellationToken cancellationToken)
     {
         var stepKey = Domain.Enums.ProjectStatuses.Undefined;
 
@@ -23,7 +23,7 @@ public class CreateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
                 .FirstOrDefaultAsync(cancellationToken);
             if (successFinishedPriority != 0 && request.Priority > successFinishedPriority)
             {
-                return Result<Guid>.Failed($"اولویت باید کمتر از {successFinishedPriority} باشد");
+                return Result<long>.Failed($"اولویت باید کمتر از {successFinishedPriority} باشد");
             }
 
             var failedFinishedPriority = await uow.ProjectStatuses.Where
@@ -33,7 +33,7 @@ public class CreateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
                 .FirstOrDefaultAsync(cancellationToken);
             if (failedFinishedPriority != 0 && request.Priority > failedFinishedPriority)
             {
-                return Result<Guid>.Failed($"اولویت باید کمتر از {failedFinishedPriority} باشد");
+                return Result<long>.Failed($"اولویت باید کمتر از {failedFinishedPriority} باشد");
             }
         }
 
@@ -46,7 +46,7 @@ public class CreateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
                 .AnyAsync(cancellationToken);
 
             if (hasSuccessFinishedStatus)
-                return Result<Guid>.Failed("گزینه اتمام پروژه و موفق را فقط برای یک نوع میتوانید مشخص کنید");
+                return Result<long>.Failed("گزینه اتمام پروژه و موفق را فقط برای یک نوع میتوانید مشخص کنید");
         }
 
         if (request.Step == ((byte)Domain.Enums.ProjectStatuses.FailedFinished))
@@ -58,7 +58,7 @@ public class CreateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
                 .AnyAsync(cancellationToken);
 
             if (hasFailedFinishedStatus)
-                return Result<Guid>.Failed("گزینه اتمام پروژه و ناموفق را فقط برای یک نوع میتوانید مشخص کنید");
+                return Result<long>.Failed("گزینه اتمام پروژه و ناموفق را فقط برای یک نوع میتوانید مشخص کنید");
         }
 
         var duplicatePriority = await uow.ProjectStatuses
@@ -66,7 +66,7 @@ public class CreateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
                 .AnyAsync(cancellationToken);
 
         if (duplicatePriority)
-            return Result<Guid>.Failed("اولویت وارد شده تکراری است!");
+            return Result<long>.Failed("اولویت وارد شده تکراری است!");
 
 
         var item = new ProjectStatus
@@ -84,8 +84,8 @@ public class CreateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
         var res = await uow.SaveChangesAsync(cancellationToken);
 
         if (!res.Success)
-            return res.Failed<Guid>();
+            return res.Failed<long>();
 
-        return Result<Guid>.Ok(item.Id);
+        return Result<long>.Ok(item.Id);
     }
 }

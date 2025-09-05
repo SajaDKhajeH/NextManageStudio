@@ -7,7 +7,7 @@ namespace Studio.Application.Services.Logging;
 public class ProjectActivityLogger(IStudioUnitOfWork uow, ICurrentUserService currentUser)
     : IProjectActivityLogger
 {
-    public async Task LogAsync(Guid projectId, string action, string message, bool isSuccess, CancellationToken cancellationToken)
+    public async Task LogAsync(long projectId, string action, string message, bool isSuccess, CancellationToken cancellationToken)
     {
         uow.ProjectLogs.Add(new ProjectLog
         {

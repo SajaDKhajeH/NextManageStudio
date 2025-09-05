@@ -3,9 +3,9 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Payments.Commands.CreatePayment;
 
-public class CreatePaymentCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreatePaymentCommand, Result<Guid>>
+public class CreatePaymentCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreatePaymentCommand, Result<long>>
 {
-    public async Task<Result<Guid>> Handle(CreatePaymentCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CreatePaymentCommand request, CancellationToken cancellationToken)
     {
         if (!request.FamilyId.HasValue)
         {
@@ -18,7 +18,7 @@ public class CreatePaymentCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
             }
             else
             {
-                return Result<Guid>.Failed("برای دریافت بیعانه باید خانواده یا پروژه مشخص باشد");
+                return Result<long>.Failed("برای دریافت بیعانه باید خانواده یا پروژه مشخص باشد");
             }
         }
         var pay = new Pay
@@ -45,11 +45,11 @@ public class CreatePaymentCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
             //begin
             //          EXEC[dbo].[usp_SendSMS_WhenPaid] @RersultId
             //      end
-            return Result<Guid>.Ok(pay.Id);
+            return Result<long>.Ok(pay.Id);
         }
         else
         {
-            return result.Failed<Guid>();
+            return result.Failed<long>();
         }
     }
 }

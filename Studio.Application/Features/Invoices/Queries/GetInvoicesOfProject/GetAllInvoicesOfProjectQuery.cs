@@ -2,5 +2,5 @@
 
 public class GetAllInvoicesOfProjectQuery : IRequest<List<InvoicesOfProjectDto>>
 {
-    public Guid ProjectId { get; set; }
+    public long ProjectId { get; set; }
 }

@@ -10,4 +10,4 @@ int GroupId,
 string Desc,
 int Priority,
 bool CheckInventory
-) : IRequest<Result<Guid>>;
+) : IRequest<Result<long>>;

@@ -1,13 +1,13 @@
 ﻿namespace Studio.Application.Features.BasicInfo.Commands.UpdateItem;
 
-public class UpdateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<UpdateItemCommand, Result<Guid>>
+public class UpdateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<UpdateItemCommand, Result<long>>
 {
-    public async Task<Result<Guid>> Handle(UpdateItemCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(UpdateItemCommand request, CancellationToken cancellationToken)
     {
         var item = await uow.Items.SingleOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
         if (item == null)
         {
-            return Result<Guid>.Failed("شناسه ارسالی یافت نشد!");
+            return Result<long>.Failed("شناسه ارسالی یافت نشد!");
         }
 
         var duplicateTitle = await uow.Items.Where
@@ -18,7 +18,7 @@ public class UpdateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<U
                 ).AnyAsync(cancellationToken);
         if (duplicateTitle)
         {
-            return Result<Guid>.Failed("این نام قبلا ثبت شده است");
+            return Result<long>.Failed("این نام قبلا ثبت شده است");
         }
 
         if (request.Priority > 0)
@@ -31,7 +31,7 @@ public class UpdateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<U
                 ).AnyAsync(cancellationToken);
             if (duplicatePriority)
             {
-                return Result<Guid>.Failed("برای این نوع قبلا این اولویت را ثبت کردید");
+                return Result<long>.Failed("برای این نوع قبلا این اولویت را ثبت کردید");
             }
         }
 
@@ -46,8 +46,8 @@ public class UpdateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<U
         var res = await uow.SaveChangesAsync(cancellationToken);
 
         if (!res.Success)
-            return res.Failed<Guid>();
+            return res.Failed<long>();
 
-        return Result<Guid>.Ok(item.Id);
+        return Result<long>.Ok(item.Id);
     }
 }

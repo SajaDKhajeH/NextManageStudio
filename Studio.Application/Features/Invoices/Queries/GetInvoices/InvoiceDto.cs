@@ -2,9 +2,9 @@
 
 public class InvoiceDto
 {
-    public Guid Id { get; set; }
+    public long Id { get; set; }
     public int InvoiceNumber { get; set; }
-    public Guid FamilyId { get; set; }
+    public long FamilyId { get; set; }
     public string FamilyTitle { get; set; }
     public string Date { get; set; }
     public decimal SumPrice { get; set; }

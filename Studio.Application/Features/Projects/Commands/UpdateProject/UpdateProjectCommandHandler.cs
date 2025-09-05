@@ -8,9 +8,9 @@ using System.Threading.Tasks;
 
 namespace Studio.Application.Features.Projects.Commands.UpdateProject;
 
-public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivityLogger activityLogger) : IRequestHandler<UpdateProjectCommand, Result<Guid>>
+public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivityLogger activityLogger) : IRequestHandler<UpdateProjectCommand, Result<long>>
 {
-    public async Task<Result<Guid>> Handle(UpdateProjectCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(UpdateProjectCommand request, CancellationToken cancellationToken)
     {
         var project = await uow.Projects
             .Include(x => x.ProjectExpenses)
@@ -20,7 +20,7 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
 
         if (project == null)
         {
-            return Result<Guid>.Failed("پروژه ای با این شناسه یافت نشد");
+            return Result<long>.Failed("پروژه ای با این شناسه یافت نشد");
         }
 
         var startDate = new PersianDate(request.StartDate);
@@ -64,7 +64,7 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
                 project.ProjectExpenses.Add(new ProjectExpense
                 {
                     Description = expense.Desc,
-                    Id = expense.Id.HasValue ? expense.Id.Value : Guid.Empty,
+                    Id = expense.Id.HasValue ? expense.Id.Value : 0,
                     ItemId = expense.Material.Id,
                     Title = expense.Material.Title,
                     Price = expense.Expense,
@@ -84,7 +84,7 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
                 project.ProjectExpenses.Add(new ProjectExpense
                 {
                     Description = expense.Desc,
-                    Id = expense.Id.HasValue ? expense.Id.Value : Guid.Empty,
+                    Id = expense.Id.HasValue ? expense.Id.Value : 0,
                     ItemId = expense.Location.Id,
                     Title = expense.Location.Title,
                     Price = expense.Expense,
@@ -104,7 +104,7 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
                 project.ProjectFiles.Add(new ProjectFile
                 {
                     Description = file.Desc,
-                    Id = file.Id.HasValue ? file.Id.Value : Guid.Empty,
+                    Id = file.Id.HasValue ? file.Id.Value : 0,
                     Title = file.Code,
                     WorkerId = file.Worker.Id,
                     ProjectFileType = Domain.Enums.ProjectFileTypes.Picture
@@ -124,7 +124,7 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
                 project.ProjectFiles.Add(new ProjectFile
                 {
                     Description = file.Desc,
-                    Id = file.Id.HasValue ? file.Id.Value : Guid.Empty,
+                    Id = file.Id.HasValue ? file.Id.Value : 0,
                     Title = file.Code,
                     WorkerId = file.Worker.Id,
                     ProjectFileType = Domain.Enums.ProjectFileTypes.Video
@@ -148,9 +148,9 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             await activityLogger.LogAsync(project.Id, "ویرایش پروژه", log, result.Success);
         }
         if (!result.Success)
-            return result.Failed<Guid>();
+            return result.Failed<long>();
 
-        return Result<Guid>.Ok(project.Id);
+        return Result<long>.Ok(project.Id);
     }
 
 

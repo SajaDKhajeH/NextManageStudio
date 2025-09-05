@@ -97,10 +97,10 @@ public class UserController : BaseController
         return await Mediator.Send(query, ct);
     }
     [HttpPut]
-    public async Task<ActionResult<Result<Guid>>> Update(UpdateUserCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> Update(UpdateUserCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpPost]
-    public async Task<ActionResult<Result<Guid>>> Create(CreateUserCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> Create(CreateUserCommand command, CancellationToken ct)
        => await Mediator.Send(command, ct);
 
     [HttpDelete]

@@ -3,7 +3,7 @@
 public interface IProjectActivityLogger
 {
     Task LogAsync(
-        Guid projectId,
+        long projectId,
         string action,
         string message,
         bool isSuccess,

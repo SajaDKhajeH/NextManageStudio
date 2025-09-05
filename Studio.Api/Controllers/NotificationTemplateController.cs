@@ -20,6 +20,6 @@ public class NotificationTemplateController : BaseController
     public async Task<ActionResult<PaginatedResultDto<GetTemplatesDto>>> GetTemplates([FromQuery] GetTemplatesQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
     [HttpPut]
-    public async Task<ActionResult<Result<Guid>>> Update([FromBody] UpdateTemplateCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> Update([FromBody] UpdateTemplateCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 }

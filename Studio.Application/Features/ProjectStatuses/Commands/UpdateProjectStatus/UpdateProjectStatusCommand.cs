@@ -4,5 +4,5 @@ namespace Studio.Application.Features.ProjectStatuses.Commands.UpdateProjectStat
 
 public class UpdateProjectStatusCommand : CreateProjectStatusCommand
 {
-    public Guid Id { get; set; }
+    public long Id { get; set; }
 }

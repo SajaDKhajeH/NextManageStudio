@@ -22,7 +22,7 @@ public class CreateNotifyPayUrlForFamilyCommandHandler(IStudioUnitOfWork uow, IC
             .Select(x => x.WebsiteUrl)
             .Single();
 
-        url = $"{url}/pay?k={Guid.NewGuid()}";
+        url = $"{url}/pay?k={0}";
         var text = request.NotifyText
             .Replace(Constants.Keys.FamilyTitle, family.Title)
             .Replace(Constants.Keys.Price, request.Price.ToPersianPrice())

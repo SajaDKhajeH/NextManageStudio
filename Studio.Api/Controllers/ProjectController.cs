@@ -23,7 +23,7 @@ namespace Studio.Api.Controllers;
 public class ProjectController : BaseController
 {
     [HttpPost]
-    public async Task<ActionResult<Result<Guid>>> Create(CreateProjectCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> Create(CreateProjectCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpPut]
     public async Task<ActionResult<Result>> Update(UpdateProjectCommand command, CancellationToken ct)

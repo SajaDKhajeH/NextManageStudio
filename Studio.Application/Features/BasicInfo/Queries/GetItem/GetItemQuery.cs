@@ -1,3 +1,3 @@
 ﻿namespace Studio.Application.Features.BasicInfo.Queries.GetItem;
 
-public record GetItemQuery(Guid Id) : IRequest<Result<GetItemDto>>;
+public record GetItemQuery(long Id) : IRequest<Result<GetItemDto>>;

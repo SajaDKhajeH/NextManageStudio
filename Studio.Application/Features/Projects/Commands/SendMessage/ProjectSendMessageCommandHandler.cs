@@ -48,25 +48,31 @@ public class ProjectSendMessageCommandHandler(IStudioUnitOfWork uow,
         var persons = new List<PersonForSendSMS>();
         foreach (var family in families)
         {
-            if (family.Father?.Id != null && !string.IsNullOrEmpty(family.Father.Mobile))
+            if (request.SendToFather)
             {
-                persons.Add(new PersonForSendSMS
+                if (family.Father?.Id != null && !string.IsNullOrEmpty(family.Father.Mobile))
                 {
-                    Id = family.Father.Id.Value,
-                    Mobile = family.Father.Mobile,
-                    FamilyTitle = family.Title,
-                    TenantId = tenantId
-                });
+                    persons.Add(new PersonForSendSMS
+                    {
+                        Id = family.Father.Id.Value,
+                        Mobile = family.Father.Mobile,
+                        FamilyTitle = family.Title,
+                        TenantId = tenantId
+                    });
+                }
             }
-            if (family.Mother?.Id != null && !string.IsNullOrEmpty(family.Mother.Mobile))
+            if (request.SendToMother)
             {
-                persons.Add(new PersonForSendSMS
+                if (family.Mother?.Id != null && !string.IsNullOrEmpty(family.Mother.Mobile))
                 {
-                    Id = family.Mother.Id.Value,
-                    Mobile = family.Mother.Mobile,
-                    FamilyTitle = family.Title,
-                    TenantId = tenantId
-                });
+                    persons.Add(new PersonForSendSMS
+                    {
+                        Id = family.Mother.Id.Value,
+                        Mobile = family.Mother.Mobile,
+                        FamilyTitle = family.Title,
+                        TenantId = tenantId
+                    });
+                }
             }
         }
 
@@ -82,7 +88,10 @@ public class ProjectSendMessageCommandHandler(IStudioUnitOfWork uow,
             var res = new Result();
             var values = new Dictionary<NotificationPlaceholder, string>
             {
-                [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle
+                [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle,
+                [NotificationPlaceholder.Price] = person.FamilyTitle,
+                [NotificationPlaceholder.Url] = person.FamilyTitle
+                
             };
 
             var text = renderer.Render(templateText, values);
@@ -94,7 +103,6 @@ public class ProjectSendMessageCommandHandler(IStudioUnitOfWork uow,
                 IsSms = true,
                 SendAt = DateTime.Now,
                 PersonId = person.Id,
-                //TemplateId = templateId,
                 TenantId = tenantId
             };
             uow.Notifications.Add(notif);

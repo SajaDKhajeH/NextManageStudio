@@ -4,13 +4,13 @@ public class GetAllProjectsWithDetailQuery : IRequest<Result<List<GetAllProjects
 {
     public string StartDate { get; set; }
     public string EndDate { get; set; }
-    public Guid? FamilyId { get; set; }
-    public Guid? ProjectTypeId { get; set; }
-    public Guid? DesignerId { get; set; }
-    public Guid? PhotographerId { get; set; }
-    public Guid? EditorId { get; set; }
-    public Guid? VideographerId { get; set; }
-    public Guid? DesignerStep { get; set; }
-    public Guid? EditorStep { get; set; }
-    public Guid? CreatorId { get; set; }
+    public long? FamilyId { get; set; }
+    public long? ProjectTypeId { get; set; }
+    public long? DesignerId { get; set; }
+    public long? PhotographerId { get; set; }
+    public long? EditorId { get; set; }
+    public long? VideographerId { get; set; }
+    public long? DesignerStep { get; set; }
+    public long? EditorStep { get; set; }
+    public long? CreatorId { get; set; }
 }

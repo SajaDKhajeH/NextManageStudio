@@ -20,16 +20,16 @@ namespace Studio.Api.Controllers;
 public class BasicDataController : BaseController
 {
     [HttpPost]
-    public async Task<ActionResult<Result<Guid>>> Create(CreateItemCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> Create(CreateItemCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpPost]
-    public async Task<ActionResult<Result<Guid>>> CreateSubItems(CreateSubItemsCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> CreateSubItems(CreateSubItemsCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpPut]
-    public async Task<ActionResult<Result<Guid>>> Update(UpdateItemCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> Update(UpdateItemCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpDelete]
-    public async Task<ActionResult<Result>> Delete([FromQuery] Guid id, CancellationToken ct)
+    public async Task<ActionResult<Result>> Delete([FromQuery] long id, CancellationToken ct)
         => await Mediator.Send(new DeleteItemCommand(id), ct);
     [HttpGet]
     public async Task<ActionResult<PaginatedResultDto<ItemDto>>> GetItems([FromQuery] GetItemsQuery query, CancellationToken ct)

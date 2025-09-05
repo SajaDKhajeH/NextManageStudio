@@ -19,9 +19,9 @@ public class CreationInfoInterceptor(ICurrentUserService currentUserService) : S
             if (entry.Entity is BaseEntity entity && entry.State == EntityState.Added)
             {
                 entity.CreationTime = DateTime.UtcNow;
-                if (entity.CreatedById == Guid.Empty)
+                if (entity.CreatedById == 0)
                     entity.CreatedById = currentUserService.UserId;
-                if (entity.CreatedById == Guid.Empty)
+                if (entity.CreatedById == 0)
                     throw new InvalidOperationException("entity.CreatedById == Guid.Empty");
             }
             else if (entry.Entity is ProjectLog projectLog /*&& entry.State == EntityState.Added always is add*/)

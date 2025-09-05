@@ -1,3 +1,3 @@
 ﻿namespace Studio.Application.Features.NotificationTemplates.Queries.GetTemplate;
 
-public record GetTemplateQuery(Guid Id) : IRequest<Result<GetTemplateDto>>;
+public record GetTemplateQuery(long Id) : IRequest<Result<GetTemplateDto>>;

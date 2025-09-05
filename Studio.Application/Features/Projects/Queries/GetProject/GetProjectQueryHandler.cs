@@ -48,7 +48,7 @@ public class GetProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
                 Code = x.Title,
                 Worker = new ItemComboBoxDto
                 {
-                    Id = x.WorkerId ?? Guid.Empty,
+                    Id = x.WorkerId ?? 0,
                     Title = $"{x.Worker.FirstName} {x.Worker.LastName}"
                 }
             }).ToList(),
@@ -60,7 +60,7 @@ public class GetProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
                 Code = x.Title,
                 Worker = new ItemComboBoxDto
                 {
-                    Id = x.WorkerId ?? Guid.Empty,
+                    Id = x.WorkerId ?? 0,
                     Title = $"{x.Worker.FirstName} {x.Worker.LastName}"
                 }
             }).ToList(),

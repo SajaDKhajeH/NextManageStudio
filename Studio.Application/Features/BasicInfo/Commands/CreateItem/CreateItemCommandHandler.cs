@@ -4,9 +4,9 @@ using Studio.Domain.NotifyHelper;
 
 namespace Studio.Application.Features.Items.Commands.CreateItem;
 
-public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateItemCommand, Result<Guid>>
+public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateItemCommand, Result<long>>
 {
-    public async Task<Result<Guid>> Handle(CreateItemCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CreateItemCommand request, CancellationToken cancellationToken)
     {
         var duplicateTitle = await uow.Items.Where
             (x =>
@@ -15,7 +15,7 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
             ).AnyAsync(cancellationToken);
         if (duplicateTitle)
         {
-            return Result<Guid>.Failed("این نام قبلا ثبت شده است");
+            return Result<long>.Failed("این نام قبلا ثبت شده است");
         }
 
         if (request.Priority > 0)
@@ -27,7 +27,7 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
                 ).AnyAsync(cancellationToken);
             if (duplicatePriority)
             {
-                return Result<Guid>.Failed("برای این نوع قبلا این اولویت را ثبت کردید");
+                return Result<long>.Failed("برای این نوع قبلا این اولویت را ثبت کردید");
             }
         }
 
@@ -50,12 +50,12 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
         var res = await uow.SaveChangesAsync(cancellationToken);
 
         if (!res.Success)
-            return res.Failed<Guid>();
+            return res.Failed<long>();
 
-        return Result<Guid>.Ok(item.Id);
+        return Result<long>.Ok(item.Id);
     }
 
-    private async Task<Guid?> InsertPreStepNotificationTemplateIfNeed(Item item, CancellationToken cancellationToken)
+    private async Task<long?> InsertPreStepNotificationTemplateIfNeed(Item item, CancellationToken cancellationToken)
     {
         if ((Categories)item.CategoryId == Categories.DesignerSteps)
         {
@@ -71,7 +71,7 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
         return null;
     }
 
-    private async Task<Guid?> InsertNotificationTemplateIfNeed(Item item, CancellationToken cancellationToken)
+    private async Task<long?> InsertNotificationTemplateIfNeed(Item item, CancellationToken cancellationToken)
     {
         if ((Categories)item.CategoryId == Categories.ScheduleCancelationReason)
         {

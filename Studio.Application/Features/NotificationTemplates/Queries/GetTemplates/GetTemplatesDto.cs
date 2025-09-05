@@ -2,7 +2,7 @@
 
 public class GetTemplatesDto
 {
-    public Guid Id { get; set; }
+    public long Id { get; set; }
     public string Title { get; set; }
     public string TemplateText { get; set; }
     public string KeyWords { get; set; }

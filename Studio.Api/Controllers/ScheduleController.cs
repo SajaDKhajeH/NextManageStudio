@@ -15,13 +15,13 @@ namespace Studio.Api.Controllers
     public class ScheduleController : BaseController
     {
         [HttpPost]
-        public async Task<ActionResult<Result<Guid>>> Create(CreateScheduleCommand command, CancellationToken ct)
+        public async Task<ActionResult<Result<long>>> Create(CreateScheduleCommand command, CancellationToken ct)
             => await Mediator.Send(command, ct);
         [HttpPut]
-        public async Task<ActionResult<Result<Guid>>> Update(UpdateScheduleCommand command, CancellationToken ct)
+        public async Task<ActionResult<Result<long>>> Update(UpdateScheduleCommand command, CancellationToken ct)
             => await Mediator.Send(command, ct);
         [HttpPatch]
-        public async Task<ActionResult<Result<Guid>>> Cancel(CancelScheduleCommand command, CancellationToken ct)
+        public async Task<ActionResult<Result<long>>> Cancel(CancelScheduleCommand command, CancellationToken ct)
             => await Mediator.Send(command, ct);
         [HttpDelete]
         public async Task<ActionResult<Result<DeleteCommandDto>>> Delete([FromQuery] DeleteScheduleCommand command, CancellationToken ct)

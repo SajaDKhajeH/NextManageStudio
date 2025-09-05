@@ -1,7 +1,8 @@
 ﻿namespace Studio.Domain.Entities;
 
-public class Person : BaseEntity<Guid>
+public class Person : BaseEntity<long>
 {
+    public Guid Guid { get; set; }
     public string FirstName { get; set; }
     public string LastName { get; set; }
     public Gender Gender { get; set; }

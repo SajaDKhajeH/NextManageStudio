@@ -5,5 +5,5 @@ namespace Studio.Application.Features.Projects.Queries.GetProjectLogs;
 
 public class GetProjectLogsQuery : PaginatedRequestBase, IRequest<PaginatedResultDto<GetProjectLogsDto>>
 {
-    public Guid ProjectId { get; set; }
+    public long ProjectId { get; set; }
 }

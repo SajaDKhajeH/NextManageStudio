@@ -2,13 +2,13 @@
 
 public class ViewFamily
 {
-    public Guid Id { get; set; }
+    public long Id { get; set; }
     public int TenantId { get; set; }
     public string Title { get; set; }
     public bool Active { get; set; }
     public DateTime CreationTime { get; set; }
-    public Guid CreatedById { get; set; }
-    public Guid? DiscoveryMethodId { get; set; }
+    public long CreatedById { get; set; }
+    public long? DiscoveryMethodId { get; set; }
     public string FatherFullName { get; set; }
     public string MotherFullName { get; set; }
     public string FatherMobile { get; set; }

@@ -1,8 +1,8 @@
 ﻿namespace Studio.Application.Features.NotificationTemplates.Commands.UpdateTemplate;
 
-public class UpdateTemplateCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<UpdateTemplateCommand, Result<Guid>>
+public class UpdateTemplateCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<UpdateTemplateCommand, Result<long>>
 {
-    public async Task<Result<Guid>> Handle(UpdateTemplateCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(UpdateTemplateCommand request, CancellationToken cancellationToken)
     {
         var tmp = await uow.NotificationTemplates
             .Include(x => x.Users)
@@ -11,7 +11,7 @@ public class UpdateTemplateCommandHandler(IStudioUnitOfWork uow) : IRequestHandl
 
         if (tmp == null)
         {
-            return Result<Guid>.Failed("Template not found.");
+            return Result<long>.Failed("Template not found.");
         }
         if (!string.IsNullOrEmpty(request.Title))
             tmp.Title = request.Title;
@@ -34,8 +34,8 @@ public class UpdateTemplateCommandHandler(IStudioUnitOfWork uow) : IRequestHandl
         var result = await uow.SaveChangesAsync(cancellationToken);
         if (!result.Success)
         {
-            return Result<Guid>.Failed(result.Message);
+            return Result<long>.Failed(result.Message);
         }
-        return Result<Guid>.Ok(tmp.Id);
+        return Result<long>.Ok(tmp.Id);
     }
 }

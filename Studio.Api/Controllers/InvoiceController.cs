@@ -17,15 +17,15 @@ public class InvoiceController : BaseController
 {
     [HttpPost]
     [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
-    public async Task<ActionResult<Result<Guid>>> Create(CreateInvoiceCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> Create(CreateInvoiceCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpPut]
     [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
-    public async Task<ActionResult<Result<Guid>>> Update(UpdateInvoiceCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> Update(UpdateInvoiceCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpDelete]
     [Authorize(AuthRolesConstants.Admin)]
-    public async Task<ActionResult<Result>> Delete([FromQuery] Guid id, CancellationToken ct)
+    public async Task<ActionResult<Result>> Delete([FromQuery] long id, CancellationToken ct)
     {
         var command = new DeleteInvoiceCommand(id);
         return await Mediator.Send(command, ct);

@@ -1,6 +1,6 @@
 ﻿namespace Studio.Domain.Entities.Projects;
 
-public class ProjectStatus : BaseEntity<Guid>
+public class ProjectStatus : BaseEntity<long>
 {
     public string Title { get; set; }
     public string Description { get; set; }

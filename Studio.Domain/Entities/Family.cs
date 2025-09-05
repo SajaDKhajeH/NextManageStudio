@@ -1,12 +1,13 @@
 ﻿namespace Studio.Domain.Entities;
 
-public class Family : BaseEntity<Guid>
+public class Family : BaseEntity<long>
 {
-    public Guid? FatherId { get; set; }
+    public Guid Guid { get; set; }
+    public long? FatherId { get; set; }
     public Person Father { get; set; }
-    public Guid? MotherId { get; set; }
+    public long? MotherId { get; set; }
     public Person Mother { get; set; }
-    public Guid? DiscoveryMethodId { get; set; }
+    public long? DiscoveryMethodId { get; set; }
     public string Title { get; set; }
     public bool Active { get; set; }
     public string MarriageDate { get; set; }

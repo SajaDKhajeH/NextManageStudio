@@ -16,11 +16,11 @@ public class ProjectStatusController : BaseController
 {
     [HttpPost]
     [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
-    public async Task<ActionResult<Result<Guid>>> Create(CreateProjectStatusCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> Create(CreateProjectStatusCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpPut]
     [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
-    public async Task<ActionResult<Result<Guid>>> Update(UpdateProjectStatusCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> Update(UpdateProjectStatusCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpGet]
     public async Task<ActionResult<PaginatedResultDto<GetProjectStatusesDto>>> GetProjectStatuses([FromQuery] GetProjectStatusesQuery query, CancellationToken ct)

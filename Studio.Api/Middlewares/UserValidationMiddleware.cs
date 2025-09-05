@@ -21,7 +21,7 @@ namespace Studio.Api.Middlewares
                 {
                     var db = context.RequestServices.GetRequiredService<IStudioUnitOfWork>();
                     var user = await db.Users
-                        .Where(u => u.Id == Guid.Parse(userId))
+                        .Where(u => u.Id == long.Parse(userId))
                         .Select(x => new { x.Active })
                         .SingleOrDefaultAsync(context.RequestAborted);
 
@@ -37,7 +37,7 @@ namespace Studio.Api.Middlewares
                 {
                     var db = context.RequestServices.GetRequiredService<IStudioUnitOfWork>();
                     var userRole = await db.UserRoles
-                        .Where(u => u.Id == Guid.Parse(userRoleId))
+                        .Where(u => u.Id == long.Parse(userRoleId))
                         .Select(x => new { x.Active })
                         .SingleOrDefaultAsync(context.RequestAborted);
 

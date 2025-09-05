@@ -4,7 +4,7 @@ namespace Studio.Application.Features.Users.Queries.UserDataPermissions;
 
 public class UserDataPermissionsQuery : IRequest<Result<List<UserDataPermissionsDto>>>
 {
-    public Guid? UserRoleId { get; set; }
+    public long? UserRoleId { get; set; }
     public DataPermissionCategories? PermissionCategory { get; set; }
     public Categories DataCategory
     {

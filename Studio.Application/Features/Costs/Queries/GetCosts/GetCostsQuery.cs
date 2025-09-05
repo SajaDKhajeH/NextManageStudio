@@ -5,9 +5,9 @@ namespace Studio.Application.Features.Costs.Queries.GetCosts;
 
 public class GetCostsQuery : PaginatedRequestBase, IRequest<PaginatedResultDto<CostDto>>
 {
-    public Guid? CreatorId { get; set; }
-    public Guid? PayFromId { get; set; }
-    public Guid? PayToId { get; set; }
-    public Guid? ExpenseTypeId { get; set; }
-    public Guid? PayTypeId { get; set; }
+    public long? CreatorId { get; set; }
+    public long? PayFromId { get; set; }
+    public long? PayToId { get; set; }
+    public long? ExpenseTypeId { get; set; }
+    public long? PayTypeId { get; set; }
 }

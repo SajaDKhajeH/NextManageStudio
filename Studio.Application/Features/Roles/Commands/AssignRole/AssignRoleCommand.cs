@@ -1,6 +1,6 @@
 ﻿namespace Studio.Application.Features.Roles.Commands.AssignRole;
 
 public record AssignRoleCommand(
-    Guid UserId,
+    long UserId,
     string[] RoleIds
   ) : IRequest<Result>;

@@ -87,7 +87,7 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow
             return Result<List<GetAllProjectsWithDetailForWorkerViewModel>>.Failed($"ابتدا مراحل آماده سازی {objectTitle} را از اطلاعات پایه ثبت کنید");
         }
 
-        Guid firstStep = Guid.Empty;
+        long firstStep = 0;
         foreach (var step in setps)
         {
             var permissionCategory = request.Category == CheckListCategories.ProjectDesignerStep ? DataPermissionCategories.DesignerSteps : DataPermissionCategories.EditorSteps;
@@ -97,13 +97,13 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow
                 break;
             }
         }
-        if (firstStep == Guid.Empty)
+        if (firstStep == 0)
         {
             if (isAdmin)
             {
                 firstStep = setps.First();
             }
-            if (firstStep == Guid.Empty)
+            if (firstStep == 0)
             {
                 return Result<List<GetAllProjectsWithDetailForWorkerViewModel>>.Failed("شما به هیچ مرحله ای دسترسی ندارید!");
             }
@@ -123,7 +123,7 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow
                 CreationDate = x.P.CreationTime.ToShamsi(),
                 CreationTime = x.P.CreationTime.TimeOfDay.ToTime(),
                 Creator = $"{x.U.FirstName} {x.U.LastName}",
-                StatusId = isDesigner ? (x.P.DesignerStepId ?? (x.P.DesginerId == null ? Guid.Empty : firstStep)) : (x.P.EditorStepId ?? (x.P.EditorId == null ? Guid.Empty : firstStep))
+                StatusId = isDesigner ? (x.P.DesignerStepId ?? (x.P.DesginerId == null ? 0 : firstStep)) : (x.P.EditorStepId ?? (x.P.EditorId == null ? 0 : firstStep))
             }).ToListAsync(cancellationToken);
 
         return Result<List<GetAllProjectsWithDetailForWorkerViewModel>>.Ok(projects);

@@ -2,9 +2,9 @@
 
 namespace Studio.Application.Features.Products.Commands.CreateProduct;
 
-public class CreateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateProductCommand, Result<Guid>>
+public class CreateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateProductCommand, Result<long>>
 {
-    public async Task<Result<Guid>> Handle(CreateProductCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CreateProductCommand request, CancellationToken cancellationToken)
     {
         bool duplicateProduct = await uow.Products
             .Where
@@ -15,7 +15,7 @@ public class CreateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
 
         if (duplicateProduct)
         {
-            return Result<Guid>.Failed("کالا با این عنوان وجود دارد");
+            return Result<long>.Failed("کالا با این عنوان وجود دارد");
         }
 
         var product = new Product
@@ -34,9 +34,9 @@ public class CreateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
         var result = await uow.SaveChangesAsync(cancellationToken);
 
         if (!result.Success)
-            return result.Failed<Guid>();
+            return result.Failed<long>();
      
 
-        return Result<Guid>.Ok(product.Id);
+        return Result<long>.Ok(product.Id);
     }
 }

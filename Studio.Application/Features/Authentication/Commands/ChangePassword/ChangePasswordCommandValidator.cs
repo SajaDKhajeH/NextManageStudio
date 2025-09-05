@@ -1,6 +1,5 @@
 ﻿using FluentValidation;
 using Microsoft.Extensions.Localization;
-using Studio.Application.Features.Schedules.Commands.CreateSchedule;
 
 namespace Studio.Application.Features.Authentication.Commands.ChangePassword;
 public class ChangePasswordCommandValidator : AbstractValidator<ChangePasswordCommand>

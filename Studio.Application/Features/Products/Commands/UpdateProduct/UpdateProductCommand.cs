@@ -1,7 +1,7 @@
 ﻿namespace Studio.Application.Features.Products.Commands.UpdateProduct;
 
 public record UpdateProductCommand(
-    Guid Id,
+    long Id,
     string Title,
     bool Active,
     decimal? SalePrice,
@@ -11,4 +11,4 @@ public record UpdateProductCommand(
     string Desc,
     int Priority,
     bool CheckInventory
-    ) : IRequest<Result<Guid>>;
+    ) : IRequest<Result<long>>;

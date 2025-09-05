@@ -1,13 +1,13 @@
 ﻿namespace Studio.Application.Features.Schedules.Commands.CreateSchedule;
 
-public class CreateScheduleCommand : IRequest<Result<Guid>>
+public class CreateScheduleCommand : IRequest<Result<long>>
 {
     public string Date { get; set; }
     public TimeSpan? Time { get; set; }
     public int Duration { get; set; }
     public string Desc { get; set; }
-    public Guid FamilyId { get; set; }
-    public Guid? LocationId { get; set; }
-    public Guid? PhotoTopicId { get; set; }
-    public Guid? ProjectId { get; set; }
+    public long FamilyId { get; set; }
+    public long? LocationId { get; set; }
+    public long? PhotoTopicId { get; set; }
+    public long? ProjectId { get; set; }
 }

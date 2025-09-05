@@ -4,15 +4,15 @@ using Studio.Domain.ValueObjects;
 namespace Studio.Application.Features.Families.Commands.CreateFamilyWithDetails;
 
 public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
- : IRequestHandler<CreateFamilyWithDetailsCommand, Result<Guid>>
+ : IRequestHandler<CreateFamilyWithDetailsCommand, Result<long>>
 {
-    public async Task<Result<Guid>> Handle(CreateFamilyWithDetailsCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CreateFamilyWithDetailsCommand request, CancellationToken cancellationToken)
     {
         using var transaction = await uow.BeginTransactionAsync();
 
         try
         {
-            Guid? fatherId = null;
+            long? fatherId = null;
             if (request.Father.HasData())
             {
                 if (!string.IsNullOrEmpty(request.Father.Mobile))
@@ -24,11 +24,11 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                     if (isDuplicateFatherMobile)
                     {
                         await transaction.RollbackAsync();
-                        return Result<Guid>.Failed("شماره موبایل پدر قبلا در سیستم ذخیره شده!");
+                        return Result<long>.Failed("شماره موبایل پدر قبلا در سیستم ذخیره شده!");
                     }
                 }
                 var fatherBirthDate = new PersianDate(request.Father.BirthDate);
-                fatherId = Guid.NewGuid();
+                fatherId = 0;
                 var father = new Person
                 {
                     Id = fatherId.Value,
@@ -42,7 +42,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 uow.Persons.Add(father);
             }
 
-            Guid? motherId = null;
+            long? motherId = null;
             if (request.Mother.HasData())
             {
                 if (!string.IsNullOrEmpty(request.Mother.Mobile))
@@ -54,11 +54,11 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                     if (isDuplicateMotherMobile)
                     {
                         await transaction.RollbackAsync();
-                        return Result<Guid>.Failed("شماره موبایل مادر قبلا در سیستم ذخیره شده!");
+                        return Result<long>.Failed("شماره موبایل مادر قبلا در سیستم ذخیره شده!");
                     }
                 }
                 var motherBirthDate = new PersianDate(request.Mother.BirthDate);
-                motherId = Guid.NewGuid();
+                motherId = 0;
                 var mother = new Person
                 {
                     Id = motherId.Value,
@@ -75,7 +75,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
             var marriageDate = new PersianDate(request.MarriageDate);
             var family = new Family
             {
-                Id = Guid.NewGuid(),
+                Id = 0,
                 Title = request.Title,
                 FatherId = fatherId,
                 MotherId = motherId,
@@ -96,7 +96,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                     var childBirthDate = new PersianDate(childDto.BirthDate);
                     var child = new Child
                     {
-                        Id = Guid.NewGuid(),
+                        Id = 0,
                         FamilyId = family.Id,
                         FirstName = childDto.FirstName,
                         Gender = childDto.Gender,
@@ -115,16 +115,16 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
             if (!saveResult.Success)
             {
                 await transaction.RollbackAsync();
-                return Result<Guid>.Failed(saveResult.Message);
+                return Result<long>.Failed(saveResult.Message);
             }
 
             await transaction.CommitAsync();
-            return Result<Guid>.Ok(family.Id);
+            return Result<long>.Ok(family.Id);
         }
         catch (Exception ex)
         {
             await transaction.RollbackAsync();
-            return Result<Guid>.Failed(ex.Message);
+            return Result<long>.Failed(ex.Message);
         }
     }
 }

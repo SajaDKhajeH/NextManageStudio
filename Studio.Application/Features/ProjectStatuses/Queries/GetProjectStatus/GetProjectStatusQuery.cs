@@ -2,4 +2,4 @@
 
 namespace Studio.Application.Features.ProjectStatuses.Queries.GetProjectStatus;
 
-public record GetProjectStatusQuery(Guid Id) : IRequest<Result<GetProjectStatusDto>>;
+public record GetProjectStatusQuery(long Id) : IRequest<Result<GetProjectStatusDto>>;

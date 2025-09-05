@@ -2,6 +2,6 @@
 
 public class GetAllSchedulesOfProjectQuery : IRequest<List<SchedulesOfProjectViewModel>>
 {
-    public Guid? ProjectId { get; set; }
-    public Guid? ScheduleId { get; set; }
+    public long? ProjectId { get; set; }
+    public long? ScheduleId { get; set; }
 }

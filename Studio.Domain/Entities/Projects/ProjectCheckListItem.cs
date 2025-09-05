@@ -2,12 +2,12 @@
 
 public class ProjectCheckListItem
 {
-    public Guid Id { get; set; }
+    public long Id { get; set; }
     public string Title { get; set; }
-    public Guid ProjectId { get; set; }
+    public long ProjectId { get; set; }
     public Project Project { get; set; }
     public int Priority { get; set; }
-    public Guid ItemId { get; set; }
+    public long ItemId { get; set; }
     public Item Item { get; set; }
     public CheckListCategories CheckListCategory { get; set; }
     /// <summary>
@@ -16,9 +16,9 @@ public class ProjectCheckListItem
     /// designerStepId
     /// editorStepId
     /// </summary>
-    public Guid ParentId { get; set; }
+    public long ParentId { get; set; }
     public DateTime? DoneTime { get; set; }
-    public Guid? DoneById { get; set; }
+    public long? DoneById { get; set; }
     public User DoneBy { get; set; }
     public bool IsDone { get; set; }
     public string Description { get; set; }

@@ -14,9 +14,9 @@ public static class PriceExtentions
     public static string ToFinanPrice(this decimal price, string? unit)
     {
         if (price > 0)
-            return $"{price.ToString("N0").ToPersianNumber()}{(unit == null ? "" : $" {unit}")} بستانکار";
+            return $"{price.ToString("N0").ToPersianNumber()}{(unit == null ? "" : $" {unit}")} بدهکار";
         else if (price < 0)
-            return $"{Math.Abs(price).ToString("N0").ToPersianNumber()}{(unit == null ? "" : $" {unit}")} بدهکار";
+            return $"{Math.Abs(price).ToString("N0").ToPersianNumber()}{(unit == null ? "" : $" {unit}")} بستانکار";
         else
             return "تسویه";
     }

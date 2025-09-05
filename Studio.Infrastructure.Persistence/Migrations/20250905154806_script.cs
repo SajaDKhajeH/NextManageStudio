@@ -5,36 +5,11 @@
 namespace Studio.Infrastructure.Persistence.Migrations
 {
     /// <inheritdoc />
-    public partial class Script : Migration
+    public partial class script : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql(
-@"
-CREATE VIEW base.Vi_Family
-AS
-SELECT 
-	f.Id,
-	f.TenantId,
-	f.Title,
-	f.Active,
-	f.CreationTime,
-	f.CreatedById,
-	f.DiscoveryMethodId,
-	ISNULL(father.FirstName + ' ' + father.LastName,'-') FatherFullName,
-	ISNULL(mother.FirstName + ' ' + mother.LastName,'-') MotherFullName,
-	ISNULL(father.Mobile,'-') FatherMobile,
-	ISNULL(mother.Mobile,'-') MotherMobile,
-	creator.FirstName + ' ' + creator.LastName CreatorFullName
-FROM base.Family f
-LEFT JOIN base.Person father on father.Id = f.FatherId
-LEFT JOIN base.Person mother on mother.Id = f.MotherId
-INNER JOIN base.Person creator on creator.Id = f.CreatedById
-WHERE f.Deleted = 0
-            ");
-
-
             migrationBuilder.Sql(
 @"
 CREATE PROC [base].[usp_FamilyChild_LunarCalendar]
@@ -52,7 +27,7 @@ DECLARE @TodaySh_Month INT=MONTH(@TodaySh)
 DECLARE @NextNDaysSh_Day INT=DAY(@NextNDaysSh)
 DECLARE @NextNDaysSh_Month INT=MONTH(@NextNDaysSh)
 
-DECLARE @FamilyChild TABLE(ChildId UniqueIdentifier,FamilyId UniqueIdentifier,ChildName NVARCHAR(1001),BirthDate VARCHAR(10),BirthDateMiladi DATE,IsBirthDate BIT,OrderBy int)
+DECLARE @FamilyChild TABLE(ChildId BIGINT,FamilyId BIGINT,ChildName NVARCHAR(1001),BirthDate VARCHAR(10),BirthDateMiladi DATE,IsBirthDate BIT,OrderBy int)
 
 --اونهایی که ماهگردشون هست
 ;WITH lunar AS

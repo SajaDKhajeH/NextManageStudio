@@ -1,3 +1,3 @@
 ﻿namespace Studio.Application.Features.Invoices.Queries.GetForPrint;
 
-public record GetInvoiceForPrintQuery(Guid Id) : IRequest<Result<GetInvoiceForPrintDto>>;
+public record GetInvoiceForPrintQuery(long Id) : IRequest<Result<GetInvoiceForPrintDto>>;

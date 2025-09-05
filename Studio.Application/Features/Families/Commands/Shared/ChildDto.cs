@@ -3,9 +3,9 @@
 namespace Studio.Application.Features.Families.Commands.Shared;
 
 public record ChildDto(
-       Guid? Id,
+       long? Id,
 string FirstName,
 Gender Gender,
 string BirthDate,
-Guid? HospitalId
+long? HospitalId
 );

@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROC [base].[usp_FamilyChild_LunarCalendar]
+﻿CREATE PROC [base].[usp_FamilyChild_LunarCalendar]
 @TenantId int,
 @TodaySh VARCHAR(10),
 @NextNDays date,
@@ -13,7 +13,7 @@ DECLARE @TodaySh_Month INT=MONTH(@TodaySh)
 DECLARE @NextNDaysSh_Day INT=DAY(@NextNDaysSh)
 DECLARE @NextNDaysSh_Month INT=MONTH(@NextNDaysSh)
 
-DECLARE @FamilyChild TABLE(ChildId UniqueIdentifier,FamilyId UniqueIdentifier,ChildName NVARCHAR(1001),BirthDate VARCHAR(10),BirthDateMiladi DATE,IsBirthDate BIT,OrderBy int)
+DECLARE @FamilyChild TABLE(ChildId BIGINT,FamilyId BIGINT,ChildName NVARCHAR(1001),BirthDate VARCHAR(10),BirthDateMiladi DATE,IsBirthDate BIT,OrderBy int)
 
 --اونهایی که ماهگردشون هست
 ;WITH lunar AS

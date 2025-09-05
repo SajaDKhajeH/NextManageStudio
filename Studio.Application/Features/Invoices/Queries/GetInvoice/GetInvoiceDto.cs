@@ -3,7 +3,7 @@
 public class GetInvoiceDto
 {
     public int InvoiceNumber { get; set; }
-    public Guid FamilyId { get; set; }
+    public long FamilyId { get; set; }
     public string Date { get; set; }
     public string Desc { get; set; }
     public decimal DiscountPercent { get; set; }
@@ -11,8 +11,8 @@ public class GetInvoiceDto
 }
 public class GetInvoiceDetailDto
 {
-    public Guid Id { get; set; }
-    public Guid ProductId { get; set; }
+    public long Id { get; set; }
+    public long ProductId { get; set; }
     public string ProductTitle { get; set; }
     public string ProductGroupTitle { get; set; }
     public string Desc { get; set; }

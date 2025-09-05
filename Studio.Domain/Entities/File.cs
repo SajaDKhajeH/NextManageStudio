@@ -1,6 +1,6 @@
 ﻿namespace Studio.Domain.Entities;
 
-public class File : BaseEntity<Guid>
+public class File : BaseEntity<long>
 {
     public string Title { get; set; }
     public string Extention { get; set; }

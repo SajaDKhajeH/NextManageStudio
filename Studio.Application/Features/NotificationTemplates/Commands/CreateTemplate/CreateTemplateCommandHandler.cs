@@ -3,11 +3,11 @@ using Studio.Domain.Entities;
 
 namespace Studio.Application.Features.NotificationTemplates.Commands.CreateTemplate;
 
-public class CreateTemplateCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateTemplateCommand, Result<Guid>>
+public class CreateTemplateCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateTemplateCommand, Result<long>>
 {
-    public async Task<Result<Guid>> Handle(CreateTemplateCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CreateTemplateCommand request, CancellationToken cancellationToken)
     {
-        return Result<Guid>.Failed("not implemmented");
+        return Result<long>.Failed("not implemmented");
         //bool duplicateProduct = await uow.Products
         //    .Where
         //    (x =>
@@ -17,7 +17,7 @@ public class CreateTemplateCommandHandler(IStudioUnitOfWork uow) : IRequestHandl
 
         //if (duplicateProduct)
         //{
-        //    return Result<Guid>.Failed("کالا با این عنوان وجود دارد");
+        //    return Result<long>.Failed("کالا با این عنوان وجود دارد");
         //}
 
         //var product = new Product
@@ -36,8 +36,8 @@ public class CreateTemplateCommandHandler(IStudioUnitOfWork uow) : IRequestHandl
         //var result = await uow.SaveChangesAsync(cancellationToken);
 
         //if (!result.Success)
-        //    return result.Failed<Guid>();
+        //    return result.Failed<long>();
 
-        //return Result<Guid>.Ok(product.Id);
+        //return Result<long>.Ok(product.Id);
     }
 }

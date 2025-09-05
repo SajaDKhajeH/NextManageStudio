@@ -17,8 +17,7 @@ public class GetProductsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
             productsQuery = productsQuery.Where
                 (x =>
                     x.Title.Contains(request.SearchText) ||
-                    x.Group.Title.Contains(request.SearchText) ||
-                    x.Group.Description.Contains(request.SearchText)
+                    x.Group.Title.Contains(request.SearchText)
                 );
         }
         var totalCount = await productsQuery.CountAsync();

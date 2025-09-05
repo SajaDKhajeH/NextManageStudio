@@ -1,15 +1,15 @@
 ﻿using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Costs.Commands.UpdateCost;
-public class UpdateCostCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<UpdateCostCommand, Result<Guid>>
+public class UpdateCostCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<UpdateCostCommand, Result<long>>
 {
-    public async Task<Result<Guid>> Handle(UpdateCostCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(UpdateCostCommand request, CancellationToken cancellationToken)
     {
         var cost = await uow.Costs.FindAsync(request.Id, cancellationToken);
 
         if (cost == null)
         {
-            return Result<Guid>.Failed("Cost entity not found.");
+            return Result<long>.Failed("Cost entity not found.");
         }
 
         cost.ExpenseTypeId = request.ExpenseTypeId;
@@ -26,9 +26,9 @@ public class UpdateCostCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<U
         var result = await uow.SaveChangesAsync(cancellationToken);
         if (!result.Success)
         {
-            return result.Failed<Guid>();
+            return result.Failed<long>();
         }
 
-        return Result<Guid>.Ok(cost.Id);
+        return Result<long>.Ok(cost.Id);
     }
 }

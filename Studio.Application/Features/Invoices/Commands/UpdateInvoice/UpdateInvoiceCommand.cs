@@ -4,5 +4,5 @@ namespace Studio.Application.Features.Invoices.Commands.UpdateInvoice;
 
 public class UpdateInvoiceCommand: CreateInvoiceCommand
 {
-    public Guid Id { get; set; }
+    public long Id { get; set; }
 }

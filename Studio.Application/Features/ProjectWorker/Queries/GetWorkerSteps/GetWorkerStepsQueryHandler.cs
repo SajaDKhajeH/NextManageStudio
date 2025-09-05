@@ -72,7 +72,7 @@ public class GetWorkerStepsQueryHandler(IStudioUnitOfWork uow, ICurrentUserServi
         {
             new GetWorkerStepsDto
             {
-                Id = Guid.Empty,
+                Id = 0,
                 Title = "پروژه های آزاد",
                 CanGoNext = true,
                 Color = "#ffff"

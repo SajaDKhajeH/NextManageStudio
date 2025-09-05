@@ -5,6 +5,6 @@ namespace Studio.Application.Features.Payments.Queries.GetPayments;
 
 public class GetPaymentsQuery : PaginatedRequestBase, IRequest<PaginatedResultDto<PayDto>>
 {
-    public Guid? FamilyId { get; set; }
-    public Guid? PayTypeId { get; set; }
+    public long? FamilyId { get; set; }
+    public long? PayTypeId { get; set; }
 }

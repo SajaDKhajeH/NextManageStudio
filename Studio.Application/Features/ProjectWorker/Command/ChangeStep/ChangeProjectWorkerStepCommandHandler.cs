@@ -24,7 +24,7 @@ public class ChangeProjectWorkerStepCommandHandler(
             return Result<ChangeProjectWorkerStepResult>.Failed("پروژه ای با این شناسه یافت نشد");
         }
 
-        if (request.TargetStepId == Guid.Empty)
+        if (request.TargetStepId == 0)
         {
             await activityLogger.LogAsync(project.Id, "ChangeStep", "حذف مسئول از پروژه", true, cancellationToken);
             return await RemoveProjectWorkerAsync(project, request, cancellationToken);
@@ -65,7 +65,7 @@ public class ChangeProjectWorkerStepCommandHandler(
         // قوانین جلو رفتن یک مرحله
         if (currentStep == null)
         {
-            if (steps.Any(x => x.Priority < targetStep.Priority && x.Id != Guid.Empty))
+            if (steps.Any(x => x.Priority < targetStep.Priority && x.Id != 0))
             {
                 await activityLogger.LogAsync(project.Id, "ChangeStep", "تلاش ناموفق: پرش بیش از یک مرحله", false, cancellationToken);
                 return Result<ChangeProjectWorkerStepResult>.Failed("لطفا مراحل را یکی یکی پیش ببرید!");

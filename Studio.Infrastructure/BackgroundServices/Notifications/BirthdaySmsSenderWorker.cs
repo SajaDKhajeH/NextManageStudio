@@ -210,7 +210,7 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
         }
     }
 
-    private async Task<int> SendNotificationsAsync(Guid templateId, string templateText, List<PersonForSendSMS> persons, CancellationToken ct)
+    private async Task<int> SendNotificationsAsync(long templateId, string templateText, List<PersonForSendSMS> persons, CancellationToken ct)
     {
         int counter = 0;
         foreach (var person in persons)

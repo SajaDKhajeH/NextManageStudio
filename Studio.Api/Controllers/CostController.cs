@@ -15,19 +15,19 @@ namespace Studio.Api.Controllers;
 public class CostController : BaseController
 {
     [HttpPost]
-    public async Task<ActionResult<Result<Guid>>> Create([FromBody] CreateCostCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> Create([FromBody] CreateCostCommand command, CancellationToken ct)
      => await Mediator.Send(command, ct);
     [HttpPut]
-    public async Task<ActionResult<Result<Guid>>> Update(UpdateCostCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<long>>> Update(UpdateCostCommand command, CancellationToken ct)
     => await Mediator.Send(command, ct);
     [HttpDelete]
-    public async Task<ActionResult<Result>> Delete([FromQuery] Guid id, CancellationToken ct)
+    public async Task<ActionResult<Result>> Delete([FromQuery] long id, CancellationToken ct)
     {
         var command = new DeleteCostCommand(id);
         return await Mediator.Send(command, ct);
     }
     [HttpGet]
-    public async Task<ActionResult<Result<GetCostDto>>> GetCost([FromQuery] Guid id, CancellationToken ct)
+    public async Task<ActionResult<Result<GetCostDto>>> GetCost([FromQuery] long id, CancellationToken ct)
     {
         var query = new GetCostQuery(id);
         return await Mediator.Send(query, ct);

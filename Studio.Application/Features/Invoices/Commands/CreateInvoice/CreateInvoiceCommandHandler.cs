@@ -9,10 +9,10 @@ namespace Studio.Application.Features.Invoices.Commands.CreateInvoice;
 public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
     ICurrentUserService currentUserService,
     ICurrentTenantService tenantService)
-    : IRequestHandler<CreateInvoiceCommand, Result<Guid>>
+    : IRequestHandler<CreateInvoiceCommand, Result<long>>
 {
 
-    public async Task<Result<Guid>> Handle(CreateInvoiceCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CreateInvoiceCommand request, CancellationToken cancellationToken)
     {
         var user = await uow.Users
             .Where(x => x.Id == currentUserService.UserId)
@@ -25,17 +25,17 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
         {
             if (request.SumDiscount > (user.MaxDiscountPriceAllow ?? 0))
             {
-                return Result<Guid>.Failed("امکان ثبت تخفیف بیش از مبلغ مشخص شده برای شما وجود ندارد");
+                return Result<long>.Failed("امکان ثبت تخفیف بیش از مبلغ مشخص شده برای شما وجود ندارد");
             }
         }
         if (request.InvoiceDetails.Any(x => x.Count == 0))
         {
-            return Result<Guid>.Failed("لطفا تعداد تمامی اقلام فاکتور را مشخص کنید");
+            return Result<long>.Failed("لطفا تعداد تمامی اقلام فاکتور را مشخص کنید");
         }
 
         if (request.InvoiceDetails.Any(x => x.Price == 0))
         {
-            return Result<Guid>.Failed("لطفا قیمت فروش تمامی اقلام فاکتور را مشخص کنید");
+            return Result<long>.Failed("لطفا قیمت فروش تمامی اقلام فاکتور را مشخص کنید");
         }
         var family = await uow.Families
             .Where(x => x.Id == request.FamilyId)
@@ -136,8 +136,8 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
         var result = await uow.SaveChangesAsync(cancellationToken);
 
         if (!result.Success)
-            return Result<Guid>.Failed(result.Message);
+            return Result<long>.Failed(result.Message);
 
-        return Result<Guid>.Ok(invoice.Id);
+        return Result<long>.Ok(invoice.Id);
     }
 }

@@ -5,8 +5,8 @@ namespace Studio.Application.Features.ProjectWorker.Command.ChangeStep;
 
 public class ChangeProjectWorkerStepCommand : IRequest<Result<ChangeProjectWorkerStepResult>>
 {
-    public Guid Id { get; set; }
-    public Guid TargetStepId { get; set; }
+    public long Id { get; set; }
+    public long TargetStepId { get; set; }
     public CheckListCategories? Category { get; set; }
 }
 public class ChangeProjectWorkerStepResult

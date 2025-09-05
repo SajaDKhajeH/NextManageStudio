@@ -14,16 +14,16 @@ public class CurrentUserService : ICurrentUserService
         _httpContextAccessor = httpContextAccessor;
     }
 
-    public Guid UserId
+    public long UserId
     {
         get
         {
             var user = _httpContextAccessor.HttpContext?.User;
             if (user == null)
-                return Guid.Empty;
+                return 0;
 
             var userIdClaim = user.FindFirst("UserId");
-            return userIdClaim != null ? Guid.Parse(userIdClaim.Value) : Guid.Empty;
+            return userIdClaim != null ? long.Parse(userIdClaim.Value) : 0;
         }
     }
 
@@ -40,16 +40,16 @@ public class CurrentUserService : ICurrentUserService
         }
     }
 
-    public Guid UserRoleId
+    public long UserRoleId
     {
         get
         {
             var user = _httpContextAccessor.HttpContext?.User;
             if (user == null)
-                return Guid.Empty;
+                return 0;
 
             var userRoleIdClaim = user.FindFirst("UserRoleId");
-            return userRoleIdClaim != null ? Guid.Parse(userRoleIdClaim.Value) : Guid.Empty;
+            return userRoleIdClaim != null ? long.Parse(userRoleIdClaim.Value) : 0;
         }
     }
 }

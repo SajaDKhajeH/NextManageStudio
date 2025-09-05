@@ -4,15 +4,15 @@ using Studio.Domain.ValueObjects;
 namespace Studio.Application.Features.Families.Commands.UpdateFamilyWithDetails;
 
 public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
- : IRequestHandler<UpdateFamilyWithDetailsCommand, Result<Guid>>
+ : IRequestHandler<UpdateFamilyWithDetailsCommand, Result<long>>
 {
-    public async Task<Result<Guid>> Handle(UpdateFamilyWithDetailsCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(UpdateFamilyWithDetailsCommand request, CancellationToken cancellationToken)
     {
         using var transaction = await uow.BeginTransactionAsync();
 
         try
         {
-            Guid? fatherId = null;
+            long? fatherId = null;
             if (request.Father.HasData())
             {
                 if (!string.IsNullOrEmpty(request.Father.Mobile))
@@ -22,11 +22,11 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                         .Select(x => x.Id)
                         .SingleOrDefaultAsync();
 
-                    if (duplicateFatherMobileId != Guid.Empty)
+                    if (duplicateFatherMobileId != 0)
                     {
                         if (duplicateFatherMobileId != request.Father.Id)
                         {
-                            return Result<Guid>.Failed("شماره موبایل پدر قبلا در سیستم ذخیره شده!");
+                            return Result<long>.Failed("شماره موبایل پدر قبلا در سیستم ذخیره شده!");
                         }
                     }
                 }
@@ -40,7 +40,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 {
                     father = new Person()
                     {
-                        Id = Guid.NewGuid()
+                        Id = 0
                     };
                 }
                 var fatherBirthDate = new PersianDate(request.Father.BirthDate);
@@ -66,7 +66,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 }
             }
 
-            Guid? motherId = null;
+            long? motherId = null;
             if (request.Mother.HasData())
             {
                 if (!string.IsNullOrEmpty(request.Mother.Mobile))
@@ -76,11 +76,11 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                         .Select(x => x.Id)
                         .SingleOrDefaultAsync();
 
-                    if (duplicateMotherMobileId != Guid.Empty)
+                    if (duplicateMotherMobileId != 0)
                     {
                         if (duplicateMotherMobileId != request.Mother.Id)
                         {
-                            return Result<Guid>.Failed("شماره موبایل مادر قبلا در سیستم ذخیره شده!");
+                            return Result<long>.Failed("شماره موبایل مادر قبلا در سیستم ذخیره شده!");
                         }
                     }
                 }
@@ -94,7 +94,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 {
                     mother = new Person()
                     {
-                        Id = Guid.NewGuid()
+                        Id = 0
                     };
                 }
                 var motherBirthDate = new PersianDate(request.Mother.BirthDate);
@@ -149,7 +149,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 {
                     child = new Child
                     {
-                        Id = Guid.NewGuid(),
+                        Id = 0,
                         FamilyId = family.Id
                     };
                     update = false;
@@ -171,16 +171,16 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
             if (!saveResult.Success)
             {
                 await transaction.RollbackAsync();
-                return Result<Guid>.Failed(saveResult.Message);
+                return Result<long>.Failed(saveResult.Message);
             }
 
             await transaction.CommitAsync();
-            return Result<Guid>.Ok(family.Id);
+            return Result<long>.Ok(family.Id);
         }
         catch (Exception ex)
         {
             await transaction.RollbackAsync();
-            return Result<Guid>.Failed(ex.Message);
+            return Result<long>.Failed(ex.Message);
         }
     }
 }

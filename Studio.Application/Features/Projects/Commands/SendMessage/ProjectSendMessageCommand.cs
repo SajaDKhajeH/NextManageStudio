@@ -2,7 +2,9 @@
 
 public class ProjectSendMessageCommand : IRequest<Result<List<Result>>>
 {
-    public Guid[] ProjectIds { get; set; }
-    public Guid ProjectStatusId { get; set; }
+    public long[] ProjectIds { get; set; }
+    public long ProjectStatusId { get; set; }
+    public bool SendToFather { get; set; }
+    public bool SendToMother { get; set; }
     public string Message { get; set; }
 }
