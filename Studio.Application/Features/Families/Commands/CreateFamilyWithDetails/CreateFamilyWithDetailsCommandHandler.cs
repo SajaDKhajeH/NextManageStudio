@@ -1,5 +1,6 @@
 ﻿using Studio.Domain.Entities;
 using Studio.Domain.ValueObjects;
+using System.Diagnostics.Metrics;
 
 namespace Studio.Application.Features.Families.Commands.CreateFamilyWithDetails;
 
@@ -12,6 +13,8 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
 
         try
         {
+            Result saveResult;
+
             long? fatherId = null;
             if (request.Father.HasData())
             {
@@ -40,6 +43,16 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                     Gender = request.Father.Gender,
                 };
                 uow.Persons.Add(father);
+                saveResult = await uow.SaveChangesAsync(cancellationToken);
+                if (saveResult.Success)
+                {
+                    fatherId = father.Id;
+                }
+                else
+                {
+                    await transaction.RollbackAsync();
+                    return Result<long>.Failed(saveResult.Message);
+                }
             }
 
             long? motherId = null;
@@ -70,12 +83,21 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                     Gender = request.Mother.Gender,
                 };
                 uow.Persons.Add(mother);
+                saveResult = await uow.SaveChangesAsync(cancellationToken);
+                if (saveResult.Success)
+                {
+                    motherId = mother.Id;
+                }
+                else
+                {
+                    await transaction.RollbackAsync();
+                    return Result<long>.Failed(saveResult.Message);
+                }
             }
 
             var marriageDate = new PersianDate(request.MarriageDate);
             var family = new Family
             {
-                Id = 0,
                 Title = request.Title,
                 FatherId = fatherId,
                 MotherId = motherId,
@@ -88,6 +110,12 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 Active = request.Active
             };
             uow.Families.Add(family);
+            saveResult = await uow.SaveChangesAsync(cancellationToken);
+            if (!saveResult.Success)
+            {
+                await transaction.RollbackAsync();
+                return Result<long>.Failed(saveResult.Message);
+            }
 
             if (request.Children != null)
             {
@@ -96,7 +124,6 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                     var childBirthDate = new PersianDate(childDto.BirthDate);
                     var child = new Child
                     {
-                        Id = 0,
                         FamilyId = family.Id,
                         FirstName = childDto.FirstName,
                         Gender = childDto.Gender,
@@ -110,8 +137,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
 
             //TODO::
             //EXEC[dbo].[usp_SendSMS_WhenAddFamily] @RersultId=>(FamilyId)
-
-            var saveResult = await uow.SaveChangesAsync(cancellationToken);
+            saveResult = await uow.SaveChangesAsync(cancellationToken);
             if (!saveResult.Success)
             {
                 await transaction.RollbackAsync();

@@ -4,16 +4,16 @@ public class GetAllProductsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler
 {
     public async Task<List<GetAllProductsDto>> Handle(GetAllProductsQuery request, CancellationToken cancellationToken)
     {
-       var products = await uow.Products
-            .Where(x=>x.GroupId == request.GroupId && x.Active)
-            .OrderBy(x=>x.Priority)
-            .Select(x=>new GetAllProductsDto
-            {
-                Id = x.Id,
-                Title = x.Title,
-                GroupTitle = x.Group.Title,
-                SalePrice = x.SalePrice ?? 0
-            }).ToListAsync(cancellationToken);
+        var products = await uow.Products
+             .Where(x => x.GroupId == request.GroupId && x.Active)
+             .OrderBy(x => x.Priority)
+             .Select(x => new GetAllProductsDto
+             {
+                 Id = x.Id,
+                 Title = x.Title,
+                 GroupTitle = x.Group.Title,
+                 SalePrice = x.SalePrice ?? 0
+             }).ToListAsync(cancellationToken);
 
         return products;
     }

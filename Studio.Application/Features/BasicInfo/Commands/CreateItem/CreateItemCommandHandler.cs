@@ -9,10 +9,10 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
     public async Task<Result<long>> Handle(CreateItemCommand request, CancellationToken cancellationToken)
     {
         var duplicateTitle = await uow.Items.Where
-            (x =>
-                x.Title == request.Title &&
-                x.CategoryId == request.CategoryId
-            ).AnyAsync(cancellationToken);
+           (x =>
+               x.Title == request.Title &&
+               x.CategoryId == request.CategoryId
+           ).AnyAsync(cancellationToken);
         if (duplicateTitle)
         {
             return Result<long>.Failed("این نام قبلا ثبت شده است");
@@ -31,28 +31,48 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
             }
         }
 
-        var item = new Item
+
+        using var transaction = await uow.BeginTransactionAsync();
+        try
         {
-            Title = request.Title,
-            CategoryId = request.CategoryId,
-            Active = request.Active,
-            Priority = request.Priority,
-            Color = request.Color
-        };
+            var item = new Item
+            {
+                Title = request.Title,
+                CategoryId = request.CategoryId,
+                Active = request.Active,
+                Priority = request.Priority,
+                Color = request.Color
+            };
 
-        var templateId = await InsertNotificationTemplateIfNeed(item, cancellationToken);
-        //var preStepTemplateId = await InsertPreStepNotificationTemplateIfNeed(item, cancellationToken);
-        item.NotificationTemplateId = templateId;
-        //item.PreStepNotificationTemplateId = preStepTemplateId;
+            var templateRes = await InsertNotificationTemplateIfNeed(item, cancellationToken);
+            if (!templateRes.Success)
+            {
+                await transaction.RollbackAsync();
+                return Result<long>.Failed(templateRes.Message);
+            }
+            item.NotificationTemplateId = templateRes.Data;
 
-        uow.Items.Add(item);
+            //var preStepTemplateId = await InsertPreStepNotificationTemplateIfNeed(item, cancellationToken);
+            //item.PreStepNotificationTemplateId = preStepTemplateId;
 
-        var res = await uow.SaveChangesAsync(cancellationToken);
+            uow.Items.Add(item);
 
-        if (!res.Success)
-            return res.Failed<long>();
+            var saveResult = await uow.SaveChangesAsync(cancellationToken);
 
-        return Result<long>.Ok(item.Id);
+            if (!saveResult.Success)
+            {
+                await transaction.RollbackAsync();
+                return Result<long>.Failed(saveResult.Message);
+            }
+
+            await transaction.CommitAsync();
+            return Result<long>.Ok(item.Id);
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
+            return Result<long>.Failed(ex.Message);
+        }
     }
 
     private async Task<long?> InsertPreStepNotificationTemplateIfNeed(Item item, CancellationToken cancellationToken)
@@ -71,19 +91,19 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
         return null;
     }
 
-    private async Task<long?> InsertNotificationTemplateIfNeed(Item item, CancellationToken cancellationToken)
+    private async Task<Result<long?>> InsertNotificationTemplateIfNeed(Item item, CancellationToken cancellationToken)
     {
+        NotificationTemplate notification;
         if ((Categories)item.CategoryId == Categories.ScheduleCancelationReason)
         {
             var template = await uow.NotificationTemplates
           .Where(x => x.Key == CancelSchedule.CancelScheduleReasonKey && x.IsBaseTemplate)
           .SingleAsync(cancellationToken);
 
-            var not = Domain.NotifyHelper.Notification.CloneTemplate(template);
-            not.Title += $"({item.Title})";
+            notification = Domain.NotifyHelper.Notification.CloneTemplate(template);
+            notification.Title += $"({item.Title})";
 
-            uow.NotificationTemplates.Add(not);
-            return not.Id;
+            uow.NotificationTemplates.Add(notification);
         }
         else if ((Categories)item.CategoryId == Categories.FailedProjectReason)
         {
@@ -91,10 +111,9 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
           .Where(x => x.Key == FailedProject.FailedProjectReasonKey && x.IsBaseTemplate)
           .SingleAsync(cancellationToken);
 
-            var not = Domain.NotifyHelper.Notification.CloneTemplate(template);
+            notification = Domain.NotifyHelper.Notification.CloneTemplate(template);
 
-            uow.NotificationTemplates.Add(not);
-            return not.Id;
+            uow.NotificationTemplates.Add(notification);
         }
         else if ((Categories)item.CategoryId == Categories.DesignerSteps)
         {
@@ -102,11 +121,10 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
           .Where(x => x.Key == DesignerStepChange.DesignerStepChangeKey && x.IsBaseTemplate)
           .SingleAsync(cancellationToken);
 
-            var not = Domain.NotifyHelper.Notification.CloneTemplate(template);
-            not.Title += $"({item.Title})";
+            notification = Domain.NotifyHelper.Notification.CloneTemplate(template);
+            notification.Title += $"({item.Title})";
 
-            uow.NotificationTemplates.Add(not);
-            return not.Id;
+            uow.NotificationTemplates.Add(notification);
         }
         else if ((Categories)item.CategoryId == Categories.EditorSteps)
         {
@@ -114,12 +132,24 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
           .Where(x => x.Key == EditorStepChange.EditorStepChangeKey && x.IsBaseTemplate)
           .SingleAsync(cancellationToken);
 
-            var not = Domain.NotifyHelper.Notification.CloneTemplate(template);
-            not.Title += $"({item.Title})";
+            notification = Domain.NotifyHelper.Notification.CloneTemplate(template);
+            notification.Title += $"({item.Title})";
 
-            uow.NotificationTemplates.Add(not);
-            return not.Id;
+            uow.NotificationTemplates.Add(notification);
         }
-        return null;
+        else
+        {
+            notification = null;
+        }
+        if (notification == null)
+            return Result<long?>.Ok(null);
+
+        var saveResult = await uow.SaveChangesAsync(cancellationToken);
+
+        if (!saveResult.Success)
+        {
+            return Result<long?>.Failed(saveResult.Message);
+        }
+        return Result<long?>.Ok(notification.Id);
     }
 }
