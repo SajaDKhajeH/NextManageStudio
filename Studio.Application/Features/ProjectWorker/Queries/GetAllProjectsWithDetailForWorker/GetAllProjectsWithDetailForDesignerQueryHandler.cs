@@ -42,38 +42,33 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow
 
             projectsQuery = projectsQuery.Where(x => allowedProjectTypes.Contains(x.ProjectTypeId));
         }
-        if (!string.IsNullOrEmpty(request.StartDate))
-        {
-            //projectsQuery = projectsQuery.Where(x => x.StartDate > request.StartDate);
-        }
-        if (!string.IsNullOrEmpty(request.EndDate))
-        {
-            //projectsQuery = projectsQuery.Where(x => x.EndDate > request.EndDate);
-        }
+
         if (request.FamilyId.HasValue)
         {
             projectsQuery = projectsQuery.Where(x => x.FamilyId == request.FamilyId);
         }
-        if (request.ProjectTypeId.HasValue)
+        if (request.CreatorId.HasValue)
         {
-            projectsQuery = projectsQuery.Where(x => x.ProjectTypeId == request.ProjectTypeId);
+            projectsQuery = projectsQuery.Where(x => x.CreatedById == request.CreatorId.Value);
         }
-        //if (request.DesignerId.HasValue)
-        //{
-        //    projectsQuery = projectsQuery.Where(x => x.DesginerId == request.DesignerId);
-        //}
-        if (request.PhotographerId.HasValue)
+        if (request.DesignerId.HasValue)
         {
-            projectsQuery = projectsQuery.Where(x => x.ProjectFiles.Any(y => y.WorkerId == request.PhotographerId && y.ProjectFileType == ProjectFileTypes.Picture));
+            projectsQuery = projectsQuery.Where(x => x.DesignerId == request.DesignerId);
         }
-        if (request.EditorId.HasValue)
+        if (request.OnlyForce ?? false)
         {
-            projectsQuery = projectsQuery.Where(x => x.EditorId == request.EditorId);
+            projectsQuery = projectsQuery.Where(x => x.IsForce);
         }
-        if (request.VideographerId.HasValue)
+        if (!string.IsNullOrEmpty(request.SearchText))
         {
-            projectsQuery = projectsQuery.Where(x => x.ProjectFiles.Any(y => y.WorkerId == request.VideographerId && y.ProjectFileType == ProjectFileTypes.Video));
+            projectsQuery = projectsQuery
+                .Where(x =>
+                    x.Family.Title.Contains(request.SearchText) ||
+                    x.Title.Contains(request.SearchText) ||
+                    x.StartDate.Contains(request.SearchText)
+                    );
         }
+
         var categoryId = (short)(request.Category == CheckListCategories.ProjectDesignerStep ? Categories.DesignerSteps : Categories.EditorSteps);
         var setps = await uow.Items
                 .Where(x => x.Active && x.CategoryId == categoryId)
