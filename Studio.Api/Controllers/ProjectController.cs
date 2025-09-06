@@ -16,10 +16,10 @@ using Studio.Application.Features.Projects.Queries.GetCheckList;
 using Studio.Application.Features.Projects.Queries.GetProject;
 using Studio.Application.Features.Projects.Queries.GetProjectLogs;
 using Studio.Shared.Dtos;
-using System.Threading;
 
 namespace Studio.Api.Controllers;
 
+[Authorize]
 public class ProjectController : BaseController
 {
     [HttpPost]

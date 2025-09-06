@@ -54,6 +54,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             }).ToList();
         }
 
+        project.ProjectExpenses = new List<ProjectExpense>();
         if (request.Materials?.Any() ?? false)
         {
             request.Materials.ForEach(x => project.ProjectExpenses.Add(new ProjectExpense

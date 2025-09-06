@@ -5,6 +5,7 @@ using Studio.Application.Features.Users.Commands.CreateUser;
 using Studio.Application.Features.Users.Commands.DeleteUser;
 using Studio.Application.Features.Users.Commands.UpdateUser;
 using Studio.Application.Features.Users.Queries.GetAllUsers;
+using Studio.Application.Features.Users.Queries.GetAllUsersRoles;
 using Studio.Application.Features.Users.Queries.GetUser;
 using Studio.Application.Features.Users.Queries.GetUsers;
 using Studio.Application.Features.Users.Queries.UserDataPermissions;
@@ -130,6 +131,17 @@ public class UserController : BaseController
     public async Task<ActionResult<Result<List<UserDataPermissionsDto>>>> GetProjectStatuses([FromQuery] UserDataPermissionsQuery query, CancellationToken ct)
     {
         query.PermissionCategory = Domain.Enums.DataPermissionCategories.ProjectStatus;
+        return await Mediator.Send(query, ct);
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> GetBeneficiaries([FromQuery] GetAllUsersRolesQuery query, CancellationToken ct)
+    {
+        query.SkipRoles =
+        [
+            Domain.Enums.Roles.Admin,
+            Domain.Enums.Roles.Secretary
+        ];
         return await Mediator.Send(query, ct);
     }
 }
