@@ -14,7 +14,7 @@ public class Project : BaseEntity<long>
     public DateTime? EndDateMiladi { get; set; }
     public long FamilyId { get; set; }
     public Family Family { get; set; }
-    public long? DesginerId { get; set; }
+    public long? DesignerId { get; set; }
     public User Designer { get; set; }
     public long? EditorId { get; set; }
     public User Editor { get; set; }

@@ -20,7 +20,7 @@ public class GetProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
             StartDate = x.StartDate,
             EndDate = x.EndDate,
             IsForce = x.IsForce,
-            DesignerId = x.DesginerId,
+            DesignerId = x.DesignerId,
             PhotoBaseDir = x.PicturesDirectory,
             EditorId = x.EditorId,
             VideoBaseDir = x.VideosDirectory,

@@ -66,7 +66,8 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
             FamilyTitle = x.Family.Title,
             InvoiceNumber = x.InvoiceNumber,
             Date = x.Date,
-            SumPrice = x.SumPrice,
+            SumPrice = x.SumPrice + x.TaxPrice,
+            FinalPrice = x.FinalPrice,
             SumDiscount = x.SumDiscount,
             FinanStatus = (x.FinalPrice - x.PaidPrice).ToFinanPrice()
         }).ToListAsync(cancellationToken);

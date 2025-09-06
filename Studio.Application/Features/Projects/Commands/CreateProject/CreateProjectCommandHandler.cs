@@ -38,7 +38,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             VideosDirectory = request.VideoBaseDir,
             IsForce = request.IsForce,
             StatusId = projectStatusId,
-            DesginerId = request.DesignerId,
+            DesignerId = request.DesignerId,
             EditorId = request.EditorId,
             ProjectTypeId = request.ProjectTypeId
         };

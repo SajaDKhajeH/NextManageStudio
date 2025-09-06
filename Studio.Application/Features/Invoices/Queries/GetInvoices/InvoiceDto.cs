@@ -9,6 +9,7 @@ public class InvoiceDto
     public string Date { get; set; }
     public decimal SumPrice { get; set; }
     public decimal SumDiscount { get; set; }
+    public decimal FinalPrice { get; set; }
     public int StatusPriority { get; set; }
     public string FinanStatus { get; set; }
 }

@@ -33,7 +33,7 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
         project.VideosDirectory = request.VideoBaseDir;
         project.IsForce = request.IsForce;
         //project.StatusId = projectStatusId;
-        project.DesginerId = request.DesignerId;
+        project.DesignerId = request.DesignerId;
         project.EditorId = request.EditorId;
         project.ProjectTypeId = request.ProjectTypeId;
 

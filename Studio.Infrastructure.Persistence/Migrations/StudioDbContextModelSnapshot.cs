@@ -1422,9 +1422,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<long?>("DesginerId")
-                        .HasColumnType("bigint");
-
                     b.Property<long?>("DesignerId")
                         .HasColumnType("bigint");
 

@@ -15,7 +15,7 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow
         var projectsQuery = uow.Projects
             .Where(x => readyForDesignStatusIds.Contains(x.StatusId));
 
-        projectsQuery = projectsQuery.Where(x => x.DesginerId == null || x.DesginerId == currentUserService.UserId);
+        projectsQuery = projectsQuery.Where(x => x.DesignerId == null || x.DesignerId == currentUserService.UserId);
 
         if (request.Category == CheckListCategories.ProjectDesignerStep)
         {
@@ -123,7 +123,7 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow
                 CreationDate = x.P.CreationTime.ToShamsi(),
                 CreationTime = x.P.CreationTime.TimeOfDay.ToTime(),
                 Creator = $"{x.U.FirstName} {x.U.LastName}",
-                StatusId = isDesigner ? (x.P.DesignerStepId ?? (x.P.DesginerId == null ? 0 : firstStep)) : (x.P.EditorStepId ?? (x.P.EditorId == null ? 0 : firstStep))
+                StatusId = isDesigner ? (x.P.DesignerStepId ?? (x.P.DesignerId == null ? 0 : firstStep)) : (x.P.EditorStepId ?? (x.P.EditorId == null ? 0 : firstStep))
             }).ToListAsync(cancellationToken);
 
         return Result<List<GetAllProjectsWithDetailForWorkerVM>>.Ok(projects);

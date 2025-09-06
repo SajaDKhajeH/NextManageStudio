@@ -7,7 +7,8 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
 {
     public async Task<Result<List<GetAllProjectsWithDetailVM>>> Handle(GetAllProjectsWithDetailQuery request, CancellationToken cancellationToken)
     {
-        var projectsQuery = uow.Projects.AsQueryable();
+        var projectsQuery = uow.Projects
+            .AsQueryable();
 
         var startDate = new PersianDate(request.StartDate);
         if (startDate.HasDate && startDate.IsValidDate)
@@ -17,7 +18,7 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
         var endDate = new PersianDate(request.EndDate);
         if (endDate.HasDate && endDate.IsValidDate)
         {
-            projectsQuery = 
+            projectsQuery =
                 projectsQuery
                 .Where(x => x.EndDateMiladi != null && ((DateTime)x.EndDateMiladi).Date <= endDate.MiladiDate);
 
@@ -32,7 +33,7 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
         }
         if (request.DesignerId.HasValue)
         {
-            projectsQuery = projectsQuery.Where(x => x.DesginerId == request.DesignerId);
+            projectsQuery = projectsQuery.Where(x => x.DesignerId == request.DesignerId);
         }
         if (request.PhotographerId.HasValue)
         {
