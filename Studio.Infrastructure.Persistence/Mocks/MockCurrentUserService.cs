@@ -8,7 +8,7 @@ public class MockCurrentUserService : ICurrentUserService
 {
     public long UserId => SeedConstants.AdminId;
 
-    public Roles[] Roles => [Domain.Enums.Roles.Admin];
+    public Roles Role => Roles.Admin;
 
     public long UserRoleId => SeedConstants.AdminUserRoleId;
 }

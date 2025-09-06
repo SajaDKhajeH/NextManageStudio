@@ -54,7 +54,7 @@ public class GetWorkerStepsQueryHandler(IStudioUnitOfWork uow, ICurrentUserServi
         bool isAdmin = role == Domain.Enums.Roles.Admin;
         var permissionCategory = request.Category == CheckListCategories.ProjectDesignerStep ? DataPermissionCategories.DesignerSteps : DataPermissionCategories.EditorSteps;
         var userPermissions = await uow.DataPermissions
-                .Where(x => 
+                .Where(x =>
                     (x.UserRoleId == currentUserService.UserRoleId && x.Category == permissionCategory)
                     || isAdmin)
                 .AsNoTracking()
@@ -68,16 +68,22 @@ public class GetWorkerStepsQueryHandler(IStudioUnitOfWork uow, ICurrentUserServi
                 }).ToListAsync(cancellationToken);
 
 
-        var data = new List<GetWorkerStepsDto>()
+        var data = new List<GetWorkerStepsDto>();
+        if (currentUserService.Role == Domain.Enums.Roles.Admin || currentUserService.Role == Domain.Enums.Roles.Secretary)
         {
-            new GetWorkerStepsDto
+            //do not need to add free projects step
+        }
+        else
+        {
+            data.Add(new GetWorkerStepsDto
             {
                 Id = 0,
                 Title = "پروژه های آزاد",
                 CanGoNext = true,
                 Color = "#ffff"
-            }
-        };
+            });
+        }
+
         foreach (var item in items)
         {
             var d = new GetWorkerStepsDto

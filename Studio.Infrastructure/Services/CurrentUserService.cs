@@ -27,16 +27,16 @@ public class CurrentUserService : ICurrentUserService
         }
     }
 
-    public Roles[] Roles
+    public Roles Role
     {
         get
         {
             var user = _httpContextAccessor.HttpContext?.User;
             if (user == null)
-                return new Roles[] { Domain.Enums.Roles.Unknown };
+                return Roles.Unknown;
 
-            var userRoleClaims = user.FindAll(ClaimTypes.Role);
-            return userRoleClaims.Select(x => Enum.Parse<Roles>(x.Value)).ToArray();
+            var userRoleClaim = user.FindFirst(ClaimTypes.Role)?.Value ?? "Unknown";
+            return Enum.Parse<Roles>(userRoleClaim);
         }
     }
 

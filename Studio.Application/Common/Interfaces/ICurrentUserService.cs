@@ -6,5 +6,5 @@ public interface ICurrentUserService
 {
     long UserId { get; }
     long UserRoleId { get; }
-    Roles[] Roles { get; }
+    Roles Role { get; }
 }
