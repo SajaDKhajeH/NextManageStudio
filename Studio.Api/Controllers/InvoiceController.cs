@@ -6,6 +6,7 @@ using Studio.Application.Features.Invoices.Commands.CreateInvoice;
 using Studio.Application.Features.Invoices.Commands.DeleteInvoice;
 using Studio.Application.Features.Invoices.Commands.UpdateInvoice;
 using Studio.Application.Features.Invoices.Queries;
+using Studio.Application.Features.Invoices.Queries.GetForPrint;
 using Studio.Application.Features.Invoices.Queries.GetInvoice;
 using Studio.Application.Features.Invoices.Queries.GetInvoices;
 using Studio.Application.Features.Invoices.Queries.GetInvoicesOfProject;
@@ -37,7 +38,7 @@ public class InvoiceController : BaseController
     public async Task<ActionResult<PaginatedResultDto<InvoiceDto>>> GetInvoices([FromQuery] GetInvoicesQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<Result<GetInvoiceDto>>> GetForPrint([FromQuery] GetInvoiceQuery query, CancellationToken ct)
+    public async Task<ActionResult<Result<GetInvoiceForPrintDto>>> GetForPrint([FromQuery] GetInvoiceForPrintQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
     [HttpGet]
     public async Task<ActionResult<List<InvoicesOfProjectDto>>> InvoicesOfProject([FromQuery] GetAllInvoicesOfProjectQuery query, CancellationToken ct)
