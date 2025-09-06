@@ -9,5 +9,6 @@ public class GetAllProjectsWithDetailForWorkerQuery : IRequest<Result<List<GetAl
     public long? FamilyId { get; set; }
     public long? CreatorId { get; set; }
     public long? DesignerId { get; set; }
+    public long? EditorId { get; set; }
     public bool? OnlyForce { get; set; }
 }

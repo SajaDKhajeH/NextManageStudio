@@ -55,6 +55,10 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow
         {
             projectsQuery = projectsQuery.Where(x => x.DesignerId == request.DesignerId);
         }
+        if (request.EditorId.HasValue)
+        {
+            projectsQuery = projectsQuery.Where(x => x.EditorId == request.EditorId);
+        }
         if (request.OnlyForce ?? false)
         {
             projectsQuery = projectsQuery.Where(x => x.IsForce);
