@@ -1,6 +1,6 @@
 ﻿namespace Studio.Domain.Entities;
 
-public class Notification : BaseEntity<long>
+public class Notification : BaseEntity
 {
     public long? PersonId { get; set; }
     public Person Person { get; set; }

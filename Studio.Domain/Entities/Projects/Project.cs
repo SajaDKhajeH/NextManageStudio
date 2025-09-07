@@ -3,7 +3,7 @@ using Studio.Domain.Events;
 
 namespace Studio.Domain.Entities.Projects;
 
-public class Project : BaseEntity<long>
+public class Project : BaseEntity
 {
     public string Title { get; set; }
     public long ProjectTypeId { get; set; }
@@ -31,6 +31,7 @@ public class Project : BaseEntity<long>
     public ICollection<Invoice> Invoices { get; set; }
     public ICollection<Pay> Payments { get; set; }
     public ICollection<ProjectLog> Logs { get; set; }
+    public ICollection<ProjectDesc> ProjectDescs { get; set; }
     public bool IsForce { get; set; }
     public string VideosDirectory { get; set; }
     public ICollection<Schedule> Schedules { get; set; }

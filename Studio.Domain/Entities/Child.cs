@@ -1,6 +1,6 @@
 ﻿namespace Studio.Domain.Entities;
 
-public class Child : BaseEntity<long>
+public class Child : BaseEntity
 {
     public string FirstName { get; set; }
     public Gender Gender { get; set; }

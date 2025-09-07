@@ -4,7 +4,7 @@ using Studio.Domain.Events;
 
 namespace Studio.Domain.Entities;
 
-public class Schedule : BaseEntity<long>
+public class Schedule : BaseEntity
 {
     public long FamilyId { get; set; }
     public Family Family { get; set; }

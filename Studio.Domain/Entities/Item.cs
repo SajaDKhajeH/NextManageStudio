@@ -1,6 +1,6 @@
 ﻿namespace Studio.Domain.Entities;
 
-public class Item : BaseEntity<long>
+public class Item : BaseEntity
 {
     public Item() { }
     public Item(string title)

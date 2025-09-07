@@ -1,6 +1,6 @@
 ﻿namespace Studio.Domain.Entities;
 
-public class NotificationTemplate : BaseEntity<long>
+public class NotificationTemplate : BaseEntity
 {
     public string Title { get; set; }
     public string TemplateText { get; set; }

@@ -32,6 +32,7 @@ public partial class StudioUnitOfWork
     public DbSet<Schedule> Schedules => _context.Set<Schedule>();
     public DbSet<Project> Projects => _context.Set<Project>();
     public DbSet<ProjectLog> ProjectLogs => _context.Set<ProjectLog>();
+    public DbSet<ProjectDesc> ProjectDescs => _context.Set<ProjectDesc>();
     public DbSet<ProjectExpense> ProjectExpenses => _context.Set<ProjectExpense>();
     public DbSet<ProjectFile> ProjectFiles => _context.Set<ProjectFile>();
     public DbSet<ProjectStatus> ProjectStatuses => _context.Set<ProjectStatus>();

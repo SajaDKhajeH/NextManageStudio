@@ -1573,6 +1573,37 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("ProjectCheckListItem", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectDesc", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<string>("Desc")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("ProjectDesc", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectExpense", b =>
                 {
                     b.Property<long>("Id")
@@ -2522,6 +2553,17 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Project");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectDesc", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
+                        .WithMany("ProjectDescs")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectExpense", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
@@ -2675,6 +2717,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Logs");
 
                     b.Navigation("Payments");
+
+                    b.Navigation("ProjectDescs");
 
                     b.Navigation("ProjectExpenses");
 

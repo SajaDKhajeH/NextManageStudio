@@ -1,9 +1,8 @@
 ﻿using Studio.Domain.Entities.Invoices;
-using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Studio.Domain.Entities;
 
-public class Family : BaseEntity<long>
+public class Family : BaseEntity
 {
     public Guid Guid { get; set; }
     public long? FatherId { get; set; }

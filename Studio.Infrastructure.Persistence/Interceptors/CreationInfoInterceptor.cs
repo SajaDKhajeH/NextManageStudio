@@ -2,7 +2,6 @@
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Studio.Application.Common.Interfaces;
 using Studio.Domain.Common;
-using Studio.Domain.Entities.Projects;
 
 namespace Studio.Infrastructure.Persistence.Interceptors;
 
@@ -16,18 +15,13 @@ public class CreationInfoInterceptor(ICurrentUserService currentUserService) : S
 
         foreach (var entry in context.ChangeTracker.Entries())
         {
-            if (entry.Entity is BaseEntity entity && entry.State == EntityState.Added)
+            if (entry.Entity is CreateableEntity entity && entry.State == EntityState.Added)
             {
                 entity.CreationTime = DateTime.UtcNow;
                 if (entity.CreatedById == 0)
                     entity.CreatedById = currentUserService.UserId;
                 if (entity.CreatedById == 0)
-                    throw new InvalidOperationException("entity.CreatedById == Guid.Empty");
-            }
-            else if (entry.Entity is ProjectLog projectLog /*&& entry.State == EntityState.Added always is add*/)
-            {
-                projectLog.CreationTime = DateTime.UtcNow;
-                projectLog.CreatedById = currentUserService.UserId;
+                    throw new InvalidOperationException("entity.CreatedById == 0");
             }
         }
         return base.SavingChangesAsync(eventData, result, cancellationToken);

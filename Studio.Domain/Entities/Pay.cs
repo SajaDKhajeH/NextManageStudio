@@ -3,7 +3,7 @@ using Studio.Domain.Entities.Projects;
 
 namespace Studio.Domain.Entities;
 
-public class Pay : BaseEntity<long>
+public class Pay :  BaseEntity
 {
     public long FamilyId { get; set; }
     public Family Family { get; set; }

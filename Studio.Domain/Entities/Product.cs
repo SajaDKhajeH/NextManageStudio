@@ -1,6 +1,6 @@
 ﻿namespace Studio.Domain.Entities;
 
-public class Product : BaseEntity<long>
+public class Product : BaseEntity
 {
     public string Title { get; set; } = string.Empty;
     public bool Active { get; set; } = true;

@@ -1,6 +1,6 @@
 ﻿namespace Studio.Domain.Entities;
 
-public class UserRole : BaseEntity<long>
+public class UserRole : BaseEntity
 {
     public byte RoleId { get; set; }
     public Role Role { get; set; }

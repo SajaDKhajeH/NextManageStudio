@@ -2,7 +2,7 @@
 
 namespace Studio.Domain.Entities.Invoices;
 
-public class Invoice : BaseEntity<long>
+public class Invoice : BaseEntity
 {
     public long FamilyId { get; set; }
     public Family Family { get; set; }

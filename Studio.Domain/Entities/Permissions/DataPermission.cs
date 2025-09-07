@@ -1,6 +1,6 @@
 ﻿namespace Studio.Domain.Entities.Permissions;
 
-public class DataPermission : BaseEntity<long>
+public class DataPermission : BaseEntity
 {
     public long RowId { get; set; }
     public DataPermissionCategories Category { get; set; }

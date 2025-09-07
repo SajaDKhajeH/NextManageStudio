@@ -4,7 +4,9 @@ using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForWorker;
 using Studio.Application.Features.ProjectWorker.Command.ChangeStep;
+using Studio.Application.Features.ProjectWorker.Command.CreateWorkerDesc;
 using Studio.Application.Features.ProjectWorker.Command.WorkerCheckListDone;
+using Studio.Application.Features.ProjectWorker.Queries.GetAllWorkerDesc;
 using Studio.Application.Features.ProjectWorker.Queries.GetWorkerSteps;
 
 namespace Studio.Api.Controllers;
@@ -63,4 +65,12 @@ public class ProjectWorkerController : BaseController
         query.Category = Domain.Enums.CheckListCategories.ProjectEditorStep;
         return await Mediator.Send(query, ct);
     }
+    [HttpPost]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam},{AuthRolesConstants.DesignTeam}")]
+    public async Task<ActionResult<Result>> CreateWorkerDesc([FromQuery] CreateWorkerDescCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+    [HttpGet]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam},{AuthRolesConstants.DesignTeam}")]
+    public async Task<ActionResult<Result<List<GetAllWorkerDescDto>>>> GetAllWorkerDesc([FromQuery] GetAllWorkerDescQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
 }

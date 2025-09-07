@@ -1,6 +1,6 @@
 ﻿namespace Studio.Domain.Entities;
 
-public class Cost : BaseEntity<long>
+public class Cost : BaseEntity
 {
     public long ExpenseTypeId { get; set; }
     public Item ExpenseType { get; set; }
