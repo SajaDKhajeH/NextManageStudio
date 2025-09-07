@@ -4,7 +4,7 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.ProjectWorker.Queries.GetAllWorkerDesc;
 
-public class GetAllWorkerDescQueryHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService) 
+public class GetAllWorkerDescQueryHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService)
     : IRequestHandler<GetAllWorkerDescQuery, Result<List<GetAllWorkerDescDto>>>
 {
     public async Task<Result<List<GetAllWorkerDescDto>>> Handle(GetAllWorkerDescQuery request, CancellationToken cancellationToken)
@@ -46,12 +46,14 @@ public class GetAllWorkerDescQueryHandler(IStudioUnitOfWork uow, ICurrentUserSer
         var data = await uow.ProjectDescs
             .Join(uow.Users, p => p.CreatedById, u => u.Id, (p, u) => new { P = p, U = u })
             .Where(x => x.P.ProjectId == request.ProjectId)
+            .OrderByDescending(x => x.P.CreationTime)
             .Select(x => new GetAllWorkerDescDto(
                 x.P.Desc,
                 $"{x.U.FirstName} {x.U.LastName}",
                 x.P.CreationTime.ToShamsiWithTime()
                 )
-            ).ToListAsync(cancellationToken);
+            )
+            .ToListAsync(cancellationToken);
 
         return Result<List<GetAllWorkerDescDto>>.Ok(data);
     }

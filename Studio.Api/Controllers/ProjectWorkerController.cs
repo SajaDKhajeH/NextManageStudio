@@ -67,7 +67,7 @@ public class ProjectWorkerController : BaseController
     }
     [HttpPost]
     [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam},{AuthRolesConstants.DesignTeam}")]
-    public async Task<ActionResult<Result>> CreateWorkerDesc([FromQuery] CreateWorkerDescCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result>> CreateWorkerDesc(CreateWorkerDescCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpGet]
     [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam},{AuthRolesConstants.DesignTeam}")]
