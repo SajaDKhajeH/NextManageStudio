@@ -1,7 +1,7 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
-using Studio.Domain.ValueObjects;
+using Studio.Shared.Extentions;
 using Studio.Shared.Constants;
 
 namespace Studio.Application.Features.Invoices.Commands.CreateInvoice;
@@ -45,37 +45,17 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
                 x.MotherId
             }).SingleAsync(cancellationToken);
 
-     
 
-        var invoice = new Invoice
-        {
-            FamilyId = request.FamilyId,
-            Date = new PersianDate(request.Date).Date,
-            SumPrice = request.SumPrice,
-            SumDiscount = request.SumDiscount,
-            PaidPrice = request.PaidPrice,
-            DetailCount = request.DetailCount,
-            //DiscountPercent = request.DiscountPercent,
-            Description = request.Desc,
-            IsArchive = request.IsArchive,
-            ProjectId = request.ProjectId
-        };
+
+        var invoice = request.ToDomain();
+
         invoice.InvoiceDetails = new List<InvoiceDetail>();
         foreach (var detail in request.InvoiceDetails)
         {
-            var invoiceDetail = new InvoiceDetail
-            {
-                Invoice = invoice,
-                ProductId = detail.ProductId,
-                Price = detail.Price,
-                Count = detail.Count,
-                SumPrice = detail.Price * detail.Count,
-                Description = detail.Desc,
-                BuyPrice = detail.BuyPrice,
-            };
-
+            var invoiceDetail = detail.ToDomain(invoice);
             invoice.InvoiceDetails.Add(invoiceDetail);
         }
+
         if (invoice.InvoiceDetails.Any())
             invoice.SumPrice = invoice.InvoiceDetails.Sum(x => x.SumPrice);
 
@@ -93,16 +73,54 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
             invoice.TaxPercent = taxPercent;
         }
 
+        var miladiDate = DateTime.UtcNow;
+        var shamsiDate = miladiDate.ToShamsi();
+
         invoice.InvoiceChanges = new List<InvoiceChange>()
         {
              new InvoiceChange
              {
                  ChangeText = $"ثبت فاکتور توسط {user.FullName}",
-                 CreationTime = DateTime.UtcNow,
+                 CreationTime = miladiDate,
                  CreatedById = currentUserService.UserId
              }
         };
+
+        invoice.Payments = new List<Pay>()
+        {
+            new Pay
+            {
+                BedPrice = invoice.SumPriceWithTax,
+                BesPrice = 0,
+
+                PayRegard = Domain.Enums.PayRegards.InvoicePrice,
+                Description = "بابت مبلغ فاکتور",
+            }
+        };
+
+        if (invoice.SumDiscount > 0)
+        {
+            invoice.Payments.Add(new Pay
+            {
+                BedPrice = 0,
+                BesPrice = invoice.SumDiscount,
+
+                PayRegard = Domain.Enums.PayRegards.InvoiceDiscount,
+                Description = "بابت تخفیف فاکتور",
+            });
+        }
+
+
+        foreach (var payment in invoice.Payments)
+        {
+            payment.MiladiDate = miladiDate;
+            payment.Date = shamsiDate;
+            payment.Invoice = invoice;
+            payment.FamilyId = invoice.FamilyId;
+        }
+
         uow.Invoices.Add(invoice);
+
 
         ////TODO::
         //var text = status.NotificationTemplate;

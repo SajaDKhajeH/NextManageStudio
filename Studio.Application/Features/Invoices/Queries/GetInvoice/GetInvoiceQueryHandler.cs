@@ -12,6 +12,7 @@ public class GetInvoiceQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
             Date = x.Date,
             Desc = x.Description,
             DiscountPercent = x.DiscountPercent,
+            SumDiscount = x.SumDiscount,
             InvoiceDetails = x.InvoiceDetails.Select(d => new GetInvoiceDetailDto
             {
                 Count = d.Count,

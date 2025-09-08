@@ -3,7 +3,7 @@ using Studio.Domain.Entities.Projects;
 
 namespace Studio.Domain.Entities;
 
-public class Pay :  BaseEntity
+public class Pay : BaseEntity
 {
     public long FamilyId { get; set; }
     public Family Family { get; set; }
@@ -15,8 +15,18 @@ public class Pay :  BaseEntity
     public decimal BesPrice { get; set; }
     public string Date { get; set; }
     public DateTime MiladiDate { get; set; }
-    public long PayTypeId { get; set; }
+    /// <summary>
+    /// نحوه پرداخت
+    /// </summary>
+    public long? PayTypeId { get; set; }
+    /// <summary>
+    /// نحوه پرداخت
+    /// </summary>
     public Item PayType { get; set; }
+    /// <summary>
+    /// بابت
+    /// </summary>
+    public PayRegards PayRegard { get; set; }
     public long? CashBankId { get; set; }
     public Item CashBank { get; set; }
     public User CreatedBy { get; set; }

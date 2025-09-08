@@ -7,6 +7,7 @@ public class GetInvoiceDto
     public string Date { get; set; }
     public string Desc { get; set; }
     public decimal DiscountPercent { get; set; }
+    public decimal SumDiscount { get; set; }
     public List<GetInvoiceDetailDto> InvoiceDetails { get; set; }
 }
 public class GetInvoiceDetailDto

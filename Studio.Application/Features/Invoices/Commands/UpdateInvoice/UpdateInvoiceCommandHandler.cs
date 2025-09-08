@@ -3,6 +3,7 @@ using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.ValueObjects;
 using Studio.Shared.Constants;
+using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Invoices.Commands.UpdateInvoice;
 
@@ -48,6 +49,7 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
         var invoice = await uow.Invoices
             .Include(x => x.InvoiceDetails)
             .Include(x => x.InvoiceChanges)
+            .Include(x => x.Payments)
             .Where(x => x.Id == request.Id)
             .SingleAsync(cancellationToken);
 
@@ -55,7 +57,6 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
         invoice.Date = new PersianDate(request.Date).Date;
         invoice.SumPrice = request.SumPrice;
         invoice.SumDiscount = request.SumDiscount;
-        invoice.PaidPrice = request.PaidPrice;
         invoice.DetailCount = request.DetailCount;
         //invoice.DiscountPercent = request.DiscountPercent;
         invoice.Description = request.Desc;
@@ -64,17 +65,7 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
         invoice.InvoiceDetails = new List<InvoiceDetail>();
         foreach (var detail in request.InvoiceDetails)
         {
-            var invoiceDetail = new InvoiceDetail
-            {
-                Invoice = invoice,
-                ProductId = detail.ProductId,
-                Price = detail.Price,
-                Count = detail.Count,
-                SumPrice = detail.Price * detail.Count,
-                Description = detail.Desc,
-                BuyPrice = detail.BuyPrice
-            };
-
+            var invoiceDetail = detail.ToDomain(invoice);
             invoice.InvoiceDetails.Add(invoiceDetail);
         }
 
@@ -94,15 +85,47 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
             invoice.TaxPrice = taxPrice;
             invoice.TaxPercent = taxPercent;
         }
+        var miladiDate = DateTime.UtcNow;
+        var shamsiDate = miladiDate.ToShamsi();
 
         invoice.InvoiceChanges.Add(new InvoiceChange
         {
             ChangeText = $"ویرایش فاکتور توسط {user.FullName}",
-            CreationTime = DateTime.UtcNow,
+            CreationTime = miladiDate,
             CreatedById = currentUserService.UserId
         });
-        uow.Invoices.Update(invoice);
 
+        var payRegardInvoicePrice = invoice.Payments.Single(x => x.PayRegard == Domain.Enums.PayRegards.InvoicePrice);
+        var payRegardInvoiceDiscount = invoice.Payments.SingleOrDefault(x => x.PayRegard == Domain.Enums.PayRegards.InvoiceDiscount);
+
+        payRegardInvoicePrice.BedPrice = invoice.SumPriceWithTax;
+
+        if (payRegardInvoiceDiscount == null && invoice.SumDiscount > 0)
+        {
+            payRegardInvoiceDiscount = new Pay
+            {
+                BedPrice = 0,
+                BesPrice = invoice.SumDiscount,
+                PayRegard = Domain.Enums.PayRegards.InvoiceDiscount,
+                Description = "بابت تخفیف فاکتور",
+                MiladiDate = miladiDate,
+                Date = shamsiDate,
+                Invoice = invoice,
+                FamilyId = invoice.FamilyId
+            };
+            invoice.Payments.Add(payRegardInvoiceDiscount);
+        }
+        else if (payRegardInvoiceDiscount != null)
+        {
+            if (invoice.SumDiscount == 0)
+            {
+                uow.Payments.Remove(payRegardInvoiceDiscount);
+            }
+            else
+            {
+                payRegardInvoiceDiscount.BesPrice = invoice.SumDiscount;
+            }
+        }
 
         var result = await uow.SaveChangesAsync(cancellationToken);
 

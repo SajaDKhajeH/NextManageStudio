@@ -501,9 +501,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<decimal>("PaidPrice")
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<long?>("ProjectId")
                         .HasColumnType("bigint");
 
@@ -965,7 +962,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<long>("PayTypeId")
+                    b.Property<byte>("PayRegard")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long?>("PayTypeId")
                         .HasColumnType("bigint");
 
                     b.Property<long?>("ProjectId")
@@ -2404,14 +2404,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.HasOne("Studio.Domain.Entities.Invoices.Invoice", "Invoice")
-                        .WithMany()
+                        .WithMany("Payments")
                         .HasForeignKey("InvoiceId");
 
                     b.HasOne("Studio.Domain.Entities.Item", "PayType")
                         .WithMany()
-                        .HasForeignKey("PayTypeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("PayTypeId");
 
                     b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
                         .WithMany("Payments")
@@ -2696,6 +2694,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("InvoiceChanges");
 
                     b.Navigation("InvoiceDetails");
+
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Item", b =>
