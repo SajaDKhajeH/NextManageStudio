@@ -4,6 +4,7 @@ using Studio.Application.Common.Behaviours;
 using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.Costs.Commands.UpdateCost;
 using Studio.Application.Features.Families;
+using Studio.Application.Features.Families.Services;
 using Studio.Application.Notifications.Rendering;
 using Studio.Application.Services.Logging;
 using Studio.Domain.Events;
@@ -27,6 +28,8 @@ public static class ConfigureServices
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddSingleton<INotificationTemplateRenderer, NotificationTemplateRenderer>();
         services.AddScoped<IProjectActivityLogger, ProjectActivityLogger>();
+        services.AddScoped<ISendNotificationService, SendNotificationService>();
+        
 
         return services;
     }

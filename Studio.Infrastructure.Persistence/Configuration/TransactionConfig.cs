@@ -5,7 +5,7 @@ using Studio.Infrastructure.Persistence.Extensions;
 
 namespace Studio.Infrastructure.Persistence.Configuration;
 
-public class PayConfig : IEntityTypeConfiguration<Transaction>
+public class TransactionConfig : IEntityTypeConfiguration<Transaction>
 {
     public void Configure(EntityTypeBuilder<Transaction> entity)
     {

@@ -36,6 +36,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<NotificationTemplate> NotificationTemplates { get; }
     public DbSet<Cost> Costs { get; }
     public DbSet<Transaction> Transactions { get; }
+    public DbSet<OnlinePayment> OnlinePayments { get; }
     public DbSet<ShortUrl> ShortUrls { get; }
     public DbSet<Schedule> Schedules { get; }
     public DbSet<Project> Projects { get; }
