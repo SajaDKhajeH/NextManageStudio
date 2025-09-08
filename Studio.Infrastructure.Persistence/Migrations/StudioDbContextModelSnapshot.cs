@@ -900,101 +900,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("NotificationTemplate", "base");
                 });
 
-            modelBuilder.Entity("Studio.Domain.Entities.Pay", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<decimal>("BedPrice")
-                        .HasColumnType("decimal(18,0)");
-
-                    b.Property<decimal>("BesPrice")
-                        .HasColumnType("decimal(18,0)");
-
-                    b.Property<long?>("CashBankId")
-                        .HasColumnType("bigint");
-
-                    b.Property<long>("CreatedById")
-                        .HasColumnType("bigint");
-
-                    b.Property<DateTime>("CreationTime")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2(0)")
-                        .HasDefaultValueSql("GETDATE()");
-
-                    b.Property<string>("Date")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .IsUnicode(false)
-                        .HasColumnType("char(10)")
-                        .IsFixedLength();
-
-                    b.Property<bool>("Deleted")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(false);
-
-                    b.Property<long?>("DeletedById")
-                        .HasColumnType("bigint");
-
-                    b.Property<DateTime?>("DeletedTime")
-                        .HasColumnType("datetime2(0)");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)");
-
-                    b.Property<long>("FamilyId")
-                        .HasColumnType("bigint");
-
-                    b.Property<long?>("InvoiceId")
-                        .HasColumnType("bigint");
-
-                    b.Property<DateTime>("MiladiDate")
-                        .HasColumnType("date");
-
-                    b.Property<long?>("ModifiedById")
-                        .HasColumnType("bigint");
-
-                    b.Property<DateTime?>("ModifiedTime")
-                        .HasColumnType("datetime2(0)");
-
-                    b.Property<byte>("PayRegard")
-                        .HasColumnType("tinyint");
-
-                    b.Property<long?>("PayTypeId")
-                        .HasColumnType("bigint");
-
-                    b.Property<long?>("ProjectId")
-                        .HasColumnType("bigint");
-
-                    b.Property<int>("TenantId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("TrackingCode")
-                        .HasMaxLength(59)
-                        .HasColumnType("nvarchar(59)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CashBankId");
-
-                    b.HasIndex("CreatedById");
-
-                    b.HasIndex("FamilyId");
-
-                    b.HasIndex("InvoiceId");
-
-                    b.HasIndex("PayTypeId");
-
-                    b.HasIndex("ProjectId");
-
-                    b.ToTable("Pay", "base");
-                });
-
             modelBuilder.Entity("Studio.Domain.Entities.Permissions.DataPermission", b =>
                 {
                     b.Property<long>("Id")
@@ -1980,6 +1885,57 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("Setting", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.ShortUrl", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("JsonData")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("LastClickJsonInfo")
+                        .HasMaxLength(4000)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ShortUrl", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Tenant", b =>
                 {
                     b.Property<int>("Id")
@@ -2043,6 +1999,101 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Mobile = "09132391801",
                             WebsiteUrl = "-"
                         });
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Transaction", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("BedPrice")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<decimal>("BesPrice")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<long?>("CashBankId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<string>("Date")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("char(10)")
+                        .IsFixedLength();
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<long?>("DeletedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<long>("FamilyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("InvoiceId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("MiladiDate")
+                        .HasColumnType("date");
+
+                    b.Property<long?>("ModifiedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<byte>("PayRegard")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long?>("PayTypeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ProjectId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TrackingCode")
+                        .HasMaxLength(59)
+                        .HasColumnType("nvarchar(59)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CashBankId");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("FamilyId");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.HasIndex("PayTypeId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("Transaction", "base");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.UserRole", b =>
@@ -2385,49 +2436,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Person");
                 });
 
-            modelBuilder.Entity("Studio.Domain.Entities.Pay", b =>
-                {
-                    b.HasOne("Studio.Domain.Entities.Item", "CashBank")
-                        .WithMany()
-                        .HasForeignKey("CashBankId");
-
-                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
-                        .WithMany()
-                        .HasForeignKey("CreatedById")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Studio.Domain.Entities.Family", "Family")
-                        .WithMany("Payments")
-                        .HasForeignKey("FamilyId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Studio.Domain.Entities.Invoices.Invoice", "Invoice")
-                        .WithMany("Payments")
-                        .HasForeignKey("InvoiceId");
-
-                    b.HasOne("Studio.Domain.Entities.Item", "PayType")
-                        .WithMany()
-                        .HasForeignKey("PayTypeId");
-
-                    b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
-                        .WithMany("Payments")
-                        .HasForeignKey("ProjectId");
-
-                    b.Navigation("CashBank");
-
-                    b.Navigation("CreatedBy");
-
-                    b.Navigation("Family");
-
-                    b.Navigation("Invoice");
-
-                    b.Navigation("PayType");
-
-                    b.Navigation("Project");
-                });
-
             modelBuilder.Entity("Studio.Domain.Entities.Permissions.DataPermission", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.UserRole", "UserRole")
@@ -2656,6 +2664,49 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Scheduler");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Transaction", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Item", "CashBank")
+                        .WithMany()
+                        .HasForeignKey("CashBankId");
+
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Family", "Family")
+                        .WithMany("Transactions")
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Invoices.Invoice", "Invoice")
+                        .WithMany("Payments")
+                        .HasForeignKey("InvoiceId");
+
+                    b.HasOne("Studio.Domain.Entities.Item", "PayType")
+                        .WithMany()
+                        .HasForeignKey("PayTypeId");
+
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
+                        .WithMany("Payments")
+                        .HasForeignKey("ProjectId");
+
+                    b.Navigation("CashBank");
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Family");
+
+                    b.Navigation("Invoice");
+
+                    b.Navigation("PayType");
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.UserRole", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.Role", "Role")
@@ -2686,7 +2737,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Invoices");
 
-                    b.Navigation("Payments");
+                    b.Navigation("Transactions");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Invoices.Invoice", b =>

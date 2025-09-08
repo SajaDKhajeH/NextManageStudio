@@ -39,7 +39,7 @@ public class Invoice : BaseEntity
     public bool IsArchive { get; set; }
     public long? ProjectId { get; set; }
     public Project Project { get; set; }
-    public virtual ICollection<Pay> Payments { get; set; }
+    public virtual ICollection<Transaction> Payments { get; set; }
     public virtual ICollection<InvoiceDetail> InvoiceDetails { get; set; }
     public virtual ICollection<InvoiceChange> InvoiceChanges { get; set; }
 }

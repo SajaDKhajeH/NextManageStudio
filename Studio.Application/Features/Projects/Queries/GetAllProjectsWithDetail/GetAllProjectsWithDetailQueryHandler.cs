@@ -68,7 +68,7 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
                 Title = x.P.Title,
                 Family = x.P.Family.Title,
                 Urgent = x.P.IsForce,
-                DebtAmount = x.P.Invoices.Sum(x => x.SumPrice + x.TaxPrice - x.SumDiscount) - x.P.Payments.Sum(x => x.BesPrice),
+                DebtAmount = x.P.Family.Transactions.Sum(x => x.BedPrice - x.BesPrice),
                 Date = x.P.StartDate,
                 EndDateMiladi = x.P.EndDateMiladi,
                 CreationDate = x.P.CreationTime.ToShamsi(),

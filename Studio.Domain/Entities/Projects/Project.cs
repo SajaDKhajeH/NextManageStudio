@@ -29,7 +29,7 @@ public class Project : BaseEntity
     public Item EditorStep { get; set; }
     public ICollection<ProjectCheckListItem> CheckLists { get; set; }
     public ICollection<Invoice> Invoices { get; set; }
-    public ICollection<Pay> Payments { get; set; }
+    public ICollection<Transaction> Payments { get; set; }
     public ICollection<ProjectLog> Logs { get; set; }
     public ICollection<ProjectDesc> ProjectDescs { get; set; }
     public bool IsForce { get; set; }

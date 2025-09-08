@@ -1,7 +1,7 @@
 ﻿using Studio.Shared.Dtos;
 using Studio.Shared.Requests;
 
-namespace Studio.Application.Features.Payments.Queries.GetPayments;
+namespace Studio.Application.Features.Transactions.Queries.GetPayments;
 
 public class GetPaymentsQuery : PaginatedRequestBase, IRequest<PaginatedResultDto<PayDto>>
 {

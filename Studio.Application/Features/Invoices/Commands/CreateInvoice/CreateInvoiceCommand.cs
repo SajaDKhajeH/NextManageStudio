@@ -1,9 +1,5 @@
-﻿using Studio.Domain.Entities;
-using Studio.Domain.Entities.Invoices;
-using Studio.Domain.Entities.Projects;
+﻿using Studio.Domain.Entities.Invoices;
 using Studio.Domain.ValueObjects;
-using System.IO.Compression;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Studio.Application.Features.Invoices.Commands.CreateInvoice;
 

@@ -9,7 +9,6 @@ using Studio.Application.Features.Families.Queries.GetFamilies;
 using Studio.Application.Features.Families.Queries.GetFamily;
 using Studio.Application.Features.Families.Queries.GetFamilyEvents;
 using Studio.Application.Features.Families.Queries.GetFamilyNotification;
-using Studio.Application.Features.Payments.Commands.CreatePayment;
 using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
@@ -41,7 +40,4 @@ public class FamilyController : BaseController
     [HttpGet]
     public async Task<ActionResult<Result<GetFamilyNotificationDto>>> GetFamilyNotification([FromQuery] GetFamilyNotificationQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
-    [HttpPost]
-    public async Task<ActionResult<Result<long>>> NotifyPayUrl([FromBody] CreatePaymentCommand command, CancellationToken ct)
-        => await Mediator.Send(command, ct);
 }

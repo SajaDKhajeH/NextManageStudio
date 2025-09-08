@@ -7,13 +7,9 @@ using Studio.Domain.Enums;
 
 public enum BirthdayTarget { Father, Mother }
 
-public class QueueBirthdayGreetingsHandler
+public class QueueBirthdayGreetingsHandler(IStudioUnitOfWork uow)
     : IRequestHandler<QueueBirthdayGreetingsCommand, Result<int>>
 {
-    private readonly IStudioUnitOfWork _uow;
-
-    public QueueBirthdayGreetingsHandler(IStudioUnitOfWork uow) => _uow = uow;
-
     public async Task<Result<int>> Handle(QueueBirthdayGreetingsCommand request, CancellationToken ct)
     {
         // مجموع ایجاد شده‌ها
@@ -40,7 +36,7 @@ public class QueueBirthdayGreetingsHandler
             _ => throw new NotSupportedException()
         };
 
-        var template = await _uow.NotificationTemplates
+        var template = await uow.NotificationTemplates
             .Where(x => x.Key == templateKey)
             .SingleOrDefaultAsync(ct);
 
@@ -52,7 +48,7 @@ public class QueueBirthdayGreetingsHandler
         //bool isLeapYear = DateTime.IsLeapYear(today.Year);
         int targetMonth = today.Month, targetDay = today.Day;
 
-        var persons = _uow.Persons
+        var persons = uow.Persons
             .AsQueryable();
 
         // فیلتر نقش/جنسیت بر اساس Target (این قسمت را با مدل خودت هماهنگ کن)
@@ -89,7 +85,7 @@ public class QueueBirthdayGreetingsHandler
                 continue;
 
             // ایندم‌پوتنسی: یک‌بار در هر سال، به‌ازای (TenantId, PersonId, Year, TemplateKey, Target)
-            bool exists = await _uow.Notifications
+            bool exists = await uow.Notifications
                 .AnyAsync(x =>
                     x.PersonId == r.Id //&&
                                        //x.Year == year &&                    // پیشنهاد: ستون Year در جدول Notifications
@@ -112,11 +108,11 @@ public class QueueBirthdayGreetingsHandler
                 SendAt = DateTime.UtcNow     // زمان صف‌شدن؛ زمان ارسال واقعی را Worker ست کند
             };
 
-            _uow.Notifications.Add(dispatch);
+            uow.Notifications.Add(dispatch);
             created++;
         }
 
-        var save = await _uow.SaveChangesAsync(ct);
+        var save = await uow.SaveChangesAsync(ct);
         if (!save.Success)
             return Result<int>.Failed(save.Message);
 

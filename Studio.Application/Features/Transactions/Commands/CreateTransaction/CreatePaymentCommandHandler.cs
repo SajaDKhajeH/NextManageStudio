@@ -1,7 +1,7 @@
 ﻿using Studio.Domain.Entities;
 using Studio.Shared.Extentions;
 
-namespace Studio.Application.Features.Payments.Commands.CreatePayment;
+namespace Studio.Application.Features.Transactions.Commands.CreatePayment;
 
 public class CreatePaymentCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreatePaymentCommand, Result<long>>
 {
@@ -16,16 +16,24 @@ public class CreatePaymentCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
                     .Select(x => x.FamilyId)
                     .SingleAsync(cancellationToken);
             }
+            else if (request.InvoiceId.HasValue)
+            {
+                request.FamilyId = await uow.Invoices
+                    .Where(x => x.Id == request.InvoiceId)
+                    .Select(x => x.FamilyId)
+                    .SingleAsync(cancellationToken);
+            }
             else
             {
                 return Result<long>.Failed("برای دریافت بیعانه باید خانواده یا پروژه مشخص باشد");
             }
         }
-        var pay = new Pay
+        var pay = new Transaction
         {
             FamilyId = request.FamilyId.Value,
+            InvoiceId = request.InvoiceId,
             Date = DateTime.Now.ToShamsi(),
-            MiladiDate = DateTime.Now,
+            MiladiDate = DateTime.UtcNow,
             PayTypeId = request.PayTypeId,
             TrackingCode = request.TrackingCode,
             Description = request.Desc,
@@ -35,16 +43,11 @@ public class CreatePaymentCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
             BesPrice = request.Price
         };
 
-        uow.Payments.Add(pay);
+        uow.Transactions.Add(pay);
         var result = await uow.SaveChangesAsync(cancellationToken);
 
         if (result.Success)
         {
-            //TODO::
-            //      IF @PaidType NOT IN(986,985)
-            //begin
-            //          EXEC[dbo].[usp_SendSMS_WhenPaid] @RersultId
-            //      end
             return Result<long>.Ok(pay.Id);
         }
         else

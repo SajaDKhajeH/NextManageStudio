@@ -1,4 +1,4 @@
-﻿namespace Studio.Application.Features.Payments.Queries.GetPaymentsOfProject;
+﻿namespace Studio.Application.Features.Transactions.Queries.GetPaymentsOfProject;
 
 public class PaymentsOfProjectDto
 {

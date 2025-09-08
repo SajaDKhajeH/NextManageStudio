@@ -86,9 +86,9 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
              }
         };
 
-        invoice.Payments = new List<Pay>()
+        invoice.Payments = new List<Transaction>()
         {
-            new Pay
+            new Transaction
             {
                 BedPrice = invoice.SumPriceWithTax,
                 BesPrice = 0,
@@ -100,7 +100,7 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
 
         if (invoice.SumDiscount > 0)
         {
-            invoice.Payments.Add(new Pay
+            invoice.Payments.Add(new Transaction
             {
                 BedPrice = 0,
                 BesPrice = invoice.SumDiscount,

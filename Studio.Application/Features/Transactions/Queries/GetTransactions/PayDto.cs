@@ -1,4 +1,4 @@
-﻿namespace Studio.Application.Features.Payments.Queries.GetPayments;
+﻿namespace Studio.Application.Features.Transactions.Queries.GetPayments;
 
 public class PayDto
 {

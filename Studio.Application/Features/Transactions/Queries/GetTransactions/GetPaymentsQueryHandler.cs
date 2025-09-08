@@ -1,13 +1,13 @@
 ﻿using Studio.Shared.Dtos;
 using Studio.Shared.Extentions;
 
-namespace Studio.Application.Features.Payments.Queries.GetPayments;
+namespace Studio.Application.Features.Transactions.Queries.GetPayments;
 
 public class GetPaymentsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetPaymentsQuery, PaginatedResultDto<PayDto>>
 {
     public async Task<PaginatedResultDto<PayDto>> Handle(GetPaymentsQuery request, CancellationToken cancellationToken)
     {
-        var paymentsQuery = uow.Payments.AsQueryable();
+        var paymentsQuery = uow.Transactions.AsQueryable();
 
         if (request.FamilyId.HasValue)
         {

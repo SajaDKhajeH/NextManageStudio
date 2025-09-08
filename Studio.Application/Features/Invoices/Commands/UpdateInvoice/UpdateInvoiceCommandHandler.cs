@@ -102,7 +102,7 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
 
         if (payRegardInvoiceDiscount == null && invoice.SumDiscount > 0)
         {
-            payRegardInvoiceDiscount = new Pay
+            payRegardInvoiceDiscount = new Transaction
             {
                 BedPrice = 0,
                 BesPrice = invoice.SumDiscount,
@@ -119,7 +119,7 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
         {
             if (invoice.SumDiscount == 0)
             {
-                uow.Payments.Remove(payRegardInvoiceDiscount);
+                uow.Transactions.Remove(payRegardInvoiceDiscount);
             }
             else
             {

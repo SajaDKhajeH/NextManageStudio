@@ -1,8 +1,7 @@
 ﻿using FluentValidation;
 using Microsoft.Extensions.Localization;
-using Studio.Domain.ValueObjects;
 
-namespace Studio.Application.Features.Payments.Commands.CreatePayment;
+namespace Studio.Application.Features.Transactions.Commands.CreatePayment;
 
 public class CreatePaymentCommandValidator : AbstractValidator<CreatePaymentCommand>
 {

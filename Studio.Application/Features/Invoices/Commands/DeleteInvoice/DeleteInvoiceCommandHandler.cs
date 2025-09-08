@@ -9,7 +9,7 @@ public class DeleteInvoiceCommandHandler(IStudioUnitOfWork uow)
         if (invoice == null)
             return Result.Failed("Invoice not found.");
 
-        var payments = await uow.Payments
+        var payments = await uow.Transactions
             .Where(x => x.InvoiceId == request.Id)
             .ToListAsync(cancellationToken);
 
@@ -20,7 +20,7 @@ public class DeleteInvoiceCommandHandler(IStudioUnitOfWork uow)
 
         foreach (var pay in payments)
         {
-            uow.Payments.Remove(pay);
+            uow.Transactions.Remove(pay);
         }
 
         uow.Invoices.Remove(invoice);

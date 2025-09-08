@@ -20,5 +20,5 @@ public class Family : BaseEntity
 
     public virtual ICollection<Invoice> Invoices { get; set; }
     public virtual ICollection<Child> Children { get; set; }
-    public virtual ICollection<Pay> Payments { get; set; }
+    public virtual ICollection<Transaction> Transactions { get; set; }
 }

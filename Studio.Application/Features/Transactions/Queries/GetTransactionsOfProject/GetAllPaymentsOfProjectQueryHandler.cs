@@ -1,12 +1,12 @@
 ﻿using Studio.Shared.Extentions;
 
-namespace Studio.Application.Features.Payments.Queries.GetPaymentsOfProject;
+namespace Studio.Application.Features.Transactions.Queries.GetPaymentsOfProject;
 
 public class GetAllPaymentsOfProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetAllPaymentsOfProjectQuery, List<PaymentsOfProjectDto>>
 {
     public async Task<List<PaymentsOfProjectDto>> Handle(GetAllPaymentsOfProjectQuery request, CancellationToken cancellationToken)
     {
-        var payments = await uow.Payments
+        var payments = await uow.Transactions
             .Where(x => x.ProjectId != null && x.ProjectId == request.ProjectId)
             .Join(uow.Users, p => p.CreatedById, u => u.Id, (p, u) => new { P = p, U = u })
             .Select(x => new PaymentsOfProjectDto

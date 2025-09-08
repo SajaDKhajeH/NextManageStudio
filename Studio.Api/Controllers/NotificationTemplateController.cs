@@ -1,13 +1,17 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Features.NotificationTemplates.Commands.UpdateTemplate;
 using Studio.Application.Features.NotificationTemplates.Queries.GetAllTemplates;
 using Studio.Application.Features.NotificationTemplates.Queries.GetTemplate;
 using Studio.Application.Features.NotificationTemplates.Queries.GetTemplates;
+using Studio.Domain.Enums;
 using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
 
+[Authorize(Roles = AuthRolesConstants.CoreStaffs)]
 public class NotificationTemplateController : BaseController
 {
     [HttpGet]
@@ -22,4 +26,10 @@ public class NotificationTemplateController : BaseController
     [HttpPut]
     public async Task<ActionResult<Result<long>>> Update([FromBody] UpdateTemplateCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
+    [HttpGet]
+    public async Task<ActionResult<Result<GetTemplateDto>>> GetPaymentLinkTemp([FromQuery] GetTemplateQuery query, CancellationToken ct)
+    {
+        query.TemplateKey = NotificationTemplateKeys.PayUrlKey;
+        return await Mediator.Send(query, ct);
+    }
 }

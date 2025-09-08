@@ -1,8 +1,8 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Studio.Application.Common.Interfaces;
 using Studio.Infrastructure.BackgroundServices.Notifications;
-using Studio.Infrastructure.BackgroundServices.Scheduling;
 using Studio.Infrastructure.Services;
+using Studio.Infrastructure.Services.Payments;
 using Studio.Infrastructure.Services.PG;
 using Studio.Infrastructure.Services.Sms;
 using Studio.Infrastructure.Tenancy;
@@ -26,6 +26,8 @@ public static class ConfigureServices
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IPaymentGateway, Zarrinpal>();
         services.AddScoped<ISmsSender, KavenegarSmsSender>();
+        services.AddScoped<IShortUrlFactory, ShortUrlFactory>();
+        
         services.AddHostedService<BirthdaySmsSenderWorker>();
 
         return services;

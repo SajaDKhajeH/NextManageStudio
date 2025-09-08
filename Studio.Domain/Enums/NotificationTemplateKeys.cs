@@ -1,7 +1,10 @@
-﻿namespace Studio.Domain.Enums;
+﻿using Studio.Domain.NotifyHelper;
+
+namespace Studio.Domain.Enums;
 
 public static class NotificationTemplateKeys
 {
+
     public static class Mahgard
     {
         //IMPORTATNT: if change these keys should change in [base].[usp_FamilyChild_LunarCalendar] too
@@ -31,4 +34,6 @@ public static class NotificationTemplateKeys
     }
     public const string FatherBirthDate = "FatherBirthDate";
     public const string MotherBirthDate = "MotherBirthDate";
+    public const string PayUrlKey = PayUrl.PayUrlKey;
+
 }

@@ -5,9 +5,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Families;
+using Studio.Domain.Repositories;
 using Studio.Infrastructure.Persistence.Context;
 using Studio.Infrastructure.Persistence.Interceptors;
 using Studio.Infrastructure.Persistence.Readers;
+using Studio.Infrastructure.Persistence.Repositories;
 using System.Data;
 
 namespace Studio.Infrastructure.Persistence;
@@ -29,7 +31,7 @@ public static class ConfigureServices
              .ReplaceService<IModelCacheKeyFactory, TenantModelCacheKeyFactory>());
 
         services.AddScoped<IStudioUnitOfWork, StudioUnitOfWork>();
-
+        services.AddScoped<IShortUrlRepo, ShortUrlRepo>();
         services.AddScoped<IFamilyEventsReader, FamilyEventsReader>();
 
         return services;

@@ -8,5 +8,5 @@ public static class FamilySpecifications
     f =>
         f.Invoices.Any() &&
         f.Invoices.Sum(x => x.SumPrice + x.TaxPrice - x.SumDiscount) -
-        f.Payments.Sum(x => (decimal?)x.BesPrice ?? 0) > 0;
+        f.Transactions.Sum(x => (decimal?)x.BesPrice ?? 0) > 0;
 }
