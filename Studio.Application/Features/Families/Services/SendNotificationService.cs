@@ -1,17 +1,25 @@
 ﻿using MediatR;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos;
+using Studio.Application.Dtos.ShortUrl;
 using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
+using Studio.Domain.Repositories;
+using Studio.Shared.Extentions;
+using System;
 
 namespace Studio.Application.Features.Families.Services;
 
 internal class SendNotificationService(IStudioUnitOfWork uow,
     ICurrentTenantService currentTenantService,
     ISmsSender smsSender,
-    INotificationTemplateRenderer renderer) : ISendNotificationService
+    INotificationTemplateRenderer renderer,
+    IShortUrlRepo shortUrlRepo) : ISendNotificationService
 {
-    public async Task<Result<Result[]>> SendAllAsync(long[] familyIds, bool sendToMother, bool sendToFather, string tempText, Dictionary<NotificationPlaceholder, string> tempKeyWords, CancellationToken cancellationToken)
+    public async Task<Result<Result[]>> SendAllAsync(long[] familyIds, bool sendToMother, bool sendToFather,
+        string tempText, decimal price,
+        ShortUrlPaymentInfo shortUrlPaymentInfo,
+        CancellationToken cancellationToken)
     {
         var families = await uow.Families
         .Where(x => familyIds.Contains(x.Id))
@@ -71,8 +79,13 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
         foreach (var person in persons)
         {
             var res = new Result();
-            var values = new Dictionary<NotificationPlaceholder, string>(tempKeyWords)
+            shortUrlPaymentInfo.PersonId = person.Id;
+            var url = await shortUrlRepo.GenerateUrlAsync(shortUrlPaymentInfo, cancellationToken);
+
+            var values = new Dictionary<NotificationPlaceholder, string>()
             {
+                [NotificationPlaceholder.Url] = url,
+                [NotificationPlaceholder.Price] = price.ToString("#,#").ToPersianNumber(),
                 [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle
             };
             var text = renderer.Render(tempText, values);

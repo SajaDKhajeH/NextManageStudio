@@ -5,7 +5,7 @@ namespace Studio.Application.Features.Projects.Commands.SendMessage;
 
 public class ProjectSendMessageCommandHandler(
     IStudioUnitOfWork uow,
-    ISendNotificationService sendNotificationService) 
+    ISendNotificationService sendNotificationService)
     : IRequestHandler<ProjectSendMessageCommand, Result<List<Result>>>
 {
     public async Task<Result<List<Result>>> Handle(ProjectSendMessageCommand request, CancellationToken cancellationToken)
@@ -37,6 +37,7 @@ public class ProjectSendMessageCommandHandler(
             request.SendToMother,
             request.SendToFather,
             request.Message,
+            50000,
             null,
             cancellationToken);
 

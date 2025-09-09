@@ -7,7 +7,10 @@ using System.Text.Json;
 
 namespace Studio.Infrastructure.Persistence.Repositories;
 
-public class ShortUrlRepo(IStudioUnitOfWork uow, IShortUrlFactory urlFactory) : IShortUrlRepo
+public class ShortUrlRepo(IStudioUnitOfWork uow,
+    IShortUrlFactory urlFactory,
+    ICurrentTenantService currentTenantService
+    ) : IShortUrlRepo
 {
     public async Task<string> GenerateUrlAsync<T>(T data, CancellationToken cancellationToken)
     {
@@ -18,7 +21,8 @@ public class ShortUrlRepo(IStudioUnitOfWork uow, IShortUrlFactory urlFactory) : 
             token.ToString(),
             url,
             jsonData,
-            DateTime.Now.AddMonths(6)
+            DateTime.Now.AddMonths(6),
+            currentTenantService.CurrentTenant.TenantId
         );
         uow.ShortUrls.Add(shortUrl);
         var result = await uow.SaveChangesAsync(cancellationToken);

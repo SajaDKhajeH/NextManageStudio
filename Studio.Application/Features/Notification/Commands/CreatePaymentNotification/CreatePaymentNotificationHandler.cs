@@ -1,17 +1,13 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Application.Features.Families.Services;
-using Studio.Application.Notifications.Placeholders;
-using Studio.Domain.Repositories;
 using Studio.Shared.Constants;
-using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Notification.Commands.CreatePaymentNotification;
 public class CreatePaymentNotificationHandler(
     ICurrentTenantService currentTenantService,
     IStudioUnitOfWork uow,
-    ISendNotificationService sendNotificationService,
-    IShortUrlRepo shortUrlRepo)
+    ISendNotificationService sendNotificationService)
 : IRequestHandler<CreatePaymentNotificationCommand, Result>
 {
 
@@ -47,20 +43,14 @@ public class CreatePaymentNotificationHandler(
             ProjectId = request.ProjectId
         };
 
-        var url = await shortUrlRepo.GenerateUrlAsync(shortUrlPaymentInfo, cancellationToken);
-
-        var keyWords = new Dictionary<NotificationPlaceholder, string>()
-        {
-            [NotificationPlaceholder.Url] = url,
-            [NotificationPlaceholder.Price] = request.Price.ToString("#,#").ToPersianNumber()
-        };
 
         var res = await sendNotificationService.SendAllAsync(
             familyIds.ToArray(),
             request.SendToMother,
             request.SendToFather,
             request.Text,
-            keyWords,
+            request.Price,
+            shortUrlPaymentInfo,
             cancellationToken);
 
         if (!res.Success)

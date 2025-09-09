@@ -55,6 +55,7 @@ public class UrlClickCommandHandler(
         }
 
 
+
         shortUrl.LastClickJsonInfo = JsonSerializer.Serialize(request.ClickInfo);
         shortUrl.UsedAt = DateTime.UtcNow;
 
@@ -77,6 +78,17 @@ public class UrlClickCommandHandler(
             return Result<UrlClickDto>.Failed("اطلاعات خانواده یافت نشد!");
         }
 
+
+        var person = await uow.Persons
+            .Where(x => x.Id == json.PersonId)
+            .Select(x => new { x.Mobile })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (person == null)
+        {
+            return Result<UrlClickDto>.Failed("اطلاعات شخص پرداخت کننده یافت نشد!");
+        }
+
         bool isPaid = await uow.OnlinePayments
             .Where(x => x.ShortUrlId == shortUrl.Id && x.VerifiedSuccess)
             .AnyAsync(cancellationToken);
@@ -95,8 +107,13 @@ public class UrlClickCommandHandler(
            Domain.Enums.ClientPlatform.PortalWeb
        );
 
-        tran.ProjectId = json.ProjectId;
-        tran.InvoiceId = json.InvoiceId;
+        tran.CreatedById = json.PersonId;
+
+        if ((json.ProjectId ?? 0) > 0)
+            tran.ProjectId = json.ProjectId;
+
+        if ((json.InvoiceId ?? 0) > 0)
+            tran.InvoiceId = json.InvoiceId;
 
         uow.OnlinePayments.Add(tran);
 
@@ -113,16 +130,16 @@ public class UrlClickCommandHandler(
         StringBuilder sbDesc = new StringBuilder();
         sbDesc.Append($"پرداخت {family.Title}");
 
-        if (json.InvoiceId != null)
+        if ((json.InvoiceId ?? 0) > 0)
         {
-            var invoiceNumber = uow.Invoices
+            var invoiceNumber = await uow.Invoices
                 .Where(x => x.Id == json.InvoiceId)
                 .Select(x => x.InvoiceNumber)
                 .SingleAsync(cancellationToken);
             sbDesc.Append($"بابت فاکتور شماره {invoiceNumber}");
         }
 
-        if (json.ProjectId != null)
+        if ((json.ProjectId ?? 0) > 0)
         {
             var projectTitle = uow.Projects
                 .Where(x => x.Id == json.ProjectId)
@@ -138,10 +155,10 @@ public class UrlClickCommandHandler(
             amount = (json.IsToman ? (json.Price * 10) : json.Price).ToString(),
             callback_url = callbackUrl,
             description = sbDesc.ToString(),
-            //metadata = new
-            //{
-            //    mobile = "09132391801"
-            //}
+            metadata = new
+            {
+                mobile = person.Mobile
+            }
         });
 
         tran.Code = paymentGatewayResult.Data?.Code ?? 0;
