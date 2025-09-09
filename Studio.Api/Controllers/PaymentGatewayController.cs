@@ -1,35 +1,38 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common;
-using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.ShortUrl.Commands;
+using Studio.Application.Features.Transactions.Commands.CreateOnlinePayment;
 
-namespace Studio.Api.Controllers
+namespace Studio.Api.Controllers;
+
+public class PaymentGatewayController : BaseController
 {
-    public class PaymentGatewayController : BaseController
+    [HttpPost]
+    public async Task<ActionResult<Result<string>>> Create(CreateOnlinePaymentCommand command, CancellationToken ct)
     {
-        IPaymentGateway _pg;
-        public PaymentGatewayController(IPaymentGateway paymentGateway)
-        {
-            _pg = paymentGateway;
-        }
-        public class GotoGatewayModel
-        {
+        var httpContext = HttpContext;
 
-        }
-        [HttpPost]
-        public async Task<ActionResult<Result<string>>> GotoGateway([FromBody] GotoGatewayModel command)
+        command.ClickInfo = new ClickInfoDto
         {
-            var res = await _pg.BeginAsync(new
-            {
-                merchant_id = "47d44381-3c7d-4f68-a339-e10f98eba29b",
-                amount = 500000.ToString(),
-                callback_url = "https://lims.nscom.ir",
-                description = "model.Description",
-                metadata = new
-                {
-                    mobile = "09132391801"
-                }
-            });
-            return Result<string>.Ok(res.Data.ResponseContent);
-        }
+            UserAgent = httpContext.Request.Headers["User-Agent"].ToString(),
+            Referrer = httpContext.Request.Headers["Referer"].ToString(),
+            IPAddress = httpContext.Connection.RemoteIpAddress?.ToString()
+        };
+
+        return await Mediator.Send(command, ct);
+    }
+    [HttpPost]
+    public async Task<ActionResult<Result<string>>> Result(CreateOnlinePaymentCommand command, CancellationToken ct)
+    {
+        var httpContext = HttpContext;
+
+        command.ClickInfo = new ClickInfoDto
+        {
+            UserAgent = httpContext.Request.Headers["User-Agent"].ToString(),
+            Referrer = httpContext.Request.Headers["Referer"].ToString(),
+            IPAddress = httpContext.Connection.RemoteIpAddress?.ToString()
+        };
+
+        return await Mediator.Send(command, ct);
     }
 }

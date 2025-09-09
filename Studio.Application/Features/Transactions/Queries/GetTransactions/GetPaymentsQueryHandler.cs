@@ -7,7 +7,9 @@ public class GetPaymentsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
 {
     public async Task<PaginatedResultDto<PayDto>> Handle(GetPaymentsQuery request, CancellationToken cancellationToken)
     {
-        var paymentsQuery = uow.Transactions.AsQueryable();
+        var paymentsQuery = uow.Transactions
+            .Where(x => x.PayRegard == Domain.Enums.PayRegards.CustomerPay)
+            .AsQueryable();
 
         if (request.FamilyId.HasValue)
         {

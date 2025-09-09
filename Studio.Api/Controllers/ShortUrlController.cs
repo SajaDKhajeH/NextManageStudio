@@ -1,12 +1,13 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Studio.Api.Extentions;
+using Studio.Application.Common;
 using Studio.Application.Features.ShortUrl.Commands;
 
 namespace Studio.Api.Controllers;
 public class ShortUrlController : BaseController
 {
     [HttpPost]
-    public async Task<IActionResult> Click([FromBody] UrlClickCommand command)
+    public async Task<ActionResult<Result<UrlClickDto>>> Click([FromBody] UrlClickCommand command)
     {
         var httpContext = HttpContext;
 
@@ -17,8 +18,6 @@ public class ShortUrlController : BaseController
             IPAddress = httpContext.Connection.RemoteIpAddress?.ToString()
         };
 
-        var result = await Mediator.Send(command);
-        return result.ToActionResult();
+        return await Mediator.Send(command);
     }
-
 }

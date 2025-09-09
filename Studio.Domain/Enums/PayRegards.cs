@@ -4,7 +4,7 @@
 /// </summary>
 public enum PayRegards : byte
 {
-    Unknown = 0,
+    CustomerPay = 0,
     InvoicePrice = 1,
     InvoiceDiscount = 2
 }

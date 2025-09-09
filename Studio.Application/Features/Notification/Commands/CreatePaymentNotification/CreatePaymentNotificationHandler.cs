@@ -14,8 +14,6 @@ public class CreatePaymentNotificationHandler(
     public async Task<Result> Handle(CreatePaymentNotificationCommand request, CancellationToken cancellationToken)
     {
         var familyId = request.FamilyId ?? 0;
-        if (familyId == 0)
-            familyId = 0;//get by oriject or invoice
 
         if (familyId == 0)
         {
