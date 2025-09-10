@@ -7,8 +7,6 @@ namespace Studio.Infrastructure.Persistence.Mocks;
 public class MockCurrentUserService : ICurrentUserService
 {
     public long UserId => SeedConstants.AdminId;
-
     public Roles Role => Roles.Admin;
-
     public long UserRoleId => SeedConstants.AdminUserRoleId;
 }

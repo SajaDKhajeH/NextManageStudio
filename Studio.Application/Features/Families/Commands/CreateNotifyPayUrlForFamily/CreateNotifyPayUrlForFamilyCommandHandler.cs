@@ -1,5 +1,4 @@
 ﻿using Studio.Application.Common.Interfaces;
-using Studio.Domain.NotifyHelper;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Families.Commands.CreateNotifyPayUrlForFamily;
@@ -24,9 +23,9 @@ public class CreateNotifyPayUrlForFamilyCommandHandler(IStudioUnitOfWork uow, IC
 
         url = $"{url}/pay?k={0}";
         var text = request.NotifyText
-            .Replace(Constants.Keys.FamilyTitle, family.Title)
-            .Replace(Constants.Keys.Price, request.Price.ToPersianPrice())
-            .Replace(Constants.Keys.Url, url);
+            .Replace(Studio.Domain.NotifyHelper.Constants.Keys.FamilyTitle, family.Title)
+            .Replace(Studio.Domain.NotifyHelper.Constants.Keys.Price, request.Price.ToPersianPrice())
+            .Replace(Studio.Domain.NotifyHelper.Constants.Keys.Url, url);
 
         //var notification = new Domain.Entities.Notification
         //{

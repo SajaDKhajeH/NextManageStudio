@@ -2,6 +2,6 @@
 
 public class SeedConstants
 {
-    public const long AdminId = 14;
-    public const long AdminUserRoleId = 59;
+    public const long AdminId = Application.Constants.SeedConstants.AdminId;
+    public const long AdminUserRoleId = 1;
 }

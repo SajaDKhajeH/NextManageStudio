@@ -1481,7 +1481,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 schema: "base",
                 table: "Person",
                 columns: new[] { "Id", "Active", "Address", "BirthDate", "BirthDateMiladi", "CreatedById", "CreationTime", "Deleted", "DeletedById", "DeletedTime", "Description", "Discriminator", "FirstName", "Gender", "LastName", "MaxDiscountPriceAllow", "Mobile", "ModifiedById", "ModifiedTime", "Password", "Phone", "TenantId", "UserName" },
-                values: new object[] { 14L, false, "", null, null, 14L, new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified), true, null, null, "", "User", "مدیر", (byte)2, "اصلی", null, "", null, null, "admin", "", 1, "admin" });
+                values: new object[] { 1L, false, "", null, null, 1L, new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified), true, null, null, "", "User", "مدیر", (byte)2, "اصلی", null, "", null, null, "admin", "", 1, "admin" });
 
             migrationBuilder.InsertData(
                 schema: "base",

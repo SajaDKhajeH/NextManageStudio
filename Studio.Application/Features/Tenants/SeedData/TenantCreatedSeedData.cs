@@ -8,7 +8,7 @@ namespace Studio.Application.Features.Tenants.SeedData;
 public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
 {
     private readonly DateTime _creationTime = DateTime.UtcNow;
-    private readonly long _creationBy = 1;
+    private readonly long _creationBy = Constants.SeedConstants.AdminId;
     public async Task InsertAllAsync(CancellationToken cancellationToken)
     {
         #region Users

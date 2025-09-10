@@ -2459,8 +2459,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasData(
                         new
                         {
-                            Id = 14L,
-                            CreatedById = 14L,
+                            Id = 1L,
+                            CreatedById = 1L,
                             CreationTime = new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified),
                             Deleted = true,
                             FirstName = "مدیر",
