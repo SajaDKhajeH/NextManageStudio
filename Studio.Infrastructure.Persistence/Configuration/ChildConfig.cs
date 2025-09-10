@@ -26,10 +26,5 @@ public class ChildConfig : IEntityTypeConfiguration<Child>
         entity.Property(c => c.Gender)
         .IsRequired();
 
-        entity.HasOne(x => x.Family)
-            .WithMany()
-            .HasForeignKey(x => x.FamilyId)
-            .HasConstraintName("FK_Child_Family_FamilyId")
-            .OnDelete(DeleteBehavior.Cascade);
     }
 }

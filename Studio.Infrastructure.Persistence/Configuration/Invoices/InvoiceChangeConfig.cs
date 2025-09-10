@@ -14,11 +14,5 @@ public class InvoiceChangeConfig : IEntityTypeConfiguration<InvoiceChange>
         entity.Property(ic => ic.ChangeText)
         .HasMaxLength(4000)
         .IsRequired();
-
-        entity.HasOne(x => x.Invoice)
-            .WithMany()
-            .HasForeignKey(x => x.InvoiceId)
-            .HasConstraintName("FK_InvoiceChange_Invoice_InvoiceId")
-            .OnDelete(DeleteBehavior.Cascade);
     }
 }

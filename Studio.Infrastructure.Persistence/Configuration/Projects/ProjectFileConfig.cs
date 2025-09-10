@@ -19,12 +19,6 @@ public class ProjectFileConfig : IEntityTypeConfiguration<ProjectFile>
             .HasMaxLength(4000)
             .IsRequired();
 
-        entity.HasOne(x => x.Project)
-            .WithMany()
-            .HasForeignKey(x => x.ProjectId)
-            .HasConstraintName("FK_ProjectFile_Project_ProjectId")
-            .OnDelete(DeleteBehavior.Cascade);
-
         entity.HasOne(x => x.File)
             .WithMany()
             .HasForeignKey(x => x.FileId)

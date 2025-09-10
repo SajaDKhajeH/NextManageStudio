@@ -26,11 +26,5 @@ public class ProjectExpenseConfig : IEntityTypeConfiguration<ProjectExpense>
         entity.Property(x => x.ProjectExpenseType)
             .HasColumnType("tinyint")
             .IsRequired();
-
-        entity.HasOne(x => x.Project)
-            .WithMany()
-            .HasForeignKey(x => x.ProjectId)
-            .HasConstraintName("FK_ProjectExpense_Project_ProjectId")
-            .OnDelete(DeleteBehavior.Cascade);
     }
 }

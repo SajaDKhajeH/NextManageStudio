@@ -118,18 +118,8 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             }));
         }
 
-        // 4) افزودن پروژه به UoW
         uow.Projects.Add(project);
 
-        // 5) اتصال زمان‌بند (اختیاری)
-        if (request.ScheduleId.HasValue)
-        {
-            var schedule = uow.Schedules.Where(x => x.Id == request.ScheduleId.Value).Single();
-            schedule.ProjectId = project.Id;
-            uow.Schedules.Update(schedule);
-        }
-
-        // 6) ذخیره‌سازی
         var saveResult = await uow.SaveChangesAsync(cancellationToken);
         if (!saveResult.Success)
         {
@@ -148,6 +138,34 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
 
             return saveResult.Failed<long>();
         }
+
+        if (request.ScheduleId.HasValue)
+        {
+            var schedule = uow.Schedules.Where(x => x.Id == request.ScheduleId.Value).Single();
+            schedule.ProjectId = project.Id;
+            uow.Schedules.Update(schedule);
+        }
+
+        saveResult = await uow.SaveChangesAsync(cancellationToken);
+
+        if (!saveResult.Success)
+        {
+            // Best-effort: تلاش برای ثبت لاگ شکست (ممکن است اگر مشکل دیتا/کانکشن باشد، این هم شکست بخورد)
+            try
+            {
+                await activityLogger.LogAsync(
+                    project.Id,
+                    "ایجاد پروژه",
+                    $"ایجاد پروژه ناموفق بود: {saveResult.Message}",
+                    false,
+                    cancellationToken
+                );
+            }
+            catch { /* swallow: نمی‌گذاریم خطای لاگ مسیر را تغییر دهد */ }
+
+            return saveResult.Failed<long>();
+        }
+
 
         // 7) لاگ موفقیت
         await activityLogger.LogAsync(

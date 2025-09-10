@@ -22,11 +22,5 @@ public class ProjectLogConfig : IEntityTypeConfiguration<ProjectLog>
         entity.Property(x => x.Action)
             .HasMaxLength(127)
             .IsRequired();
-
-        entity.HasOne(x => x.Project)
-            .WithMany()
-            .HasForeignKey(x => x.ProjectId)
-            .HasConstraintName("FK_ProjectLog_Project_ProjectId")
-            .OnDelete(DeleteBehavior.Cascade);
     }
 }
