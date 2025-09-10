@@ -1,10 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.EntityFrameworkCore;
 using Studio.Domain.Entities;
 using Studio.Infrastructure.Persistence.Extensions;
 
@@ -21,9 +16,21 @@ public class NotificationConfig : IEntityTypeConfiguration<Notification>
             .HasDefaultValueSql("GETDATE()")
             .IsRequired();
 
+        entity.Property(e => e.FailedTime)
+            .HasColumnType("datetime2(0)")
+            .IsRequired(false);
+
         entity.Property(e => e.Text)
             .HasMaxLength(4000)
             .IsRequired();
+
+        entity.Property(e => e.FailedText)
+            .HasMaxLength(4000)
+            .IsRequired(false);
+
+        entity.Property(e => e.SuccessId)
+            .HasMaxLength(127)
+            .IsRequired(false);
 
         entity.Property(e => e.Mobile)
             .HasMaxLength(20)

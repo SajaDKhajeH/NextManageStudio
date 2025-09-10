@@ -8,4 +8,4 @@ public record CreateItemCommand(
     bool Active,
     short Priority,
     string Color
-) : IItemUpsert, IRequest<Result<Guid>>;
+) : IItemUpsert, IRequest<Result<long>>;

@@ -7,7 +7,6 @@ public class Notification
         return new NotificationTemplate
         {
             Active = false,
-            Id = Guid.NewGuid(),
             TemplateText = template.TemplateText,
             IsBaseTemplate = false,
             Key = template.Key,

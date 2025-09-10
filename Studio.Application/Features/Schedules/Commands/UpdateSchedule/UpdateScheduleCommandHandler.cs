@@ -3,13 +3,13 @@
 namespace Studio.Application.Features.Schedules.Commands.UpdateSchedule;
 
 public class UpdateScheduleCommandHandler(IStudioUnitOfWork uow)
-: IRequestHandler<UpdateScheduleCommand, Result<Guid>>
+: IRequestHandler<UpdateScheduleCommand, Result<long>>
 {
 
-    public async Task<Result<Guid>> Handle(UpdateScheduleCommand request, CancellationToken cancellationToken = default)
+    public async Task<Result<long>> Handle(UpdateScheduleCommand request, CancellationToken cancellationToken)
     {
         var persianDate = new PersianDate(request.Date);
-        if (request.Time.TotalSeconds > 0)
+        if (request.Time.HasValue)
         {
             var isReservedQuery = uow.Schedules
                 .Where(x =>
@@ -23,7 +23,7 @@ public class UpdateScheduleCommandHandler(IStudioUnitOfWork uow)
             var isReserved = await isReservedQuery.AnyAsync(cancellationToken);
             if (isReserved)
             {
-                return Result<Guid>.Failed("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
+                return Result<long>.Failed("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
             }
         }
         var schedule = await uow.Schedules.SingleAsync(x => x.Id == request.Id, cancellationToken);
@@ -39,8 +39,8 @@ public class UpdateScheduleCommandHandler(IStudioUnitOfWork uow)
         uow.Schedules.Update(schedule);
         var result = await uow.SaveChangesAsync(cancellationToken);
         if (!result.Success)
-            return Result<Guid>.Failed(result.Message);
+            return Result<long>.Failed(result.Message);
 
-        return Result<Guid>.Ok(schedule.Id);
+        return Result<long>.Ok(schedule.Id);
     }
 }

@@ -3,7 +3,6 @@
 public class GetInvoiceForPrintDto
 {
     public decimal ModPrice { get; set; }
-    public decimal PaidPrice { get; set; }
     public decimal DiscountPrice { get; set; }
     public string FamilyTitle { get; set; }
     public string Date { get; set; }

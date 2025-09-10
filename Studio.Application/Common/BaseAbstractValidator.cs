@@ -15,12 +15,12 @@ public class BaseAbstractValidator<T> : AbstractValidator<T>
 
         return true;
     }
-    protected bool CheckDate(string birthDate)
+    protected bool CheckNullableDate(string date)
     {
-        if (!string.IsNullOrEmpty(birthDate))
+        if (!string.IsNullOrEmpty(date))
         {
-            var BirthDate = new PersianDate(birthDate);
-            if (BirthDate.HasDate && !BirthDate.IsValidDate)
+            var Date = new PersianDate(date);
+            if (Date.HasDate && !Date.IsValidDate)
             {
                 return false;
             }

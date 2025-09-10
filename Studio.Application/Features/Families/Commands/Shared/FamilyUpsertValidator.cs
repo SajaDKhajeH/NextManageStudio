@@ -38,7 +38,7 @@ public class FamilyUpsertValidator<T> : BaseAbstractValidator<T> where T : IFami
             child.RuleFor(c => c.BirthDate)
             .NotEmpty()
             .WithMessage(localizer["Child's birth date is required."])
-            .Must(CheckDate)
+            .Must(CheckNullableDate)
             .WithMessage("لطفاً تاریخ تولد فرزند را بدرستی وارد نمایید");
         });
 

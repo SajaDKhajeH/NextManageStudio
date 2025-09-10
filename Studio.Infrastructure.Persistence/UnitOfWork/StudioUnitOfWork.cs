@@ -9,7 +9,7 @@ public partial class StudioUnitOfWork(StudioDbContext studioDbContext)
 {
     private readonly StudioDbContext _context = studioDbContext;
 
-    public async Task<Result> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public async Task<Result> SaveChangesAsync(CancellationToken cancellationToken)
     {
         try
         {
@@ -46,5 +46,10 @@ public partial class StudioUnitOfWork(StudioDbContext studioDbContext)
     public Task<IDbContextTransaction> BeginTransactionAsync()
     {
         return _context.Database.BeginTransactionAsync();
+    }
+
+    public void UseTenant(int tenantId)
+    {
+        _context.UseTenant(tenantId);
     }
 }

@@ -3,7 +3,7 @@
 public class DeleteUserCommandHandler(IStudioUnitOfWork uow)
     : IRequestHandler<DeleteUserCommand, Result>
 {
-    public async Task<Result> Handle(DeleteUserCommand request, CancellationToken cancellationToken = default)
+    public async Task<Result> Handle(DeleteUserCommand request, CancellationToken cancellationToken)
     {
         var user = await uow.Users.FindAsync(request.Id, cancellationToken);
         if (user == null)

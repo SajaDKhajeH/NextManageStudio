@@ -3,42 +3,40 @@ using Studio.Domain.Events;
 
 namespace Studio.Domain.Entities.Projects;
 
-public class Project : BaseEntity<Guid>
+public class Project : BaseEntity
 {
     public string Title { get; set; }
-    public Guid ProjectTypeId { get; set; }
+    public long ProjectTypeId { get; set; }
     public Item ProjectType { get; set; }
     public string StartDate { get; set; }
     public DateTime StartDateMiladi { get; set; }
-    public string EndDate { get; set; }
-    public DateTime EndDateMiladi { get; set; }
-    public Guid FamilyId { get; set; }
+    public string? EndDate { get; set; }
+    public DateTime? EndDateMiladi { get; set; }
+    public long FamilyId { get; set; }
     public Family Family { get; set; }
-    public Guid? DesginerId { get; set; }
+    public long? DesignerId { get; set; }
     public User Designer { get; set; }
-    public Guid? EditorId { get; set; }
+    public long? EditorId { get; set; }
     public User Editor { get; set; }
-    public Guid StatusId { get; set; }
+    public long StatusId { get; set; }
     public ProjectStatus Status { get; set; }
-    //public Guid ProjectTypeId { get; set; }
-    public ICollection<ProjectExpense> Personnels { get; set; }
-    public ICollection<ProjectExpense> Materials { get; set; }
-    public ICollection<ProjectExpense> Locations { get; set; }
-    public ICollection<ProjectFile> Pictures { get; set; }
+    public ICollection<ProjectExpense> ProjectExpenses { get; set; }
+    public ICollection<ProjectFile> ProjectFiles { get; set; }
     public string PicturesDirectory { get; set; }
-    public Guid? DesignerStepId { get; set; }
+    public long? DesignerStepId { get; set; }
     public Item DesignerStep { get; set; }
-    public Guid? EditorStepId { get; set; }
+    public long? EditorStepId { get; set; }
     public Item EditorStep { get; set; }
-    public ICollection<ProjectFile> Videos { get; set; }
-    public ICollection<ProjectCheckListItem> CheckList { get; set; }
+    public ICollection<ProjectCheckListItem> CheckLists { get; set; }
     public ICollection<Invoice> Invoices { get; set; }
-    public ICollection<Pay> Payments { get; set; }
+    public ICollection<Transaction> Payments { get; set; }
+    public ICollection<ProjectLog> Logs { get; set; }
+    public ICollection<ProjectDesc> ProjectDescs { get; set; }
     public bool IsForce { get; set; }
     public string VideosDirectory { get; set; }
     public ICollection<Schedule> Schedules { get; set; }
     public bool IsFailed { get; set; }
-    public Guid? FailedReasonId { get; set; }
+    public long? FailedReasonId { get; set; }
     public Item FailedReason { get; set; }
     public string FailedDesc { get; set; }
 

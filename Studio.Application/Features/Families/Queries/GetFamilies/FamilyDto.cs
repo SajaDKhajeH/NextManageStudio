@@ -2,7 +2,7 @@
 
 public class FamilyDto
 {
-    public Guid Id { get; set; }
+    public long Id { get; set; }
     public string Title { get; set; }
     public string MotherFullName { get; set; }
     public string FatherFullName { get; set; }

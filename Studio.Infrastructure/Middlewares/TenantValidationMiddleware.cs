@@ -1,9 +1,11 @@
 ﻿using System.Data;
 using Dapper;
+using Microsoft.AspNetCore.Connections;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
+using Studio.Application.Common.Interfaces;
 using Studio.Infrastructure.Tenancy;
 using Studio.Shared.Tenancy;
 
@@ -31,7 +33,7 @@ namespace Studio.Infrastructure.Middlewares
             if (string.IsNullOrEmpty(tenant))
             {
                 //TODO::
-                if(context.Request.Path.HasValue && (context.Request.Path.Value ?? "").Contains("swagger"))
+                if (context.Request.Path.HasValue && (context.Request.Path.Value ?? "").Contains("swagger"))
                 {
                     await _next(context);
                     return; // Do not continue to the next middleware
@@ -63,9 +65,15 @@ namespace Studio.Infrastructure.Middlewares
         private async Task<TenantContext?> FetchTenantFromDatabase(string tenant)
         {
             using var scope = _serviceProvider.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<IDbConnection>();
+            var connectionFactory = scope.ServiceProvider.GetRequiredService<ISqlConnectionFactory>();
+            var db = connectionFactory.CreateOpenConnectionAsync(default).GetAwaiter().GetResult();
+
             var sql = "SELECT Id TenantId,BusinessName TenantName FROM base.Tenant WHERE DomainName=@tenant AND Active=1";
             var item = await db.QueryFirstOrDefaultAsync<TenantContext>(sql, new { tenant });
+
+            if (item != null)
+                item.Domain = $"https://{tenant}";
+
             return item;
         }
     }

@@ -1,11 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Studio.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Studio.Infrastructure.Persistence.Extensions;
 
 namespace Studio.Infrastructure.Persistence.Configuration;
@@ -15,15 +10,41 @@ public class ScheduleConfig : IEntityTypeConfiguration<Schedule>
     public void Configure(EntityTypeBuilder<Schedule> entity)
     {
         entity.SetBaseEntityConfig();
-        entity.HasKey(p => p.Id);
+
+        entity.Property(x => x.Date)
+            .HasMaxLength(10)
+            .IsFixedLength(true)
+            .IsUnicode(false)
+            .IsRequired(false);
 
         entity.Property(e => e.Time)
             .HasColumnType("time(0)")
-            .IsRequired();
+            .IsRequired(false);
 
         entity.Property(e => e.MiladiDate)
             .HasColumnType("datetime2(0)")
             .IsRequired();
+
+        entity.Property(x => x.Description)
+            .HasMaxLength(4000)
+            .IsRequired();
+
+        entity.Property(x => x.CancelDesc)
+            .HasMaxLength(4000)
+            .IsRequired(false);
+
+        entity.HasOne(x => x.Family)
+            .WithMany()
+            .HasForeignKey(x => x.FamilyId)
+            .HasConstraintName("FK_Schedule_Family_FamilyId")
+            .OnDelete(DeleteBehavior.Cascade);
+
+        entity.HasOne(x => x.PhotoTopic)
+            .WithMany()
+            .HasForeignKey(x => x.PhotoTopicId)
+            .HasConstraintName("FK_Schedule_Item_PhotoTopicId")
+            .OnDelete(DeleteBehavior.NoAction);
+
 
     }
 }

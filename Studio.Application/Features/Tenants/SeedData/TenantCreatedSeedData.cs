@@ -8,7 +8,7 @@ namespace Studio.Application.Features.Tenants.SeedData;
 public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
 {
     private readonly DateTime _creationTime = DateTime.UtcNow;
-    private readonly Guid _creationBy = new Guid("8D668396-4CAB-4F58-964C-D48D764FB8CF");
+    private readonly long _creationBy = Constants.SeedConstants.AdminId;
     public async Task InsertAllAsync(CancellationToken cancellationToken)
     {
         #region Users
@@ -49,6 +49,15 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
         }
         basicDatas.AddRange(projectTypes);
         #endregion
+        #region ProductGroups
+        var productGroups = GetProductGroups();
+        for (int i = 0; i < productGroups.Length; i++)
+        {
+            productGroups[i].Priority = (short)(i + 1);
+            productGroups[i].CategoryId = ((short)Domain.Enums.Categories.ProductGroup);
+        }
+        basicDatas.AddRange(productGroups);
+        #endregion
         foreach (var item in basicDatas)
         {
             item.Active = true;
@@ -57,9 +66,6 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             item.CreationTime = _creationTime;
         }
         _uow.Items.AddRange(basicDatas);
-        #endregion
-        #region ProductGroups
-        _uow.ProductGroups.AddRange(GetProductGroups());
         #endregion
         #region NotificationTemplates
         _uow.NotificationTemplates.AddRange(GetNotificationTemplates());
@@ -74,7 +80,6 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
     {
         var admin = new User
         {
-            Id = Guid.NewGuid(),
             FirstName = "مدیر",
             LastName = "سیستم",
             Active = true,
@@ -90,7 +95,9 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             new UserRole
             {
                 RoleId = (byte)Domain.Enums.Roles.Admin,
+                CreatedById = _creationBy,
                 TenantId = tenantId,
+                CreationTime = _creationTime,
                 Active = true
             },
         ];
@@ -100,7 +107,6 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
     {
         var sec = new User
         {
-            Id = Guid.NewGuid(),
             FirstName = "منشی",
             LastName = "سیستم",
             Active = true,
@@ -113,10 +119,12 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
         };
         sec.UserRoles =
         [
-         new UserRole
+            new UserRole
             {
                 RoleId = (byte)Domain.Enums.Roles.Secretary,
+                CreatedById = _creationBy,
                 TenantId = tenantId,
+                CreationTime = _creationTime,
                 Active = true
             },
         ];
@@ -145,6 +153,12 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
                 TenantId = tenantId,
                 Key = Shared.Constants.SettingKeys.KavenegarSender,
                 Value = "KavenegarSender"
+            },
+            new Setting
+            {
+                TenantId = tenantId,
+                Key = Shared.Constants.SettingKeys.TaxPercent,
+                Value = "0"
             }
         ];
     }
@@ -193,29 +207,19 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             new Item("هدیه")
         ];
     }
-    #endregion
-    #region ProductGroups
-    private ProductGroup[] GetProductGroups()
+    private Item[] GetProductGroups()
     {
-        ProductGroup[] productGroups =
+        return
         [
-            new ProductGroup("شاسی"),
-            new ProductGroup("قاب"),
-            new ProductGroup("چاپ"),
-            new ProductGroup("آلبوم"),
-            new ProductGroup("ترکیبی"),
-            new ProductGroup("فایل ادیت شده")
+            new Item("شاسی"),
+            new Item("قاب"),
+            new Item("چاپ"),
+            new Item("آلبوم"),
+            new Item("ترکیبی"),
+            new Item("فایل ادیت شده")
         ];
-        for (int i = 0; i < productGroups.Length; i++)
-        {
-            var productGroup = productGroups[i];
-            productGroup.Active = true;
-            productGroup.CreationTime = _creationTime;
-            productGroup.CreatedById = _creationBy;
-            productGroup.TenantId = tenantId;
-        }
-        return productGroups;
     }
+
     #endregion
     #region NotificationTemplates
     private NotificationTemplate[] GetNotificationTemplates()
@@ -370,6 +374,20 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
                 Keywords = DesignerStepChange.Keys.GetAllKeysForDesignerStepChangeToPre,
                 DescForUser = DesignerStepChange.DesignerStepChangeToPreUserDesc,
                 TemplateText = DesignerStepChange.DesignerStepChangeToPreText
+            },new NotificationTemplate
+            {
+                Key = EditorStepChange.EditorStepChangeKey,
+                Title = EditorStepChange.EditorStepChangeTitle,
+                Keywords = EditorStepChange.Keys.GetAllKeysForEditorStepChange,
+                DescForUser = EditorStepChange.EditorStepChangeUserDesc,
+                TemplateText = EditorStepChange.EditorStepChangeText
+            },new NotificationTemplate
+            {
+                Key = EditorStepChange.EditorStepChangeToPreKey,
+                Title = EditorStepChange.EditorStepChangeToPreTitle,
+                Keywords = EditorStepChange.Keys.GetAllKeysForEditorStepChangeToPre,
+                DescForUser = EditorStepChange.EditorStepChangeToPreUserDesc,
+                TemplateText = EditorStepChange.EditorStepChangeToPreText
             },
             new NotificationTemplate
             {
@@ -389,6 +407,8 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             notificationTemplate.TenantId = tenantId;
             notificationTemplate.SendToMother = true;
             notificationTemplate.SendToFather = true;
+            notificationTemplate.CreatedById = _creationBy;
+            notificationTemplate.CreationTime = _creationTime;
             notificationTemplate.SendSms = true;
             notificationTemplate.IsBaseTemplate = true;
         }

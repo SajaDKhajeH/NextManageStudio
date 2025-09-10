@@ -21,7 +21,6 @@ public partial class StudioUnitOfWork
     public DbSet<InvoiceDetail> InvoiceDetails => _context.Set<InvoiceDetail>();
     public DbSet<InvoiceChange> InvoiceChanges => _context.Set<InvoiceChange>();
     public DbSet<Product> Products => _context.Set<Product>();
-    public DbSet<ProductGroup> ProductGroups => _context.Set<ProductGroup>();
     public DbSet<Permission> Permissions => _context.Set<Permission>();
     public DbSet<DataPermission> DataPermissions => _context.Set<DataPermission>();
     public DbSet<Page> Pages => _context.Set<Page>();
@@ -29,9 +28,13 @@ public partial class StudioUnitOfWork
     public DbSet<Notification> Notifications => _context.Set<Notification>();
     public DbSet<NotificationTemplate> NotificationTemplates => _context.Set<NotificationTemplate>();
     public DbSet<Cost> Costs => _context.Set<Cost>();
-    public DbSet<Pay> Payments => _context.Set<Pay>();
+    public DbSet<Transaction> Transactions => _context.Set<Transaction>();
+    public DbSet<OnlinePayment> OnlinePayments => _context.Set<OnlinePayment>();
+    public DbSet<ShortUrl> ShortUrls => _context.Set<ShortUrl>();
     public DbSet<Schedule> Schedules => _context.Set<Schedule>();
     public DbSet<Project> Projects => _context.Set<Project>();
+    public DbSet<ProjectLog> ProjectLogs => _context.Set<ProjectLog>();
+    public DbSet<ProjectDesc> ProjectDescs => _context.Set<ProjectDesc>();
     public DbSet<ProjectExpense> ProjectExpenses => _context.Set<ProjectExpense>();
     public DbSet<ProjectFile> ProjectFiles => _context.Set<ProjectFile>();
     public DbSet<ProjectStatus> ProjectStatuses => _context.Set<ProjectStatus>();

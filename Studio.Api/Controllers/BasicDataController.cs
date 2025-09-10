@@ -20,100 +20,106 @@ namespace Studio.Api.Controllers;
 public class BasicDataController : BaseController
 {
     [HttpPost]
-    public async Task<ActionResult<Result<Guid>>> Create(CreateItemCommand command)
-        => await Mediator.Send(command);
+    public async Task<ActionResult<Result<long>>> Create(CreateItemCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
     [HttpPost]
-    public async Task<ActionResult<Result<Guid>>> CreateSubItems(CreateSubItemsCommand command)
-        => await Mediator.Send(command);
+    public async Task<ActionResult<Result<long>>> CreateSubItems(CreateSubItemsCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
     [HttpPut]
-    public async Task<ActionResult<Result<Guid>>> Update(UpdateItemCommand command)
-        => await Mediator.Send(command);
+    public async Task<ActionResult<Result<long>>> Update(UpdateItemCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
     [HttpDelete]
-    public async Task<ActionResult<Result>> Delete([FromQuery] Guid id)
-        => await Mediator.Send(new DeleteItemCommand(id));
+    public async Task<ActionResult<Result>> Delete([FromQuery] long id, CancellationToken ct)
+        => await Mediator.Send(new DeleteItemCommand(id), ct);
     [HttpGet]
-    public async Task<ActionResult<PaginatedResultDto<ItemDto>>> GetItems([FromQuery] GetItemsQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<PaginatedResultDto<ItemDto>>> GetItems([FromQuery] GetItemsQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<Result<GetItemDto>>> Get([FromQuery] GetItemQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<Result<GetItemDto>>> Get([FromQuery] GetItemQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<List<ItemComboBoxDto>>> Hospitals([FromQuery] GetAllItemsQuery query)
+    public async Task<ActionResult<List<ItemComboBoxDto>>> Hospitals([FromQuery] GetAllItemsQuery query, CancellationToken ct)
     {
         query.CategoryId = (short)Categories.HospitalOfBirth;
-        return await Mediator.Send(query);
+        return await Mediator.Send(query, ct);
     }
     [HttpGet]
-    public async Task<ActionResult<List<ItemComboBoxDto>>> Locations([FromQuery] GetAllItemsQuery query)
+    public async Task<ActionResult<List<ItemComboBoxDto>>> Locations([FromQuery] GetAllItemsQuery query, CancellationToken ct)
     {
         query.CategoryId = (short)Categories.Location;
-        return await Mediator.Send(query);
+        return await Mediator.Send(query, ct);
     }
     [HttpGet]
-    public async Task<ActionResult<List<ItemComboBoxDto>>> ProjectMaterials([FromQuery] GetAllItemsQuery query)
+    public async Task<ActionResult<List<ItemComboBoxDto>>> ProjectMaterials([FromQuery] GetAllItemsQuery query, CancellationToken ct)
     {
         query.CategoryId = (short)Categories.ProjectMaterial;
-        return await Mediator.Send(query);
+        return await Mediator.Send(query, ct);
     }
     [HttpGet]
-    public async Task<ActionResult<List<ItemComboBoxDto>>> DiscoveryMethods([FromQuery] GetAllItemsQuery query)
+    public async Task<ActionResult<List<ItemComboBoxDto>>> DiscoveryMethods([FromQuery] GetAllItemsQuery query, CancellationToken ct)
     {
         query.CategoryId = (short)Categories.DiscoveryMethod;
-        return await Mediator.Send(query);
+        return await Mediator.Send(query, ct);
     }
     [HttpGet]
-    public async Task<ActionResult<List<ItemComboBoxDto>>> ExpenseTypes([FromQuery] GetAllItemsQuery query)
+    public async Task<ActionResult<List<ItemComboBoxDto>>> ExpenseTypes([FromQuery] GetAllItemsQuery query, CancellationToken ct)
     {
         query.CategoryId = (short)Categories.ExpenseType;
-        return await Mediator.Send(query);
+        return await Mediator.Send(query, ct);
     }
     [HttpGet]
-    public async Task<ActionResult<List<ItemComboBoxDto>>> PayTypes([FromQuery] GetAllItemsQuery query)
+    public async Task<ActionResult<List<ItemComboBoxDto>>> PayTypes([FromQuery] GetAllItemsQuery query, CancellationToken ct)
     {
         query.CategoryId = (short)Categories.PayType;
-        return await Mediator.Send(query);
+        return await Mediator.Send(query, ct);
     }
     [HttpGet]
-    public async Task<ActionResult<List<ItemComboBoxDto>>> FundAndBanks([FromQuery] GetAllItemsQuery query)
+    public async Task<ActionResult<List<ItemComboBoxDto>>> ProductGroups([FromQuery] GetAllItemsQuery query, CancellationToken ct)
+    {
+        query.CategoryId = (short)Categories.ProductGroup;
+        return await Mediator.Send(query, ct);
+    }
+    [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> FundAndBanks([FromQuery] GetAllItemsQuery query, CancellationToken ct)
     {
         query.CategoryId = (short)Categories.FundAndBank;
-        return await Mediator.Send(query);
+        return await Mediator.Send(query, ct);
     }
     [HttpGet]
-    public async Task<ActionResult<List<GetAllSubItemsDto>>> GetSubItems([FromQuery] GetAllSubItemsQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<List<GetAllSubItemsDto>>> GetSubItems([FromQuery] GetAllSubItemsQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<List<ItemComboBoxDto>>> ProjectTypes([FromQuery] GetAllItemsQuery query)
+    public async Task<ActionResult<List<ItemComboBoxDto>>> ProjectTypes([FromQuery] GetAllItemsQuery query, CancellationToken ct)
     {
         query.CategoryId = (short)Categories.ProjectType;
-        return await Mediator.Send(query);
+        return await Mediator.Send(query, ct);
     }
     [HttpGet]
-    public async Task<ActionResult<List<ItemComboBoxDto>>> FailedProjectReasons([FromQuery] GetAllItemsQuery query)
+    public async Task<ActionResult<List<ItemComboBoxDto>>> FailedProjectReasons([FromQuery] GetAllItemsQuery query, CancellationToken ct)
     {
         query.CategoryId = (short)Categories.FailedProjectReason;
-        return await Mediator.Send(query);
+        return await Mediator.Send(query, ct);
     }
-    
+
     [HttpGet]
-    public async Task<ActionResult<List<ItemComboBoxDto>>> GetCancelScheduleReasons([FromQuery] GetAllItemsQuery query)
+    public async Task<ActionResult<List<ItemComboBoxDto>>> GetCancelScheduleReasons([FromQuery] GetAllItemsQuery query, CancellationToken ct)
     {
         query.CategoryId = (short)Categories.ScheduleCancelationReason;
-        return await Mediator.Send(query);
+        return await Mediator.Send(query, ct);
     }
     [HttpGet]
-    public async Task<ActionResult<List<CategoryDto>>> GetCategories([FromQuery] GetAllCategoriesQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<List<CategoryDto>>> GetCategories([FromQuery] GetAllCategoriesQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<List<GetAllItemsDetailedDto>>> GetDesignerSteps([FromQuery] GetAllItemsDetailedQuery query)
+    public async Task<ActionResult<List<GetAllItemsDetailedDto>>> GetDesignerSteps([FromQuery] GetAllItemsDetailedQuery query, CancellationToken ct)
     {
         query.CategoryId = (short)Categories.DesignerSteps;
-        return await Mediator.Send(query);
+        return await Mediator.Send(query, ct);
     }
     [HttpGet]
-    public async Task<ActionResult<List<GetAllItemsDetailedDto>>> GetEditorSteps([FromQuery] GetAllItemsDetailedQuery query)
+    public async Task<ActionResult<List<GetAllItemsDetailedDto>>> GetEditorSteps([FromQuery] GetAllItemsDetailedQuery query, CancellationToken ct)
     {
         query.CategoryId = (short)Categories.EditorSteps;
-        return await Mediator.Send(query);
+        return await Mediator.Send(query, ct);
     }
 }

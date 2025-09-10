@@ -9,7 +9,6 @@ public class CategoryConfig : IEntityTypeConfiguration<Category>
 {
     public void Configure(EntityTypeBuilder<Category> entity)
     {
-
         entity.Property(e => e.Id)
            .ValueGeneratedNever();
 

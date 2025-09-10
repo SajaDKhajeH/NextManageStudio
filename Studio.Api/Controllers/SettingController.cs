@@ -5,23 +5,23 @@ using Studio.Application.Features.Products.Queries.GetSetting;
 using Studio.Shared.Constants;
 
 namespace Studio.Api.Controllers;
-public class SettingController(ITenantService tenantService) : BaseController
+public class SettingController(ICurrentTenantService tenantService) : BaseController
 {
     [HttpGet]
     [Authorize]
-    public async Task<ActionResult<bool>> IsToman()
+    public async Task<ActionResult<bool>> IsToman(CancellationToken ct)
     {
-        var isToman = await Mediator.Send(new GetSettingQuery(SettingKeys.IsToman));
+        var isToman = await Mediator.Send(new GetSettingQuery(SettingKeys.IsToman), ct);
         return isToman == "1";
     }
     [HttpGet]
     [Authorize]
-    public async Task<ActionResult<byte>> TaxPercent()
+    public async Task<ActionResult<byte>> TaxPercent(CancellationToken ct)
     {
-        var taxPercent = await Mediator.Send(new GetSettingQuery(SettingKeys.TaxPercent)) ?? "0";
+        var taxPercent = await Mediator.Send(new GetSettingQuery(SettingKeys.TaxPercent), ct) ?? "0";
         return byte.Parse(taxPercent);
     }
     [HttpGet]
     public async Task<ActionResult<string>> StudioName()
-        => tenantService.CurrentTenant.TenantName;
+        => await Task.FromResult(tenantService.CurrentTenant.TenantName);
 }

@@ -2,5 +2,5 @@
 
 public class GetAllProductsQuery : IRequest<List<GetAllProductsDto>>
 {
-    public int GroupId { get; set; }
+    public long GroupId { get; set; }
 }

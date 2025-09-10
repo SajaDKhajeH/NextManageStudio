@@ -2,7 +2,7 @@
 
 public class ProjectCheckListDto
 {
-    public Guid ItemId { get; set; }
+    public long ItemId { get; set; }
     public string Title { get; set; }
     public bool? IsDone { get; set; }
     public string DoneBy { get; set; }

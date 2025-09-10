@@ -1,20 +1,27 @@
-﻿using Studio.Shared.Extentions;
+﻿using Studio.Domain.ValueObjects;
+using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
 
-public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetAllProjectsWithDetailQuery, Result<List<GetAllProjectsWithDetailViewModel>>>
+public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetAllProjectsWithDetailQuery, Result<List<GetAllProjectsWithDetailVM>>>
 {
-    public async Task<Result<List<GetAllProjectsWithDetailViewModel>>> Handle(GetAllProjectsWithDetailQuery request, CancellationToken cancellationToken)
+    public async Task<Result<List<GetAllProjectsWithDetailVM>>> Handle(GetAllProjectsWithDetailQuery request, CancellationToken cancellationToken)
     {
-        var projectsQuery = uow.Projects.AsQueryable();
+        var projectsQuery = uow.Projects
+            .AsQueryable();
 
-        if (!string.IsNullOrEmpty(request.StartDate))
+        var startDate = new PersianDate(request.StartDate);
+        if (startDate.HasDate && startDate.IsValidDate)
         {
-            //projectsQuery = projectsQuery.Where(x => x.StartDate > request.StartDate);
+            projectsQuery = projectsQuery.Where(x => x.StartDateMiladi.Date >= startDate.MiladiDate);
         }
-        if (!string.IsNullOrEmpty(request.EndDate))
+        var endDate = new PersianDate(request.EndDate);
+        if (endDate.HasDate && endDate.IsValidDate)
         {
-            //projectsQuery = projectsQuery.Where(x => x.EndDate > request.EndDate);
+            projectsQuery =
+                projectsQuery
+                .Where(x => x.EndDateMiladi != null && ((DateTime)x.EndDateMiladi).Date <= endDate.MiladiDate);
+
         }
         if (request.FamilyId.HasValue)
         {
@@ -26,11 +33,11 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
         }
         if (request.DesignerId.HasValue)
         {
-            projectsQuery = projectsQuery.Where(x => x.DesginerId == request.DesignerId);
+            projectsQuery = projectsQuery.Where(x => x.DesignerId == request.DesignerId);
         }
         if (request.PhotographerId.HasValue)
         {
-            projectsQuery = projectsQuery.Where(x => x.Pictures.Any(y => y.WorkerId == request.PhotographerId));
+            projectsQuery = projectsQuery.Where(x => x.ProjectFiles.Any(y => y.WorkerId == request.PhotographerId && y.ProjectFileType == Domain.Enums.ProjectFileTypes.Picture));
         }
         if (request.EditorId.HasValue)
         {
@@ -38,7 +45,7 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
         }
         if (request.VideographerId.HasValue)
         {
-            projectsQuery = projectsQuery.Where(x => x.Videos.Any(y => y.WorkerId == request.VideographerId));
+            projectsQuery = projectsQuery.Where(x => x.ProjectFiles.Any(y => y.WorkerId == request.VideographerId && y.ProjectFileType == Domain.Enums.ProjectFileTypes.Video));
         }
         if (request.DesignerStep.HasValue)
         {
@@ -48,15 +55,20 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
         {
             projectsQuery = projectsQuery.Where(x => x.EditorStepId == request.EditorStep.Value);
         }
+        if (request.CreatorId.HasValue)
+        {
+            projectsQuery = projectsQuery.Where(x => x.CreatedById == request.CreatorId.Value);
+        }
+
         var projects = await projectsQuery
             .Join(uow.Users, p => p.CreatedById, u => u.Id, (p, u) => new { P = p, U = u })
-            .Select(x => new GetAllProjectsWithDetailViewModel
+            .Select(x => new GetAllProjectsWithDetailVM
             {
                 Id = x.P.Id,
                 Title = x.P.Title,
                 Family = x.P.Family.Title,
                 Urgent = x.P.IsForce,
-                DebtAmount = x.P.Invoices.Sum(x => x.SumPrice - x.SumDiscount) - x.P.Payments.Sum(x => x.BesPrice),
+                DebtAmount = x.P.Family.Transactions.Sum(x => x.BedPrice - x.BesPrice),
                 Date = x.P.StartDate,
                 EndDateMiladi = x.P.EndDateMiladi,
                 CreationDate = x.P.CreationTime.ToShamsi(),
@@ -69,6 +81,11 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
                 EditorStep = x.P.EditorStep == null ? "---" : x.P.EditorStep.Title,
             }).ToListAsync(cancellationToken);
 
-        return Result<List<GetAllProjectsWithDetailViewModel>>.Ok(projects);
+        if (request.OnlyIndeptedFamilies)
+        {
+            projects = projects.Where(x => x.DebtAmount > 0).ToList();
+        }
+
+        return Result<List<GetAllProjectsWithDetailVM>>.Ok(projects);
     }
 }

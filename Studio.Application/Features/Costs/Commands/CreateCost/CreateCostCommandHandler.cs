@@ -2,9 +2,9 @@
 using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Costs.Commands.CreateCost;
-public class CreateCostCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateCostCommand, Result<Guid>>
+public class CreateCostCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateCostCommand, Result<long>>
 {
-    public async Task<Result<Guid>> Handle(CreateCostCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CreateCostCommand request, CancellationToken cancellationToken)
     {
         var cost = new Cost
         {
@@ -22,9 +22,9 @@ public class CreateCostCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
         var result = await uow.SaveChangesAsync(cancellationToken);
         if (!result.Success)
         {
-            return result.Failed<Guid>();
+            return result.Failed<long>();
         }
 
-        return Result<Guid>.Ok(cost.Id);
+        return Result<long>.Ok(cost.Id);
     }
 }

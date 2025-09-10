@@ -5,7 +5,7 @@ namespace Studio.Application.Features.Families.Queries.GetAllFamilies;
 public class GetAllFamiliesQueryHandler(IStudioUnitOfWork uow)
     : IRequestHandler<GetAllFamiliesQuery, List<ItemComboBoxDto>>
 {
-    public async Task<List<ItemComboBoxDto>> Handle(GetAllFamiliesQuery request, CancellationToken cancellationToken = default)
+    public async Task<List<ItemComboBoxDto>> Handle(GetAllFamiliesQuery request, CancellationToken cancellationToken)
     {
         var families = await uow.ViewFamilies
             .Where(x => x.Active)

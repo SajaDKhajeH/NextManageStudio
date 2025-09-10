@@ -1,6 +1,7 @@
 ﻿using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Studio.Application.Common.Interfaces;
 using System.Data;
 using System.Text;
 
@@ -10,20 +11,22 @@ public static class ConfigureServices
 {
     public static IServiceCollection RegisterApiServices(this IServiceCollection services, IConfiguration configuration)
     {
-        // Add services to the container.
+        using var scope = services.BuildServiceProvider().CreateScope();
+        var connectionFactory = scope.ServiceProvider.GetRequiredService<ISqlConnectionFactory>();
+        var sql = "SELECT DomainName FROM base.Tenant WHERE Active=1";
+        var db = connectionFactory.CreateOpenConnectionAsync(default).GetAwaiter().GetResult();
+        var origins = db.Query<string>(sql).ToArray();//never be async
+        var o = new List<string>();
+        o.AddRange(origins.Select(x => $"http://{x}").ToArray());
+        o.AddRange(origins.Select(x => $"https://{x}").ToArray());
+        o.Add("http://localhost:57706");//"http://front.studiomanagement.ir"
         services.AddCors(options =>
         {
             options.AddPolicy("TenantCORS",
-                async builder =>
+                //never be async
+                builder =>
                 {
-                    using var scope = services.BuildServiceProvider().CreateScope();
-                    var db = scope.ServiceProvider.GetRequiredService<IDbConnection>();
-                    var sql = "SELECT DomainName FROM base.Tenant WHERE Active=1";
-                    var origins = (await db.QueryAsync<string>(sql)).ToArray();
-                    var o = new List<string>();
-                    o.AddRange(origins.Select(x => $"http://{x}").ToArray());
-                    o.AddRange(origins.Select(x => $"https://{x}").ToArray());
-                    o.Add("http://localhost:60582");//"http://front.studiomanagement.ir"
+
                     builder.WithOrigins(o.ToArray())
                            .AllowAnyHeader()
                            .AllowAnyMethod()

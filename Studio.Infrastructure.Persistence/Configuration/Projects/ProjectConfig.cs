@@ -33,7 +33,7 @@ public class ProjectConfig : IEntityTypeConfiguration<Project>
             .HasMaxLength(10)
             .IsFixedLength()
             .IsUnicode(false)
-            .IsRequired();
+            .IsRequired(false);
 
         entity.Property(e => e.StartDateMiladi)
             .HasColumnType("datetime2(0)")
@@ -42,7 +42,25 @@ public class ProjectConfig : IEntityTypeConfiguration<Project>
 
         entity.Property(e => e.EndDateMiladi)
             .HasColumnType("datetime2(0)")
-            .HasDefaultValueSql("GETDATE()")
-            .IsRequired();
+            .IsRequired(false);
+
+        entity.HasOne(x => x.Status)
+            .WithMany()
+            .HasForeignKey(x => x.StatusId)
+            .HasConstraintName("FK_Project_ProjectStatus_StatusId")
+            .OnDelete(DeleteBehavior.NoAction);
+
+        entity.HasOne(x => x.ProjectType)
+            .WithMany()
+            .HasForeignKey(x => x.ProjectTypeId)
+            .HasConstraintName("FK_Project_Item_ProjectTypeId")
+            .OnDelete(DeleteBehavior.NoAction);
+
+        entity.HasOne(x => x.Family)
+            .WithMany()
+            .HasForeignKey(x => x.FamilyId)
+            .HasConstraintName("FK_Project_Family_FamilyId")
+            .OnDelete(DeleteBehavior.NoAction);
+
     }
 }

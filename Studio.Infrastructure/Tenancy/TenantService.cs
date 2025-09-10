@@ -4,7 +4,7 @@ using Studio.Shared.Tenancy;
 
 namespace Studio.Infrastructure.Tenancy;
 
-public class TenantService(IHttpContextAccessor httpContextAccessor) : ITenantService
+public class TenantService(IHttpContextAccessor httpContextAccessor) : ICurrentTenantService
 {
-    public TenantContext CurrentTenant => httpContextAccessor.HttpContext.Items["TenantContext"] as TenantContext;
+    public TenantContext CurrentTenant => httpContextAccessor.HttpContext?.Items["TenantContext"] as TenantContext;
 }

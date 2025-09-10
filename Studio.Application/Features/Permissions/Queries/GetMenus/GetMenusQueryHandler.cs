@@ -5,10 +5,10 @@ namespace Studio.Application.Features.Permissions.Queries.GetMenus
     public class GetMenusHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService) : 
         IRequestHandler<GetMenusQuery, List<MenusDto>>
     {
-        public async Task<List<MenusDto>> Handle(GetMenusQuery request, CancellationToken cancellationToken = default)
+        public async Task<List<MenusDto>> Handle(GetMenusQuery request, CancellationToken cancellationToken)
         {
             var pagesQuery = uow.Pages.Where(x => x.ShowOnMenu).AsQueryable();
-            if (!currentUserService.Roles.Any(x => x == Domain.Enums.Roles.Admin))
+            if (currentUserService.Role != Domain.Enums.Roles.Admin)
             {
                 var userRoleId = currentUserService.UserRoleId;
                 pagesQuery = pagesQuery.Where(x => x.Permissions.Any(y => y.UserRole.Id == userRoleId));

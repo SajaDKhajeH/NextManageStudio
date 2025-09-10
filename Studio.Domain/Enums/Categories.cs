@@ -10,6 +10,7 @@ public enum Categories : short
     Location = 60,//لوکیشن
     FundAndBank = 70,//صندوق و بانک
     ProjectType = 80,//نوع پروژه
+    ProductGroup = 85,//گروه محصول
     ProjectMaterial = 90,//تجهیزات پروژه
     ScheduleCancelationReason = 100,//علت لغو نوبت
     FailedProjectReason = 110,//علت عدم موفقیت پروژه

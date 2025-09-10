@@ -2,7 +2,7 @@
 
 public class CostDto
 {
-    public Guid Id { get; set; }
+    public long Id { get; set; }
     public string PayFrom { get; set; }
     public string Date { get; set; }
     public string ExpenseType { get; set; }

@@ -11,7 +11,20 @@ public class InvoiceDetailConfig : IEntityTypeConfiguration<InvoiceDetail>
     {
         entity.SetBaseEntityConfig();
 
-        entity.HasKey(d => d.Id);
+        entity.Property(d => d.Price)
+         .HasColumnType("decimal(18,2)")
+        .IsRequired();
+
+        entity.Property(d => d.Count)
+        .IsRequired();
+
+        entity.Property(d => d.SumPrice)
+         .HasColumnType("decimal(18,2)")
+        .IsRequired();
+
+        entity.Property(d => d.Description)
+        .HasMaxLength(4000)
+        .IsRequired(false);
 
         entity
         .HasOne(d => d.Invoice)
@@ -23,19 +36,6 @@ public class InvoiceDetailConfig : IEntityTypeConfiguration<InvoiceDetail>
         .HasOne(d => d.Product)
         .WithMany()
         .HasForeignKey(d => d.ProductId)
-        .OnDelete(DeleteBehavior.Restrict);
-
-        entity.Property(d => d.Price)
-        .IsRequired();
-
-        entity.Property(d => d.Count)
-        .IsRequired();
-
-        entity.Property(d => d.SumPrice)
-        .IsRequired();
-
-        entity.Property(d => d.Description)
-        .HasMaxLength(4000)
-        .IsRequired(false);
+        .OnDelete(DeleteBehavior.NoAction);
     }
 }

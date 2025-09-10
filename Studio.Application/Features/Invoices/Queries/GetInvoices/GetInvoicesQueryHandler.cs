@@ -3,72 +3,46 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Invoices.Queries.GetInvoices;
 
-public class GetInvoicesQueryHandler(IStudioUnitOfWork applicationUnitOfWork)
+public class GetInvoicesQueryHandler(IStudioUnitOfWork uow)
  : IRequestHandler<GetInvoicesQuery, PaginatedResultDto<InvoiceDto>>
 {
-    private readonly IStudioUnitOfWork _uow = applicationUnitOfWork;
-
-    public async Task<PaginatedResultDto<InvoiceDto>> Handle(GetInvoicesQuery request, CancellationToken cancellationToken = default)
+    public async Task<PaginatedResultDto<InvoiceDto>> Handle(GetInvoicesQuery request, CancellationToken cancellationToken)
     {
         var fromDate = request.FromDate.ToEnglishNumber();
         var toDate = request.ToDate.ToEnglishNumber();
-        // var factorStatus = await _uow.Data.SelectByTypeId(DefaultDataIDs.DataType_FactorStatus).ToListAsync(cancellationToken);
 
-        // دریافت اطلاعات فاکتورها
-        var factorsQuery = _uow.Invoices
+        var invoiceQuery = uow.Invoices
         .AsQueryable();
 
         if (!string.IsNullOrEmpty(request.SearchText))
         {
-            factorsQuery = factorsQuery.Where(f =>
+            invoiceQuery = invoiceQuery.Where(f =>
             f.Family.Title.Contains(request.SearchText));
         }
 
         if (!string.IsNullOrEmpty(fromDate) && !string.IsNullOrEmpty(toDate))
         {
-            factorsQuery = factorsQuery.Where(f =>
+            invoiceQuery = invoiceQuery.Where(f =>
             f.Date.CompareTo(fromDate) >= 0 &&
             f.Date.CompareTo(toDate) <= 0);
         }
-
-        //if (request.CauserId.HasValue)
-        //{
-        //    factorsQuery = factorsQuery.Where(f =>
-        //    f.CauserId == request.CauserId.Value);
-        //}
-
-        //if (request.RoleId.HasValue && request.RoleId.Value == DefaultDataIDs.Role_Designer)
-        //{
-        //    // محدود کردن براساس نقش "Designer"
-        //    factorsQuery = factorsQuery.Where(f =>
-        //    f.StatusId == DefaultDataIDs.FactorStatus_ReadyForDesign ||
-        //    f.DesignerId == LoginedUser.Id);
-        //}
-        //else if (request.RoleId.HasValue && request.RoleId.Value == DefaultDataIDs.Role_DesignSupervisor)
-        //{
-        //    // محدود کردن براساس نقش "Design Supervisor"
-        //    var designers = await _uow.Personnel.ByRole(DefaultDataIDs.Role_Designer).ToListAsync(cancellationToken);
-        //    factorsQuery = factorsQuery.Where(f =>
-        //    f.StatusId == DefaultDataIDs.FactorStatus_ReadyForDesign ||
-        //    f.DesignerId == LoginedUser.Id ||
-        //    designers.Any(d => d.P_Id == f.DesignerId));
-        //}
-
-        // صفحه‌بندی داده‌ها
-        var totalCount = await factorsQuery.CountAsync();
-        var items = await factorsQuery
+        
+        var totalCount = await invoiceQuery.CountAsync();
+        var items = await invoiceQuery
         .Skip(request.PageIndex * request.PageSize)
         .Take(request.PageSize)
-        .Select(x => new InvoiceDto
+        .Select(i => new InvoiceDto
         {
-            Id = x.Id,
-            FamilyId = x.FamilyId,
-            FamilyTitle = x.Family.Title,
-            InvoiceNumber = x.InvoiceNumber,
-            Date = x.Date,
-            SumPrice = x.SumPrice,
-            SumDiscount = x.SumDiscount,
-            FinanStatus = (x.FinalPrice - x.PaidPrice).ToFinanPrice()
+            Id = i.Id,
+            FamilyId = i.FamilyId,
+            FamilyTitle = i.Family.Title,
+            InvoiceNumber = i.InvoiceNumber,
+            Date = i.Date,
+            SumPrice = i.SumPrice + i.TaxPrice,
+            FinalPrice = i.FinalPrice,
+            SumDiscount = i.SumDiscount,
+            FinanStatus = i.Family.Transactions.Sum(t => t.BedPrice - t.BesPrice).ToFinanPrice(),
+            DebitPrice = i.Family.Transactions.Sum(t => t.BedPrice - t.BesPrice)
         }).ToListAsync(cancellationToken);
 
         return new PaginatedResultDto<InvoiceDto>

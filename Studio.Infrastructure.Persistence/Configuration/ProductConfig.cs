@@ -30,9 +30,11 @@ public class ProductConfig : IEntityTypeConfiguration<Product>
         entity.Property(p => p.Description)
         .HasMaxLength(4000);
 
-        entity.HasOne(p => p.Group)
+        entity.HasOne(x => x.Group)
         .WithMany()
-        .HasForeignKey(p => p.GroupId)
+        .HasForeignKey(x => x.GroupId)
+        .HasConstraintName("FK_Product_Item_GroupId")
         .OnDelete(DeleteBehavior.Cascade);
+
     }
 }

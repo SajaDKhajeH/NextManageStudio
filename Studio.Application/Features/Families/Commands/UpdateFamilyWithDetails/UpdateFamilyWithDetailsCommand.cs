@@ -4,5 +4,5 @@ namespace Studio.Application.Features.Families.Commands.UpdateFamilyWithDetails;
 
 public class UpdateFamilyWithDetailsCommand : CreateFamilyWithDetailsCommand
 {
-    public Guid Id { get; set; }
+    public long Id { get; set; }
 }

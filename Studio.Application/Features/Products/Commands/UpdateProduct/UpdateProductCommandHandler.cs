@@ -1,8 +1,8 @@
 ﻿namespace Studio.Application.Features.Products.Commands.UpdateProduct;
 
-public class UpdateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<UpdateProductCommand, Result<Guid>>
+public class UpdateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<UpdateProductCommand, Result<long>>
 {
-    public async Task<Result<Guid>> Handle(UpdateProductCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(UpdateProductCommand request, CancellationToken cancellationToken)
     {
         bool duplicateProduct = await uow.Products
                 .Where
@@ -14,14 +14,14 @@ public class UpdateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
 
         if (duplicateProduct)
         {
-            return Result<Guid>.Failed("کالا با این عنوان وجود دارد");
+            return Result<long>.Failed("کالا با این عنوان وجود دارد");
         }
 
         var product = await uow.Products.FindAsync(request.Id, cancellationToken);
 
         if (product == null)
         {
-            return Result<Guid>.Failed("کالایی با این شناسه یافت نشد!");
+            return Result<long>.Failed("کالایی با این شناسه یافت نشد!");
         }
         product.Title = request.Title;
         product.Active = request.Active;
@@ -38,8 +38,8 @@ public class UpdateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
         var result = await uow.SaveChangesAsync(cancellationToken);
         if (!result.Success)
         {
-            return Result<Guid>.Failed(result.Message);
+            return Result<long>.Failed(result.Message);
         }
-        return Result<Guid>.Ok(product.Id);
+        return Result<long>.Ok(product.Id);
     }
 }

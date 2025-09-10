@@ -6,6 +6,7 @@ public class GetTemplateQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
     {
         var notification = await uow.NotificationTemplates
             .Include(x => x.Users)
+            .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
 
         if (notification == null)

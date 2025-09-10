@@ -5,7 +5,7 @@ namespace Studio.Application.Features.Projects.Queries.GetAllProjects;
 public class GetAllProjectsQueryHandler(IStudioUnitOfWork uow)
 : IRequestHandler<GetAllProjectsQuery, List<ItemComboBoxDto>>
 {
-    public async Task<List<ItemComboBoxDto>> Handle(GetAllProjectsQuery request, CancellationToken cancellationToken = default)
+    public async Task<List<ItemComboBoxDto>> Handle(GetAllProjectsQuery request, CancellationToken cancellationToken)
     {
         var projects = await uow.Projects
             .Select(x => new ItemComboBoxDto

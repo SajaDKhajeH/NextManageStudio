@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Studio.Domain.Entities;
 using Studio.Infrastructure.Persistence.Extensions;
+using System.Reflection.Emit;
 
 namespace Studio.Infrastructure.Persistence.Configuration;
 
@@ -40,6 +41,8 @@ public class FamilyConfig : IEntityTypeConfiguration<Family>
         entity.Property(f => f.Description)
         .HasMaxLength(500)
         .HasDefaultValue(string.Empty);
+
+
 
         entity.Property(e => e.MarriageDateMiladi)
             .HasColumnType("datetime2(0)")

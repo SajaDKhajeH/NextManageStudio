@@ -2,7 +2,7 @@
 
 public class GetProjectStatusDto
 {
-    public Guid Id { get; set; }
+    public long Id { get; set; }
     public string Title { get; set; }
     public int Priority { get; set; }
     public byte Step { get; set; }

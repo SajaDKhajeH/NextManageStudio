@@ -2,7 +2,7 @@
 
 public class GetTemplateDto
 {
-    public Guid Id { get; set; }
+    public long Id { get; set; }
     public string Title { get; set; }
     public string TemplateText { get; set; }
     public string Keywords { get; set; }
@@ -12,5 +12,5 @@ public class GetTemplateDto
     public int SendDaysToEvent { get; set; }
     public int Priority { get; set; }
     public bool Active { get; set; }
-    public Guid[] Users { get; set; }
+    public long[] Users { get; set; }
 }

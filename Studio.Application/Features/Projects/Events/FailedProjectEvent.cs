@@ -4,7 +4,7 @@ namespace Studio.Application.Features.Projects.Events;
 
 internal class FailedProjectEvent : IDomainEvent, INotification
 {
-    public Guid? FailedReasonId { get; set; }
+    public long? FailedReasonId { get; set; }
     public string FamilyTitle { get; set; }
     public DateTime OccurredOn { get; private set; }
 

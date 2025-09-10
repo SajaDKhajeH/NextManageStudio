@@ -3,21 +3,18 @@ using Studio.Domain.Entities.Permissions;
 
 namespace Studio.Application.Features.Permissions.Commands.CreatePermission;
 
-public class CreatePermissionCommandHandler(ITenantService tenantService,
-    ICurrentUserService currentUserService,
-    IStudioUnitOfWork uow)
-      : IRequestHandler<CreatePermissionCommand, Result>
+public class CreatePermissionCommandHandler(
+    ICurrentTenantService tenantService,
+    IStudioUnitOfWork uow
+): IRequestHandler<CreatePermissionCommand, Result>
 {
     public async Task<Result> Handle(CreatePermissionCommand request,
                                            CancellationToken cancellationToken)
     {
         var tenantId = tenantService.CurrentTenant.TenantId;
-        var userId = currentUserService.UserId;
         var createPermissions = request.PageIds.Select(x => new Permission
         {
             TenantId = tenantId,
-            CreationBy = userId,
-            CreationTime = DateTime.Now,
             PageId = x,
             UserRoleId = request.UserRoleId
         });

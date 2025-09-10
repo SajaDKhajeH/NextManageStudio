@@ -14,4 +14,4 @@ public record CreateUserCommand(
      int? MaxDiscount,
      string Desc,
      string Address
-    ) : IRequest<Result<Guid>>;
+    ) : IRequest<Result<long>>;

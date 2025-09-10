@@ -3,7 +3,7 @@
 public class AssignDataPermissionCommandHandler(IStudioUnitOfWork uow)
 : IRequestHandler<AssignDataPermissionCommand, Result>
 {
-    public async Task<Result> Handle(AssignDataPermissionCommand request, CancellationToken cancellationToken = default)
+    public async Task<Result> Handle(AssignDataPermissionCommand request, CancellationToken cancellationToken)
     {
         if (!request.Category.HasValue)
         {

@@ -3,7 +3,7 @@
 namespace Studio.Application.Features.Users.Commands.UpdateUser;
 
 public record UpdateUserCommand(
- Guid Id,
+ long Id,
  string FirstName,
  string LastName,
  bool Active,
@@ -15,4 +15,4 @@ public record UpdateUserCommand(
  int? MaxDiscount,
  string Desc,
  string Address
-) : IRequest<Result<Guid>>;
+) : IRequest<Result<long>>;

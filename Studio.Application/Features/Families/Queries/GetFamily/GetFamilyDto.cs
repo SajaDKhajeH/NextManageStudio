@@ -12,8 +12,8 @@ public class GetFamilyDto
     public bool Active { get; set; }
     public string Desc { get; set; }
     public string MarriageDate { get; set; }
-    public Guid? DiscoveryMethodId { get; set; }
+    public long? DiscoveryMethodId { get; set; }
     public List<ChildForFamilyDto> Children { get; set; }
 }
-public record ChildForFamilyDto(Guid Id, string Name, string BirthDate, Gender Gender, Guid? HospitalId);
-public record PersonForFamilyDto(Guid Id, string FirstName, string LastName, string Mobile, string BirthDate);
+public record ChildForFamilyDto(long Id, string Name, string BirthDate, Gender Gender, long? HospitalId);
+public record PersonForFamilyDto(long Id, string FirstName, string LastName, string Mobile, string BirthDate);

@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Studio.Domain.Entities;
+using Studio.Infrastructure.Persistence.Extensions;
 
 namespace Studio.Infrastructure.Persistence.Configuration;
 
@@ -8,20 +9,22 @@ public class NotificationTemplateConfig : IEntityTypeConfiguration<NotificationT
 {
     public void Configure(EntityTypeBuilder<NotificationTemplate> entity)
     {
+        entity.SetBaseEntityConfig();
+
         entity
             .Property(d => d.Title)
             .HasMaxLength(255)
             .IsRequired();
 
         entity
-   .Property(d => d.Priority)
-   .IsRequired()
-   .HasDefaultValue(0);
+            .Property(d => d.Priority)
+            .IsRequired()
+            .HasDefaultValue(0);
 
         entity
-   .Property(d => d.DescForUser)
-   .IsRequired(false)
-   .HasMaxLength(4000);
+            .Property(d => d.DescForUser)
+            .IsRequired(false)
+            .HasMaxLength(4000);
 
         entity
         .Property(d => d.SendToFather)

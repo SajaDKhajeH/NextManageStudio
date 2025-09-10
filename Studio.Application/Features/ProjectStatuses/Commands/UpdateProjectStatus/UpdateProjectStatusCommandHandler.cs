@@ -1,8 +1,8 @@
 ﻿namespace Studio.Application.Features.ProjectStatuses.Commands.UpdateProjectStatus
 {
-    public class UpdateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<UpdateProjectStatusCommand, Result<Guid>>
+    public class UpdateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<UpdateProjectStatusCommand, Result<long>>
     {
-        public async Task<Result<Guid>> Handle(UpdateProjectStatusCommand request, CancellationToken cancellationToken)
+        public async Task<Result<long>> Handle(UpdateProjectStatusCommand request, CancellationToken cancellationToken)
         {
             var stepKey = Domain.Enums.ProjectStatuses.Undefined;
 
@@ -21,7 +21,7 @@
                     .FirstOrDefaultAsync(cancellationToken);
                 if (successFinishedPriority != 0 && request.Priority > successFinishedPriority)
                 {
-                    return Result<Guid>.Failed($"اولویت باید کمتر از {successFinishedPriority} باشد");
+                    return Result<long>.Failed($"اولویت باید کمتر از {successFinishedPriority} باشد");
                 }
 
                 var failedFinishedPriority = await uow.ProjectStatuses.Where
@@ -31,7 +31,7 @@
                     .FirstOrDefaultAsync(cancellationToken);
                 if (failedFinishedPriority != 0 && request.Priority > failedFinishedPriority)
                 {
-                    return Result<Guid>.Failed($"اولویت باید کمتر از {failedFinishedPriority} باشد");
+                    return Result<long>.Failed($"اولویت باید کمتر از {failedFinishedPriority} باشد");
                 }
             }
 
@@ -44,7 +44,7 @@
                     .AnyAsync(cancellationToken);
 
                 if (hasSuccessFinishedStatus)
-                    return Result<Guid>.Failed("گزینه اتمام پروژه و موفق را فقط برای یک نوع میتوانید مشخص کنید");
+                    return Result<long>.Failed("گزینه اتمام پروژه و موفق را فقط برای یک نوع میتوانید مشخص کنید");
             }
 
             if (request.Step == ((byte)Domain.Enums.ProjectStatuses.FailedFinished))
@@ -56,7 +56,7 @@
                     .AnyAsync(cancellationToken);
 
                 if (hasFailedFinishedStatus)
-                    return Result<Guid>.Failed("گزینه اتمام پروژه و ناموفق را فقط برای یک نوع میتوانید مشخص کنید");
+                    return Result<long>.Failed("گزینه اتمام پروژه و ناموفق را فقط برای یک نوع میتوانید مشخص کنید");
             }
 
             var duplicatePriority = await uow.ProjectStatuses
@@ -64,14 +64,14 @@
                     .AnyAsync(cancellationToken);
 
             if (duplicatePriority)
-                return Result<Guid>.Failed("اولویت وارد شده تکراری است!");
+                return Result<long>.Failed("اولویت وارد شده تکراری است!");
 
             if (!request.Active)
             {
                 bool hasProject = await uow.Projects.AnyAsync(x => x.StatusId == request.Id, cancellationToken);
                 if (hasProject)
                 {
-                    return Result<Guid>.Failed("پروژه هایی با این وضعیت وجود دارند که باید اول یک فکری به حالشون بشه");
+                    return Result<long>.Failed("پروژه هایی با این وضعیت وجود دارند که باید اول یک فکری به حالشون بشه");
                 }
             }
 
@@ -80,7 +80,7 @@
                 .SingleOrDefaultAsync(cancellationToken);
             if (item == null)
             {
-                return Result<Guid>.Failed("موردی با این شناسه یافت نشد");
+                return Result<long>.Failed("موردی با این شناسه یافت نشد");
             }
             if (!request.Active)
             {
@@ -90,7 +90,7 @@
 
                 if (hasProjectWithThisStatus)
                 {
-                    return Result<Guid>.Failed("ابتدا تکلیف پروژه هایی که با این نوع ثبت شده اند را مشخص کنید");
+                    return Result<long>.Failed("ابتدا تکلیف پروژه هایی که با این نوع ثبت شده اند را مشخص کنید");
                 }
             }
 
@@ -106,9 +106,9 @@
             var res = await uow.SaveChangesAsync(cancellationToken);
 
             if (!res.Success)
-                return res.Failed<Guid>();
+                return res.Failed<long>();
 
-            return Result<Guid>.Ok(item.Id);
+            return Result<long>.Ok(item.Id);
         }
     }
 

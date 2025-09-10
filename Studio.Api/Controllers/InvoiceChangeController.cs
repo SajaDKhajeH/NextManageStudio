@@ -7,6 +7,6 @@ namespace Studio.Api.Controllers;
 public class InvoiceChangeController: BaseController
 {
     [HttpGet]
-    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAll([FromQuery] GetAllInvoiceChangesQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAll([FromQuery] GetAllInvoiceChangesQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
 }

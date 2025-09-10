@@ -4,5 +4,5 @@ namespace Studio.Application.Features.Costs.Commands.UpdateCost;
 
 public class UpdateCostCommand : CreateCostCommand
 {
-    public Guid Id { get; set; }
+    public long Id { get; set; }
 }

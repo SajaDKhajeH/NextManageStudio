@@ -8,4 +8,5 @@ public static class SettingKeys
     public const string MinimumPaymentPercentageReadyToDesign = "MinimumPaymentPercentageReadyToDesign";
     public const string KavenegarApiKey = "KavenegarApiKey";
     public const string KavenegarSender = "KavenegarSender";
+    public const string MerchentCode = "MerchentCode";
 }

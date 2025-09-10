@@ -2,7 +2,7 @@
 
 public class InvoicesOfProjectDto
 {
-    public Guid Id { get; set; }
+    public long Id { get; set; }
     public string Date { get; set; }
     public string Code { get; set; }
     public string Creator { get; set; }

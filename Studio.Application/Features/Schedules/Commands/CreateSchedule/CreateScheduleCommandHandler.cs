@@ -4,13 +4,13 @@ using Studio.Domain.ValueObjects;
 namespace Studio.Application.Features.Schedules.Commands.CreateSchedule;
 
 public class CreateScheduleCommandHandler(IStudioUnitOfWork uow)
-    : IRequestHandler<CreateScheduleCommand, Result<Guid>>
+    : IRequestHandler<CreateScheduleCommand, Result<long>>
 {
 
-    public async Task<Result<Guid>> Handle(CreateScheduleCommand request, CancellationToken cancellationToken = default)
+    public async Task<Result<long>> Handle(CreateScheduleCommand request, CancellationToken cancellationToken)
     {
         var persianDate = new PersianDate(request.Date);
-        if (request.Time.TotalSeconds > 0)
+        if (request.Time.HasValue)
         {
             var isReservedQuery = uow.Schedules
                 .Where(x => x.Time == request.Time && x.Date == persianDate.Date);
@@ -21,7 +21,7 @@ public class CreateScheduleCommandHandler(IStudioUnitOfWork uow)
             var isReserved = await isReservedQuery.AnyAsync();
             if (isReserved)
             {
-                return Result<Guid>.Failed("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
+                return Result<long>.Failed("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
             }
         }
         #region Logic
@@ -57,10 +57,10 @@ public class CreateScheduleCommandHandler(IStudioUnitOfWork uow)
         await uow.Schedules.AddAsync(schedule, cancellationToken);
         var result = await uow.SaveChangesAsync(cancellationToken);
         if (!result.Success)
-            return Result<Guid>.Failed(result.Message);
+            return Result<long>.Failed(result.Message);
 
         //TODO::
         //EXEC dbo.usp_SendSMS_WhenRezervTurn @RersultId
-        return Result<Guid>.Ok(schedule.Id);
+        return Result<long>.Ok(schedule.Id);
     }
 }

@@ -1,6 +1,6 @@
 ﻿namespace Studio.Application.Features.ProjectStatuses.Commands.CreateProjectStatus;
 
-public class CreateProjectStatusCommand : IRequest<Result<Guid>>
+public class CreateProjectStatusCommand : IRequest<Result<long>>
 {
     public string Title { get; set; }
     public string Description { get; set; }

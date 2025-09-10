@@ -21,7 +21,9 @@ internal static class PageSeed
             new Page { Id = 11, Title = "اطلاعات پایه", Name = "BasicData.aspx", Priority = 100, ShowOnMenu = true },
             new Page { Id = 12, Title = "گزارش ها", Name = "Reports.aspx", Priority = 110, ShowOnMenu = true },
             new Page { Id = 14, Title = "تنظیمات نوبت دهی آنلاین", Name = "OnlineAppointmentSettings.aspx", Priority = 130, ShowOnMenu = true },
-            new Page { Id = ((short)Pages.AddEditProject), Title = "مدیریت پروژه", Name = "AddEditProject.aspx", Priority = 21, ShowOnMenu = true },
+            new Page { Id = ((short)Pages.ManageProject), Title = "مدیریت پروژه", Name = "ManageProject.aspx", Priority = 21, ShowOnMenu = true },
+            new Page { Id = ((short)Pages.DesignerSteps), Title = "آماده سازی عکس", Name = "DesignerProcessPhoto.aspx", Priority = 25, ShowOnMenu = true },
+            new Page { Id = ((short)Pages.EditorSteps), Title = "آماده سازی فیلم", Name = "EditorProcessVideo.aspx", Priority = 28, ShowOnMenu = true }
         ];
     }
 }

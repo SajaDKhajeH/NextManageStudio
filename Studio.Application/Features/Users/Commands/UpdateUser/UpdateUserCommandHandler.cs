@@ -1,9 +1,9 @@
 ﻿namespace Studio.Application.Features.Users.Commands.UpdateUser;
 
 public class UpdateUserCommandHandler(IStudioUnitOfWork uow)
-: IRequestHandler<UpdateUserCommand, Result<Guid>>
+: IRequestHandler<UpdateUserCommand, Result<long>>
 {
-    public async Task<Result<Guid>> Handle(UpdateUserCommand request, CancellationToken cancellationToken = default)
+    public async Task<Result<long>> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
     {
         if (!string.IsNullOrEmpty(request.Mobile))
         {
@@ -13,7 +13,7 @@ public class UpdateUserCommandHandler(IStudioUnitOfWork uow)
 
             if (isDuplicateMobile)
             {
-                return Result<Guid>.Failed("شماره موبایل برای شخصی دیگر در سیستم ذخیره شده!");
+                return Result<long>.Failed("شماره موبایل برای شخصی دیگر در سیستم ذخیره شده!");
             }
         }
 
@@ -25,7 +25,7 @@ public class UpdateUserCommandHandler(IStudioUnitOfWork uow)
 
             if (isDuplicateUserName)
             {
-                return Result<Guid>.Failed("نام کاربری برای شخصی دیگر در سیستم ذخیره شده!");
+                return Result<long>.Failed("نام کاربری برای شخصی دیگر در سیستم ذخیره شده!");
             }
         }
 
@@ -44,8 +44,8 @@ public class UpdateUserCommandHandler(IStudioUnitOfWork uow)
         uow.Users.Update(user);
         var res = await uow.SaveChangesAsync(cancellationToken);
         if (!res.Success)
-            return res.Failed<Guid>();
+            return res.Failed<long>();
 
-        return Result<Guid>.Ok(user.Id);
+        return Result<long>.Ok(user.Id);
     }
 }

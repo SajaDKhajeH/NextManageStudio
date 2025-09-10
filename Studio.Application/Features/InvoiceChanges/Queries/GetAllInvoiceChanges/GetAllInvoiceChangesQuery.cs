@@ -4,5 +4,5 @@ namespace Studio.Application.Features.InvoiceChanges.Queries.GetAllInvoiceChange
 
 public record GetAllInvoiceChangesQuery : IRequest<List<ItemComboBoxDto>>
 {
-    public Guid InvoiceId { get; set; }
+    public long InvoiceId { get; set; }
 }

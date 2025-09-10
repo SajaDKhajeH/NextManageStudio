@@ -7,7 +7,7 @@ public class CheckListDoneCommandHandler(IStudioUnitOfWork uow,ICurrentUserServi
     public async Task<Result> Handle(CheckListDoneCommand request, CancellationToken cancellationToken)
     {
         var project = await uow.Projects
-                .Include(x => x.CheckList)
+                .Include(x => x.CheckLists)
                 .Where(x => x.Id == request.ProjectId)
                 .SingleOrDefaultAsync(cancellationToken);
 
@@ -17,7 +17,7 @@ public class CheckListDoneCommandHandler(IStudioUnitOfWork uow,ICurrentUserServi
         }
 
         var now = DateTime.UtcNow;
-        foreach (var item in project.CheckList)
+        foreach (var item in project.CheckLists)
         {
             var requestItem = request.Items.Single(x => x.Id == item.ItemId);
             item.IsDone = requestItem.IsDone;

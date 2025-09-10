@@ -4,7 +4,7 @@ namespace Studio.Application.Features.Families.Commands.Shared;
 
 public class PersonDto
 {
-    public Guid? Id { get; set; }
+    public long? Id { get; set; }
     public string FirstName { get; set; }
     public string LastName { get; set; }
     public string Mobile { get; set; }

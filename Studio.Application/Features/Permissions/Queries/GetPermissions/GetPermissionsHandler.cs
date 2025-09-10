@@ -3,7 +3,7 @@
 public class GetPermissionsHandler(IStudioUnitOfWork uow)
 : IRequestHandler<GetPermissionsQuery, List<PermissionsDto>>
 {
-    public async Task<List<PermissionsDto>> Handle(GetPermissionsQuery request, CancellationToken cancellationToken = default)
+    public async Task<List<PermissionsDto>> Handle(GetPermissionsQuery request, CancellationToken cancellationToken)
     {
         var permissions = await uow.Pages
             .AsNoTracking()

@@ -6,7 +6,7 @@ public class GetUsersQueryHandler(IStudioUnitOfWork uow)
 : IRequestHandler<GetUsersQuery, PaginatedResultDto<UserDto>>
 {
     public async Task<PaginatedResultDto<UserDto>> Handle(GetUsersQuery request,
-                                         CancellationToken cancellationToken = default)
+                                         CancellationToken cancellationToken)
     {
         var filteredUsers = uow.Users
             .Where(x => string.IsNullOrEmpty(request.SearchText) ||

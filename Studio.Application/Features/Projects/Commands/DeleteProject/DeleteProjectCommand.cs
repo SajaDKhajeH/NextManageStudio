@@ -1,3 +1,3 @@
 ﻿namespace Studio.Application.Features.Projects.Commands.DeleteProject;
 
-public record DeleteProjectCommand(Guid Id) : IRequest<Result>;
+public record DeleteProjectCommand(long Id) : IRequest<Result>;

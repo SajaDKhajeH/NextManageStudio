@@ -1,18 +1,21 @@
 ﻿using Studio.Domain.Entities;
 using Studio.Domain.ValueObjects;
+using System.Diagnostics.Metrics;
 
 namespace Studio.Application.Features.Families.Commands.CreateFamilyWithDetails;
 
 public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
- : IRequestHandler<CreateFamilyWithDetailsCommand, Result<Guid>>
+ : IRequestHandler<CreateFamilyWithDetailsCommand, Result<long>>
 {
-    public async Task<Result<Guid>> Handle(CreateFamilyWithDetailsCommand request, CancellationToken cancellationToken = default)
+    public async Task<Result<long>> Handle(CreateFamilyWithDetailsCommand request, CancellationToken cancellationToken)
     {
         using var transaction = await uow.BeginTransactionAsync();
 
         try
         {
-            Guid? fatherId = null;
+            Result saveResult;
+
+            long? fatherId = null;
             if (request.Father.HasData())
             {
                 if (!string.IsNullOrEmpty(request.Father.Mobile))
@@ -24,11 +27,11 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                     if (isDuplicateFatherMobile)
                     {
                         await transaction.RollbackAsync();
-                        return Result<Guid>.Failed("شماره موبایل پدر قبلا در سیستم ذخیره شده!");
+                        return Result<long>.Failed("شماره موبایل پدر قبلا در سیستم ذخیره شده!");
                     }
                 }
                 var fatherBirthDate = new PersianDate(request.Father.BirthDate);
-                fatherId = Guid.NewGuid();
+                fatherId = 0;
                 var father = new Person
                 {
                     Id = fatherId.Value,
@@ -40,9 +43,19 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                     Gender = request.Father.Gender,
                 };
                 uow.Persons.Add(father);
+                saveResult = await uow.SaveChangesAsync(cancellationToken);
+                if (saveResult.Success)
+                {
+                    fatherId = father.Id;
+                }
+                else
+                {
+                    await transaction.RollbackAsync();
+                    return Result<long>.Failed(saveResult.Message);
+                }
             }
 
-            Guid? motherId = null;
+            long? motherId = null;
             if (request.Mother.HasData())
             {
                 if (!string.IsNullOrEmpty(request.Mother.Mobile))
@@ -54,11 +67,11 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                     if (isDuplicateMotherMobile)
                     {
                         await transaction.RollbackAsync();
-                        return Result<Guid>.Failed("شماره موبایل مادر قبلا در سیستم ذخیره شده!");
+                        return Result<long>.Failed("شماره موبایل مادر قبلا در سیستم ذخیره شده!");
                     }
                 }
                 var motherBirthDate = new PersianDate(request.Mother.BirthDate);
-                motherId = Guid.NewGuid();
+                motherId = 0;
                 var mother = new Person
                 {
                     Id = motherId.Value,
@@ -70,12 +83,21 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                     Gender = request.Mother.Gender,
                 };
                 uow.Persons.Add(mother);
+                saveResult = await uow.SaveChangesAsync(cancellationToken);
+                if (saveResult.Success)
+                {
+                    motherId = mother.Id;
+                }
+                else
+                {
+                    await transaction.RollbackAsync();
+                    return Result<long>.Failed(saveResult.Message);
+                }
             }
 
             var marriageDate = new PersianDate(request.MarriageDate);
             var family = new Family
             {
-                Id = Guid.NewGuid(),
                 Title = request.Title,
                 FatherId = fatherId,
                 MotherId = motherId,
@@ -88,6 +110,12 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 Active = request.Active
             };
             uow.Families.Add(family);
+            saveResult = await uow.SaveChangesAsync(cancellationToken);
+            if (!saveResult.Success)
+            {
+                await transaction.RollbackAsync();
+                return Result<long>.Failed(saveResult.Message);
+            }
 
             if (request.Children != null)
             {
@@ -96,7 +124,6 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                     var childBirthDate = new PersianDate(childDto.BirthDate);
                     var child = new Child
                     {
-                        Id = Guid.NewGuid(),
                         FamilyId = family.Id,
                         FirstName = childDto.FirstName,
                         Gender = childDto.Gender,
@@ -110,21 +137,20 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
 
             //TODO::
             //EXEC[dbo].[usp_SendSMS_WhenAddFamily] @RersultId=>(FamilyId)
-
-            var saveResult = await uow.SaveChangesAsync(cancellationToken);
+            saveResult = await uow.SaveChangesAsync(cancellationToken);
             if (!saveResult.Success)
             {
                 await transaction.RollbackAsync();
-                return Result<Guid>.Failed(saveResult.Message);
+                return Result<long>.Failed(saveResult.Message);
             }
 
             await transaction.CommitAsync();
-            return Result<Guid>.Ok(family.Id);
+            return Result<long>.Ok(family.Id);
         }
         catch (Exception ex)
         {
             await transaction.RollbackAsync();
-            return Result<Guid>.Failed(ex.Message);
+            return Result<long>.Failed(ex.Message);
         }
     }
 }

@@ -3,7 +3,7 @@
 public class DeleteFamilyCommandHandler(IStudioUnitOfWork uow)
  : IRequestHandler<DeleteFamilyCommand, Result>
 {
-    public async Task<Result> Handle(DeleteFamilyCommand request, CancellationToken cancellationToken = default)
+    public async Task<Result> Handle(DeleteFamilyCommand request, CancellationToken cancellationToken)
     {
         var family = await uow.Families.FindAsync(request.FamilyId, cancellationToken);
         if (family == null)

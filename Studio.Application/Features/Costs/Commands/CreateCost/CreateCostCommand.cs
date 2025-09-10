@@ -1,12 +1,12 @@
 ﻿namespace Studio.Application.Features.Costs.Commands.CreateCost;
-public class CreateCostCommand : IRequest<Result<Guid>>
+public class CreateCostCommand : IRequest<Result<long>>
 {
-    public Guid PayFromId { get; set; }
+    public long PayFromId { get; set; }
     public decimal Price { get; set; }
-    public Guid ExpenseTypeId { get; set; }
+    public long ExpenseTypeId { get; set; }
     public string Date { get; set; }
-    public Guid PayTypeId { get; set; }
+    public long PayTypeId { get; set; }
     public string TrackingCode { get; set; }
-    public Guid? PayToId { get; set; }
+    public long? PayToId { get; set; }
     public string Desc { get; set; }
 }

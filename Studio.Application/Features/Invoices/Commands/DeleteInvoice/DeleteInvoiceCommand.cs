@@ -1,3 +1,3 @@
 ﻿namespace Studio.Application.Features.Invoices.Commands.DeleteInvoice;
 
-public record DeleteInvoiceCommand(Guid Id) : IRequest<Result>;
+public record DeleteInvoiceCommand(long Id) : IRequest<Result>;

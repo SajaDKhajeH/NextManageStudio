@@ -9,10 +9,10 @@ public class RoleController : BaseController
 {
     [HttpPost]
     public async Task<ActionResult<Result>> Assign([FromBody] AssignRoleCommand assignRoleCommand,
-        CancellationToken cancellationToken = default)
-       => await Mediator.Send(assignRoleCommand, cancellationToken);
+        CancellationToken ct)
+       => await Mediator.Send(assignRoleCommand, ct);
 
     [HttpGet]
-    public async Task<ActionResult<List<GetAllRolesDto>>> GetAllRoles([FromQuery] GetAllRolesQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<List<GetAllRolesDto>>> GetAllRoles([FromQuery] GetAllRolesQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
 }

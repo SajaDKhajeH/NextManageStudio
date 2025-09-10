@@ -5,7 +5,7 @@ namespace Studio.Application.Features.Roles.Commands.AssignRole;
 public class AssignRoleCommandHandler(IStudioUnitOfWork uow)
 : IRequestHandler<AssignRoleCommand, Result>
 {
-    public async Task<Result> Handle(AssignRoleCommand request, CancellationToken cancellationToken = default)
+    public async Task<Result> Handle(AssignRoleCommand request, CancellationToken cancellationToken)
     {
         var user = await uow.Users
             .Include(x => x.UserRoles)

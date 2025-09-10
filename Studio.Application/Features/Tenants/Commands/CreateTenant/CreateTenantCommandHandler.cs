@@ -15,7 +15,7 @@ public class CreateTenantCommandHandler(IStudioUnitOfWork uow) : IRequestHandler
         var tenant = new Tenant
         {
             Active = true,
-            ApiKey = $"{Guid.NewGuid()}_{request.DomainName}_{Guid.NewGuid()}",
+            ApiKey = $"{0}_{request.DomainName}_{0}",
             BusinessName = request.BusinessName,
             CreationTime = DateTime.Now,
             DomainName = request.DomainName,

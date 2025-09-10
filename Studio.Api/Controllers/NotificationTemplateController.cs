@@ -1,25 +1,35 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Features.NotificationTemplates.Commands.UpdateTemplate;
 using Studio.Application.Features.NotificationTemplates.Queries.GetAllTemplates;
 using Studio.Application.Features.NotificationTemplates.Queries.GetTemplate;
 using Studio.Application.Features.NotificationTemplates.Queries.GetTemplates;
+using Studio.Domain.Enums;
 using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
 
+[Authorize(Roles = AuthRolesConstants.CoreStaffs)]
 public class NotificationTemplateController : BaseController
 {
     [HttpGet]
-    public async Task<ActionResult<List<TemplateDto>>> GetAll([FromQuery] GetAllTemplatesQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<List<TemplateDto>>> GetAll([FromQuery] GetAllTemplatesQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<Result<GetTemplateDto>>> Get([FromQuery] GetTemplateQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<Result<GetTemplateDto>>> Get([FromQuery] GetTemplateQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<PaginatedResultDto<GetTemplatesDto>>> GetTemplates([FromQuery] GetTemplatesQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<PaginatedResultDto<GetTemplatesDto>>> GetTemplates([FromQuery] GetTemplatesQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpPut]
-    public async Task<ActionResult<Result<Guid>>> Update([FromBody] UpdateTemplateCommand command)
-        => await Mediator.Send(command);
+    public async Task<ActionResult<Result<long>>> Update([FromBody] UpdateTemplateCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+    [HttpGet]
+    public async Task<ActionResult<Result<GetTemplateDto>>> GetPaymentLinkTemp([FromQuery] GetTemplateQuery query, CancellationToken ct)
+    {
+        query.TemplateKey = NotificationTemplateKeys.PayUrlKey;
+        return await Mediator.Send(query, ct);
+    }
 }

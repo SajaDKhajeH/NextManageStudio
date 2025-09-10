@@ -1,3 +1,3 @@
 ﻿namespace Studio.Application.Features.Families.Queries.GetFamily;
 
-public record GetFamilyQuery(Guid Id) : IRequest<Result<GetFamilyDto>>;
+public record GetFamilyQuery(long Id) : IRequest<Result<GetFamilyDto>>;

@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Features.ProjectStatuses.Commands.CreateProjectStatus;
 using Studio.Application.Features.ProjectStatuses.Commands.DeleteProjectStatus;
@@ -14,24 +15,24 @@ namespace Studio.Api.Controllers;
 public class ProjectStatusController : BaseController
 {
     [HttpPost]
-    [Authorize(Roles = "Admin,Secretary")]
-    public async Task<ActionResult<Result<Guid>>> Create(CreateProjectStatusCommand command)
-        => await Mediator.Send(command);
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
+    public async Task<ActionResult<Result<long>>> Create(CreateProjectStatusCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
     [HttpPut]
-    [Authorize(Roles = "Admin,Secretary")]
-    public async Task<ActionResult<Result<Guid>>> Update(UpdateProjectStatusCommand command)
-        => await Mediator.Send(command);
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
+    public async Task<ActionResult<Result<long>>> Update(UpdateProjectStatusCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
     [HttpGet]
-    public async Task<ActionResult<PaginatedResultDto<GetProjectStatusesDto>>> GetProjectStatuses([FromQuery] GetProjectStatusesQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<PaginatedResultDto<GetProjectStatusesDto>>> GetProjectStatuses([FromQuery] GetProjectStatusesQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<Result<GetProjectStatusDto>>> Get([FromQuery] GetProjectStatusQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<Result<GetProjectStatusDto>>> Get([FromQuery] GetProjectStatusQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
-    public async Task<ActionResult<List<GetProjectStatusesDto>>> GetAllProjectStatuses([FromQuery] GetAllProjectStatusesQuery query)
-        => await Mediator.Send(query);
+    public async Task<ActionResult<List<GetProjectStatusesDto>>> GetAllProjectStatuses([FromQuery] GetAllProjectStatusesQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
 
     [HttpDelete]
-    public async Task<ActionResult<Result>> Delete([FromQuery] DeleteProjectStatusCommand command)
-        => await Mediator.Send(command);
+    public async Task<ActionResult<Result>> Delete([FromQuery] DeleteProjectStatusCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
 }

@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Features.Schedules.Commands.CancelSchedule;
 using Studio.Application.Features.Schedules.Commands.CreateSchedule;
@@ -10,26 +11,26 @@ using Studio.Application.Features.Schedules.Queries.GetAllSchedulesOfProject;
 
 namespace Studio.Api.Controllers
 {
-    [Authorize(Roles = "Admin,Secretary")]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public class ScheduleController : BaseController
     {
         [HttpPost]
-        public async Task<ActionResult<Result<Guid>>> Create(CreateScheduleCommand command)
-            => await Mediator.Send(command);
+        public async Task<ActionResult<Result<long>>> Create(CreateScheduleCommand command, CancellationToken ct)
+            => await Mediator.Send(command, ct);
         [HttpPut]
-        public async Task<ActionResult<Result<Guid>>> Update(UpdateScheduleCommand command)
-            => await Mediator.Send(command);
+        public async Task<ActionResult<Result<long>>> Update(UpdateScheduleCommand command, CancellationToken ct)
+            => await Mediator.Send(command, ct);
         [HttpPatch]
-        public async Task<ActionResult<Result<Guid>>> Cancel(CancelScheduleCommand command)
-            => await Mediator.Send(command);
+        public async Task<ActionResult<Result<long>>> Cancel(CancelScheduleCommand command, CancellationToken ct)
+            => await Mediator.Send(command, ct);
         [HttpDelete]
-        public async Task<ActionResult<Result<DeleteCommandDto>>> Delete([FromQuery] DeleteScheduleCommand command)
-           => await Mediator.Send(command);
+        public async Task<ActionResult<Result<DeleteCommandDto>>> Delete([FromQuery] DeleteScheduleCommand command, CancellationToken ct)
+           => await Mediator.Send(command, ct);
         [HttpGet]
-        public async Task<ActionResult<List<SchedulesViewModel>>> GetAllSchedules([FromQuery] GetAllSchedulesQuery query)
-            => await Mediator.Send(query);
+        public async Task<ActionResult<List<SchedulesViewModel>>> GetAllSchedules([FromQuery] GetAllSchedulesQuery query, CancellationToken ct)
+            => await Mediator.Send(query, ct);
         [HttpGet]
-        public async Task<ActionResult<List<SchedulesOfProjectViewModel>>> SchedulesOfProject([FromQuery] GetAllSchedulesOfProjectQuery query)
-            => await Mediator.Send(query);
+        public async Task<ActionResult<List<SchedulesOfProjectViewModel>>> SchedulesOfProject([FromQuery] GetAllSchedulesOfProjectQuery query, CancellationToken ct)
+            => await Mediator.Send(query, ct);
     }
 }

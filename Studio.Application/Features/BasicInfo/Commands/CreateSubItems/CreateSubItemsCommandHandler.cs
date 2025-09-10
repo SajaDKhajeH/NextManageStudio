@@ -3,9 +3,9 @@ using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.BasicInfo.Commands.CreateSubItems
 {
-    public class CreateSubItemsCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateSubItemsCommand, Result<Guid>>
+    public class CreateSubItemsCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateSubItemsCommand, Result<long>>
     {
-        public async Task<Result<Guid>> Handle(CreateSubItemsCommand request, CancellationToken cancellationToken)
+        public async Task<Result<long>> Handle(CreateSubItemsCommand request, CancellationToken cancellationToken)
         {
             var item = await uow.Items.Include(x => x.SubItems)
                 .Where(x => x.Id == request.Id)
@@ -13,7 +13,7 @@ namespace Studio.Application.Features.BasicInfo.Commands.CreateSubItems
 
             if (item == null)
             {
-                return Result<Guid>.Failed("آیتم با این شناسه یافت نشد!");
+                return Result<long>.Failed("آیتم با این شناسه یافت نشد!");
             }
 
             if (item.SubItems == null)
@@ -58,9 +58,9 @@ namespace Studio.Application.Features.BasicInfo.Commands.CreateSubItems
             var res = await uow.SaveChangesAsync(cancellationToken);
 
             if (!res.Success)
-                return res.Failed<Guid>();
+                return res.Failed<long>();
 
-            return Result<Guid>.Ok(item.Id);
+            return Result<long>.Ok(item.Id);
         }
     }
 }

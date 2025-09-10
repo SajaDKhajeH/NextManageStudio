@@ -4,7 +4,7 @@ namespace Studio.Application.Common.Interfaces;
 
 public interface ICurrentUserService
 {
-    Guid UserId { get; }
-    Guid UserRoleId { get; }
-    Roles[] Roles { get; }
+    long UserId { get; }
+    long UserRoleId { get; }
+    Roles Role { get; }
 }

@@ -9,6 +9,8 @@ public class GetInvoiceForPrintQueryHandler(IStudioUnitOfWork uow) : IRequestHan
         .Select(x => new GetInvoiceForPrintDto
         {
             Date = x.Date,
+            DiscountPrice = x.SumDiscount,
+            FamilyTitle = x.Family.Title,
             Desc = x.Description
         }).FirstOrDefaultAsync(cancellationToken);
         if (invoice == null)

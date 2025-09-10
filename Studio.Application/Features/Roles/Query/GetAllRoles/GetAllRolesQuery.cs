@@ -1,3 +1,3 @@
 ﻿namespace Studio.Application.Features.Roles.Query.GetAllRoles;
 
-public record GetAllRolesQuery(Guid? UserId) : IRequest<List<GetAllRolesDto>>;
+public record GetAllRolesQuery(long? UserId) : IRequest<List<GetAllRolesDto>>;

@@ -1,0 +1,38 @@
+﻿namespace Studio.Application.Notifications.Placeholders;
+
+/// <summary>
+/// تمام Placeholderهای مجاز برای Templateهای اعلان (Notification Templates)
+/// </summary>
+public enum NotificationPlaceholder
+{
+    FamilyTitle,
+    PersonTitle,
+    Price,
+    Url,
+    MotherName,
+    FatherName,
+    Date,
+    Time,
+    CancelReason
+}
+
+public static class NotificationPlaceholderExtensions
+{
+    /// <summary>
+    /// متن Placeholder که در Template استفاده می‌شود را برمی‌گرداند.
+    /// </summary>
+    public static string ToTemplateKey(this NotificationPlaceholder placeholder) =>
+        placeholder switch
+        {
+            NotificationPlaceholder.FamilyTitle => "{{عنوان خانواده}}",
+            NotificationPlaceholder.PersonTitle => "{{نام پرسنل}}",
+            NotificationPlaceholder.Price => "{{مبلغ}}",
+            NotificationPlaceholder.Url => "{{لینک}}",
+            NotificationPlaceholder.MotherName => "{{نام بانو}}",
+            NotificationPlaceholder.FatherName => "{{نام مرد}}",
+            NotificationPlaceholder.Date => "{{تاریخ}}",
+            NotificationPlaceholder.Time => "{{ساعت}}",
+            NotificationPlaceholder.CancelReason => "{{علت لغو}}",
+            _ => throw new ArgumentOutOfRangeException(nameof(placeholder), placeholder, null)
+        };
+}

@@ -1,0 +1,7 @@
+﻿namespace Studio.Application.Features.ShortUrl.Commands;
+
+public class UrlClickDto
+{
+    public string Title { get; set; }
+    public decimal Price { get; set; }
+}

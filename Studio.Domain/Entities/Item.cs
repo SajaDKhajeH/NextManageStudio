@@ -1,6 +1,6 @@
 ﻿namespace Studio.Domain.Entities;
 
-public class Item : BaseEntity<Guid>
+public class Item : BaseEntity
 {
     public Item() { }
     public Item(string title)
@@ -14,8 +14,11 @@ public class Item : BaseEntity<Guid>
     public short Priority { get; set; }
     public string Color { get; set; }
     public ICollection<Item> SubItems { get; set; }
-    public Guid? NotificationTemplateId { get; set; }
+    public long? NotificationTemplateId { get; set; }
     public NotificationTemplate NotificationTemplate { get; set; }
-    public Guid? PreStepNotificationTemplateId { get; set; }
+    /// <summary>
+    /// ارسال پیامک بازگشت به مرحله قبل
+    /// </summary>
+    public long? PreStepNotificationTemplateId { get; set; }
     public NotificationTemplate PreStepNotificationTemplate { get; set; }
 }

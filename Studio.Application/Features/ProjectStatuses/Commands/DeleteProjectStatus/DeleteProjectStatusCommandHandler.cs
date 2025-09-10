@@ -10,7 +10,7 @@ public class DeleteProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
 
         if (projectStatus == null)
         {
-            return Result<Guid>.Failed("موردی با این شناسه یافت نشد");
+            return Result<long>.Failed("موردی با این شناسه یافت نشد");
         }
         var hasProjectWithThisStatus = await uow.Projects
                      .Where(x => x.StatusId == request.Id)
@@ -18,7 +18,7 @@ public class DeleteProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
 
         if (hasProjectWithThisStatus)
         {
-            return Result<Guid>.Failed("ابتدا تکلیف پروژه هایی که با این نوع ثبت شده اند را مشخص کنید");
+            return Result<long>.Failed("ابتدا تکلیف پروژه هایی که با این نوع ثبت شده اند را مشخص کنید");
         }
 
         uow.ProjectStatuses.Remove(projectStatus);

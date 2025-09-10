@@ -2,6 +2,6 @@
 
 public class GetPermissionsQuery : IRequest<List<PermissionsDto>>
 {
-    public Guid UserRoleId { get; set; }
+    public long UserRoleId { get; set; }
 }
 

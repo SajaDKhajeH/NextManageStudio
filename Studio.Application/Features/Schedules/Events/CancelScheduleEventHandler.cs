@@ -6,13 +6,11 @@ internal class CancelScheduleEventHandler : INotificationHandler<CancelScheduleE
 {
     private readonly ISmsSender _smsSender;
     private readonly IStudioUnitOfWork _uow;
-    //private readonly IEmailSender _emailSender;
 
     public CancelScheduleEventHandler(ISmsSender smsSender, IStudioUnitOfWork uow)
     {
         _smsSender = smsSender;
         _uow = uow;
-        // _emailSender = emailSender;
     }
 
     public async Task Handle(CancelScheduleEvent notification, CancellationToken cancellationToken)
@@ -47,7 +45,7 @@ internal class CancelScheduleEventHandler : INotificationHandler<CancelScheduleE
         {
             foreach (var user in scheduleCancelReasonNotif.NotificationTemplate.Users)
             {
-                await _smsSender.SendSmsAsync(user.Mobile, text);
+                await _smsSender.SendSmsAsync(user.Mobile, text, cancellationToken);
             }
         }
     }

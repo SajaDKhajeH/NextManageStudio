@@ -1,8 +1,8 @@
 ﻿namespace Studio.Application.Features.Schedules.Commands.CancelSchedule;
 
 public record CancelScheduleCommand(
-Guid Id,
+long Id,
 bool IsCanceled,
 string Desc,
-Guid? CancelReasonId
-) : IRequest<Result<Guid>>;
+long? CancelReasonId
+) : IRequest<Result<long>>;

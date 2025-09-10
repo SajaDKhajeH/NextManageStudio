@@ -4,29 +4,28 @@ using Studio.Domain.Events;
 
 namespace Studio.Domain.Entities;
 
-public class Schedule : BaseEntity<Guid>
+public class Schedule : BaseEntity
 {
-    public Guid FamilyId { get; set; }
+    public long FamilyId { get; set; }
     public Family Family { get; set; }
-    public Guid? ProjectId { get; set; }
+    public long? ProjectId { get; set; }
     public Project Project { get; set; }
     public string Date { get; set; }
     public DateTime MiladiDate { get; set; }
-    public TimeSpan Time { get; set; }
-    public Guid? SchedulerId { get; set; }
+    public TimeSpan? Time { get; set; }
+    public long? SchedulerId { get; set; }
     public User Scheduler { get; set; }
-    public Guid? InvoiceId { get; set; }
+    public long? InvoiceId { get; set; }
     public Invoice Invoice { get; set; }
     public string Description { get; set; }
-    //public ScheduleSteps ScheduleStep { get; set; }
-    public Guid? LocationId { get; set; }
+    public long? LocationId { get; set; }
     public Item Location { get; set; }
-    public Guid PhotoTopicId { get; set; }
+    public long PhotoTopicId { get; set; }
     public Item PhotoTopic { get; set; }
     public int Duration { get; set; }
     public decimal Cost { get; set; }
     public bool IsCanceled { get; set; }
-    public Guid? CancelCauseId { get; set; }
+    public long? CancelCauseId { get; set; }
     public Item CancelCause { get; set; }
     public string CancelDesc { get; set; }
 
