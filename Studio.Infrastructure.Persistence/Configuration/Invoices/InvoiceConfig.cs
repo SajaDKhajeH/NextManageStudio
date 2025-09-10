@@ -32,12 +32,6 @@ public class InvoiceConfig : IEntityTypeConfiguration<Invoice>
         .HasDefaultValue(false);
 
         entity
-            .HasOne(i => i.Family)
-            .WithMany()
-            .HasForeignKey(i => i.FamilyId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        entity
         .HasMany(i => i.InvoiceDetails)
         .WithOne(d => d.Invoice)
         .HasForeignKey(d => d.InvoiceId)

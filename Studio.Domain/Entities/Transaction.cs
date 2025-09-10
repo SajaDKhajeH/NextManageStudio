@@ -29,7 +29,6 @@ public class Transaction : BaseEntity
     public PayRegards PayRegard { get; set; }
     public long? CashBankId { get; set; }
     public Item CashBank { get; set; }
-    public User CreatedBy { get; set; }
     public string TrackingCode { get; set; }
     public string Description { get; set; }
 }

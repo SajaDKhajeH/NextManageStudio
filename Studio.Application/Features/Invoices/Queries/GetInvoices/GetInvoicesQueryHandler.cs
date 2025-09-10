@@ -26,7 +26,7 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork uow)
             f.Date.CompareTo(fromDate) >= 0 &&
             f.Date.CompareTo(toDate) <= 0);
         }
-        
+
         var totalCount = await invoiceQuery.CountAsync();
         var items = await invoiceQuery
         .Skip(request.PageIndex * request.PageSize)

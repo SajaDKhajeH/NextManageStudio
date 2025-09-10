@@ -490,9 +490,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("FamilyId")
                         .HasColumnType("bigint");
 
-                    b.Property<long?>("FamilyId1")
-                        .HasColumnType("bigint");
-
                     b.Property<int>("InvoiceNumber")
                         .HasColumnType("int");
 
@@ -531,8 +528,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("FamilyId");
 
-                    b.HasIndex("FamilyId1");
-
                     b.HasIndex("ProjectId");
 
                     b.ToTable("Invoice", "base");
@@ -562,16 +557,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("InvoiceId")
                         .HasColumnType("bigint");
 
-                    b.Property<long?>("InvoiceId1")
-                        .HasColumnType("bigint");
-
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedById");
 
                     b.HasIndex("InvoiceId");
-
-                    b.HasIndex("InvoiceId1");
 
                     b.ToTable("InvoiceChange", "base");
                 });
@@ -1266,9 +1256,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<short>("PageId")
                         .HasColumnType("smallint");
 
-                    b.Property<short?>("PageId1")
-                        .HasColumnType("smallint");
-
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
@@ -1280,8 +1267,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedById");
 
                     b.HasIndex("PageId");
-
-                    b.HasIndex("PageId1");
 
                     b.HasIndex("UserRoleId");
 
@@ -1609,9 +1594,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("ProjectId")
                         .HasColumnType("bigint");
 
-                    b.Property<long?>("ProjectId1")
-                        .HasColumnType("bigint");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -1624,8 +1606,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("ItemId");
 
                     b.HasIndex("ProjectId");
-
-                    b.HasIndex("ProjectId1");
 
                     b.ToTable("ProjectCheckListItem", "base");
                 });
@@ -1654,16 +1634,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("ProjectId")
                         .HasColumnType("bigint");
 
-                    b.Property<long?>("ProjectId1")
-                        .HasColumnType("bigint");
-
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedById");
 
                     b.HasIndex("ProjectId");
-
-                    b.HasIndex("ProjectId1");
 
                     b.ToTable("ProjectDesc", "base");
                 });
@@ -1701,9 +1676,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("ProjectId")
                         .HasColumnType("bigint");
 
-                    b.Property<long?>("ProjectId1")
-                        .HasColumnType("bigint");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -1714,8 +1686,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedById");
 
                     b.HasIndex("ProjectId");
-
-                    b.HasIndex("ProjectId1");
 
                     b.ToTable("ProjectExpense", "base");
                 });
@@ -1750,9 +1720,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("ProjectId")
                         .HasColumnType("bigint");
 
-                    b.Property<long?>("ProjectId1")
-                        .HasColumnType("bigint");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -1768,8 +1735,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("FileId");
 
                     b.HasIndex("ProjectId");
-
-                    b.HasIndex("ProjectId1");
 
                     b.HasIndex("WorkerId");
 
@@ -1803,9 +1768,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("ProjectId")
                         .HasColumnType("bigint");
 
-                    b.Property<long?>("ProjectId1")
-                        .HasColumnType("bigint");
-
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
@@ -1819,8 +1781,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedById");
 
                     b.HasIndex("ProjectId");
-
-                    b.HasIndex("ProjectId1");
 
                     b.ToTable("ProjectLog", "base");
                 });
@@ -2271,9 +2231,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("FamilyId")
                         .HasColumnType("bigint");
 
-                    b.Property<long?>("FamilyId1")
-                        .HasColumnType("bigint");
-
                     b.Property<long?>("InvoiceId")
                         .HasColumnType("bigint");
 
@@ -2309,8 +2266,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedById");
 
                     b.HasIndex("FamilyId");
-
-                    b.HasIndex("FamilyId1");
 
                     b.HasIndex("InvoiceId");
 
@@ -2504,8 +2459,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .WithMany("Children")
                         .HasForeignKey("FamilyId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("FK_Child_Family_FamilyId");
+                        .IsRequired();
 
                     b.HasOne("Studio.Domain.Entities.Family", "Family")
                         .WithMany()
@@ -2612,14 +2566,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.HasOne("Studio.Domain.Entities.Family", "Family")
-                        .WithMany()
+                        .WithMany("Invoices")
                         .HasForeignKey("FamilyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.HasOne("Studio.Domain.Entities.Family", null)
-                        .WithMany("Invoices")
-                        .HasForeignKey("FamilyId1");
 
                     b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
                         .WithMany("Invoices")
@@ -2641,15 +2591,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.HasOne("Studio.Domain.Entities.Invoices.Invoice", "Invoice")
-                        .WithMany()
+                        .WithMany("InvoiceChanges")
                         .HasForeignKey("InvoiceId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("FK_InvoiceChange_Invoice_InvoiceId");
-
-                    b.HasOne("Studio.Domain.Entities.Invoices.Invoice", null)
-                        .WithMany("InvoiceChanges")
-                        .HasForeignKey("InvoiceId1");
+                        .IsRequired();
 
                     b.Navigation("CreatedBy");
 
@@ -2821,15 +2766,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.HasOne("Studio.Domain.Entities.Permissions.Page", "Page")
-                        .WithMany()
+                        .WithMany("Permissions")
                         .HasForeignKey("PageId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("FK_Permission_Page_PageId");
-
-                    b.HasOne("Studio.Domain.Entities.Permissions.Page", null)
-                        .WithMany("Permissions")
-                        .HasForeignKey("PageId1");
+                        .IsRequired();
 
                     b.HasOne("Studio.Domain.Entities.UserRole", "UserRole")
                         .WithMany()
@@ -2958,15 +2898,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasConstraintName("FK_ProjectCheckListItem_Item_ItemId");
 
                     b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
-                        .WithMany()
+                        .WithMany("CheckLists")
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("FK_ProjectCheckListItem_Project_ProjectId");
-
-                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
-                        .WithMany("CheckLists")
-                        .HasForeignKey("ProjectId1");
+                        .IsRequired();
 
                     b.Navigation("DoneBy");
 
@@ -2984,15 +2919,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
-                        .WithMany()
+                        .WithMany("ProjectDescs")
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("FK_ProjectDesc_Project_ProjectId");
-
-                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
-                        .WithMany("ProjectDescs")
-                        .HasForeignKey("ProjectId1");
+                        .IsRequired();
 
                     b.Navigation("CreatedBy");
 
@@ -3008,15 +2938,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
-                        .WithMany()
+                        .WithMany("ProjectExpenses")
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("FK_ProjectExpense_Project_ProjectId");
-
-                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
-                        .WithMany("ProjectExpenses")
-                        .HasForeignKey("ProjectId1");
+                        .IsRequired();
 
                     b.Navigation("CreatedBy");
 
@@ -3038,15 +2963,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasConstraintName("FK_ProjectFile_File_FileId");
 
                     b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
-                        .WithMany()
+                        .WithMany("ProjectFiles")
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("FK_ProjectFile_Project_ProjectId");
-
-                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
-                        .WithMany("ProjectFiles")
-                        .HasForeignKey("ProjectId1");
+                        .IsRequired();
 
                     b.HasOne("Studio.Domain.Entities.User", "Worker")
                         .WithMany()
@@ -3072,15 +2992,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
-                        .WithMany()
+                        .WithMany("Logs")
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("FK_ProjectLog_Project_ProjectId");
-
-                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
-                        .WithMany("Logs")
-                        .HasForeignKey("ProjectId1");
+                        .IsRequired();
 
                     b.Navigation("CreatedBy");
 
@@ -3181,15 +3096,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.HasOne("Studio.Domain.Entities.Family", "Family")
-                        .WithMany()
-                        .HasForeignKey("FamilyId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired()
-                        .HasConstraintName("FK_Transaction_Family_FamilyId");
-
-                    b.HasOne("Studio.Domain.Entities.Family", null)
                         .WithMany("Transactions")
-                        .HasForeignKey("FamilyId1");
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("Studio.Domain.Entities.Invoices.Invoice", "Invoice")
                         .WithMany("Payments")
