@@ -18,7 +18,6 @@ public class Schedule : BaseEntity
     public long? InvoiceId { get; set; }
     public Invoice Invoice { get; set; }
     public string Description { get; set; }
-    //public ScheduleSteps ScheduleStep { get; set; }
     public long? LocationId { get; set; }
     public Item Location { get; set; }
     public long PhotoTopicId { get; set; }

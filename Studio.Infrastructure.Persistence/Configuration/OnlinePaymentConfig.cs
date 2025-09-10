@@ -17,7 +17,7 @@ public class OnlinePaymentConfig : IEntityTypeConfiguration<OnlinePayment>
             .IsUnique();
 
         entity.Property(x => x.Price)
-            .HasColumnType("decimal(18,0)")
+            .HasColumnType("decimal(18,2)")
             .IsRequired();
 
         entity.Property(x => x.IsToman)

@@ -1,8 +1,7 @@
 ﻿namespace Studio.Domain.Entities.Projects;
 
-public class ProjectFile
+public class ProjectFile : CreateableEntity
 {
-    public long Id { get; set; }
     public long ProjectId { get; set; }
     public Project Project { get; set; }
     public ProjectFileTypes ProjectFileType { get; set; }

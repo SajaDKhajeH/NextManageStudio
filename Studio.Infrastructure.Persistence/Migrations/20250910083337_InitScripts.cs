@@ -5,7 +5,7 @@
 namespace Studio.Infrastructure.Persistence.Migrations
 {
     /// <inheritdoc />
-    public partial class script : Migration
+    public partial class InitScripts : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

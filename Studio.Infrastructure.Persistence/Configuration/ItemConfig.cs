@@ -12,12 +12,6 @@ public class ItemConfig : IEntityTypeConfiguration<Item>
         entity.SetBaseEntityConfig();
 
         entity
-        .HasOne(d => d.Category)
-        .WithMany(dt => dt.Items)
-        .HasForeignKey(d => d.CategoryId)
-        .OnDelete(DeleteBehavior.Cascade);
-
-        entity
             .Property(d => d.Title)
             .HasMaxLength(255)
             .IsRequired();
@@ -32,5 +26,11 @@ public class ItemConfig : IEntityTypeConfiguration<Item>
 
         entity.Property(x => x.Color)
             .HasMaxLength(8);
+
+        entity
+            .HasOne(d => d.Category)
+            .WithMany(dt => dt.Items)
+            .HasForeignKey(d => d.CategoryId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

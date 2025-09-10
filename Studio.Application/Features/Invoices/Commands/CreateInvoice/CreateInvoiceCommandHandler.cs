@@ -80,9 +80,7 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
         {
              new InvoiceChange
              {
-                 ChangeText = $"ثبت فاکتور توسط {user.FullName}",
-                 CreationTime = miladiDate,
-                 CreatedById = currentUserService.UserId
+                 ChangeText = $"ثبت فاکتور توسط {user.FullName}"
              }
         };
 

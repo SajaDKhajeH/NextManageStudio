@@ -32,5 +32,36 @@ public class CostConfig : IEntityTypeConfiguration<Cost>
 
         entity.Property(x => x.Description)
             .HasMaxLength(4000);
+
+        entity.HasOne(x => x.ExpenseType)
+            .WithMany()
+            .HasForeignKey(x => x.ExpenseTypeId)
+            .HasConstraintName("FK_Cost_Item_ExpenseTypeId")
+            .OnDelete(DeleteBehavior.NoAction);
+
+        entity.HasOne(x => x.PayType)
+            .WithMany()
+            .HasForeignKey(x => x.PayTypeId)
+            .HasConstraintName("FK_Cost_Item_PayTypeId")
+            .OnDelete(DeleteBehavior.NoAction);
+
+        entity.HasOne(x => x.CreatedBy)
+            .WithMany()
+            .HasForeignKey(x => x.CreatedById)
+            .HasConstraintName("FK_Cost_Person_CreatedById")
+            .OnDelete(DeleteBehavior.NoAction);
+
+        entity.HasOne(x => x.PayFrom)
+            .WithMany()
+            .HasForeignKey(x => x.PayFromId)
+            .HasConstraintName("FK_Cost_Person_PayFromId")
+            .OnDelete(DeleteBehavior.NoAction);
+
+        entity.HasOne(x => x.PayTo)
+            .WithMany()
+            .HasForeignKey(x => x.PayToId)
+            .HasConstraintName("FK_Cost_Person_PayToId")
+            .OnDelete(DeleteBehavior.NoAction);
+
     }
 }

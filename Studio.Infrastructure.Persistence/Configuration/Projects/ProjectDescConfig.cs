@@ -14,5 +14,11 @@ public class ProjectDescConfig : IEntityTypeConfiguration<ProjectDesc>
         entity.Property(x => x.Desc)
             .HasMaxLength(4000)
             .IsRequired();
+
+        entity.HasOne(x => x.Project)
+            .WithMany()
+            .HasForeignKey(x => x.ProjectId)
+            .HasConstraintName("FK_ProjectDesc_Project_ProjectId")
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

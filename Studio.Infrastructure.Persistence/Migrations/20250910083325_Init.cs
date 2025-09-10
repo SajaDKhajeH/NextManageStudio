@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Studio.Infrastructure.Persistence.Migrations
 {
     /// <inheritdoc />
-    public partial class init : Migration
+    public partial class Init : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -28,65 +28,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Category", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "File",
-                schema: "base",
-                columns: table => new
-                {
-                    Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    Title = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Extention = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Path = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Size = table.Column<long>(type: "bigint", nullable: false),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
-                    CreationTime = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    CreatedById = table.Column<long>(type: "bigint", nullable: false),
-                    ModifiedTime = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    ModifiedById = table.Column<long>(type: "bigint", nullable: true),
-                    Deleted = table.Column<bool>(type: "bit", nullable: false),
-                    DeletedById = table.Column<long>(type: "bigint", nullable: true),
-                    DeletedTime = table.Column<DateTime>(type: "datetime2", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_File", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "NotificationTemplate",
-                schema: "base",
-                columns: table => new
-                {
-                    Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    Title = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
-                    TemplateText = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
-                    DescForUser = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
-                    Keywords = table.Column<string>(type: "nvarchar(511)", maxLength: 511, nullable: true),
-                    Key = table.Column<string>(type: "varchar(31)", unicode: false, maxLength: 31, nullable: false),
-                    SendToMother = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    SendToFather = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    SendDaysToEvent = table.Column<int>(type: "int", nullable: false),
-                    Priority = table.Column<int>(type: "int", nullable: false, defaultValue: 0),
-                    Active = table.Column<bool>(type: "bit", nullable: false),
-                    IsBaseTemplate = table.Column<bool>(type: "bit", nullable: false),
-                    SendSms = table.Column<bool>(type: "bit", nullable: false),
-                    SendEmail = table.Column<bool>(type: "bit", nullable: false),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
-                    CreationTime = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    CreatedById = table.Column<long>(type: "bigint", nullable: false),
-                    ModifiedTime = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    ModifiedById = table.Column<long>(type: "bigint", nullable: true),
-                    Deleted = table.Column<bool>(type: "bit", nullable: false),
-                    DeletedById = table.Column<long>(type: "bigint", nullable: true),
-                    DeletedTime = table.Column<DateTime>(type: "datetime2", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_NotificationTemplate", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -113,7 +54,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    Guid = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     FirstName = table.Column<string>(type: "nvarchar(59)", maxLength: 59, nullable: false),
                     LastName = table.Column<string>(type: "nvarchar(59)", maxLength: 59, nullable: false),
                     Gender = table.Column<byte>(type: "tinyint", nullable: false),
@@ -128,9 +68,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     Phone = table.Column<string>(type: "nvarchar(59)", maxLength: 59, nullable: true),
                     Description = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
                     Address = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
                     CreatedById = table.Column<long>(type: "bigint", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
                     ModifiedById = table.Column<long>(type: "bigint", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
@@ -140,33 +80,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Person", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "ProjectStatus",
-                schema: "base",
-                columns: table => new
-                {
-                    Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    Title = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
-                    Priority = table.Column<int>(type: "int", nullable: false),
-                    Active = table.Column<bool>(type: "bit", nullable: false),
-                    Color = table.Column<string>(type: "nvarchar(8)", maxLength: 8, nullable: false, defaultValue: "#808080"),
-                    StepKey = table.Column<byte>(type: "tinyint", nullable: false),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
-                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
-                    CreatedById = table.Column<long>(type: "bigint", nullable: false),
-                    ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
-                    ModifiedById = table.Column<long>(type: "bigint", nullable: true),
-                    Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    DeletedById = table.Column<long>(type: "bigint", nullable: true),
-                    DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ProjectStatus", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Person_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
@@ -221,6 +140,234 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "Family",
+                schema: "base",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Guid = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    FatherId = table.Column<long>(type: "bigint", nullable: true),
+                    MotherId = table.Column<long>(type: "bigint", nullable: true),
+                    DiscoveryMethodId = table.Column<long>(type: "bigint", nullable: true),
+                    Title = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
+                    Active = table.Column<bool>(type: "bit", nullable: false),
+                    MarriageDate = table.Column<string>(type: "varchar(10)", unicode: false, maxLength: 10, nullable: true),
+                    MarriageDateMiladi = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
+                    Address = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
+                    Tel = table.Column<string>(type: "varchar(20)", unicode: false, maxLength: 20, nullable: true),
+                    Description = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true, defaultValue: ""),
+                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
+                    CreatedById = table.Column<long>(type: "bigint", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
+                    ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
+                    ModifiedById = table.Column<long>(type: "bigint", nullable: true),
+                    Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
+                    DeletedById = table.Column<long>(type: "bigint", nullable: true),
+                    DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Family", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Family_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Family_Person_FatherId",
+                        column: x => x.FatherId,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Family_Person_MotherId",
+                        column: x => x.MotherId,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "File",
+                schema: "base",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Title = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Extention = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Path = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Size = table.Column<long>(type: "bigint", nullable: false),
+                    CreationTime = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedById = table.Column<long>(type: "bigint", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
+                    ModifiedTime = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    ModifiedById = table.Column<long>(type: "bigint", nullable: true),
+                    Deleted = table.Column<bool>(type: "bit", nullable: false),
+                    DeletedById = table.Column<long>(type: "bigint", nullable: true),
+                    DeletedTime = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_File", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_File_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "NotificationTemplate",
+                schema: "base",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Title = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
+                    TemplateText = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
+                    DescForUser = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
+                    Keywords = table.Column<string>(type: "nvarchar(511)", maxLength: 511, nullable: true),
+                    Key = table.Column<string>(type: "varchar(31)", unicode: false, maxLength: 31, nullable: false),
+                    SendToMother = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
+                    SendToFather = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
+                    SendDaysToEvent = table.Column<int>(type: "int", nullable: false),
+                    Priority = table.Column<int>(type: "int", nullable: false, defaultValue: 0),
+                    Active = table.Column<bool>(type: "bit", nullable: false),
+                    IsBaseTemplate = table.Column<bool>(type: "bit", nullable: false),
+                    SendSms = table.Column<bool>(type: "bit", nullable: false),
+                    SendEmail = table.Column<bool>(type: "bit", nullable: false),
+                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
+                    CreatedById = table.Column<long>(type: "bigint", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
+                    ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
+                    ModifiedById = table.Column<long>(type: "bigint", nullable: true),
+                    Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
+                    DeletedById = table.Column<long>(type: "bigint", nullable: true),
+                    DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_NotificationTemplate", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_NotificationTemplate_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ProjectStatus",
+                schema: "base",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Title = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
+                    Description = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
+                    Priority = table.Column<int>(type: "int", nullable: false),
+                    Active = table.Column<bool>(type: "bit", nullable: false),
+                    Color = table.Column<string>(type: "nvarchar(8)", maxLength: 8, nullable: false, defaultValue: "#808080"),
+                    StepKey = table.Column<byte>(type: "tinyint", nullable: false),
+                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
+                    CreatedById = table.Column<long>(type: "bigint", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
+                    ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
+                    ModifiedById = table.Column<long>(type: "bigint", nullable: true),
+                    Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
+                    DeletedById = table.Column<long>(type: "bigint", nullable: true),
+                    DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ProjectStatus", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ProjectStatus_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ShortUrl",
+                schema: "base",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
+                    Token = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    Url = table.Column<string>(type: "nvarchar(2048)", maxLength: 2048, nullable: false),
+                    JsonData = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
+                    ExpiresAt = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
+                    LastClickJsonInfo = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
+                    UsedAt = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
+                    IsActive = table.Column<bool>(type: "bit", nullable: false),
+                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
+                    CreatedById = table.Column<long>(type: "bigint", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ShortUrl", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ShortUrl_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "UserRole",
+                schema: "base",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    RoleId = table.Column<byte>(type: "tinyint", nullable: false),
+                    UserId = table.Column<long>(type: "bigint", nullable: false),
+                    Active = table.Column<bool>(type: "bit", nullable: false),
+                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
+                    CreatedById = table.Column<long>(type: "bigint", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
+                    ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
+                    ModifiedById = table.Column<long>(type: "bigint", nullable: true),
+                    Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
+                    DeletedById = table.Column<long>(type: "bigint", nullable: true),
+                    DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_UserRole", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_UserRole_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_UserRole_Person_UserId",
+                        column: x => x.UserId,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_UserRole_Role_RoleId",
+                        column: x => x.RoleId,
+                        principalSchema: "base",
+                        principalTable: "Role",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Item",
                 schema: "base",
                 columns: table => new
@@ -235,9 +382,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     NotificationTemplateId = table.Column<long>(type: "bigint", nullable: true),
                     PreStepNotificationTemplateId = table.Column<long>(type: "bigint", nullable: true),
                     ItemId = table.Column<long>(type: "bigint", nullable: true),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
                     CreatedById = table.Column<long>(type: "bigint", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
                     ModifiedById = table.Column<long>(type: "bigint", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
@@ -253,7 +400,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         principalSchema: "base",
                         principalTable: "Category",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_Item_Item_ItemId",
                         column: x => x.ItemId,
@@ -272,47 +419,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         principalSchema: "base",
                         principalTable: "NotificationTemplate",
                         principalColumn: "Id");
-                });
-
-            migrationBuilder.CreateTable(
-                name: "Family",
-                schema: "base",
-                columns: table => new
-                {
-                    Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    Guid = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    FatherId = table.Column<long>(type: "bigint", nullable: true),
-                    MotherId = table.Column<long>(type: "bigint", nullable: true),
-                    DiscoveryMethodId = table.Column<long>(type: "bigint", nullable: true),
-                    Title = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
-                    Active = table.Column<bool>(type: "bit", nullable: false),
-                    MarriageDate = table.Column<string>(type: "varchar(10)", unicode: false, maxLength: 10, nullable: true),
-                    MarriageDateMiladi = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
-                    Address = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
-                    Tel = table.Column<string>(type: "varchar(20)", unicode: false, maxLength: 20, nullable: true),
-                    Description = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true, defaultValue: ""),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
-                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
-                    CreatedById = table.Column<long>(type: "bigint", nullable: false),
-                    ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
-                    ModifiedById = table.Column<long>(type: "bigint", nullable: true),
-                    Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    DeletedById = table.Column<long>(type: "bigint", nullable: true),
-                    DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Family", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_Family_Person_FatherId",
-                        column: x => x.FatherId,
-                        principalSchema: "base",
-                        principalTable: "Person",
-                        principalColumn: "Id");
-                    table.ForeignKey(
-                        name: "FK_Family_Person_MotherId",
-                        column: x => x.MotherId,
+                        name: "FK_Item_Person_CreatedById",
+                        column: x => x.CreatedById,
                         principalSchema: "base",
                         principalTable: "Person",
                         principalColumn: "Id");
@@ -341,9 +450,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     Canceled = table.Column<bool>(type: "bit", nullable: false),
                     CanceledById = table.Column<long>(type: "bigint", nullable: true),
                     CanceledTime = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
                     CreatedById = table.Column<long>(type: "bigint", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
                     ModifiedById = table.Column<long>(type: "bigint", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
@@ -358,6 +467,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         column: x => x.NotificationTemplateId,
                         principalSchema: "base",
                         principalTable: "NotificationTemplate",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Notification_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
                         principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_Notification_Person_PersonId",
@@ -384,29 +499,32 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         principalSchema: "base",
                         principalTable: "NotificationTemplate",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_NotificationTemplateUser_Person_UsersId",
                         column: x => x.UsersId,
                         principalSchema: "base",
                         principalTable: "Person",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
-                name: "UserRole",
+                name: "DataPermission",
                 schema: "base",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    RoleId = table.Column<byte>(type: "tinyint", nullable: false),
-                    UserId = table.Column<long>(type: "bigint", nullable: false),
-                    Active = table.Column<bool>(type: "bit", nullable: false),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
+                    RowId = table.Column<long>(type: "bigint", nullable: false),
+                    Category = table.Column<int>(type: "int", nullable: false),
+                    UserRoleId = table.Column<long>(type: "bigint", nullable: false),
+                    CanView = table.Column<bool>(type: "bit", nullable: false),
+                    CanGoNext = table.Column<bool>(type: "bit", nullable: false),
+                    CanGoPre = table.Column<bool>(type: "bit", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
                     CreatedById = table.Column<long>(type: "bigint", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
                     ModifiedById = table.Column<long>(type: "bigint", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
@@ -415,21 +533,117 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_UserRole", x => x.Id);
+                    table.PrimaryKey("PK_DataPermission", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_UserRole_Person_UserId",
-                        column: x => x.UserId,
+                        name: "FK_DataPermission_Person_CreatedById",
+                        column: x => x.CreatedById,
                         principalSchema: "base",
                         principalTable: "Person",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        principalColumn: "Id");
                     table.ForeignKey(
-                        name: "FK_UserRole_Role_RoleId",
-                        column: x => x.RoleId,
+                        name: "FK_DataPermission_UserRole_UserRoleId",
+                        column: x => x.UserRoleId,
                         principalSchema: "base",
-                        principalTable: "Role",
+                        principalTable: "UserRole",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Permission",
+                schema: "base",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
+                    PageId = table.Column<short>(type: "smallint", nullable: false),
+                    UserRoleId = table.Column<long>(type: "bigint", nullable: false),
+                    PageId1 = table.Column<short>(type: "smallint", nullable: true),
+                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
+                    CreatedById = table.Column<long>(type: "bigint", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Permission", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Permission_Page_PageId",
+                        column: x => x.PageId,
+                        principalSchema: "base",
+                        principalTable: "Page",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_Permission_Page_PageId1",
+                        column: x => x.PageId1,
+                        principalSchema: "base",
+                        principalTable: "Page",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Permission_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Permission_UserRole_UserRoleId",
+                        column: x => x.UserRoleId,
+                        principalSchema: "base",
+                        principalTable: "UserRole",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Child",
+                schema: "base",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    FirstName = table.Column<string>(type: "nvarchar(59)", maxLength: 59, nullable: false),
+                    Gender = table.Column<byte>(type: "tinyint", nullable: false),
+                    BirthDate = table.Column<string>(type: "varchar(10)", unicode: false, maxLength: 10, nullable: false),
+                    BirthDateMiladi = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
+                    HospitalId = table.Column<long>(type: "bigint", nullable: true),
+                    FamilyId = table.Column<long>(type: "bigint", nullable: false),
+                    FamilyId1 = table.Column<long>(type: "bigint", nullable: true),
+                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
+                    CreatedById = table.Column<long>(type: "bigint", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
+                    ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
+                    ModifiedById = table.Column<long>(type: "bigint", nullable: true),
+                    Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
+                    DeletedById = table.Column<long>(type: "bigint", nullable: true),
+                    DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Child", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Child_Family_FamilyId",
+                        column: x => x.FamilyId,
+                        principalSchema: "base",
+                        principalTable: "Family",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_Child_Family_FamilyId1",
+                        column: x => x.FamilyId1,
+                        principalSchema: "base",
+                        principalTable: "Family",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Child_Item_HospitalId",
+                        column: x => x.HospitalId,
+                        principalSchema: "base",
+                        principalTable: "Item",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Child_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
@@ -447,9 +661,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     PayFromId = table.Column<long>(type: "bigint", nullable: false),
                     PayToId = table.Column<long>(type: "bigint", nullable: true),
                     Description = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
                     CreatedById = table.Column<long>(type: "bigint", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
                     ModifiedById = table.Column<long>(type: "bigint", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
@@ -464,29 +678,25 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         column: x => x.ExpenseTypeId,
                         principalSchema: "base",
                         principalTable: "Item",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_Cost_Item_PayTypeId",
                         column: x => x.PayTypeId,
                         principalSchema: "base",
                         principalTable: "Item",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_Cost_Person_CreatedById",
                         column: x => x.CreatedById,
                         principalSchema: "base",
                         principalTable: "Person",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_Cost_Person_PayFromId",
                         column: x => x.PayFromId,
                         principalSchema: "base",
                         principalTable: "Person",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_Cost_Person_PayToId",
                         column: x => x.PayToId,
@@ -511,9 +721,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     Description = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
                     Priority = table.Column<int>(type: "int", nullable: false),
                     CheckInventory = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
                     CreatedById = table.Column<long>(type: "bigint", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
                     ModifiedById = table.Column<long>(type: "bigint", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
@@ -529,53 +739,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         principalSchema: "base",
                         principalTable: "Item",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "Child",
-                schema: "base",
-                columns: table => new
-                {
-                    Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    FirstName = table.Column<string>(type: "nvarchar(59)", maxLength: 59, nullable: false),
-                    Gender = table.Column<byte>(type: "tinyint", nullable: false),
-                    BirthDate = table.Column<string>(type: "varchar(10)", unicode: false, maxLength: 10, nullable: false),
-                    BirthDateMiladi = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
-                    HospitalId = table.Column<long>(type: "bigint", nullable: true),
-                    FamilyId = table.Column<long>(type: "bigint", nullable: false),
-                    FamilyId1 = table.Column<long>(type: "bigint", nullable: true),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
-                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
-                    CreatedById = table.Column<long>(type: "bigint", nullable: false),
-                    ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
-                    ModifiedById = table.Column<long>(type: "bigint", nullable: true),
-                    Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    DeletedById = table.Column<long>(type: "bigint", nullable: true),
-                    DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Child", x => x.Id);
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_Child_Family_FamilyId",
-                        column: x => x.FamilyId,
+                        name: "FK_Product_Person_CreatedById",
+                        column: x => x.CreatedById,
                         principalSchema: "base",
-                        principalTable: "Family",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
-                    table.ForeignKey(
-                        name: "FK_Child_Family_FamilyId1",
-                        column: x => x.FamilyId1,
-                        principalSchema: "base",
-                        principalTable: "Family",
-                        principalColumn: "Id");
-                    table.ForeignKey(
-                        name: "FK_Child_Item_HospitalId",
-                        column: x => x.HospitalId,
-                        principalSchema: "base",
-                        principalTable: "Item",
+                        principalTable: "Person",
                         principalColumn: "Id");
                 });
 
@@ -590,10 +759,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     ProjectTypeId = table.Column<long>(type: "bigint", nullable: false),
                     StartDate = table.Column<string>(type: "char(10)", unicode: false, fixedLength: true, maxLength: 10, nullable: false),
                     StartDateMiladi = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
-                    EndDate = table.Column<string>(type: "char(10)", unicode: false, fixedLength: true, maxLength: 10, nullable: false),
-                    EndDateMiladi = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
+                    EndDate = table.Column<string>(type: "char(10)", unicode: false, fixedLength: true, maxLength: 10, nullable: true),
+                    EndDateMiladi = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
                     FamilyId = table.Column<long>(type: "bigint", nullable: false),
-                    DesginerId = table.Column<long>(type: "bigint", nullable: true),
                     DesignerId = table.Column<long>(type: "bigint", nullable: true),
                     EditorId = table.Column<long>(type: "bigint", nullable: true),
                     StatusId = table.Column<long>(type: "bigint", nullable: false),
@@ -605,9 +773,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     IsFailed = table.Column<bool>(type: "bit", nullable: false),
                     FailedReasonId = table.Column<long>(type: "bigint", nullable: true),
                     FailedDesc = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
                     CreatedById = table.Column<long>(type: "bigint", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
                     ModifiedById = table.Column<long>(type: "bigint", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
@@ -622,8 +790,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         column: x => x.FamilyId,
                         principalSchema: "base",
                         principalTable: "Family",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_Project_Item_DesignerStepId",
                         column: x => x.DesignerStepId,
@@ -647,8 +814,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         column: x => x.ProjectTypeId,
                         principalSchema: "base",
                         principalTable: "Item",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Project_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_Project_Person_DesignerId",
                         column: x => x.DesignerId,
@@ -666,74 +838,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         column: x => x.StatusId,
                         principalSchema: "base",
                         principalTable: "ProjectStatus",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "DataPermission",
-                schema: "base",
-                columns: table => new
-                {
-                    Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    RowId = table.Column<long>(type: "bigint", nullable: false),
-                    Category = table.Column<int>(type: "int", nullable: false),
-                    UserRoleId = table.Column<long>(type: "bigint", nullable: false),
-                    CanView = table.Column<bool>(type: "bit", nullable: false),
-                    CanGoNext = table.Column<bool>(type: "bit", nullable: false),
-                    CanGoPre = table.Column<bool>(type: "bit", nullable: false),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
-                    CreationTime = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    CreatedById = table.Column<long>(type: "bigint", nullable: false),
-                    ModifiedTime = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    ModifiedById = table.Column<long>(type: "bigint", nullable: true),
-                    Deleted = table.Column<bool>(type: "bit", nullable: false),
-                    DeletedById = table.Column<long>(type: "bigint", nullable: true),
-                    DeletedTime = table.Column<DateTime>(type: "datetime2", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_DataPermission", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_DataPermission_UserRole_UserRoleId",
-                        column: x => x.UserRoleId,
-                        principalSchema: "base",
-                        principalTable: "UserRole",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "Permission",
-                schema: "base",
-                columns: table => new
-                {
-                    Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
-                    PageId = table.Column<short>(type: "smallint", nullable: false),
-                    UserRoleId = table.Column<long>(type: "bigint", nullable: false),
-                    CreationBy = table.Column<long>(type: "bigint", nullable: false),
-                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()")
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Permission", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_Permission_Page_PageId",
-                        column: x => x.PageId,
-                        principalSchema: "base",
-                        principalTable: "Page",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
-                    table.ForeignKey(
-                        name: "FK_Permission_UserRole_UserRoleId",
-                        column: x => x.UserRoleId,
-                        principalSchema: "base",
-                        principalTable: "UserRole",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
@@ -751,15 +856,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     SumDiscount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     TaxPrice = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     TaxPercent = table.Column<byte>(type: "tinyint", nullable: false),
-                    PaidPrice = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     DetailCount = table.Column<byte>(type: "tinyint", nullable: false),
                     DiscountPercent = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     Description = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
                     IsArchive = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
                     ProjectId = table.Column<long>(type: "bigint", nullable: true),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
+                    FamilyId1 = table.Column<long>(type: "bigint", nullable: true),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
                     CreatedById = table.Column<long>(type: "bigint", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
                     ModifiedById = table.Column<long>(type: "bigint", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
@@ -775,7 +880,19 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         principalSchema: "base",
                         principalTable: "Family",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_Invoice_Family_FamilyId1",
+                        column: x => x.FamilyId1,
+                        principalSchema: "base",
+                        principalTable: "Family",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Invoice_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_Invoice_Project_ProjectId",
                         column: x => x.ProjectId,
@@ -800,7 +917,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     DoneTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
                     DoneById = table.Column<long>(type: "bigint", nullable: true),
                     IsDone = table.Column<bool>(type: "bit", nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true)
+                    Description = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
+                    ProjectId1 = table.Column<long>(type: "bigint", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -810,8 +928,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         column: x => x.ItemId,
                         principalSchema: "base",
                         principalTable: "Item",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_ProjectCheckListItem_Person_DoneById",
                         column: x => x.DoneById,
@@ -824,7 +941,50 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         principalSchema: "base",
                         principalTable: "Project",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_ProjectCheckListItem_Project_ProjectId1",
+                        column: x => x.ProjectId1,
+                        principalSchema: "base",
+                        principalTable: "Project",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ProjectDesc",
+                schema: "base",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Desc = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
+                    ProjectId = table.Column<long>(type: "bigint", nullable: false),
+                    ProjectId1 = table.Column<long>(type: "bigint", nullable: true),
+                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
+                    CreatedById = table.Column<long>(type: "bigint", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ProjectDesc", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ProjectDesc_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_ProjectDesc_Project_ProjectId",
+                        column: x => x.ProjectId,
+                        principalSchema: "base",
+                        principalTable: "Project",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_ProjectDesc_Project_ProjectId1",
+                        column: x => x.ProjectId1,
+                        principalSchema: "base",
+                        principalTable: "Project",
+                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
@@ -837,20 +997,35 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     ProjectId = table.Column<long>(type: "bigint", nullable: false),
                     ProjectExpenseType = table.Column<byte>(type: "tinyint", nullable: false),
                     ItemId = table.Column<long>(type: "bigint", nullable: false),
-                    Title = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Title = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
                     Price = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                    Description = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
+                    ProjectId1 = table.Column<long>(type: "bigint", nullable: true),
+                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
+                    CreatedById = table.Column<long>(type: "bigint", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_ProjectExpense", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ProjectExpense_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_ProjectExpense_Project_ProjectId",
                         column: x => x.ProjectId,
                         principalSchema: "base",
                         principalTable: "Project",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_ProjectExpense_Project_ProjectId1",
+                        column: x => x.ProjectId1,
+                        principalSchema: "base",
+                        principalTable: "Project",
+                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
@@ -864,8 +1039,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     ProjectFileType = table.Column<byte>(type: "tinyint", nullable: false),
                     WorkerId = table.Column<long>(type: "bigint", nullable: true),
                     FileId = table.Column<long>(type: "bigint", nullable: true),
-                    Title = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                    Title = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
+                    Description = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
+                    ProjectId1 = table.Column<long>(type: "bigint", nullable: true),
+                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
+                    CreatedById = table.Column<long>(type: "bigint", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -877,8 +1055,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         principalTable: "File",
                         principalColumn: "Id");
                     table.ForeignKey(
-                        name: "FK_ProjectFile_Person_WorkerId",
-                        column: x => x.WorkerId,
+                        name: "FK_ProjectFile_Person_CreatedById",
+                        column: x => x.CreatedById,
                         principalSchema: "base",
                         principalTable: "Person",
                         principalColumn: "Id");
@@ -888,7 +1066,19 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         principalSchema: "base",
                         principalTable: "Project",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_ProjectFile_Project_ProjectId1",
+                        column: x => x.ProjectId1,
+                        principalSchema: "base",
+                        principalTable: "Project",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_ProjectFile_User_WorkerId",
+                        column: x => x.WorkerId,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
@@ -900,22 +1090,35 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     TenantId = table.Column<int>(type: "int", nullable: false),
                     ProjectId = table.Column<long>(type: "bigint", nullable: false),
-                    Text = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
-                    CreatedById = table.Column<long>(type: "bigint", nullable: false),
+                    Text = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
                     IsSuccess = table.Column<bool>(type: "bit", nullable: false),
-                    Action = table.Column<string>(type: "nvarchar(127)", maxLength: 127, nullable: false)
+                    Action = table.Column<string>(type: "nvarchar(127)", maxLength: 127, nullable: false),
+                    ProjectId1 = table.Column<long>(type: "bigint", nullable: true),
+                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
+                    CreatedById = table.Column<long>(type: "bigint", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_ProjectLog", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ProjectLog_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_ProjectLog_Project_ProjectId",
                         column: x => x.ProjectId,
                         principalSchema: "base",
                         principalTable: "Project",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_ProjectLog_Project_ProjectId1",
+                        column: x => x.ProjectId1,
+                        principalSchema: "base",
+                        principalTable: "Project",
+                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
@@ -927,6 +1130,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     InvoiceId = table.Column<long>(type: "bigint", nullable: false),
                     ChangeText = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
+                    InvoiceId1 = table.Column<long>(type: "bigint", nullable: true),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
                     CreatedById = table.Column<long>(type: "bigint", nullable: false)
                 },
@@ -939,7 +1143,19 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         principalSchema: "base",
                         principalTable: "Invoice",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_InvoiceChange_Invoice_InvoiceId1",
+                        column: x => x.InvoiceId1,
+                        principalSchema: "base",
+                        principalTable: "Invoice",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_InvoiceChange_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
@@ -956,9 +1172,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     SumPrice = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     Description = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
                     BuyPrice = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
                     CreatedById = table.Column<long>(type: "bigint", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
                     ModifiedById = table.Column<long>(type: "bigint", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
@@ -974,84 +1190,84 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         principalSchema: "base",
                         principalTable: "Invoice",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_InvoiceDetail_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_InvoiceDetail_Product_ProductId",
                         column: x => x.ProductId,
                         principalSchema: "base",
                         principalTable: "Product",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
-                name: "Pay",
+                name: "OnlinePayment",
                 schema: "base",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
+                    Guid = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     FamilyId = table.Column<long>(type: "bigint", nullable: false),
-                    InvoiceId = table.Column<long>(type: "bigint", nullable: true),
                     ProjectId = table.Column<long>(type: "bigint", nullable: true),
-                    BedPrice = table.Column<decimal>(type: "decimal(18,0)", nullable: false),
-                    BesPrice = table.Column<decimal>(type: "decimal(18,0)", nullable: false),
-                    Date = table.Column<string>(type: "char(10)", unicode: false, fixedLength: true, maxLength: 10, nullable: false),
-                    MiladiDate = table.Column<DateTime>(type: "date", nullable: false),
-                    PayTypeId = table.Column<long>(type: "bigint", nullable: false),
-                    CashBankId = table.Column<long>(type: "bigint", nullable: true),
-                    TrackingCode = table.Column<string>(type: "nvarchar(59)", maxLength: 59, nullable: true),
+                    InvoiceId = table.Column<long>(type: "bigint", nullable: true),
+                    ShortUrlId = table.Column<long>(type: "bigint", nullable: false),
+                    Price = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    ClientPlatform = table.Column<byte>(type: "tinyint", nullable: false),
+                    IsToman = table.Column<bool>(type: "bit", nullable: false),
+                    ClientJsonInfo = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
                     Description = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
+                    Code = table.Column<int>(type: "int", nullable: true),
+                    Authority = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
+                    Fee = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
+                    Message = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
+                    VerifyTime = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    VerifySuccess = table.Column<bool>(type: "bit", nullable: false),
+                    VerifiedRefId = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    VerifiedTime = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    VerifiedSuccess = table.Column<bool>(type: "bit", nullable: false),
+                    VerifiedMessage = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
+                    ResponseContent = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
-                    CreatedById = table.Column<long>(type: "bigint", nullable: false),
-                    ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
-                    ModifiedById = table.Column<long>(type: "bigint", nullable: true),
-                    Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
-                    DeletedById = table.Column<long>(type: "bigint", nullable: true),
-                    DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
+                    CreatedById = table.Column<long>(type: "bigint", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Pay", x => x.Id);
+                    table.PrimaryKey("PK_OnlinePayment", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_Pay_Family_FamilyId",
+                        name: "FK_OnlinePayment_Family_FamilyId",
                         column: x => x.FamilyId,
                         principalSchema: "base",
                         principalTable: "Family",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        principalColumn: "Id");
                     table.ForeignKey(
-                        name: "FK_Pay_Invoice_InvoiceId",
+                        name: "FK_OnlinePayment_Invoice_InvoiceId",
                         column: x => x.InvoiceId,
                         principalSchema: "base",
                         principalTable: "Invoice",
                         principalColumn: "Id");
                     table.ForeignKey(
-                        name: "FK_Pay_Item_CashBankId",
-                        column: x => x.CashBankId,
-                        principalSchema: "base",
-                        principalTable: "Item",
-                        principalColumn: "Id");
-                    table.ForeignKey(
-                        name: "FK_Pay_Item_PayTypeId",
-                        column: x => x.PayTypeId,
-                        principalSchema: "base",
-                        principalTable: "Item",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
-                    table.ForeignKey(
-                        name: "FK_Pay_Person_CreatedById",
+                        name: "FK_OnlinePayment_Person_CreatedById",
                         column: x => x.CreatedById,
                         principalSchema: "base",
                         principalTable: "Person",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        principalColumn: "Id");
                     table.ForeignKey(
-                        name: "FK_Pay_Project_ProjectId",
+                        name: "FK_OnlinePayment_Project_ProjectId",
                         column: x => x.ProjectId,
                         principalSchema: "base",
                         principalTable: "Project",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_OnlinePayment_ShortUrl_ShortUrlId",
+                        column: x => x.ShortUrlId,
+                        principalSchema: "base",
+                        principalTable: "ShortUrl",
                         principalColumn: "Id");
                 });
 
@@ -1064,22 +1280,22 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     FamilyId = table.Column<long>(type: "bigint", nullable: false),
                     ProjectId = table.Column<long>(type: "bigint", nullable: true),
-                    Date = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Date = table.Column<string>(type: "char(10)", unicode: false, fixedLength: true, maxLength: 10, nullable: true),
                     MiladiDate = table.Column<DateTime>(type: "datetime2(0)", nullable: false),
                     Time = table.Column<TimeSpan>(type: "time(0)", nullable: true),
                     SchedulerId = table.Column<long>(type: "bigint", nullable: true),
                     InvoiceId = table.Column<long>(type: "bigint", nullable: true),
-                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Description = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: false),
                     LocationId = table.Column<long>(type: "bigint", nullable: true),
                     PhotoTopicId = table.Column<long>(type: "bigint", nullable: false),
                     Duration = table.Column<int>(type: "int", nullable: false),
                     Cost = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     IsCanceled = table.Column<bool>(type: "bit", nullable: false),
                     CancelCauseId = table.Column<long>(type: "bigint", nullable: true),
-                    CancelDesc = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
+                    CancelDesc = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
                     CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
                     CreatedById = table.Column<long>(type: "bigint", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
                     ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
                     ModifiedById = table.Column<long>(type: "bigint", nullable: true),
                     Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
@@ -1095,7 +1311,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         principalSchema: "base",
                         principalTable: "Family",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_Schedule_Invoice_InvoiceId",
                         column: x => x.InvoiceId,
@@ -1119,8 +1335,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         column: x => x.PhotoTopicId,
                         principalSchema: "base",
                         principalTable: "Item",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.NoAction);
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Schedule_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_Schedule_Person_SchedulerId",
                         column: x => x.SchedulerId,
@@ -1129,6 +1350,82 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_Schedule_Project_ProjectId",
+                        column: x => x.ProjectId,
+                        principalSchema: "base",
+                        principalTable: "Project",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Transaction",
+                schema: "base",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    FamilyId = table.Column<long>(type: "bigint", nullable: false),
+                    InvoiceId = table.Column<long>(type: "bigint", nullable: true),
+                    ProjectId = table.Column<long>(type: "bigint", nullable: true),
+                    BedPrice = table.Column<decimal>(type: "decimal(18,0)", nullable: false),
+                    BesPrice = table.Column<decimal>(type: "decimal(18,0)", nullable: false),
+                    Date = table.Column<string>(type: "char(10)", unicode: false, fixedLength: true, maxLength: 10, nullable: false),
+                    MiladiDate = table.Column<DateTime>(type: "date", nullable: false),
+                    PayTypeId = table.Column<long>(type: "bigint", nullable: true),
+                    PayRegard = table.Column<byte>(type: "tinyint", nullable: false),
+                    CashBankId = table.Column<long>(type: "bigint", nullable: true),
+                    TrackingCode = table.Column<string>(type: "nvarchar(59)", maxLength: 59, nullable: true),
+                    Description = table.Column<string>(type: "nvarchar(4000)", maxLength: 4000, nullable: true),
+                    FamilyId1 = table.Column<long>(type: "bigint", nullable: true),
+                    CreationTime = table.Column<DateTime>(type: "datetime2(0)", nullable: false, defaultValueSql: "GETDATE()"),
+                    CreatedById = table.Column<long>(type: "bigint", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
+                    ModifiedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true),
+                    ModifiedById = table.Column<long>(type: "bigint", nullable: true),
+                    Deleted = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
+                    DeletedById = table.Column<long>(type: "bigint", nullable: true),
+                    DeletedTime = table.Column<DateTime>(type: "datetime2(0)", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Transaction", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Transaction_Family_FamilyId",
+                        column: x => x.FamilyId,
+                        principalSchema: "base",
+                        principalTable: "Family",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Transaction_Family_FamilyId1",
+                        column: x => x.FamilyId1,
+                        principalSchema: "base",
+                        principalTable: "Family",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Transaction_Invoice_InvoiceId",
+                        column: x => x.InvoiceId,
+                        principalSchema: "base",
+                        principalTable: "Invoice",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Transaction_Item_CashBankId",
+                        column: x => x.CashBankId,
+                        principalSchema: "base",
+                        principalTable: "Item",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Transaction_Item_PayTypeId",
+                        column: x => x.PayTypeId,
+                        principalSchema: "base",
+                        principalTable: "Item",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Transaction_Person_CreatedById",
+                        column: x => x.CreatedById,
+                        principalSchema: "base",
+                        principalTable: "Person",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Transaction_Project_ProjectId",
                         column: x => x.ProjectId,
                         principalSchema: "base",
                         principalTable: "Project",
@@ -1149,6 +1446,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     { (short)60, false, "لوکیشن" },
                     { (short)70, false, "صندوق و بانک" },
                     { (short)80, false, "نوع پروژه" },
+                    { (short)85, false, "گروه محصول" },
                     { (short)90, false, "تجهیزات پروژه" },
                     { (short)100, false, "علت لغو نوبت" },
                     { (short)110, false, "علت عدم موفقیت پروژه" },
@@ -1182,8 +1480,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
             migrationBuilder.InsertData(
                 schema: "base",
                 table: "Person",
-                columns: new[] { "Id", "Active", "Address", "BirthDate", "BirthDateMiladi", "CreatedById", "CreationTime", "Deleted", "DeletedById", "DeletedTime", "Description", "Discriminator", "FirstName", "Gender", "Guid", "LastName", "MaxDiscountPriceAllow", "Mobile", "ModifiedById", "ModifiedTime", "Password", "Phone", "TenantId", "UserName" },
-                values: new object[] { 14L, false, "", null, null, 0L, new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified), true, null, null, "", "User", "مدیر", (byte)2, new Guid("00000000-0000-0000-0000-000000000000"), "اصلی", null, "", null, null, "admin", "", 1, "admin" });
+                columns: new[] { "Id", "Active", "Address", "BirthDate", "BirthDateMiladi", "CreatedById", "CreationTime", "Deleted", "DeletedById", "DeletedTime", "Description", "Discriminator", "FirstName", "Gender", "LastName", "MaxDiscountPriceAllow", "Mobile", "ModifiedById", "ModifiedTime", "Password", "Phone", "TenantId", "UserName" },
+                values: new object[] { 14L, false, "", null, null, 14L, new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified), true, null, null, "", "User", "مدیر", (byte)2, "اصلی", null, "", null, null, "admin", "", 1, "admin" });
 
             migrationBuilder.InsertData(
                 schema: "base",
@@ -1206,6 +1504,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 table: "Tenant",
                 columns: new[] { "Id", "Active", "ApiKey", "BusinessName", "CreationTime", "DomainName", "FullName", "Mobile", "WebsiteUrl" },
                 values: new object[] { 1, false, "SajadAPIkEYYYYy", "مدیر کل سیستم", new DateTime(2025, 5, 9, 14, 26, 15, 17, DateTimeKind.Unspecified), "-", "سجاد خواجه", "09132391801", "-" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Child_CreatedById",
+                schema: "base",
+                table: "Child",
+                column: "CreatedById");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Child_FamilyId",
@@ -1256,10 +1560,22 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 column: "PayTypeId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_DataPermission_CreatedById",
+                schema: "base",
+                table: "DataPermission",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_DataPermission_UserRoleId",
                 schema: "base",
                 table: "DataPermission",
                 column: "UserRoleId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Family_CreatedById",
+                schema: "base",
+                table: "Family",
+                column: "CreatedById");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Family_FatherId",
@@ -1274,10 +1590,28 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 column: "MotherId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_File_CreatedById",
+                schema: "base",
+                table: "File",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Invoice_CreatedById",
+                schema: "base",
+                table: "Invoice",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Invoice_FamilyId",
                 schema: "base",
                 table: "Invoice",
                 column: "FamilyId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Invoice_FamilyId1",
+                schema: "base",
+                table: "Invoice",
+                column: "FamilyId1");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Invoice_ProjectId",
@@ -1286,10 +1620,28 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 column: "ProjectId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_InvoiceChange_CreatedById",
+                schema: "base",
+                table: "InvoiceChange",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_InvoiceChange_InvoiceId",
                 schema: "base",
                 table: "InvoiceChange",
                 column: "InvoiceId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_InvoiceChange_InvoiceId1",
+                schema: "base",
+                table: "InvoiceChange",
+                column: "InvoiceId1");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_InvoiceDetail_CreatedById",
+                schema: "base",
+                table: "InvoiceDetail",
+                column: "CreatedById");
 
             migrationBuilder.CreateIndex(
                 name: "IX_InvoiceDetail_InvoiceId",
@@ -1310,6 +1662,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 column: "CategoryId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Item_CreatedById",
+                schema: "base",
+                table: "Item",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Item_ItemId",
                 schema: "base",
                 table: "Item",
@@ -1328,6 +1686,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 column: "PreStepNotificationTemplateId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Notification_CreatedById",
+                schema: "base",
+                table: "Notification",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Notification_NotificationTemplateId",
                 schema: "base",
                 table: "Notification",
@@ -1340,46 +1704,59 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 column: "PersonId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_NotificationTemplate_CreatedById",
+                schema: "base",
+                table: "NotificationTemplate",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_NotificationTemplateUser_UsersId",
                 schema: "base",
                 table: "NotificationTemplateUser",
                 column: "UsersId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Pay_CashBankId",
+                name: "IX_OnlinePayment_CreatedById",
                 schema: "base",
-                table: "Pay",
-                column: "CashBankId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Pay_CreatedById",
-                schema: "base",
-                table: "Pay",
+                table: "OnlinePayment",
                 column: "CreatedById");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Pay_FamilyId",
+                name: "IX_OnlinePayment_FamilyId",
                 schema: "base",
-                table: "Pay",
+                table: "OnlinePayment",
                 column: "FamilyId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Pay_InvoiceId",
+                name: "IX_OnlinePayment_Guid",
                 schema: "base",
-                table: "Pay",
+                table: "OnlinePayment",
+                column: "Guid",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_OnlinePayment_InvoiceId",
+                schema: "base",
+                table: "OnlinePayment",
                 column: "InvoiceId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Pay_PayTypeId",
+                name: "IX_OnlinePayment_ProjectId",
                 schema: "base",
-                table: "Pay",
-                column: "PayTypeId");
+                table: "OnlinePayment",
+                column: "ProjectId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Pay_ProjectId",
+                name: "IX_OnlinePayment_ShortUrlId",
                 schema: "base",
-                table: "Pay",
-                column: "ProjectId");
+                table: "OnlinePayment",
+                column: "ShortUrlId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Permission_CreatedById",
+                schema: "base",
+                table: "Permission",
+                column: "CreatedById");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Permission_PageId",
@@ -1388,16 +1765,40 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 column: "PageId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Permission_PageId1",
+                schema: "base",
+                table: "Permission",
+                column: "PageId1");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Permission_UserRoleId",
                 schema: "base",
                 table: "Permission",
                 column: "UserRoleId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Person_CreatedById",
+                schema: "base",
+                table: "Person",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Product_CreatedById",
+                schema: "base",
+                table: "Product",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Product_GroupId",
                 schema: "base",
                 table: "Product",
                 column: "GroupId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Project_CreatedById",
+                schema: "base",
+                table: "Project",
+                column: "CreatedById");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Project_DesignerId",
@@ -1466,10 +1867,52 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 column: "ProjectId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_ProjectCheckListItem_ProjectId1",
+                schema: "base",
+                table: "ProjectCheckListItem",
+                column: "ProjectId1");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProjectDesc_CreatedById",
+                schema: "base",
+                table: "ProjectDesc",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProjectDesc_ProjectId",
+                schema: "base",
+                table: "ProjectDesc",
+                column: "ProjectId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProjectDesc_ProjectId1",
+                schema: "base",
+                table: "ProjectDesc",
+                column: "ProjectId1");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProjectExpense_CreatedById",
+                schema: "base",
+                table: "ProjectExpense",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_ProjectExpense_ProjectId",
                 schema: "base",
                 table: "ProjectExpense",
                 column: "ProjectId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProjectExpense_ProjectId1",
+                schema: "base",
+                table: "ProjectExpense",
+                column: "ProjectId1");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProjectFile_CreatedById",
+                schema: "base",
+                table: "ProjectFile",
+                column: "CreatedById");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ProjectFile_FileId",
@@ -1484,10 +1927,22 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 column: "ProjectId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_ProjectFile_ProjectId1",
+                schema: "base",
+                table: "ProjectFile",
+                column: "ProjectId1");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_ProjectFile_WorkerId",
                 schema: "base",
                 table: "ProjectFile",
                 column: "WorkerId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProjectLog_CreatedById",
+                schema: "base",
+                table: "ProjectLog",
+                column: "CreatedById");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ProjectLog_ProjectId",
@@ -1496,10 +1951,28 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 column: "ProjectId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_ProjectLog_ProjectId1",
+                schema: "base",
+                table: "ProjectLog",
+                column: "ProjectId1");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProjectStatus_CreatedById",
+                schema: "base",
+                table: "ProjectStatus",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Schedule_CancelCauseId",
                 schema: "base",
                 table: "Schedule",
                 column: "CancelCauseId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Schedule_CreatedById",
+                schema: "base",
+                table: "Schedule",
+                column: "CreatedById");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Schedule_FamilyId",
@@ -1536,6 +2009,60 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 schema: "base",
                 table: "Schedule",
                 column: "SchedulerId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ShortUrl_CreatedById",
+                schema: "base",
+                table: "ShortUrl",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Transaction_CashBankId",
+                schema: "base",
+                table: "Transaction",
+                column: "CashBankId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Transaction_CreatedById",
+                schema: "base",
+                table: "Transaction",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Transaction_FamilyId",
+                schema: "base",
+                table: "Transaction",
+                column: "FamilyId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Transaction_FamilyId1",
+                schema: "base",
+                table: "Transaction",
+                column: "FamilyId1");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Transaction_InvoiceId",
+                schema: "base",
+                table: "Transaction",
+                column: "InvoiceId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Transaction_PayTypeId",
+                schema: "base",
+                table: "Transaction",
+                column: "PayTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Transaction_ProjectId",
+                schema: "base",
+                table: "Transaction",
+                column: "ProjectId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_UserRole_CreatedById",
+                schema: "base",
+                table: "UserRole",
+                column: "CreatedById");
 
             migrationBuilder.CreateIndex(
                 name: "IX_UserRole_RoleId",
@@ -1582,7 +2109,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 schema: "base");
 
             migrationBuilder.DropTable(
-                name: "Pay",
+                name: "OnlinePayment",
                 schema: "base");
 
             migrationBuilder.DropTable(
@@ -1591,6 +2118,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             migrationBuilder.DropTable(
                 name: "ProjectCheckListItem",
+                schema: "base");
+
+            migrationBuilder.DropTable(
+                name: "ProjectDesc",
                 schema: "base");
 
             migrationBuilder.DropTable(
@@ -1618,7 +2149,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 schema: "base");
 
             migrationBuilder.DropTable(
+                name: "Transaction",
+                schema: "base");
+
+            migrationBuilder.DropTable(
                 name: "Product",
+                schema: "base");
+
+            migrationBuilder.DropTable(
+                name: "ShortUrl",
                 schema: "base");
 
             migrationBuilder.DropTable(
@@ -1658,15 +2197,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 schema: "base");
 
             migrationBuilder.DropTable(
-                name: "Person",
-                schema: "base");
-
-            migrationBuilder.DropTable(
                 name: "Category",
                 schema: "base");
 
             migrationBuilder.DropTable(
                 name: "NotificationTemplate",
+                schema: "base");
+
+            migrationBuilder.DropTable(
+                name: "Person",
                 schema: "base");
         }
     }

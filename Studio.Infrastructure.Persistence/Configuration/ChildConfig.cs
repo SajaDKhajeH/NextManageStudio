@@ -10,12 +10,6 @@ public class ChildConfig : IEntityTypeConfiguration<Child>
     public void Configure(EntityTypeBuilder<Child> entity)
     {
         entity.SetBaseEntityConfig();
-        entity.HasKey(c => c.Id);
-
-        entity.HasOne<Family>()
-        .WithMany(f => f.Children)
-        .HasForeignKey(c => c.FamilyId)
-        .OnDelete(DeleteBehavior.Cascade);
 
         entity.Property(c => c.FirstName)
         .HasMaxLength(59)
@@ -31,5 +25,11 @@ public class ChildConfig : IEntityTypeConfiguration<Child>
 
         entity.Property(c => c.Gender)
         .IsRequired();
+
+        entity.HasOne(x => x.Family)
+            .WithMany()
+            .HasForeignKey(x => x.FamilyId)
+            .HasConstraintName("FK_Child_Family_FamilyId")
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

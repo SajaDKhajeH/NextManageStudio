@@ -34,5 +34,11 @@ public class TransactionConfig : IEntityTypeConfiguration<Transaction>
 
         entity.Property(x => x.Description)
             .HasMaxLength(4000);
+
+        entity.HasOne(x => x.Family)
+            .WithMany()
+            .HasForeignKey(x => x.FamilyId)
+            .HasConstraintName("FK_Transaction_Family_FamilyId")
+            .OnDelete(DeleteBehavior.NoAction);
     }
 }

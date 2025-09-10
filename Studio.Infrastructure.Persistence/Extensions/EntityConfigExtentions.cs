@@ -36,5 +36,10 @@ internal static class EntityConfigExtentions
 
         entity.Property(e => e.CreatedById)
             .IsRequired();
+
+        entity.HasOne(x => x.CreatedBy)
+            .WithMany()
+            .HasForeignKey(x => x.CreatedById)
+            .OnDelete(DeleteBehavior.NoAction);
     }
 }

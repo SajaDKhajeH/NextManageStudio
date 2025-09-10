@@ -90,9 +90,7 @@ public class UpdateInvoiceCommandHandler(IStudioUnitOfWork uow,
 
         invoice.InvoiceChanges.Add(new InvoiceChange
         {
-            ChangeText = $"ویرایش فاکتور توسط {user.FullName}",
-            CreationTime = miladiDate,
-            CreatedById = currentUserService.UserId
+            ChangeText = $"ویرایش فاکتور توسط {user.FullName}"
         });
 
         var payRegardInvoicePrice = invoice.Payments.Single(x => x.PayRegard == Domain.Enums.PayRegards.InvoicePrice);

@@ -13,7 +13,7 @@ public class NotificationTemplate : BaseEntity
     public int Priority { get; set; }
     public bool Active { get; set; }
     /// <summary>
-    /// برای مواردی مثل علت لغو نوبت که قراره کاربر تمپلت بسازه از این فیلد میفهمیم این ردیف اونی هست که خدموون اول زدیم
+    /// برای مواردی مثل علت لغو نوبت که قراره کاربر تمپلت بسازه از این فیلد میفهمیم این ردیف اونی هست که خودمون اول زدیم
     /// </summary>
     public bool IsBaseTemplate { get; set; }
     public bool SendSms { get; set; }

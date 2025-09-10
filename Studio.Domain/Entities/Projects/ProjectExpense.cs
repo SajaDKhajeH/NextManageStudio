@@ -1,8 +1,7 @@
 ﻿namespace Studio.Domain.Entities.Projects;
 
-public class ProjectExpense
+public class ProjectExpense : CreateableEntity
 {
-    public long Id { get; set; }
     public long ProjectId { get; set; }
     public Project Project { get; set; }
     public ProjectExpenseTypes ProjectExpenseType { get; set; }

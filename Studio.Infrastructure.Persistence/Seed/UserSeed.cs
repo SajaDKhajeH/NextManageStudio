@@ -15,7 +15,7 @@ internal static class UserSeed
             UserName = "admin",
             Password = "admin",
             Gender = Domain.Enums.Gender.Male,
-            CreatedById = 0,
+            CreatedById = SeedConstants.AdminId,
             TenantId = 1,
             Deleted = true,
             CreationTime = DateTime.Parse("2025-05-09 14:26:15.017")
