@@ -88,7 +88,7 @@ public class Zarrinpal : IPaymentGateway, IDisposable
 
     public async Task<Result<PGVerifyResponseData>> VerifyAsync(dynamic p)
     {
-        Result<PGVerifyResponseData> result = new();
+        Result<PGVerifyResponseData> result = new() { Success = false };
         try
         {
             string req = "https://api.zarinpal.com/pg/v4/payment/verify.json";
@@ -115,7 +115,7 @@ public class Zarrinpal : IPaymentGateway, IDisposable
 
     private Result<PGVerifyResponseData> GetVerifyResponse(string content)
     {
-        Result<PGVerifyResponseData> result = new();
+        Result<PGVerifyResponseData> result = new() { Success = false };
         result.Data = new PGVerifyResponseData
         {
             ResponseContent = content

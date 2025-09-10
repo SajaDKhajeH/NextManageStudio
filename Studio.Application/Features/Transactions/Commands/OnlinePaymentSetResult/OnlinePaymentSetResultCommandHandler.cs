@@ -2,7 +2,6 @@
 using Studio.Domain.Entities;
 using Studio.Shared.Constants;
 using Studio.Shared.Extentions;
-using Studio.Shared.PG;
 
 namespace Studio.Application.Features.Transactions.Commands.OnlinePaymentSetResult
 {
