@@ -1,0 +1,51 @@
+﻿using Studio.Domain.Enums;
+
+namespace Studio.Application.Features.ProjectWorker;
+
+internal class StepHelper
+{
+    public static async Task<Result<long>> GetFirstStepAsync(
+        long userRoleId,
+        bool isAdmin,
+        CheckListCategories category,
+        IStudioUnitOfWork uow,
+        CancellationToken cancellationToken)
+    {
+        var categoryId = (short)(category == CheckListCategories.ProjectDesignerStep ? Categories.DesignerSteps : Categories.EditorSteps);
+        var setps = await uow.Items
+                .Where(x => x.Active && x.CategoryId == categoryId)
+                .OrderBy(x => x.Priority)
+                .Select(x => x.Id)
+                .ToListAsync(cancellationToken);
+
+        if (!setps.Any())
+        {
+            string objectTitle = category == CheckListCategories.ProjectDesignerStep ? "عکس" : "فیلم";
+            return Result<long>.Failed($"ابتدا مراحل آماده سازی {objectTitle} را از اطلاعات پایه ثبت کنید");
+        }
+
+        long firstStep = 0;
+        foreach (var step in setps)
+        {
+            var permissionCategory = category == CheckListCategories.ProjectDesignerStep ? DataPermissionCategories.DesignerSteps : DataPermissionCategories.EditorSteps;
+            if (uow.DataPermissions.Any(x => x.RowId == step && x.Category == permissionCategory && x.UserRoleId == userRoleId && x.CanView))
+            {
+                firstStep = step;
+                break;
+            }
+        }
+        if (firstStep == 0)
+        {
+            if (isAdmin)
+            {
+                firstStep = setps.First();
+            }
+            if (firstStep == 0)
+            {
+                return Result<long>.Failed("شما به هیچ مرحله ای دسترسی ندارید!");
+            }
+        }
+
+        return Result<long>.Ok(firstStep);
+    }
+}
