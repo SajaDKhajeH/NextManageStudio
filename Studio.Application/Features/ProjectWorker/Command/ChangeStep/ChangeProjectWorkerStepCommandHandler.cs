@@ -112,6 +112,11 @@ public class ChangeProjectWorkerStepCommandHandler(
                     await activityLogger.LogAsync(project.Id, "ChangeStep", "تلاش ناموفق: پرش بیش از یک مرحله", false, cancellationToken);
                     return Result<ChangeProjectWorkerStepResult>.Failed("لطفا مراحل را یکی یکی پیش ببرید!");
                 }
+                if (steps.Any(x => x.Priority < targetStep.Priority && x.Priority > currentStep.Priority))
+                {
+                    await activityLogger.LogAsync(project.Id, "ChangeStep", "تلاش ناموفق: پرش بیش از یک مرحله", false, cancellationToken);
+                    return Result<ChangeProjectWorkerStepResult>.Failed("لطفا مراحل را یکی یکی پیش ببرید!");
+                }
             }
         }
         else
