@@ -15,7 +15,7 @@ public class CreationInfoInterceptor(ICurrentUserService currentUserService) : S
 
         foreach (var entry in context.ChangeTracker.Entries())
         {
-            if (entry.Entity is CreateableEntity entity && entry.State == EntityState.Added)
+            if (entry.Entity is CreateableEntity entity && entity.CreatedById == 0)
             {
                 entity.CreationTime = DateTime.UtcNow;
                 if (entity.CreatedById == 0)
