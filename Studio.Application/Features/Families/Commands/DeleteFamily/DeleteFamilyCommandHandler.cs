@@ -14,13 +14,13 @@ public class DeleteFamilyCommandHandler(IStudioUnitOfWork uow)
         bool hasInvoice = await uow.Invoices.AnyAsync(x => x.FamilyId == request.FamilyId, cancellationToken);
         if (hasInvoice)
         {
-            return Result.Failed("برای این خانواه فاکتور ثبت شده است اجازه حذف ندارید");
+            return Result.Failed("برای این خانواده فاکتور ثبت شده است اجازه حذف ندارید");
         }
 
         bool hasSchedule = await uow.Schedules.AnyAsync(x => x.FamilyId == request.FamilyId, cancellationToken);
         if (hasSchedule)
         {
-            return Result.Failed("برای این خانواه درخواست ثبت شده است اجازه حذف ندارید");
+            return Result.Failed("برای این خانواده درخواست ثبت شده است اجازه حذف ندارید");
         }
 
         uow.Families.Remove(family);

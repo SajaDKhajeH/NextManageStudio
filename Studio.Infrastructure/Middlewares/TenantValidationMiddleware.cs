@@ -1,13 +1,14 @@
-﻿using System.Data;
-using Dapper;
+﻿using Dapper;
 using Microsoft.AspNetCore.Connections;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
+using Polly;
 using Serilog;
 using Studio.Application.Common.Interfaces;
 using Studio.Infrastructure.Tenancy;
 using Studio.Shared.Tenancy;
+using System.Data;
 
 namespace Studio.Infrastructure.Middlewares
 {
@@ -32,12 +33,12 @@ namespace Studio.Infrastructure.Middlewares
             var tenant = new TenantResolver().ResolveTenant(context, _logger);
             if (string.IsNullOrEmpty(tenant))
             {
-                //TODO::
-                if (context.Request.Path.HasValue && (context.Request.Path.Value ?? "").Contains("swagger"))
+                if (SkipAuthRole(context.Request.Path))
                 {
                     await _next(context);
                     return; // Do not continue to the next middleware
                 }
+
                 _logger.Warning("Invalid tenant: {Tenant}", tenant);
                 context.Response.StatusCode = StatusCodes.Status403Forbidden; // Better status code
                 await context.Response.WriteAsync("Invalid or missing tenant");
@@ -60,6 +61,24 @@ namespace Studio.Infrastructure.Middlewares
 
             context.Items["TenantContext"] = tenantContext; // Attach tenant to HttpContext for later use
             await _next(context); // Continue to the next middleware
+        }
+
+        private bool SkipAuthRole(PathString path)
+        {
+            string route = path.HasValue ? path.Value.ToString() : "";
+            if (string.IsNullOrEmpty(route))
+                return false;
+
+            if (route.Equals("/live"))
+                return true;
+
+            if (route.Equals("/health"))
+                return true;
+
+            if (route.Contains("swagger"))
+                return true;
+
+            return false;
         }
 
         private async Task<TenantContext?> FetchTenantFromDatabase(string tenant)

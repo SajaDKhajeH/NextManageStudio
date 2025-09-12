@@ -1,4 +1,5 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.ProjectWorker;
 using Studio.Domain.Enums;
 using Studio.Shared.Extentions;
 
@@ -26,10 +27,7 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow
             projectsQuery = projectsQuery.Where(x => x.ProjectFiles.Any(x => x.ProjectFileType == ProjectFileTypes.Video));
         }
 
-        bool isAdmin = (Domain.Enums.Roles)(await uow.UserRoles
-            .Where(x => x.Id == currentUserService.UserRoleId)
-            .Select(x => x.RoleId)
-            .SingleAsync(cancellationToken)) == Domain.Enums.Roles.Admin;
+        bool isAdmin = currentUserService.Role == Domain.Enums.Roles.Admin;
 
         if (!isAdmin)
         {
@@ -73,40 +71,18 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow
                     );
         }
 
-        var categoryId = (short)(request.Category == CheckListCategories.ProjectDesignerStep ? Categories.DesignerSteps : Categories.EditorSteps);
-        var setps = await uow.Items
-                .Where(x => x.Active && x.CategoryId == categoryId)
-                .OrderBy(x => x.Priority)
-                .Select(x => x.Id)
-                .ToListAsync(cancellationToken);
+        var firstStepRes = await StepHelper.GetFirstStepAsync(currentUserService.UserRoleId,
+            isAdmin,
+            request.Category.Value,
+            uow,
+            cancellationToken);
 
-        if (!setps.Any())
+        if(!firstStepRes.Success)
         {
-            string objectTitle = request.Category == CheckListCategories.ProjectDesignerStep ? "عکس" : "فیلم";
-            return Result<List<GetAllProjectsWithDetailForWorkerVM>>.Failed($"ابتدا مراحل آماده سازی {objectTitle} را از اطلاعات پایه ثبت کنید");
+            return Result<List<GetAllProjectsWithDetailForWorkerVM>>.Failed(firstStepRes.Message);
         }
-
-        long firstStep = 0;
-        foreach (var step in setps)
-        {
-            var permissionCategory = request.Category == CheckListCategories.ProjectDesignerStep ? DataPermissionCategories.DesignerSteps : DataPermissionCategories.EditorSteps;
-            if (uow.DataPermissions.Any(x => x.RowId == step && x.Category == permissionCategory && x.UserRoleId == currentUserService.UserRoleId && x.CanView))
-            {
-                firstStep = step;
-                break;
-            }
-        }
-        if (firstStep == 0)
-        {
-            if (isAdmin)
-            {
-                firstStep = setps.First();
-            }
-            if (firstStep == 0)
-            {
-                return Result<List<GetAllProjectsWithDetailForWorkerVM>>.Failed("شما به هیچ مرحله ای دسترسی ندارید!");
-            }
-        }
+        long firstStep = firstStepRes.Data;
+      
         bool isDesigner = request.Category == CheckListCategories.ProjectDesignerStep;
         var projects = await projectsQuery
             .Join(uow.Users, p => p.CreatedById, u => u.Id, (p, u) => new { P = p, U = u })
@@ -116,7 +92,7 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow
                 Title = x.P.Title,
                 Family = x.P.Family.Title,
                 Urgent = x.P.IsForce,
-                DebtAmount = x.P.Invoices.Sum(x => x.SumPrice - x.SumDiscount),
+                DebtAmount = x.P.Payments.Sum(y => y.BedPrice - y.BesPrice),
                 Date = x.P.StartDate,
                 EndDateMiladi = x.P.EndDateMiladi,
                 CreationDate = x.P.CreationTime.ToShamsi(),

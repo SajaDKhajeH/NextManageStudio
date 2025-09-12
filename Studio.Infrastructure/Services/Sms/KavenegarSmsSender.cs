@@ -31,27 +31,28 @@ internal class KavenegarSmsSender : ISmsSender
 
     public async Task<Result<SendSmsResult>> SendSmsAsync(string receiver, string text, CancellationToken cancellationToken)
     {
-       
+
         string apiKey = "";
         string sender = "";
         text = HttpUtility.HtmlEncode(text);
-        //var result = await _circuitBreakerPolicy.ExecuteAsync(async () =>
-        //{
-        //    var content = new FormUrlEncodedContent
-        //    (
-        //        new[]
-        //        {
-        //            new KeyValuePair<string, string>("receiver",receiver),
-        //            new KeyValuePair<string, string>("text",text)
-        //        }
-        //    );
-        //    string req = $"v1/{apiKey}/sms/send.json?receptor={receiver}&sender={sender}&message={text}";
-        //    return await _httpClient.PostAsync(req, content);
-        //});
-        //if (!result.IsSuccessStatusCode)
-        //{
-        //    return new("Error on Sending message");
-        //}
+        var result = await _circuitBreakerPolicy.ExecuteAsync(async () =>
+        {
+            var content = new FormUrlEncodedContent
+            (
+                new[]
+                {
+                    new KeyValuePair<string, string>("receiver",receiver),
+                    new KeyValuePair<string, string>("text",text)
+                }
+            );
+            string req = $"v1/{apiKey}/sms/send.json?receptor={receiver}&sender={sender}&message={text}";
+            return await _httpClient.PostAsync(req, content);
+        });
+        string content = (await result.Content.ReadAsStringAsync()) ?? "";
+        if (!result.IsSuccessStatusCode)
+        {
+            return Result<SendSmsResult>.Failed(result.StatusCode.ToString() + content);
+        }
         Random rnd = new Random();
         return Result<SendSmsResult>.Ok(new SendSmsResult
         {
