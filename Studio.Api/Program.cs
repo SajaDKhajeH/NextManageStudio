@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Localization;
 using Serilog;
 using Studio.Api;
+using Studio.Api.Extentions;
 using Studio.Api.Middlewares;
 using Studio.Infrastructure.Middlewares;
 using System.Globalization;
@@ -36,6 +37,7 @@ builder.Services.AddSingleton<Serilog.ILogger>(Log.Logger);
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
@@ -87,6 +89,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseLiveness();
+app.UseHealthCheck();
 
 app.UseRouting();
 app.UseHttpsRedirection();
