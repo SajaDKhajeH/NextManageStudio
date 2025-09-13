@@ -1205,14 +1205,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
-                            Id = (short)14,
-                            Name = "OnlineAppointmentSettings.aspx",
-                            Priority = 130,
-                            ShowOnMenu = true,
-                            Title = "تنظیمات نوبت دهی آنلاین"
-                        },
-                        new
-                        {
                             Id = (short)15,
                             Name = "ManageProject.aspx",
                             Priority = 21,

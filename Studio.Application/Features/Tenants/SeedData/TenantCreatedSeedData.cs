@@ -58,6 +58,24 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
         }
         basicDatas.AddRange(productGroups);
         #endregion
+        #region DesignerSteps
+        var designerSteps = GetDesignerSteps();
+        for (int i = 0; i < designerSteps.Length; i++)
+        {
+            designerSteps[i].Priority = (short)(i + 1);
+            designerSteps[i].CategoryId = ((short)Domain.Enums.Categories.DesignerSteps);
+        }
+        basicDatas.AddRange(designerSteps);
+        #endregion
+        #region EditorSteps
+        var editorSteps = GetEditorSteps();
+        for (int i = 0; i < editorSteps.Length; i++)
+        {
+            editorSteps[i].Priority = (short)(i + 1);
+            editorSteps[i].CategoryId = ((short)Domain.Enums.Categories.EditorSteps);
+        }
+        basicDatas.AddRange(editorSteps);
+        #endregion
         foreach (var item in basicDatas)
         {
             item.Active = true;
@@ -181,17 +199,8 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
     {
         return
         [
-            new Item("اجاره"),
             new Item("حقوق و دستمزد"),
-            new Item("چاپخونه"),
-            new Item("قابسازی"),
-            new Item("اسنپ یا پیک"),
-            new Item("قبوض"),
-            new Item("تنخواه"),
-            new Item("دکور"),
-            new Item("خرید ملزومات"),
-            new Item("متفرقه"),
-            new Item("وام")
+            new Item("قبوض")
         ];
     }
     private Item[] GetProjectTypes()
@@ -204,7 +213,7 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             new Item("ماهگرد"),
             new Item("خانوادگی"),
             new Item("تولدی"),
-            new Item("هدیه")
+            new Item("عروس")
         ];
     }
     private Item[] GetProductGroups()
@@ -220,6 +229,27 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
         ];
     }
 
+    private Item[] GetDesignerSteps()
+    {
+        return
+        [
+            new Item("در دست طراحی"){ Color = "#17a6ee" },
+            new Item("در انتظار تایید مشتری"){ Color = "#072ab6" },
+            new Item("آماده برای چاپ"){ Color = "#1eae9e" },
+            new Item("چاپخانه"){ Color = "#238546" },
+            new Item("آماده برای تحویل"){ Color = "#03dd07" }
+        ];
+    }
+
+    private Item[] GetEditorSteps()
+    {
+        return
+        [
+            new Item("ارتباط با مشتری برای انتخاب آهنگ"){ Color = "#2875a4" },
+            new Item("در دست تدوین"){ Color = "#12af90" },
+            new Item("در انتظار تایید مشتری"){ Color = "#0a54cd" }
+        ];
+    }
     #endregion
     #region NotificationTemplates
     private NotificationTemplate[] GetNotificationTemplates()
@@ -422,29 +452,35 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
         [
             new ProjectStatus
             {
-                Title = "شروع نشده"
+                Title = "شروع نشده",
+                Color = "#564e4e"
             },
             new ProjectStatus
             {
-                Title = "در حال انجام"
+                Title = "در حال انجام",
+                Color = "#c3b94b"
             },
             new ProjectStatus
             {
-                Title = "در انتظار تسویه"
+                Title = "در انتظار تسویه",
+                Color = "#73be27"
             },
             new ProjectStatus
             {
                 Title = "آماده برای طراحی و تدوین",
+                Color = "#1887dc",
                 StepKey = Domain.Enums.ProjectStatuses.ReadyForWorking
             },
             new ProjectStatus
             {
                 Title = "موفق",
+                Color = "#12ed02",
                 StepKey = Domain.Enums.ProjectStatuses.SuccessFinished
             },
             new ProjectStatus
             {
                 Title = "ناموفق",
+                Color = "#f20202",
                 StepKey = Domain.Enums.ProjectStatuses.FailedFinished
             }
         ];
@@ -457,7 +493,6 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             projectStatus.CreationTime = _creationTime;
             projectStatus.TenantId = tenantId;
             projectStatus.Description = projectStatus.Title;
-            projectStatus.Color = "#808080";
         }
         return projectStatuses;
     }
