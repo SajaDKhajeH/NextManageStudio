@@ -1,6 +1,7 @@
 ﻿using Studio.Application.Common.Interfaces.Logging;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.ValueObjects;
+using Studio.Shared.Extentions;
 using System.Text;
 
 namespace Studio.Application.Features.Projects.Commands.UpdateProject;
@@ -36,6 +37,9 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
         project.DesignerId = request.DesignerId;
         project.EditorId = request.EditorId;
         project.ProjectTypeId = request.ProjectTypeId;
+        project.HasContract = request.HasContract;
+        project.ContractFileUrl = request.ContractUrl;
+        project.ContractDate = request.ContractDate.ToEnglishNumber();
 
         //if (request.CheckList?.Any() ?? false)
         //{

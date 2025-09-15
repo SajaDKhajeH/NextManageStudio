@@ -32,6 +32,7 @@ public static class ConfigureServices
 
         services.AddScoped<IStudioUnitOfWork, StudioUnitOfWork>();
         services.AddScoped<IShortUrlRepo, ShortUrlRepo>();
+        services.AddScoped<ISettingRepo, SettingRepo>();
         services.AddScoped<IFamilyEventsReader, FamilyEventsReader>();
 
         return services;

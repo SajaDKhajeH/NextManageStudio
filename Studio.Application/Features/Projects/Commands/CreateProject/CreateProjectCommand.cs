@@ -16,6 +16,9 @@ public class CreateProjectCommand : IProjectUpsert, IRequest<Result<long>>
     public string PhotoBaseDir { get; set; }
     public long? EditorId { get; set; }
     public string VideoBaseDir { get; set; }
+    public bool HasContract { get; set; }
+    public string ContractDate { get; set; }
+    public string? ContractUrl { get; set; }
     public List<ProjectCheckListDto> CheckList { get; set; }
     public List<ProjectFileItemModel> Photos { get; set; }
     public List<ProjectFileItemModel> Videos { get; set; }
