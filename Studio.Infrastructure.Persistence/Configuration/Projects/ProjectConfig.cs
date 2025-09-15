@@ -44,6 +44,20 @@ public class ProjectConfig : IEntityTypeConfiguration<Project>
             .HasColumnType("datetime2(0)")
             .IsRequired(false);
 
+        entity.Property(e => e.HasContract)
+        .IsRequired()
+        .HasDefaultValue(false);
+
+        entity.Property(e => e.ContractDate)
+            .HasMaxLength(10)
+            .IsFixedLength()
+            .IsUnicode(false)
+            .IsRequired(false);
+
+        entity.Property(x => x.ContractFileUrl)
+            .HasMaxLength(2000)
+            .IsRequired(false);
+
         entity.HasOne(x => x.Status)
             .WithMany()
             .HasForeignKey(x => x.StatusId)

@@ -1,6 +1,7 @@
 ﻿using Studio.Application.Common.Interfaces.Logging;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.ValueObjects;
+using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Projects.Commands.CreateProject;
 
@@ -40,8 +41,13 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             StatusId = projectStatusId,
             DesignerId = request.DesignerId,
             EditorId = request.EditorId,
-            ProjectTypeId = request.ProjectTypeId
+            ProjectTypeId = request.ProjectTypeId,
+            HasContract = request.HasContract,
+            ContractFileUrl = request.ContractUrl,
+            ContractDate = request.ContractDate.ToEnglishNumber()
         };
+        project.ProjectExpenses = new List<ProjectExpense>();
+        project.ProjectFiles = new List<ProjectFile>();
 
         if (request.CheckList?.Any() ?? false)
         {
@@ -54,7 +60,6 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             }).ToList();
         }
 
-        project.ProjectExpenses = new List<ProjectExpense>();
         if (request.Materials?.Any() ?? false)
         {
             request.Materials.ForEach(x => project.ProjectExpenses.Add(new ProjectExpense

@@ -39,7 +39,9 @@ public class Project : BaseEntity
     public long? FailedReasonId { get; set; }
     public Item FailedReason { get; set; }
     public string FailedDesc { get; set; }
-
+    public bool HasContract { get; set; }
+    public string ContractDate { get; set; }
+    public string ContractFileUrl { get; set; }
 
 
 

@@ -81,6 +81,9 @@ public class GetProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
                 ItemId = x.ItemId,
                 Priority = x.Priority
             }).ToList(),
+            ContractDate = x.ContractDate,
+            HasContract = x.HasContract,
+            ContractUrl = x.ContractFileUrl
         }).FirstOrDefaultAsync(cancellationToken);
         if (project == null)
         {

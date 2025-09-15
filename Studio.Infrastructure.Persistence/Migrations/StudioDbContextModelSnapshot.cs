@@ -415,6 +415,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<string>("Extention")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("IsUploaded")
+                        .HasColumnType("bit");
+
                     b.Property<long?>("ModifiedById")
                         .HasColumnType("bigint");
 
@@ -432,6 +435,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Title")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("UploadTime")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
@@ -1430,6 +1436,16 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("ContractDate")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("char(10)")
+                        .IsFixedLength();
+
+                    b.Property<string>("ContractFileUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<long>("CreatedById")
                         .HasColumnType("bigint");
 
@@ -1478,6 +1494,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<long>("FamilyId")
                         .HasColumnType("bigint");
+
+                    b.Property<bool>("HasContract")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<bool>("IsFailed")
                         .HasColumnType("bit");
