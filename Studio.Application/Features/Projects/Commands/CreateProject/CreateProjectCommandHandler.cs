@@ -32,13 +32,13 @@ public class CreateProjectCommandHandler(
         if (currentUserService.Role != Domain.Enums.Roles.Admin)
         {
             var userRoleId = currentUserService.UserRoleId;
-            var ptojectTypesHasAccess = await uow.DataPermissions
+            var projectTypesHasAccess = await uow.DataPermissions
                 .AsNoTracking()
                 .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
-                .Select(x => new { x.RowId, x.CanView })
+                .Select(x => new { x.RowId, x.CanView, x.DiscountPercent })
                 .ToListAsync(ct);
 
-            var projectTypeAccess = ptojectTypesHasAccess
+            var projectTypeAccess = projectTypesHasAccess
                 .Where(x => x.RowId == request.ProjectTypeId)
                 .Single();
 

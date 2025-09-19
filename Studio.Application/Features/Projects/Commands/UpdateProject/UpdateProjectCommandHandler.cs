@@ -32,13 +32,13 @@ public class UpdateProjectCommandHandler(
         if (currentUserService.Role != Domain.Enums.Roles.Admin)
         {
             var userRoleId = currentUserService.UserRoleId;
-            var ptojectTypesHasAccess = await uow.DataPermissions
+            var projectTypesHasAccess = await uow.DataPermissions
                 .AsNoTracking()
                 .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
-                .Select(x => new { x.RowId, x.CanView })
+                .Select(x => new { x.RowId, x.CanView, x.DiscountPercent })
                 .ToListAsync(ct);
 
-            var projectTypeAccess = ptojectTypesHasAccess
+            var projectTypeAccess = projectTypesHasAccess
                 .Where(x => x.RowId == project.ProjectTypeId)
                 .Single();
 
@@ -47,7 +47,7 @@ public class UpdateProjectCommandHandler(
                 return Result<long>.Failed("شما مجوز ویرایش این نوع پروژه را ندارید!");
             }
 
-            projectTypeAccess = ptojectTypesHasAccess
+            projectTypeAccess = projectTypesHasAccess
                .Where(x => x.RowId == request.ProjectTypeId)
                .Single();
 
@@ -55,13 +55,28 @@ public class UpdateProjectCommandHandler(
             {
                 return Result<long>.Failed("شما مجوز ویرایش به این نوع پروژه را ندارید!");
             }
+
+            var newProjectTypeMaxDiscountPercent = projectTypeAccess.DiscountPercent ?? 0;
+
+            if (await uow.Invoices
+                .Where(x => x.ProjectId == request.Id)
+                .AnyAsync(x => x.DiscountPercent > newProjectTypeMaxDiscountPercent, ct))
+            {
+                StringBuilder sb = new StringBuilder()
+                    .Append("برای این پروژه فاکتوری با بیش از ")
+                    .Append(newProjectTypeMaxDiscountPercent)
+                    .Append(" %")
+                    .Append("تخفیف ثبت شده و به همین علت اجازه تغییر به این نوع پروژه را ندارید");
+
+                return Result<long>.Failed(sb.ToString());
+            }
         }
         #endregion
 
         var startDate = new PersianDate(request.StartDate);
         var endDate = new PersianDate(request.EndDate);
 
-        project.SubmitStatus = Domain.Enums.ProjectSubmitStatus.Submitted;
+        project.SubmitStatus = ProjectSubmitStatus.Submitted;
         project.Title = request.ProjectTitle;
         project.FamilyId = request.FamilyId;
         project.StartDate = startDate.Date;
