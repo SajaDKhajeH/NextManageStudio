@@ -7,5 +7,7 @@ public class ProjectFileItemModel
     public long? Id { get; set; }
     public string Code { get; set; }
     public string Desc { get; set; }
+    public bool NeedUpload { get; set; }
+    public long? FileId { get; set; }
     public ItemComboBoxDto Worker { get; set; }
 }

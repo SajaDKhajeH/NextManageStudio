@@ -33,8 +33,9 @@ public static class ModelBuilderExtentions
         modelBuilder.Entity<Cost>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
         modelBuilder.Entity<Transaction>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
         modelBuilder.Entity<Schedule>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+        modelBuilder.Entity<Domain.Entities.File>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
 
-        modelBuilder.Entity<Project>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+        modelBuilder.Entity<Project>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false && x.SubmitStatus == Domain.Enums.ProjectSubmitStatus.Submitted);
         modelBuilder.Entity<ProjectStatus>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
         modelBuilder.Entity<ProjectLog>().HasQueryFilter(x => x.TenantId == tenantId);
 

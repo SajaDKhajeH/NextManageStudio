@@ -24,6 +24,7 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
         var startDate = new PersianDate(request.StartDate);
         var endDate = new PersianDate(request.EndDate);
 
+        project.SubmitStatus = Domain.Enums.ProjectSubmitStatus.Submitted;
         project.Title = request.ProjectTitle;
         project.FamilyId = request.FamilyId;
         project.StartDate = startDate.Date;
@@ -120,7 +121,10 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
         }
         if (request.Photos?.Any() ?? false)
         {
-            foreach (var file in request.Photos)
+            if (request.Photos.Any(x => x.NeedUpload))
+                project.SubmitStatus = Domain.Enums.ProjectSubmitStatus.Draft;
+
+            foreach (var file in request.Photos.Where(x => !x.NeedUpload))
             {
                 project.ProjectFiles.Add(new ProjectFile
                 {
@@ -128,7 +132,8 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
                     Id = file.Id.HasValue ? file.Id.Value : 0,
                     Title = file.Code,
                     WorkerId = file.Worker.Id,
-                    ProjectFileType = Domain.Enums.ProjectFileTypes.Picture
+                    ProjectFileType = Domain.Enums.ProjectFileTypes.Picture,
+                    FileId = file.FileId
                 });
             }
         }

@@ -44,7 +44,8 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             ProjectTypeId = request.ProjectTypeId,
             HasContract = request.HasContract,
             ContractFileUrl = request.ContractUrl,
-            ContractDate = request.ContractDate.ToEnglishNumber()
+            ContractDate = request.ContractDate.ToEnglishNumber(),
+            SubmitStatus = Domain.Enums.ProjectSubmitStatus.Submitted
         };
         project.ProjectExpenses = new List<ProjectExpense>();
         project.ProjectFiles = new List<ProjectFile>();
@@ -101,6 +102,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
 
         if (request.Photos?.Any() ?? false)
         {
+            project.SubmitStatus = Domain.Enums.ProjectSubmitStatus.Draft;
             request.Photos.ForEach(x => project.ProjectFiles.Add(new ProjectFile
             {
                 Description = x.Desc,
