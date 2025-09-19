@@ -1,15 +1,19 @@
-﻿using Studio.Application.Dtos;
+﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Dtos;
 using Studio.Application.Features.Projects.Commands.CreateProject;
 using Studio.Application.Features.Projects.Commands.Shared;
 using Studio.Application.Features.Projects.Dtos;
+using Studio.Domain.Enums;
 using Studio.Domain.Repositories;
 using Studio.Shared.Constants;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Projects.Queries.GetProject;
 
-public class GetProjectQueryHandler(IStudioUnitOfWork uow,
-    ISettingRepo settingRepo
+public class GetProjectQueryHandler(
+    IStudioUnitOfWork uow,
+    ISettingRepo settingRepo,
+    ICurrentUserService currentUserService
     ) : IRequestHandler<GetProjectQuery, Result<CreateProjectCommand>>
 {
     public async Task<Result<CreateProjectCommand>> Handle(GetProjectQuery request, CancellationToken ct)
@@ -97,6 +101,26 @@ public class GetProjectQueryHandler(IStudioUnitOfWork uow,
         {
             return Result<CreateProjectCommand>.Failed("پروژه با این شناسه یافت نشد!");
         }
+        #region CheckPermission
+        if (currentUserService.Role != Domain.Enums.Roles.Admin)
+        {
+            var userRoleId = currentUserService.UserRoleId;
+            var ptojectTypesHasAccess = await uow.DataPermissions
+                .AsNoTracking()
+                .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
+                .Select(x => new { x.RowId, x.CanView })
+                .ToListAsync(ct);
+
+            var projectTypeAccess = ptojectTypesHasAccess
+                .Where(x => x.RowId == project.ProjectTypeId)
+                .Single();
+
+            if (!projectTypeAccess.CanView)
+            {
+                return Result<CreateProjectCommand>.Failed("شما مجوز مشاهده این نوع پروژه را ندارد!");
+            }
+        }
+        #endregion
         return Result<CreateProjectCommand>.Ok(project);
     }
 }

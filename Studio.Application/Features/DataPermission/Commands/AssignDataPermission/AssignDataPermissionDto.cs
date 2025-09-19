@@ -7,4 +7,5 @@ public class AssignDataPermissionDto
     public bool CanView { get; set; }
     public bool CanGoNext { get; set; }
     public bool CanGoPre { get; set; }
+    public decimal? DiscountPercent { get; set; }
 }

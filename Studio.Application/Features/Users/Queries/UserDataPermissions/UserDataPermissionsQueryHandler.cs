@@ -40,7 +40,8 @@ namespace Studio.Application.Features.Users.Queries.UserDataPermissions
                     x.RowId,
                     x.CanView,
                     x.CanGoNext,
-                    x.CanGoPre
+                    x.CanGoPre,
+                    x.DiscountPercent
                 }).ToListAsync(cancellationToken);
 
             var data = new List<UserDataPermissionsDto>();
@@ -58,6 +59,7 @@ namespace Studio.Application.Features.Users.Queries.UserDataPermissions
                     d.CanView = userPermission.CanView;
                     d.CanGoNext = userPermission.CanGoNext;
                     d.CanGoPre = userPermission.CanGoPre;
+                    d.DiscountPercent = userPermission.DiscountPercent;
                 }
                 data.Add(d);
             }

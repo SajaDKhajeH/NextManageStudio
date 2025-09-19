@@ -3,7 +3,7 @@
 public class AssignDataPermissionCommandHandler(IStudioUnitOfWork uow)
 : IRequestHandler<AssignDataPermissionCommand, Result>
 {
-    public async Task<Result> Handle(AssignDataPermissionCommand request, CancellationToken cancellationToken)
+    public async Task<Result> Handle(AssignDataPermissionCommand request, CancellationToken ct)
     {
         if (!request.Category.HasValue)
         {
@@ -12,7 +12,7 @@ public class AssignDataPermissionCommandHandler(IStudioUnitOfWork uow)
 
         var permissions = await uow.DataPermissions
             .Where(x => x.UserRoleId == request.UserRoleId && x.Category == request.Category)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(ct);
 
         foreach (var permission in request.Data.Where(x => x.Id == null))
         {
@@ -24,6 +24,7 @@ public class AssignDataPermissionCommandHandler(IStudioUnitOfWork uow)
                 CanView = permission.CanView,
                 CanGoNext = permission.CanGoNext,
                 CanGoPre = permission.CanGoPre,
+                DiscountPercent = permission.DiscountPercent
             };
             uow.DataPermissions.Add(p);
         }
@@ -42,10 +43,11 @@ public class AssignDataPermissionCommandHandler(IStudioUnitOfWork uow)
             permission.CanView = requestPermission.CanView;
             permission.CanGoNext = requestPermission.CanGoNext;
             permission.CanGoPre = requestPermission.CanGoPre;
+            permission.DiscountPercent = requestPermission.DiscountPercent;
             uow.DataPermissions.Update(permission);
         }
 
-        var res = await uow.SaveChangesAsync(cancellationToken);
+        var res = await uow.SaveChangesAsync(ct);
         return res;
     }
 }
