@@ -2,14 +2,19 @@
 using Studio.Application.Features.Projects.Commands.CreateProject;
 using Studio.Application.Features.Projects.Commands.Shared;
 using Studio.Application.Features.Projects.Dtos;
+using Studio.Domain.Repositories;
+using Studio.Shared.Constants;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Projects.Queries.GetProject;
 
-public class GetProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetProjectQuery, Result<CreateProjectCommand>>
+public class GetProjectQueryHandler(IStudioUnitOfWork uow,
+    ISettingRepo settingRepo
+    ) : IRequestHandler<GetProjectQuery, Result<CreateProjectCommand>>
 {
-    public async Task<Result<CreateProjectCommand>> Handle(GetProjectQuery request, CancellationToken cancellationToken)
+    public async Task<Result<CreateProjectCommand>> Handle(GetProjectQuery request, CancellationToken ct)
     {
+        string baseUrl = await settingRepo.GetSettingAsync(SettingKeys.FTPUrl, ct);
         var project = await uow.Projects
         .Where(x => x.Id == request.Id)
         .Select(x => new CreateProjectCommand
@@ -54,6 +59,9 @@ public class GetProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
                 Id = x.Id,
                 Desc = x.Description,
                 Code = x.Title,
+                FileId = x.FileId,
+                Url = x.File == null || string.IsNullOrEmpty(baseUrl) ? "" : $"{baseUrl ?? ""}/files/{x.File.Path}",
+                FileTitle = x.File == null ? "" : x.File.Title,
                 Worker = new ItemComboBoxDto
                 {
                     Id = x.WorkerId ?? 0,
@@ -84,7 +92,7 @@ public class GetProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
             ContractDate = x.ContractDate,
             HasContract = x.HasContract,
             ContractUrl = x.ContractFileUrl
-        }).FirstOrDefaultAsync(cancellationToken);
+        }).FirstOrDefaultAsync(ct);
         if (project == null)
         {
             return Result<CreateProjectCommand>.Failed("پروژه با این شناسه یافت نشد!");

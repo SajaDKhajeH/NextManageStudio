@@ -9,5 +9,7 @@ public class ProjectFileItemModel
     public string Desc { get; set; }
     public bool NeedUpload { get; set; }
     public long? FileId { get; set; }
+    public string Url { get; set; }
+    public string FileTitle { get; set; }
     public ItemComboBoxDto Worker { get; set; }
 }

@@ -102,15 +102,20 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
 
         if (request.Photos?.Any() ?? false)
         {
-            project.SubmitStatus = Domain.Enums.ProjectSubmitStatus.Draft;
-            request.Photos.ForEach(x => project.ProjectFiles.Add(new ProjectFile
+            if (request.Photos.Any(x => x.NeedUpload))
+                project.SubmitStatus = Domain.Enums.ProjectSubmitStatus.Draft;
+
+            foreach (var photo in request.Photos.Where(x => !x.NeedUpload))
             {
-                Description = x.Desc,
-                Id = x.Id ?? 0,
-                Title = x.Code,
-                WorkerId = x.Worker.Id,
-                ProjectFileType = Domain.Enums.ProjectFileTypes.Picture
-            }));
+                project.ProjectFiles.Add(new ProjectFile
+                {
+                    Description = photo.Desc,
+                    Id = photo.Id ?? 0,
+                    Title = photo.Code,
+                    WorkerId = photo.Worker.Id,
+                    ProjectFileType = Domain.Enums.ProjectFileTypes.Picture
+                });
+            }
         }
 
         if (request.Videos?.Any() ?? false)
