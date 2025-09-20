@@ -1,20 +1,25 @@
-﻿using Studio.Application.Common.Interfaces.Logging;
+﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Common.Interfaces.Logging;
 using Studio.Domain.Entities.Projects;
+using Studio.Domain.Enums;
 using Studio.Domain.ValueObjects;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Projects.Commands.CreateProject;
 
-public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivityLogger activityLogger)
-    : IRequestHandler<CreateProjectCommand, Result<long>>
+public class CreateProjectCommandHandler(
+    IStudioUnitOfWork uow, 
+    IProjectActivityLogger activityLogger,
+    ICurrentUserService currentUserService
+    ) : IRequestHandler<CreateProjectCommand, Result<long>>
 {
-    public async Task<Result<long>> Handle(CreateProjectCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CreateProjectCommand request, CancellationToken ct)
     {
         // 1) پیش‌نیاز: داشتن حداقل یک وضعیت پروژه
         var projectStatusId = await uow.ProjectStatuses
             .OrderBy(x => x.Priority)
             .Select(x => x.Id)
-            .FirstOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(ct);
 
         if (projectStatusId == 0)
         {
@@ -22,6 +27,27 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             // اگر می‌خواهی این تلاش ناموفق هم لاگ شود، بهتر است یک جدول Activity عمومی بسازی یا ProjectId را nullable کنی.
             return Result<long>.Failed("لطفاً ابتدا وضعیت های پروژه را تعریف کنید!");
         }
+
+        #region CheckPermission
+        if (currentUserService.Role != Domain.Enums.Roles.Admin)
+        {
+            var userRoleId = currentUserService.UserRoleId;
+            var projectTypesHasAccess = await uow.DataPermissions
+                .AsNoTracking()
+                .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
+                .Select(x => new { x.RowId, x.CanView, x.DiscountPercent })
+                .ToListAsync(ct);
+
+            var projectTypeAccess = projectTypesHasAccess
+                .Where(x => x.RowId == request.ProjectTypeId)
+                .Single();
+
+            if (!projectTypeAccess.CanView)
+            {
+                return Result<long>.Failed("شما مجوز ایجاد این نوع پروژه را ندارید!");
+            }
+        }
+        #endregion
 
         // 2) ساخت پروژه
         var startDate = new PersianDate(request.StartDate);
@@ -44,7 +70,8 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             ProjectTypeId = request.ProjectTypeId,
             HasContract = request.HasContract,
             ContractFileUrl = request.ContractUrl,
-            ContractDate = request.ContractDate.ToEnglishNumber()
+            ContractDate = request.ContractDate.ToEnglishNumber(),
+            SubmitStatus = ProjectSubmitStatus.Submitted
         };
         project.ProjectExpenses = new List<ProjectExpense>();
         project.ProjectFiles = new List<ProjectFile>();
@@ -101,14 +128,20 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
 
         if (request.Photos?.Any() ?? false)
         {
-            request.Photos.ForEach(x => project.ProjectFiles.Add(new ProjectFile
+            if (request.Photos.Any(x => x.NeedUpload))
+                project.SubmitStatus = Domain.Enums.ProjectSubmitStatus.Draft;
+
+            foreach (var photo in request.Photos.Where(x => !x.NeedUpload))
             {
-                Description = x.Desc,
-                Id = x.Id ?? 0,
-                Title = x.Code,
-                WorkerId = x.Worker.Id,
-                ProjectFileType = Domain.Enums.ProjectFileTypes.Picture
-            }));
+                project.ProjectFiles.Add(new ProjectFile
+                {
+                    Description = photo.Desc,
+                    Id = photo.Id ?? 0,
+                    Title = photo.Code,
+                    WorkerId = photo.Worker.Id,
+                    ProjectFileType = Domain.Enums.ProjectFileTypes.Picture
+                });
+            }
         }
 
         if (request.Videos?.Any() ?? false)
@@ -125,7 +158,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
 
         uow.Projects.Add(project);
 
-        var saveResult = await uow.SaveChangesAsync(cancellationToken);
+        var saveResult = await uow.SaveChangesAsync(ct);
         if (!saveResult.Success)
         {
             // Best-effort: تلاش برای ثبت لاگ شکست (ممکن است اگر مشکل دیتا/کانکشن باشد، این هم شکست بخورد)
@@ -136,7 +169,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
                     "ایجاد پروژه",
                     $"ایجاد پروژه ناموفق بود: {saveResult.Message}",
                     false,
-                    cancellationToken
+                    ct
                 );
             }
             catch { /* swallow: نمی‌گذاریم خطای لاگ مسیر را تغییر دهد */ }
@@ -151,7 +184,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             uow.Schedules.Update(schedule);
         }
 
-        saveResult = await uow.SaveChangesAsync(cancellationToken);
+        saveResult = await uow.SaveChangesAsync(ct);
 
         if (!saveResult.Success)
         {
@@ -163,7 +196,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
                     "ایجاد پروژه",
                     $"ایجاد پروژه ناموفق بود: {saveResult.Message}",
                     false,
-                    cancellationToken
+                    ct
                 );
             }
             catch { /* swallow: نمی‌گذاریم خطای لاگ مسیر را تغییر دهد */ }
@@ -178,7 +211,7 @@ public class CreateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
             "ایجاد پروژه",
             $"ایجاد پروژه {project.Title}",
             true,
-            cancellationToken
+            ct
         );
 
         return Result<long>.Ok(project.Id);

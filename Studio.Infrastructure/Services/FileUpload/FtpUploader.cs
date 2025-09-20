@@ -34,7 +34,7 @@ public class FtpUploader(ISettingRepo settingRepo) : IFileUploader
 
         client.Connect();
 
-        var remotePath = $"/uploads/{remoteFileName}";
+        var remotePath = $"/files/{remoteFileName}";
         var status = client.UploadStream(content, remotePath, FtpRemoteExists.Overwrite, createRemoteDir: true, progress: null);
 
         client.Disconnect();

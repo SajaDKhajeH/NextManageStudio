@@ -1,33 +1,73 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
-using Studio.Shared.Extentions;
+using Studio.Domain.Enums;
 using Studio.Shared.Constants;
+using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Invoices.Commands.CreateInvoice;
 
-public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
+public class CreateInvoiceCommandHandler(
+    IStudioUnitOfWork uow,
     ICurrentUserService currentUserService,
     ICurrentTenantService tenantService)
     : IRequestHandler<CreateInvoiceCommand, Result<long>>
 {
 
-    public async Task<Result<long>> Handle(CreateInvoiceCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CreateInvoiceCommand request, CancellationToken ct)
     {
         var user = await uow.Users
             .Where(x => x.Id == currentUserService.UserId)
             .Select(x => new
             {
-                x.MaxDiscountPriceAllow,
+                //x.MaxDiscountPriceAllow,
                 FullName = $"{x.FirstName} {x.LastName}"
-            }).SingleAsync(cancellationToken);
-        if (request.SumDiscount > 0)
+            }).SingleAsync(ct);
+
+        if (request.DiscountPercent > 0)
         {
-            if (request.SumDiscount > (user.MaxDiscountPriceAllow ?? 0))
+            #region CheckPermission
+            if (currentUserService.Role != Domain.Enums.Roles.Admin)
             {
-                return Result<long>.Failed("امکان ثبت تخفیف بیش از مبلغ مشخص شده برای شما وجود ندارد");
+                if (request.ProjectId != null)
+                {
+                    var projectTypeId = await uow.Projects
+                    .Where(x => x.Id == request.ProjectId)
+                    .Select(x => x.ProjectTypeId)
+                    .SingleAsync(ct);
+
+                    var userRoleId = currentUserService.UserRoleId;
+                    var projectTypesHasAccess = await uow.DataPermissions
+                        .AsNoTracking()
+                        .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
+                        .Select(x => new { x.RowId, x.CanView, x.DiscountPercent })
+                        .ToListAsync(ct);
+
+                    var projectTypeAccess = projectTypesHasAccess
+                        .Where(x => x.RowId == projectTypeId)
+                        .Single();
+
+                    if (!projectTypeAccess.CanView)
+                    {
+                        return Result<long>.Failed("شما مجوز ثبت فاکتور برای این نوع پروژه را ندارید!");
+                    }
+                    var maxDiscountPercentAllowed = projectTypeAccess.DiscountPercent ?? 0;
+                    if (request.DiscountPercent > maxDiscountPercentAllowed)
+                    {
+                        return Result<long>.Failed($"حداکثر اعمال تخفیف مجاز برای شما {maxDiscountPercentAllowed}% می باشد");
+                    }
+                }
             }
+            #endregion
         }
+
+        //if (request.SumDiscount > 0)
+        //{
+        //    if (request.SumDiscount > (user.MaxDiscountPriceAllow ?? 0))
+        //    {
+        //        return Result<long>.Failed("امکان ثبت تخفیف بیش از مبلغ مشخص شده برای شما وجود ندارد");
+        //    }
+        //}
         if (request.InvoiceDetails.Any(x => x.Count == 0))
         {
             return Result<long>.Failed("لطفا تعداد تمامی اقلام فاکتور را مشخص کنید");
@@ -43,7 +83,7 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
             {
                 x.FatherId,
                 x.MotherId
-            }).SingleAsync(cancellationToken);
+            }).SingleAsync(ct);
 
 
 
@@ -59,10 +99,15 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
         if (invoice.InvoiceDetails.Any())
             invoice.SumPrice = invoice.InvoiceDetails.Sum(x => x.SumPrice);
 
+        if (request.DiscountPercent > 0)
+        {
+            invoice.SumDiscount = invoice.SumPrice * request.DiscountPercent / 100;
+        }
+
         var taxPercent = byte.Parse(await uow.Settings
             .Where(x => x.TenantId == tenantService.CurrentTenant.TenantId && x.Key == SettingKeys.TaxPercent)
             .Select(x => x.Value)
-            .FirstOrDefaultAsync(cancellationToken) ?? "0");
+            .FirstOrDefaultAsync(ct) ?? "0");
 
         if (taxPercent > 0)
         {
@@ -92,7 +137,7 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
                 BedPrice = invoice.SumPriceWithTax,
                 BesPrice = 0,
 
-                PayRegard = Domain.Enums.PayRegards.InvoicePrice,
+                PayRegard = PayRegards.InvoicePrice,
                 Description = "بابت مبلغ فاکتور",
             }
         };
@@ -104,8 +149,8 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
                 BedPrice = 0,
                 BesPrice = invoice.SumDiscount,
 
-                PayRegard = Domain.Enums.PayRegards.InvoiceDiscount,
-                Description = "بابت تخفیف فاکتور",
+                PayRegard = PayRegards.InvoiceDiscount,
+                Description = $"بابت تخفیف فاکتور{(request.DiscountPercent > 0 ? $" درصد تخفیف:{request.DiscountPercent}%" : "")}"
             });
         }
 
@@ -150,7 +195,7 @@ public class CreateInvoiceCommandHandler(IStudioUnitOfWork uow,
         //}
 
 
-        var result = await uow.SaveChangesAsync(cancellationToken);
+        var result = await uow.SaveChangesAsync(ct);
 
         if (!result.Success)
             return Result<long>.Failed(result.Message);

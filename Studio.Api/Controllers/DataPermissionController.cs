@@ -27,7 +27,7 @@ public class DataPermissionController : BaseController
     [HttpPost]
     public async Task<ActionResult<Result>> AssignProjectStatus([FromBody] AssignDataPermissionCommand assignDataPermissionCommand, CancellationToken ct)
     {
-        assignDataPermissionCommand.Category = Domain.Enums.DataPermissionCategories.ProjectType;
+        assignDataPermissionCommand.Category = Domain.Enums.DataPermissionCategories.ProjectStatus;
         return await Mediator.Send(assignDataPermissionCommand, ct);
     }
 }

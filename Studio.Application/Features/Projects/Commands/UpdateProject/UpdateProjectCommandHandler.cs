@@ -1,29 +1,82 @@
-﻿using Studio.Application.Common.Interfaces.Logging;
+﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Common.Interfaces.Logging;
 using Studio.Domain.Entities.Projects;
+using Studio.Domain.Enums;
 using Studio.Domain.ValueObjects;
 using Studio.Shared.Extentions;
 using System.Text;
 
 namespace Studio.Application.Features.Projects.Commands.UpdateProject;
 
-public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivityLogger activityLogger) : IRequestHandler<UpdateProjectCommand, Result<long>>
+public class UpdateProjectCommandHandler(
+    IStudioUnitOfWork uow,
+    IProjectActivityLogger activityLogger,
+    ICurrentUserService currentUserService
+    ) : IRequestHandler<UpdateProjectCommand, Result<long>>
 {
-    public async Task<Result<long>> Handle(UpdateProjectCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(UpdateProjectCommand request, CancellationToken ct)
     {
         var project = await uow.Projects
+            .Include(x => x.ProjectType)
             .Include(x => x.ProjectExpenses)
             .Include(x => x.ProjectFiles)
             .Where(x => x.Id == request.Id)
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(ct);
 
         if (project == null)
         {
             return Result<long>.Failed("پروژه ای با این شناسه یافت نشد");
         }
 
+        #region CheckPermission
+        if (currentUserService.Role != Domain.Enums.Roles.Admin)
+        {
+            var userRoleId = currentUserService.UserRoleId;
+            var projectTypesHasAccess = await uow.DataPermissions
+                .AsNoTracking()
+                .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
+                .Select(x => new { x.RowId, x.CanView, x.DiscountPercent })
+                .ToListAsync(ct);
+
+            var projectTypeAccess = projectTypesHasAccess
+                .Where(x => x.RowId == project.ProjectTypeId)
+                .Single();
+
+            if (!projectTypeAccess.CanView)
+            {
+                return Result<long>.Failed("شما مجوز ویرایش این نوع پروژه را ندارید!");
+            }
+
+            projectTypeAccess = projectTypesHasAccess
+               .Where(x => x.RowId == request.ProjectTypeId)
+               .Single();
+
+            if (!projectTypeAccess.CanView)
+            {
+                return Result<long>.Failed("شما مجوز ویرایش به این نوع پروژه را ندارید!");
+            }
+
+            var newProjectTypeMaxDiscountPercent = projectTypeAccess.DiscountPercent ?? 0;
+
+            if (await uow.Invoices
+                .Where(x => x.ProjectId == request.Id)
+                .AnyAsync(x => x.DiscountPercent > newProjectTypeMaxDiscountPercent, ct))
+            {
+                StringBuilder sb = new StringBuilder()
+                    .Append("برای این پروژه فاکتوری با بیش از ")
+                    .Append(newProjectTypeMaxDiscountPercent)
+                    .Append(" %")
+                    .Append("تخفیف ثبت شده و به همین علت اجازه تغییر به این نوع پروژه را ندارید");
+
+                return Result<long>.Failed(sb.ToString());
+            }
+        }
+        #endregion
+
         var startDate = new PersianDate(request.StartDate);
         var endDate = new PersianDate(request.EndDate);
 
+        project.SubmitStatus = ProjectSubmitStatus.Submitted;
         project.Title = request.ProjectTitle;
         project.FamilyId = request.FamilyId;
         project.StartDate = startDate.Date;
@@ -120,7 +173,10 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
         }
         if (request.Photos?.Any() ?? false)
         {
-            foreach (var file in request.Photos)
+            if (request.Photos.Any(x => x.NeedUpload))
+                project.SubmitStatus = Domain.Enums.ProjectSubmitStatus.Draft;
+
+            foreach (var file in request.Photos.Where(x => !x.NeedUpload))
             {
                 project.ProjectFiles.Add(new ProjectFile
                 {
@@ -128,7 +184,8 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
                     Id = file.Id.HasValue ? file.Id.Value : 0,
                     Title = file.Code,
                     WorkerId = file.Worker.Id,
-                    ProjectFileType = Domain.Enums.ProjectFileTypes.Picture
+                    ProjectFileType = Domain.Enums.ProjectFileTypes.Picture,
+                    FileId = file.FileId
                 });
             }
         }
@@ -163,7 +220,7 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
         //    uow.Schedules.Update(schedule);
         //}
         string log = LogUpdateProject(project);
-        var result = await uow.SaveChangesAsync(cancellationToken);
+        var result = await uow.SaveChangesAsync(ct);
         if (!string.IsNullOrEmpty(log))
         {
             await activityLogger.LogAsync(project.Id, "ویرایش پروژه", log, result.Success);
@@ -177,7 +234,11 @@ public class UpdateProjectCommandHandler(IStudioUnitOfWork uow, IProjectActivity
 
     private string LogUpdateProject(Project project)
     {
-        var oldProject = uow.Projects.AsNoTracking().Single(x => x.Id == project.Id);
+        var oldProject = uow.Projects
+            .AsNoTracking()
+            .Include(x => x.ProjectType)
+            .Where(x => x.Id == project.Id)
+            .Single();
         StringBuilder sb = new StringBuilder();
 
         if (!oldProject.Title.Equals(project.Title))

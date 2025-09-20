@@ -39,6 +39,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<OnlinePayment> OnlinePayments { get; }
     public DbSet<ShortUrl> ShortUrls { get; }
     public DbSet<Schedule> Schedules { get; }
+    public DbSet<Domain.Entities.File> Files { get; }
     public DbSet<Project> Projects { get; }
     public DbSet<ProjectLog> ProjectLogs { get; }
     public DbSet<ProjectDesc> ProjectDescs { get; }

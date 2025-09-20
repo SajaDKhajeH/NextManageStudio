@@ -7,10 +7,14 @@ public class Project : BaseEntity
 {
     public string Title { get; set; }
     public long ProjectTypeId { get; set; }
+    public ProjectSubmitStatus SubmitStatus { get; set; }
     public Item ProjectType { get; set; }
     public string StartDate { get; set; }
+    /// <summary>
+    /// فقط موقع ثبت پروژه مقداردهی می شود و امکان ویرایش نباید داشته باشد
+    /// </summary>
     public DateTime StartDateMiladi { get; set; }
-    public string? EndDate { get; set; }
+    public string EndDate { get; set; }
     public DateTime? EndDateMiladi { get; set; }
     public long FamilyId { get; set; }
     public Family Family { get; set; }

@@ -8,7 +8,7 @@ public class CreateInvoiceCommand : IRequest<Result<long>>
     public long FamilyId { get; set; }
     public string Date { get; set; }
     public decimal SumPrice { get; set; }
-    public decimal SumDiscount { get; set; }
+    public decimal DiscountPercent { get; set; }
     public byte DetailCount { get; set; }
     public string Desc { get; set; }
     public bool IsArchive { get; set; }
@@ -21,12 +21,11 @@ public class CreateInvoiceCommand : IRequest<Result<long>>
             FamilyId = FamilyId,
             Date = new PersianDate(Date).Date,
             SumPrice = SumPrice,
-            SumDiscount = SumDiscount,
             DetailCount = DetailCount,
-            //DiscountPercent = request.DiscountPercent,
             Description = Desc,
             IsArchive = IsArchive,
-            ProjectId = ProjectId
+            ProjectId = ProjectId,
+            DiscountPercent = DiscountPercent
         };
         return domain;
     }
