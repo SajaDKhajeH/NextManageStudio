@@ -58,4 +58,11 @@ public static class NumberExtentions
             return strNum;
         }
     }
+
+    public static int GetDecimalPlaces(this decimal value)
+    {
+        int[] bits = decimal.GetBits(value);
+        // The scale (number of decimal digits) is stored in bits[3], bits 16–23
+        return (bits[3] >> 16) & 0x7F;
+    }
 }
