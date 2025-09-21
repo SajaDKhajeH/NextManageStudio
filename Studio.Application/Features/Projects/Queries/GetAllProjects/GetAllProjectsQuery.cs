@@ -2,4 +2,4 @@
 
 namespace Studio.Application.Features.Projects.Queries.GetAllProjects;
 
-public record GetAllProjectsQuery : IRequest<List<ItemComboBoxDto>>;
+public record GetAllProjectsQuery(long FamilyId) : IRequest<List<ItemComboBoxDto>>;
