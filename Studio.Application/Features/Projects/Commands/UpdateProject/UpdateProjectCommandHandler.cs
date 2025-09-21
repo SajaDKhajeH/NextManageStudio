@@ -107,7 +107,7 @@ public class UpdateProjectCommandHandler(
         //    }).ToList();
         //}
 
-        foreach (var expense in project.ProjectExpenses.Where(x => x.ProjectExpenseType == Domain.Enums.ProjectExpenseTypes.Material))
+        foreach (var expense in project.ProjectExpenses.Where(x => x.ProjectExpenseType == ProjectExpenseTypes.Material))
         {
             project.ProjectExpenses.Remove(expense);
         }
@@ -122,12 +122,12 @@ public class UpdateProjectCommandHandler(
                     ItemId = expense.Material.Id,
                     Title = expense.Material.Title,
                     Price = expense.Expense,
-                    ProjectExpenseType = Domain.Enums.ProjectExpenseTypes.Material
+                    ProjectExpenseType = ProjectExpenseTypes.Material
                 });
             }
         }
 
-        foreach (var expense in project.ProjectExpenses.Where(x => x.ProjectExpenseType == Domain.Enums.ProjectExpenseTypes.Location))
+        foreach (var expense in project.ProjectExpenses.Where(x => x.ProjectExpenseType == ProjectExpenseTypes.Location))
         {
             project.ProjectExpenses.Remove(expense);
         }
@@ -142,12 +142,12 @@ public class UpdateProjectCommandHandler(
                     ItemId = expense.Location.Id,
                     Title = expense.Location.Title,
                     Price = expense.Expense,
-                    ProjectExpenseType = Domain.Enums.ProjectExpenseTypes.Location
+                    ProjectExpenseType = ProjectExpenseTypes.Location
                 });
             }
         }
 
-        foreach (var expense in project.ProjectExpenses.Where(x => x.ProjectExpenseType == Domain.Enums.ProjectExpenseTypes.Beneficiary))
+        foreach (var expense in project.ProjectExpenses.Where(x => x.ProjectExpenseType == ProjectExpenseTypes.Beneficiary))
         {
             project.ProjectExpenses.Remove(expense);
         }
@@ -162,19 +162,19 @@ public class UpdateProjectCommandHandler(
                     ItemId = expense.Beneficiary.Id,
                     Title = expense.Beneficiary.Title,
                     Price = expense.Expense,
-                    ProjectExpenseType = Domain.Enums.ProjectExpenseTypes.Beneficiary
+                    ProjectExpenseType = ProjectExpenseTypes.Beneficiary
                 });
             }
         }
 
-        foreach (var file in project.ProjectFiles.Where(x => x.ProjectFileType == Domain.Enums.ProjectFileTypes.Picture))
+        foreach (var file in project.ProjectFiles.Where(x => x.ProjectFileType == ProjectFileTypes.Picture))
         {
             project.ProjectFiles.Remove(file);
         }
         if (request.Photos?.Any() ?? false)
         {
-            if (request.Photos.Any(x => x.NeedUpload))
-                project.SubmitStatus = Domain.Enums.ProjectSubmitStatus.Draft;
+            //if (request.Photos.Any(x => x.NeedUpload))
+            //    project.SubmitStatus = ProjectSubmitStatus.Draft;
 
             foreach (var file in request.Photos.Where(x => !x.NeedUpload))
             {
@@ -184,14 +184,14 @@ public class UpdateProjectCommandHandler(
                     Id = file.Id.HasValue ? file.Id.Value : 0,
                     Title = file.Code,
                     WorkerId = file.Worker.Id,
-                    ProjectFileType = Domain.Enums.ProjectFileTypes.Picture,
+                    ProjectFileType = ProjectFileTypes.Picture,
                     FileId = file.FileId
                 });
             }
         }
 
 
-        foreach (var file in project.ProjectFiles.Where(x => x.ProjectFileType == Domain.Enums.ProjectFileTypes.Video))
+        foreach (var file in project.ProjectFiles.Where(x => x.ProjectFileType == ProjectFileTypes.Video))
         {
             project.ProjectFiles.Remove(file);
         }
@@ -205,7 +205,7 @@ public class UpdateProjectCommandHandler(
                     Id = file.Id.HasValue ? file.Id.Value : 0,
                     Title = file.Code,
                     WorkerId = file.Worker.Id,
-                    ProjectFileType = Domain.Enums.ProjectFileTypes.Video
+                    ProjectFileType = ProjectFileTypes.Video
                 });
             }
         }
