@@ -28,7 +28,7 @@ public class UploadController(IStudioUnitOfWork uow) : BaseController
         [FromForm] IFormFile file,
         [FromForm] long workerId,
         [FromForm] string code,
-        [FromForm] string desc,
+        [FromForm] string? desc,
         [FromQuery] long projectId,
         CancellationToken ct)
     {
@@ -46,7 +46,7 @@ public class UploadController(IStudioUnitOfWork uow) : BaseController
         {
             ProjectId = projectId,
             ProjectFileType = Domain.Enums.ProjectFileTypes.Picture,
-            Description = desc,
+            Description = desc ?? "",
             Title = code,
             WorkerId = workerId,
             FileId = result.Data

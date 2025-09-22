@@ -19,7 +19,7 @@ public class SubmitProjectCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSe
 
         if (project.SubmitStatus == Domain.Enums.ProjectSubmitStatus.Submitted)
         {
-            return Result.Failed("این پروژه قبلاً ثبت نهایی شده!!!");
+            return Result.Ok();
         }
 
         project.SubmitStatus = Domain.Enums.ProjectSubmitStatus.Submitted;
