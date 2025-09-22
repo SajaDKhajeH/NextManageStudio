@@ -5,7 +5,7 @@ namespace Studio.Application.Features.Projects.Queries.GetProjectLogs;
 
 public class GetProjectLogsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetProjectLogsQuery, PaginatedResultDto<GetProjectLogsDto>>
 {
-    public async Task<PaginatedResultDto<GetProjectLogsDto>> Handle(GetProjectLogsQuery request, CancellationToken cancellationToken)
+    public async Task<PaginatedResultDto<GetProjectLogsDto>> Handle(GetProjectLogsQuery request, CancellationToken ct)
     {
         var projectLogsQuery = uow.ProjectLogs.Where(x => x.ProjectId == request.ProjectId);
 
@@ -21,7 +21,7 @@ public class GetProjectLogsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler
             Creator = $"{x.U.FirstName} {x.U.LastName}",
             DateTime = x.L.CreationTime.ToShamsiWithTime(),
             Text = x.L.Text
-        }).ToListAsync(cancellationToken);
+        }).ToListAsync(ct);
 
         return new PaginatedResultDto<GetProjectLogsDto>
         {

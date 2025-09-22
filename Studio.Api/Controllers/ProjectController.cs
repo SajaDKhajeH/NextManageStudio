@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Dtos;
 using Studio.Application.Features.Projects.Commands.ChangeProjectStatus;
@@ -14,8 +15,10 @@ using Studio.Application.Features.Projects.Dtos;
 using Studio.Application.Features.Projects.Queries.GetAllProjects;
 using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
 using Studio.Application.Features.Projects.Queries.GetCheckList;
+using Studio.Application.Features.Projects.Queries.GetFiles;
 using Studio.Application.Features.Projects.Queries.GetProject;
 using Studio.Application.Features.Projects.Queries.GetProjectLogs;
+using Studio.Application.Features.ProjectWorker.Queries.GetWorkerSteps;
 using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
@@ -67,4 +70,18 @@ public class ProjectController : BaseController
     [Authorize]
     public async Task<ActionResult<Result<List<Result>>>> SendSms(ProjectSendMessageCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
+    [HttpGet]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
+    public async Task<ActionResult<Result<List<GetFilesDto>>>> GetPhotos([FromQuery] GetFilesQuery query, CancellationToken ct)
+    {
+        var updatedQuery = query with { ProjectFileType = Domain.Enums.ProjectFileTypes.Picture };
+        return await Mediator.Send(updatedQuery, ct);
+    }
+    [HttpGet]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam}")]
+    public async Task<ActionResult<Result<List<GetFilesDto>>>> GetVideos([FromQuery] GetFilesQuery query, CancellationToken ct)
+    {
+        var updatedQuery = query with { ProjectFileType = Domain.Enums.ProjectFileTypes.Video };
+        return await Mediator.Send(updatedQuery, ct);
+    }
 }
