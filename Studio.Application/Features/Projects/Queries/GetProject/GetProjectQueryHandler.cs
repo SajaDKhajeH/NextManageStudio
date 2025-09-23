@@ -18,7 +18,7 @@ public class GetProjectQueryHandler(
 {
     public async Task<Result<CreateProjectCommand>> Handle(GetProjectQuery request, CancellationToken ct)
     {
-        string baseUrl = await settingRepo.GetSettingAsync(SettingKeys.FTPUrl, ct);
+        string baseUrl = await settingRepo.GetBaseUrlAsync(ct);
         var project = await uow.Projects
         .Where(x => x.Id == request.Id)
         .Select(x => new CreateProjectCommand
@@ -33,7 +33,7 @@ public class GetProjectQueryHandler(
             PhotoBaseDir = x.PicturesDirectory,
             EditorId = x.EditorId,
             VideoBaseDir = x.VideosDirectory,
-            Locations = x.ProjectExpenses.Where(x => x.ProjectExpenseType == Domain.Enums.ProjectExpenseTypes.Location)
+            Locations = x.ProjectExpenses.Where(x => x.ProjectExpenseType == ProjectExpenseTypes.Location)
             .Select(x => new ProjectLocationModel
             {
                 Id = x.Id,
@@ -41,7 +41,7 @@ public class GetProjectQueryHandler(
                 Expense = x.Price,
                 Location = new ItemComboBoxDto { Id = x.ItemId, Title = x.Title }
             }).ToList(),
-            Materials = x.ProjectExpenses.Where(x => x.ProjectExpenseType == Domain.Enums.ProjectExpenseTypes.Material)
+            Materials = x.ProjectExpenses.Where(x => x.ProjectExpenseType == ProjectExpenseTypes.Material)
             .Select(x => new ProjectMaterialModel
             {
                 Id = x.Id,
@@ -49,7 +49,7 @@ public class GetProjectQueryHandler(
                 Expense = x.Price,
                 Material = new ItemComboBoxDto { Id = x.ItemId, Title = x.Title }
             }).ToList(),
-            Beneficiaries = x.ProjectExpenses.Where(x => x.ProjectExpenseType == Domain.Enums.ProjectExpenseTypes.Beneficiary)
+            Beneficiaries = x.ProjectExpenses.Where(x => x.ProjectExpenseType == ProjectExpenseTypes.Beneficiary)
             .Select(x => new ProjectBeneficiaryModel
             {
                 Id = x.Id,
@@ -57,14 +57,14 @@ public class GetProjectQueryHandler(
                 Expense = x.Price,
                 Beneficiary = new ItemComboBoxDto { Id = x.ItemId, Title = x.Title }
             }).ToList(),
-            Photos = x.ProjectFiles.Where(x => x.ProjectFileType == Domain.Enums.ProjectFileTypes.Picture)
+            Photos = x.ProjectFiles.Where(x => x.ProjectFileType == ProjectFileTypes.Picture)
             .Select(x => new ProjectFileItemModel
             {
                 Id = x.Id,
                 Desc = x.Description,
                 Code = x.Title,
                 FileId = x.FileId,
-                Url = x.File == null || string.IsNullOrEmpty(baseUrl) ? "" : $"{baseUrl ?? ""}/files/{x.File.Path}",
+                Url = x.File == null || string.IsNullOrEmpty(baseUrl) ? "" : $"{baseUrl}{x.File.Path}",
                 FileTitle = x.File == null ? "" : x.File.Title,
                 Worker = new ItemComboBoxDto
                 {
@@ -72,7 +72,7 @@ public class GetProjectQueryHandler(
                     Title = $"{x.Worker.FirstName} {x.Worker.LastName}"
                 }
             }).ToList(),
-            Videos = x.ProjectFiles.Where(x => x.ProjectFileType == Domain.Enums.ProjectFileTypes.Video)
+            Videos = x.ProjectFiles.Where(x => x.ProjectFileType == ProjectFileTypes.Video)
             .Select(x => new ProjectFileItemModel
             {
                 Id = x.Id,

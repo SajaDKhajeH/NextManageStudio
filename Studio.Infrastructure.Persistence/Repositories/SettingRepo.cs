@@ -1,25 +1,37 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Studio.Application.Common;
 using Studio.Domain.Repositories;
+using Studio.Shared.Constants;
 
 namespace Studio.Infrastructure.Persistence.Repositories;
 
 public class SettingRepo(IStudioUnitOfWork uow) : ISettingRepo
 {
-    public async Task<string?> GetSettingAsync(string key, CancellationToken cancellationToken)
+    public async Task<string?> GetSettingAsync(string key, CancellationToken ct)
     {
         return await uow.Settings
             .Where(x => x.Key == key)
             .Select(x => x.Value)
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(ct);
     }
+    public async Task<string?> GetBaseUrlAsync(CancellationToken ct)
+    {
+        var baseUrl = await uow.Settings
+            .Where(x => x.Key == SettingKeys.FTPUrl)
+            .Select(x => x.Value)
+            .SingleOrDefaultAsync(ct);
 
-    public async Task<Dictionary<string, string>> GetSettingsAsync(string[] keys, CancellationToken cancellationToken)
+        if (string.IsNullOrEmpty(baseUrl))
+            return null;
+
+        return $"{baseUrl}/files/";
+    }
+    public async Task<Dictionary<string, string>> GetSettingsAsync(string[] keys, CancellationToken ct)
     {
         var settings = await uow.Settings
             .Where(x => keys.Contains(x.Key))
             .Select(x => new { x.Key, x.Value })
-            .ToListAsync(cancellationToken);
+            .ToListAsync(ct);
 
         return settings.ToDictionary(x => x.Key, x => x.Value);
     }
