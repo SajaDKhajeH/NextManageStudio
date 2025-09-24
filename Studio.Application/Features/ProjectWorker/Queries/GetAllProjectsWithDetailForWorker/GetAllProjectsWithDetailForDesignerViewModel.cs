@@ -7,6 +7,7 @@ public class GetAllProjectsWithDetailForWorkerVM
     public long Id { get; set; }
     public string Title { get; set; }
     public string Family { get; set; }
+    public long FamilyId { get; set; }
     public bool Urgent { get; set; }
     public decimal DebtAmount { get; set; }
     public bool Debt => DebtAmount > 0;
