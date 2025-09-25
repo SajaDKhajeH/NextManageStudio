@@ -60,9 +60,6 @@ public class FamilyUpsertValidator<T> : BaseAbstractValidator<T> where T : IFami
         if (!person.HasData())
             return true;
 
-        if (string.IsNullOrEmpty(person.FirstName) || string.IsNullOrEmpty(person.LastName))
-            return false;
-
         return true;
     }
 }
