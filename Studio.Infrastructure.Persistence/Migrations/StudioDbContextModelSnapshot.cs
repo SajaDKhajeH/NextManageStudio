@@ -1756,6 +1756,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<long?>("WorkerFileId")
+                        .HasColumnType("bigint");
+
                     b.Property<long?>("WorkerId")
                         .HasColumnType("bigint");
 
@@ -1766,6 +1769,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("FileId");
 
                     b.HasIndex("ProjectId");
+
+                    b.HasIndex("WorkerFileId");
 
                     b.HasIndex("WorkerId");
 
@@ -2999,6 +3004,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Studio.Domain.Entities.File", "WorkerFile")
+                        .WithMany()
+                        .HasForeignKey("WorkerFileId");
+
                     b.HasOne("Studio.Domain.Entities.User", "Worker")
                         .WithMany()
                         .HasForeignKey("WorkerId")
@@ -3012,6 +3021,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Project");
 
                     b.Navigation("Worker");
+
+                    b.Navigation("WorkerFile");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectLog", b =>

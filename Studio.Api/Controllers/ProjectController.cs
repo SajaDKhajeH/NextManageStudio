@@ -18,7 +18,7 @@ using Studio.Application.Features.Projects.Queries.GetCheckList;
 using Studio.Application.Features.Projects.Queries.GetFiles;
 using Studio.Application.Features.Projects.Queries.GetProject;
 using Studio.Application.Features.Projects.Queries.GetProjectLogs;
-using Studio.Application.Features.ProjectWorker.Queries.GetWorkerSteps;
+using Studio.Application.Features.ProjectWorker.Command.DeleteWorkerFile;
 using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
@@ -84,4 +84,8 @@ public class ProjectController : BaseController
         var updatedQuery = query with { ProjectFileType = Domain.Enums.ProjectFileTypes.Video };
         return await Mediator.Send(updatedQuery, ct);
     }
+
+    [HttpDelete]
+    public async Task<ActionResult<Result>> DeleteWorkerFile([FromQuery] DeleteProjectFileCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
 }
