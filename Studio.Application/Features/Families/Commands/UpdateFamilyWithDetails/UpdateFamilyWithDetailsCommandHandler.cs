@@ -6,7 +6,7 @@ namespace Studio.Application.Features.Families.Commands.UpdateFamilyWithDetails;
 public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
  : IRequestHandler<UpdateFamilyWithDetailsCommand, Result<long>>
 {
-    public async Task<Result<long>> Handle(UpdateFamilyWithDetailsCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(UpdateFamilyWithDetailsCommand request, CancellationToken ct)
     {
         using var transaction = await uow.BeginTransactionAsync();
 
@@ -53,9 +53,19 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 if (request.Father.Id.HasValue)
                     uow.Persons.Update(father);
                 else
+                {
                     uow.Persons.Add(father);
+                    var res = await uow.SaveChangesAsync(ct);
+                    if (!res.Success)
+                    {
+                        await transaction.RollbackAsync();
+                        return Result<long>.Failed(res.Message);
+                    }
+                }
+
 
                 fatherId = father.Id;
+
             }
             else
             {
@@ -105,10 +115,19 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 mother.BirthDateMiladi = motherBirthDate.MiladiDate;
                 mother.Gender = request.Mother.Gender;
                 if (request.Mother.Id.HasValue)
+                {
                     uow.Persons.Update(mother);
+                }
                 else
+                {
                     uow.Persons.Add(mother);
-
+                    var res = await uow.SaveChangesAsync(ct);
+                    if (!res.Success)
+                    {
+                        await transaction.RollbackAsync();
+                        return Result<long>.Failed(res.Message);
+                    }
+                }
                 motherId = mother.Id;
             }
             else
@@ -167,7 +186,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                     uow.Children.Add(child);
             }
 
-            var saveResult = await uow.SaveChangesAsync(cancellationToken);
+            var saveResult = await uow.SaveChangesAsync(ct);
             if (!saveResult.Success)
             {
                 await transaction.RollbackAsync();

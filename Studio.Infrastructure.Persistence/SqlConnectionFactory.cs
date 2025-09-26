@@ -13,10 +13,10 @@ public class SqlConnectionFactory : ISqlConnectionFactory
         _connectionString = cs;
     }
 
-    public async Task<IDbConnection> CreateOpenConnectionAsync(CancellationToken cancellationToken)
+    public async Task<IDbConnection> CreateOpenConnectionAsync(CancellationToken ct)
     {
-        var conn = new SqlConnection(_connectionString);
-        await conn.OpenAsync(cancellationToken);
-        return conn;
+        var con = new SqlConnection(_connectionString);
+        await con.OpenAsync(ct);
+        return con;
     }
 }
