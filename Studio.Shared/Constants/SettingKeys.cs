@@ -14,4 +14,5 @@ public static class SettingKeys
     public const string FTPUsername = "FTPUsername";
     public const string FTPPassword = "FTPPassword";
     public const string FTPUrl = "FTPUrl";
+    public const string FTPCapacity = "FTPCapacity";
 }
