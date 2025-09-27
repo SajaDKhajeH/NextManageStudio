@@ -1,14 +1,8 @@
-﻿namespace Studio.Application.Features.Products.Commands.UpdateProduct;
+﻿using Studio.Application.Features.Products.Commands.CreateProduct;
 
-public record UpdateProductCommand(
-    long Id,
-    string Title,
-    bool Active,
-    decimal? SalePrice,
-    decimal? BuyPrice,
-    int? InventoryCount,
-    int GroupId,
-    string Desc,
-    int Priority,
-    bool CheckInventory
-    ) : IRequest<Result<long>>;
+namespace Studio.Application.Features.Products.Commands.UpdateProduct;
+
+public class UpdateProductCommand : CreateProductCommand
+{
+    public long Id { get; set; }
+}

@@ -4,14 +4,14 @@ namespace Studio.Application.Features.Products.Commands.CreateProduct;
 
 public class CreateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateProductCommand, Result<long>>
 {
-    public async Task<Result<long>> Handle(CreateProductCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CreateProductCommand request, CancellationToken ct)
     {
         bool duplicateProduct = await uow.Products
             .Where
             (x =>
                 x.GroupId == request.GroupId &&
                 x.Title == request.Title
-            ).AnyAsync(cancellationToken);
+            ).AnyAsync(ct);
 
         if (duplicateProduct)
         {
@@ -31,7 +31,7 @@ public class CreateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
             CheckInventory = request.CheckInventory
         };
         uow.Products.Add(product);
-        var result = await uow.SaveChangesAsync(cancellationToken);
+        var result = await uow.SaveChangesAsync(ct);
 
         if (!result.Success)
             return result.Failed<long>();
