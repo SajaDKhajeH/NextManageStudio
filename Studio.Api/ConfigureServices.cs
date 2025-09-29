@@ -1,5 +1,6 @@
 ﻿using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Studio.Application.Common.Interfaces;
 using System.Data;
@@ -33,6 +34,11 @@ public static class ConfigureServices
                            .AllowCredentials(); //if working with cookie
                 });
         });
+
+
+        var efDb = scope.ServiceProvider.GetRequiredService<StudioDbContext>();
+        efDb.Database.Migrate();
+
 
         services.AddHttpContextAccessor();
 

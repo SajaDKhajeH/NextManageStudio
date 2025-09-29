@@ -1521,6 +1521,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsForce")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime?>("LastStepChangeTime")
+                        .HasColumnType("datetime2(0)");
+
                     b.Property<long?>("ModifiedById")
                         .HasColumnType("bigint");
 

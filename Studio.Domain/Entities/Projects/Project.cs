@@ -31,6 +31,7 @@ public class Project : BaseEntity
     public Item DesignerStep { get; set; }
     public long? EditorStepId { get; set; }
     public Item EditorStep { get; set; }
+    public DateTime? LastStepChangeTime { get; set; }
     public ICollection<ProjectCheckListItem> CheckLists { get; set; }
     public ICollection<Invoice> Invoices { get; set; }
     public ICollection<Transaction> Payments { get; set; }

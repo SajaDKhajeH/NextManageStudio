@@ -44,6 +44,10 @@ public class ProjectConfig : IEntityTypeConfiguration<Project>
             .HasColumnType("datetime2(0)")
             .IsRequired(false);
 
+        entity.Property(e => e.LastStepChangeTime)
+            .HasColumnType("datetime2(0)")
+            .IsRequired(false);
+
         entity.Property(e => e.HasContract)
         .IsRequired()
         .HasDefaultValue(false);
