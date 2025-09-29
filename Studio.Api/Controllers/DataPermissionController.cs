@@ -1,9 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common;
 using Studio.Application.Features.DataPermission.Commands.AssignDataPermission;
 
 namespace Studio.Api.Controllers;
 
+[Authorize]
 public class DataPermissionController : BaseController
 {
     [HttpPost]

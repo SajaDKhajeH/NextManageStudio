@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Dtos;
 using Studio.Application.Features.Users.Commands.CreateUser;
@@ -13,19 +15,24 @@ using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
 
+[Authorize]
 public class UserController : BaseController
 {
     [HttpGet]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<Result<GetUserDto>>> GetUser([FromQuery] GetUserQuery query, CancellationToken ct)
      => await Mediator.Send(query, ct);
 
     [HttpGet]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<PaginatedResultDto<UserDto>>> GetUsers([FromQuery] GetUsersQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
     [HttpGet]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllUsers([FromQuery] GetAllUsersQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
     [HttpGet]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllUsersForFamilyFilter([FromQuery] GetAllUsersQuery query, CancellationToken ct)
     {
         Domain.Enums.Roles[] filters =
@@ -37,6 +44,7 @@ public class UserController : BaseController
         return await Mediator.Send(query, ct);
     }
     [HttpGet]
+    [Authorize(Roles = AuthRolesConstants.AllStaffs)]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetInvoiceCreators([FromQuery] GetAllUsersQuery query, CancellationToken ct)
     {
         Domain.Enums.Roles[] filters =
@@ -48,6 +56,7 @@ public class UserController : BaseController
         return await Mediator.Send(query, ct);
     }
     [HttpGet]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllPhotographers([FromQuery] GetAllUsersQuery query, CancellationToken ct)
     {
         Domain.Enums.Roles[] filters =
@@ -58,6 +67,7 @@ public class UserController : BaseController
         return await Mediator.Send(query, ct);
     }
     [HttpGet]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllVideographers([FromQuery] GetAllUsersQuery query, CancellationToken ct)
     {
         Domain.Enums.Roles[] filters =
@@ -68,6 +78,7 @@ public class UserController : BaseController
         return await Mediator.Send(query, ct);
     }
     [HttpGet]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllDesigners([FromQuery] GetAllUsersQuery query, CancellationToken ct)
     {
         Domain.Enums.Roles[] filters =
@@ -78,6 +89,7 @@ public class UserController : BaseController
         return await Mediator.Send(query, ct);
     }
     [HttpGet]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam}")]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllEditors([FromQuery] GetAllUsersQuery query, CancellationToken ct)
     {
         Domain.Enums.Roles[] filters =
@@ -88,6 +100,7 @@ public class UserController : BaseController
         return await Mediator.Send(query, ct);
     }
     [HttpGet]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllSecretaries([FromQuery] GetAllUsersQuery query, CancellationToken ct)
     {
         Domain.Enums.Roles[] filters =
@@ -98,24 +111,29 @@ public class UserController : BaseController
         return await Mediator.Send(query, ct);
     }
     [HttpPut]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<Result<long>>> Update(UpdateUserCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpPost]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<Result<long>>> Create(CreateUserCommand command, CancellationToken ct)
        => await Mediator.Send(command, ct);
 
     [HttpDelete]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<Result>> Delete([FromQuery] DeleteUserCommand command, CancellationToken ct)
        => await Mediator.Send(command, ct);
 
 
     [HttpGet]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
     public async Task<ActionResult<Result<List<UserDataPermissionsDto>>>> GetDesignerSteps([FromQuery] UserDataPermissionsQuery query, CancellationToken ct)
     {
         query.PermissionCategory = Domain.Enums.DataPermissionCategories.DesignerSteps;
         return await Mediator.Send(query, ct);
     }
     [HttpGet]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam}")]
     public async Task<ActionResult<Result<List<UserDataPermissionsDto>>>> GetEditorSteps([FromQuery] UserDataPermissionsQuery query, CancellationToken ct)
     {
         query.PermissionCategory = Domain.Enums.DataPermissionCategories.EditorSteps;
@@ -135,6 +153,7 @@ public class UserController : BaseController
     }
 
     [HttpGet]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetBeneficiaries([FromQuery] GetAllUsersRolesQuery query, CancellationToken ct)
     {
         query.SkipRoles =

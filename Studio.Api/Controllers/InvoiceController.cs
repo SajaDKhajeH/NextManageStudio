@@ -14,14 +14,13 @@ using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
 
+[Authorize(Roles = AuthRolesConstants.CoreStaffs)]
 public class InvoiceController : BaseController
 {
     [HttpPost]
-    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<Result<long>>> Create(CreateInvoiceCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpPut]
-    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<Result<long>>> Update(UpdateInvoiceCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpDelete]
