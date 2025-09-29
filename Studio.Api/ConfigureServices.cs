@@ -36,9 +36,6 @@ public static class ConfigureServices
         });
 
 
-        var efDb = scope.ServiceProvider.GetRequiredService<StudioDbContext>();
-        efDb.Database.Migrate();
-
 
         services.AddHttpContextAccessor();
 
