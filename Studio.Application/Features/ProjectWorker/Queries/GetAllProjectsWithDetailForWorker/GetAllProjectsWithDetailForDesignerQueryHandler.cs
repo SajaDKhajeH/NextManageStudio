@@ -57,6 +57,15 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow
         {
             projectsQuery = projectsQuery.Where(x => x.EditorId == request.EditorId);
         }
+        if (request.LastStepChangeDaysGone > 0)
+        {
+            var cutoffDate = DateTime.UtcNow.AddDays(-request.LastStepChangeDaysGone);
+
+            projectsQuery = projectsQuery
+                .Where(x => x.LastStepChangeTime != null &&
+                            x.LastStepChangeTime <= cutoffDate);
+
+        }
         if (request.OnlyForce ?? false)
         {
             projectsQuery = projectsQuery.Where(x => x.IsForce);
@@ -77,12 +86,12 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow
             uow,
             cancellationToken);
 
-        if(!firstStepRes.Success)
+        if (!firstStepRes.Success)
         {
             return Result<List<GetAllProjectsWithDetailForWorkerVM>>.Failed(firstStepRes.Message);
         }
         long firstStep = firstStepRes.Data;
-      
+
         bool isDesigner = request.Category == CheckListCategories.ProjectDesignerStep;
         var projects = await projectsQuery
             .Join(uow.Users, p => p.CreatedById, u => u.Id, (p, u) => new { P = p, U = u })

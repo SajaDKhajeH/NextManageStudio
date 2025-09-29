@@ -10,4 +10,5 @@ public static class AuthRolesConstants
     public const string Editor = "Editor";
     public const string EditorSupervisor = "EditorSupervisor";
     public const string EditTeam = $"{Editor},{EditorSupervisor}";
+    public const string AllStaffs = $"{Admin},{Secretary},{EditTeam},{DesignTeam}";
 }

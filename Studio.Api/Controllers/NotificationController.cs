@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Features.Notification.Commands.CreatePaymentNotification;
 using Studio.Application.Features.Notification.Queries.GetNotifications;
@@ -6,6 +8,7 @@ using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
 
+[Authorize(Roles = AuthRolesConstants.CoreStaffs)]
 public class NotificationController : BaseController
 {
     [HttpPost]

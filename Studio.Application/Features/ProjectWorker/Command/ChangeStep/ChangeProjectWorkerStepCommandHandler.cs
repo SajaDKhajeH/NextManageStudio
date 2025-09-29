@@ -210,7 +210,7 @@ public class ChangeProjectWorkerStepCommandHandler(
             if (project.EditorId == null)
                 project.EditorId = currentUserService.UserId;
         }
-
+        project.LastStepChangeTime = DateTime.UtcNow;
         uow.Projects.Update(project);
         var result = await uow.SaveChangesAsync(cancellationToken);
 

@@ -1,13 +1,16 @@
-﻿namespace Studio.Application.Features.Products.Commands.CreateProduct;
+﻿using Studio.Application.Features.Products.Commands.Shared;
 
-public record CreateProductCommand(
-string Title,
-bool Active,
-decimal? SalePrice,
-decimal? BuyPrice,
-int? InventoryCount,
-int GroupId,
-string Desc,
-int Priority,
-bool CheckInventory
-) : IRequest<Result<long>>;
+namespace Studio.Application.Features.Products.Commands.CreateProduct;
+
+public class CreateProductCommand : IProductUpsert, IRequest<Result<long>>
+{
+    public string Title { get; set; }
+    public bool Active { get; set; }
+    public decimal? SalePrice { get; set; }
+    public decimal? BuyPrice { get; set; }
+    public int? InventoryCount { get; set; }
+    public int GroupId { get; set; }
+    public string Desc { get; set; }
+    public int Priority { get; set; }
+    public bool CheckInventory { get; set; }
+}

@@ -11,27 +11,32 @@ using Studio.Application.Features.ProjectWorker.Queries.GetWorkerSteps;
 
 namespace Studio.Api.Controllers;
 
+[Authorize]
 public class ProjectWorkerController : BaseController
 {
     [HttpPut]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
     public async Task<ActionResult<Result>> DesignerSetCheckListDone(WorkerCheckListDoneCommand query, CancellationToken ct)
     {
         query.Category = Domain.Enums.CheckListCategories.ProjectDesignerStep;
         return await Mediator.Send(query, ct);
     }
     [HttpPut]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam}")]
     public async Task<ActionResult<Result>> EditorSetCheckListDone(WorkerCheckListDoneCommand query, CancellationToken ct)
     {
         query.Category = Domain.Enums.CheckListCategories.ProjectEditorStep;
         return await Mediator.Send(query, ct);
     }
     [HttpPatch]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
     public async Task<ActionResult<Result>> ChangeDesignerStep(ChangeProjectWorkerStepCommand command, CancellationToken ct)
     {
         command.Category = Domain.Enums.CheckListCategories.ProjectDesignerStep;
         return await Mediator.Send(command, ct);
     }
     [HttpPatch]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam}")]
     public async Task<ActionResult<Result>> ChangeEditorStep(ChangeProjectWorkerStepCommand command, CancellationToken ct)
     {
         command.Category = Domain.Enums.CheckListCategories.ProjectEditorStep;
@@ -66,11 +71,11 @@ public class ProjectWorkerController : BaseController
         return await Mediator.Send(query, ct);
     }
     [HttpPost]
-    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam},{AuthRolesConstants.DesignTeam}")]
+    [Authorize(Roles = AuthRolesConstants.AllStaffs)]
     public async Task<ActionResult<Result>> CreateWorkerDesc(CreateWorkerDescCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpGet]
-    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam},{AuthRolesConstants.DesignTeam}")]
+    [Authorize(Roles = AuthRolesConstants.AllStaffs)]
     public async Task<ActionResult<Result<List<GetAllWorkerDescDto>>>> GetAllWorkerDesc([FromQuery] GetAllWorkerDescQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
 }
