@@ -508,6 +508,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("FamilyId")
                         .HasColumnType("bigint");
 
+                    b.Property<Guid>("Guid")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
+
                     b.Property<int>("InvoiceNumber")
                         .HasColumnType("int");
 
@@ -2165,6 +2170,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("Active")
                         .HasColumnType("bit");
+
+                    b.Property<string>("Address")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("ApiKey")
                         .IsRequired()

@@ -4,6 +4,7 @@ namespace Studio.Domain.Entities.Invoices;
 
 public class Invoice : BaseEntity
 {
+    public Guid Guid { get; set; }
     public long FamilyId { get; set; }
     public Family Family { get; set; }
     public int InvoiceNumber { get; set; }

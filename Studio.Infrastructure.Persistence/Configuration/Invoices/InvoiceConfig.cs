@@ -21,6 +21,11 @@ public class InvoiceConfig : IEntityTypeConfiguration<Invoice>
             .HasColumnType("datetime2(0)")
             .IsRequired();
 
+        entity.Property(i => i.Guid)
+            .HasColumnType("uniqueidentifier")
+            .HasDefaultValueSql("NEWID()")
+            .IsRequired();
+
         entity.Property(i => i.SumPrice)
         .IsRequired();
 
