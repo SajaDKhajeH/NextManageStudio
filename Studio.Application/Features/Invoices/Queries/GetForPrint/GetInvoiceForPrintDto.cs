@@ -8,6 +8,7 @@ public class GetInvoiceForPrintDto
     public string FamilyTitle { get; set; }
     public string FamilyTel { get; set; }
     public string FamilyAddress { get; set; }
+    public string Date { get; set; }
     public List<InvoiceDetailForPrint> Details { get; set; }
     public class InvoiceDetailForPrint
     {

@@ -19,6 +19,7 @@ public class GetInvoiceForPrintQueryHandler(IStudioUnitOfWork uow) : IRequestHan
             FamilyTitle = x.Family.Title,
             FamilyTel = x.Family.Tel,
             FamilyAddress = x.Family.Address,
+            Date = x.Date,
             Details = x.InvoiceDetails.Select(y => new InvoiceDetailForPrint
             {
                 Count = y.Count,
