@@ -3,6 +3,7 @@
 public class InvoiceDto
 {
     public long Id { get; set; }
+    public Guid Guid { get; set; }
     public int InvoiceNumber { get; set; }
     public long FamilyId { get; set; }
     public string FamilyTitle { get; set; }

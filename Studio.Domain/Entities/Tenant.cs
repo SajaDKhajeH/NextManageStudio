@@ -11,4 +11,5 @@ public class Tenant
     public string BusinessName { get; set; }
     public DateTime CreationTime { get; set; }
     public bool Active { get; set; }
+    public string Address { get; set; }
 }

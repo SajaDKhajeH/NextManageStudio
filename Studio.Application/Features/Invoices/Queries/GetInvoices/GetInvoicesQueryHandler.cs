@@ -34,6 +34,7 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork uow)
         .Select(i => new InvoiceDto
         {
             Id = i.Id,
+            Guid = i.Guid,
             FamilyId = i.FamilyId,
             FamilyTitle = i.Family.Title,
             InvoiceNumber = i.InvoiceNumber,

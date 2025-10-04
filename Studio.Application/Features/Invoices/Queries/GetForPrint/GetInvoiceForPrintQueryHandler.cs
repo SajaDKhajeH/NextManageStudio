@@ -1,21 +1,36 @@
-﻿namespace Studio.Application.Features.Invoices.Queries.GetForPrint;
+﻿using static Studio.Application.Features.Invoices.Queries.GetForPrint.GetInvoiceForPrintDto;
+
+namespace Studio.Application.Features.Invoices.Queries.GetForPrint;
 
 public class GetInvoiceForPrintQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetInvoiceForPrintQuery, Result<GetInvoiceForPrintDto>>
 {
-    public async Task<Result<GetInvoiceForPrintDto>> Handle(GetInvoiceForPrintQuery request, CancellationToken cancellationToken)
+    public async Task<Result<GetInvoiceForPrintDto>> Handle(GetInvoiceForPrintQuery request, CancellationToken ct)
     {
         var invoice = await uow.Invoices
-        .Where(x => x.Id == request.Id)
+            .Include(x => x.Family)
+            .Include(x => x.InvoiceDetails)
+            .ThenInclude(x => x.Product)
+        .Where(x => x.Guid == request.Guid)
         .Select(x => new GetInvoiceForPrintDto
         {
-            Date = x.Date,
+            SumPrice = x.SumPrice,
             DiscountPrice = x.SumDiscount,
+            FinalPrice = x.FinalPrice,
             FamilyTitle = x.Family.Title,
-            Desc = x.Description
-        }).FirstOrDefaultAsync(cancellationToken);
+            FamilyTel = x.Family.Tel,
+            FamilyAddress = x.Family.Address,
+            Date = x.Date,
+            Details = x.InvoiceDetails.Select(y => new InvoiceDetailForPrint
+            {
+                Count = y.Count,
+                Desc = y.Product.Title,
+                Fee = y.Price,
+                Sum = y.SumPrice
+            }).ToList()
+        }).FirstOrDefaultAsync(ct);
         if (invoice == null)
         {
-            return Result<GetInvoiceForPrintDto>.Failed("Invoice with ID {request.Id} not found.");
+            return Result<GetInvoiceForPrintDto>.Failed("Invoice not found.");
         }
         return Result<GetInvoiceForPrintDto>.Ok(invoice);
     }

@@ -16,15 +16,16 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(IStudioUnitOfWork uow
         var projectsQuery = uow.Projects
             .Where(x => readyForDesignStatusIds.Contains(x.StatusId));
 
-        projectsQuery = projectsQuery.Where(x => x.DesignerId == null || x.DesignerId == currentUserService.UserId);
 
         if (request.Category == CheckListCategories.ProjectDesignerStep)
         {
             projectsQuery = projectsQuery.Where(x => x.ProjectFiles.Any(x => x.ProjectFileType == ProjectFileTypes.Picture));
+            projectsQuery = projectsQuery.Where(x => x.DesignerId == null || x.DesignerId == currentUserService.UserId);
         }
         else if (request.Category == CheckListCategories.ProjectEditorStep)
         {
             projectsQuery = projectsQuery.Where(x => x.ProjectFiles.Any(x => x.ProjectFileType == ProjectFileTypes.Video));
+            projectsQuery = projectsQuery.Where(x => x.EditorId == null || x.EditorId == currentUserService.UserId);
         }
 
         bool isAdmin = currentUserService.Role == Domain.Enums.Roles.Admin;

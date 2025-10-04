@@ -12,7 +12,7 @@ public class GetAllFamiliesQueryHandler(IStudioUnitOfWork uow)
             .Select(x => new ItemComboBoxDto
             {
                 Id = x.Id,
-                Title = $"{x.Title}-{x.FatherMobile ?? ""}-{x.MotherMobile ?? ""}"
+                Title = x.Title
             }).ToListAsync(cancellationToken);
         return families;
     }
