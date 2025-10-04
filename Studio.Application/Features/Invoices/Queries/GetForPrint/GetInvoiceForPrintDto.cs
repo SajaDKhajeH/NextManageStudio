@@ -2,6 +2,14 @@
 
 public class GetInvoiceForPrintDto
 {
+    public string FatherFirstName { get; set; }
+    public string FatherLastName { get; set; }
+    public string FatherMobile { get; set; }
+    public string MotherFirstName { get; set; }
+    public string MotherLastName { get; set; }
+    public string MotherMobile { get; set; }
+    public string ProjectStartDate { get; set; }
+    public string ProjectTypeTitle { get; set; }
     public decimal SumPrice { get; set; }
     public decimal DiscountPrice { get; set; }
     public decimal FinalPrice { get; set; }
