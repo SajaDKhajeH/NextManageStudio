@@ -7,6 +7,7 @@ public class GetInvoiceForPrintQueryHandler(IStudioUnitOfWork uow) : IRequestHan
     public async Task<Result<GetInvoiceForPrintDto>> Handle(GetInvoiceForPrintQuery request, CancellationToken ct)
     {
         var invoice = await uow.Invoices
+            .Include(x => x.Project)
             .Include(x => x.Family)
             .Include(x => x.InvoiceDetails)
             .ThenInclude(x => x.Product)
@@ -19,7 +20,7 @@ public class GetInvoiceForPrintQueryHandler(IStudioUnitOfWork uow) : IRequestHan
             FamilyTitle = x.Family.Title,
             FamilyTel = x.Family.Tel,
             FamilyAddress = x.Family.Address,
-            Date = x.Date,
+            Date = x.Project.ContractDate,
             Details = x.InvoiceDetails.Select(y => new InvoiceDetailForPrint
             {
                 Count = y.Count,
