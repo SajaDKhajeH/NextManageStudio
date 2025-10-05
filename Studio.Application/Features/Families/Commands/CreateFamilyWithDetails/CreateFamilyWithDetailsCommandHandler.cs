@@ -1,10 +1,13 @@
-﻿using Studio.Domain.Entities;
+﻿using Studio.Application.Features.Families.Events;
+using Studio.Application.Features.Schedules.Events;
+using Studio.Domain.Entities;
+using Studio.Domain.Events;
 using Studio.Domain.ValueObjects;
-using System.Diagnostics.Metrics;
+using static Studio.Domain.Enums.NotificationTemplateKeyWords;
 
 namespace Studio.Application.Features.Families.Commands.CreateFamilyWithDetails;
 
-public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
+public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow, IDomainEventDispatcher domainEventDispatcher)
  : IRequestHandler<CreateFamilyWithDetailsCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(CreateFamilyWithDetailsCommand request, CancellationToken cancellationToken)
@@ -135,16 +138,26 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 }
             }
 
-            //TODO::
-            //EXEC[dbo].[usp_SendSMS_WhenAddFamily] @RersultId=>(FamilyId)
+            family.AddDomainEvent(new FamilyRegisterEvent
+            {
+                FamilyTitle = family.Title,
+                FatherMobile = request.Father?.Mobile,
+                MotherMobile = request.Mother?.Mobile
+            });
+
             saveResult = await uow.SaveChangesAsync(cancellationToken);
             if (!saveResult.Success)
             {
                 await transaction.RollbackAsync();
+                family.ClearDomainEvents();
                 return Result<long>.Failed(saveResult.Message);
             }
 
             await transaction.CommitAsync();
+
+            await domainEventDispatcher.DispatchEventsAsync(family.DomainEvents);
+            family.ClearDomainEvents();
+
             return Result<long>.Ok(family.Id);
         }
         catch (Exception ex)
