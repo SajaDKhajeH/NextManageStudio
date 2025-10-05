@@ -24,7 +24,9 @@ public class GetTenantInfoForReportQueryHandler(
         .Select(x => new
         {
             x.BusinessName,
-            Address = x.Address ?? ""
+            Address = x.Address ?? "",
+            x.Tel
+            
         }).SingleAsync(ct);
 
         bool isToman = settings.Where(x => x.Key == SettingKeys.IsToman).Single().Value == "1";
@@ -32,6 +34,7 @@ public class GetTenantInfoForReportQueryHandler(
             (
                 tenant.BusinessName,
                 tenant.Address,
+                tenant.Tel,
                 isToman
             );
 

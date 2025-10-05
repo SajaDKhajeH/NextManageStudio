@@ -33,6 +33,26 @@ public class TenantConfig : IEntityTypeConfiguration<Tenant>
             .HasMaxLength(20)
             .IsRequired();
 
+        entity.Property(x => x.Tel)
+            .HasMaxLength(32)
+            .IsRequired(false);
+
+        entity.Property(x => x.PostalCode)
+            .HasMaxLength(32)
+            .IsRequired(false);
+
+        entity.Property(x => x.State)
+            .HasMaxLength(32)
+            .IsRequired(false);
+
+        entity.Property(x => x.City)
+            .HasMaxLength(32)
+            .IsRequired(false);
+
+        entity.Property(x => x.Address)
+            .HasMaxLength(4000)
+            .IsRequired(false);
+
         entity.Property(x => x.CreationTime)
             .HasColumnType("datetime2(0)")
             .HasDefaultValueSql("GETDATE()")
