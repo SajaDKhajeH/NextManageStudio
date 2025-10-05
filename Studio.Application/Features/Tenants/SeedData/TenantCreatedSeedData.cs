@@ -258,6 +258,14 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
         [
             new NotificationTemplate
             {
+                Key = Welcome.WelcomeFamilyAfterRegisterKey,
+                Title = "خوش آمدگویی به خانواده پس از ثبت در سامانه",
+                Keywords = Welcome.Keys.GetAllKeys,
+                DescForUser = "زمانی که خانواده ای را در سامانه ثبت می کنید پیامک ارسال می شود.            می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود            در غیراینصورت اطلاع رسانی انجام نمی شود",
+                TemplateText = "سلام خانواده‌ی عزیز {{عنوان خانواده}}! 👋🎉 خیلی خوشحالیم که به جمع ما پیوستید! 🤗 از این به بعد لحظه‌های قشنگتون رو کنار هم ثبت می‌کنیم. 📸✨  اگه سوالی داشتید، ما همیشه اینجاییم. منتظرتون هستیم! ❤️"
+            },
+            new NotificationTemplate
+            {
                 Key = Domain.Enums.NotificationTemplateKeys.Mahgard._1,
                 Title = "اولین ماهگرد فرزند",
                 Keywords = $"{KeyWords.FamilyTitle}-{KeyWords.ChildName}",
