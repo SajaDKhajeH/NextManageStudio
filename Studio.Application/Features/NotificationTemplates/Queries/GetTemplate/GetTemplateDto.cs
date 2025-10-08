@@ -10,6 +10,7 @@ public class GetTemplateDto
     public bool SendToMother { get; set; }
     public bool SendToFather { get; set; }
     public int SendDaysToEvent { get; set; }
+    public bool CanSetSendDaysToEvent { get; set; }
     public int Priority { get; set; }
     public bool Active { get; set; }
     public long[] Users { get; set; }

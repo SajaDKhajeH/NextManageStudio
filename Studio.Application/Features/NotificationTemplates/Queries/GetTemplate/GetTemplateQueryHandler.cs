@@ -25,6 +25,7 @@ public class GetTemplateQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
             SendToMother = notification.SendToMother,
             SendToFather = notification.SendToFather,
             SendDaysToEvent = notification.SendDaysToEvent,
+            CanSetSendDaysToEvent = Domain.Enums.NotificationTemplateKeys.Mahgard.All.Contains(notification.Key),
             Active = notification.Active
         };
         if (notification.Users != null)

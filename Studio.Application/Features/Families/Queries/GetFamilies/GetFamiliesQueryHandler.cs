@@ -31,7 +31,9 @@ public class GetFamiliesQueryHandler(IStudioUnitOfWork uow)
             .Where(x => string.IsNullOrEmpty(request.SearchText) ||
             x.Title.Contains(request.SearchText) ||
             (x.FatherFullName ?? "").Contains(request.SearchText) ||
-            (x.MotherFullName ?? "").Contains(request.SearchText));
+            (x.MotherFullName ?? "").Contains(request.SearchText) ||
+            (x.FatherMobile ?? "").Contains(request.SearchText) ||
+            (x.MotherMobile ?? "").Contains(request.SearchText));
 
 
         var totalCount = await familiesQuery.CountAsync(cancellationToken);
