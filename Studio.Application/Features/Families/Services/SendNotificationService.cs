@@ -1,12 +1,10 @@
-﻿using MediatR;
-using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
 using Studio.Domain.Repositories;
 using Studio.Shared.Extentions;
-using System;
 
 namespace Studio.Application.Features.Families.Services;
 
@@ -117,13 +115,13 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
                 {
                     notif.FailedTime = DateTime.Now;
                     notif.FailedText = sendSMSRes.Message;
-                    res = new Result() { Success = false, Message = $"{person.FamilyTitle} {sendSMSRes.Message}" };
+                    res = new Result() { Success = false, Message = $"عدم ارسال برای خانواده {person.FamilyTitle} به علت: {sendSMSRes.Message}" };
                 }
                 await uow.SaveChangesAsync(cancellationToken);
             }
             else
             {
-                res = new Result() { Success = false, Message = $"{person.FamilyTitle} {notifSaveRes.Message}" };
+                res = new Result() { Success = false, Message = $"عدم ارسال برای خانواده {person.FamilyTitle} به علت: {notifSaveRes.Message}" };
             }
             errors.Add(res);
         }

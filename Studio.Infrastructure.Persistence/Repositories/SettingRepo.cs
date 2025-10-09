@@ -26,6 +26,12 @@ public class SettingRepo(IStudioUnitOfWork uow) : ISettingRepo
 
         return $"{baseUrl}/files/";
     }
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="keys">cref="SettingKeys"</param>
+    /// <param name="ct"></param>
+    /// <returns></returns>
     public async Task<Dictionary<string, string>> GetSettingsAsync(string[] keys, CancellationToken ct)
     {
         var settings = await uow.Settings
