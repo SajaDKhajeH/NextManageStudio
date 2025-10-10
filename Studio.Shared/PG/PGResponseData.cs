@@ -15,4 +15,5 @@ public class PGResponseData
     //[JsonProperty("fee")]
     public int Fee { get; set; }
     public string? ResponseContent { get; set; }
+    public string? Url { get; set; }
 }
