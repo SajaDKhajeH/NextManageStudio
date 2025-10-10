@@ -11,5 +11,6 @@ public interface ISettingRepo
     Task<string> GetSettingAsync(string key, CancellationToken cancellationToken);
     Task<Dictionary<string, string>> GetSettingsAsync(string[] key, CancellationToken cancellationToken);
     Task<string> GetBaseUrlAsync(CancellationToken cancellationToken);
+    Task<bool> HasSmsConfigAsync(CancellationToken cancellationToken);
 
 }

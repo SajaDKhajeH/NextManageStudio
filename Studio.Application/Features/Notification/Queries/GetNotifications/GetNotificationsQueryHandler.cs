@@ -1,11 +1,12 @@
-﻿using Studio.Shared.Dtos;
+﻿using Studio.Domain.Repositories;
+using Studio.Shared.Dtos;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Notification.Queries.GetNotifications;
 
 public class GetNotificationsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetNotificationsQuery, PaginatedResultDto<GetNotificationsDto>>
 {
-    public async Task<PaginatedResultDto<GetNotificationsDto>> Handle(GetNotificationsQuery request, CancellationToken cancellationToken)
+    public async Task<PaginatedResultDto<GetNotificationsDto>> Handle(GetNotificationsQuery request, CancellationToken ct)
     {
         var notifQuery = uow.Notifications.AsQueryable();
 
@@ -19,6 +20,12 @@ public class GetNotificationsQueryHandler(IStudioUnitOfWork uow) : IRequestHandl
                     x.Mobile.Contains(request.SearchText)
                 );
         }
+
+        if (request.ProjectId.HasValue)
+        {
+            notifQuery = notifQuery.Where(x => x.ProjectId == request.ProjectId);
+        }
+
         var now = DateTime.UtcNow;
 
         var totalCount = await notifQuery.CountAsync();
@@ -38,8 +45,7 @@ public class GetNotificationsQueryHandler(IStudioUnitOfWork uow) : IRequestHandl
             Creator = $"{x.U.FirstName} {x.U.LastName}",
             SendDateTime = x.N.SendAt.ToShamsiWithTime(),
             Status = x.N.SentTime == null ? (x.N.SendAt < now ? 1 : 2) : 3
-        })
-        .ToListAsync(cancellationToken);
+        }).ToListAsync(ct);
 
         return new PaginatedResultDto<GetNotificationsDto>
         {

@@ -17,7 +17,7 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
     public async Task<Result<Result[]>> SendAllAsync(long[] familyIds, bool sendToMother, bool sendToFather,
         string tempText, decimal price,
         ShortUrlPaymentInfo shortUrlPaymentInfo,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var families = await uow.Families
         .Where(x => familyIds.Contains(x.Id))
@@ -34,7 +34,7 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
                 Id = x.MotherId,
                 Mobile = x.Mother.Mobile
             }
-        }).ToListAsync(cancellationToken);
+        }).ToListAsync(ct);
 
         var tenantId = currentTenantService.CurrentTenant.TenantId;
         var persons = new List<PersonForSendSMS>();
@@ -78,7 +78,7 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
         {
             var res = new Result();
             shortUrlPaymentInfo.PersonId = person.Id;
-            var url = await shortUrlRepo.GenerateUrlAsync(shortUrlPaymentInfo, cancellationToken);
+            var url = await shortUrlRepo.GenerateUrlAsync(shortUrlPaymentInfo, ct);
 
             var values = new Dictionary<NotificationPlaceholder, string>()
             {
@@ -95,14 +95,16 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
                 IsSms = true,
                 SendAt = DateTime.Now,
                 PersonId = person.Id,
-                TenantId = tenantId
+                TenantId = tenantId,
+                ProjectId = shortUrlPaymentInfo.ProjectId,
+                InvoiceId = shortUrlPaymentInfo.InvoiceId
             };
             uow.Notifications.Add(notif);
 
-            var notifSaveRes = await uow.SaveChangesAsync(cancellationToken);
+            var notifSaveRes = await uow.SaveChangesAsync(ct);
             if (notifSaveRes.Success)
             {
-                var sendSMSRes = await smsSender.SendSmsAsync(person.Mobile, text, cancellationToken);
+                var sendSMSRes = await smsSender.SendSmsAsync(person.Mobile, text, ct);
                 if (sendSMSRes.Success)
                 {
                     var data = sendSMSRes.Data;
@@ -117,7 +119,7 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
                     notif.FailedText = sendSMSRes.Message;
                     res = new Result() { Success = false, Message = $"عدم ارسال برای خانواده {person.FamilyTitle} به علت: {sendSMSRes.Message}" };
                 }
-                await uow.SaveChangesAsync(cancellationToken);
+                await uow.SaveChangesAsync(ct);
             }
             else
             {

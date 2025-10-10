@@ -1,14 +1,22 @@
 ﻿using Studio.Application.Features.Notification.Commands.CreatePaymentNotification;
+using Studio.Domain.Repositories;
 
 namespace Studio.Application.Features.Projects.Commands.SendMessage;
 
 public class ProjectSendMessageCommandHandler(
     IStudioUnitOfWork uow,
-    ISender mediator)
+    ISender mediator,
+    ISettingRepo settingRepo)
     : IRequestHandler<ProjectSendMessageCommand, Result<List<Result>>>
 {
     public async Task<Result<List<Result>>> Handle(ProjectSendMessageCommand request, CancellationToken ct)
     {
+        bool hasSmsService = await settingRepo.HasSmsConfigAsync(ct);
+        if (!hasSmsService)
+        {
+            return Result<List<Result>>.Failed("سرویس پیامک برای شما فعال نیست");
+        }
+
         var projects = await uow.Projects
                 .Where(x => request.ProjectIds.Contains(x.Id))
                 .Select(x => new
