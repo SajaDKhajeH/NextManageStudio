@@ -505,6 +505,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("DiscountPercent")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal>("DiscountPrice")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<long>("FamilyId")
                         .HasColumnType("bigint");
 
@@ -2322,6 +2325,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<long?>("PayTypeId")
                         .HasColumnType("bigint");
+
+                    b.Property<string>("PriceUnit")
+                        .HasColumnType("char(3)");
 
                     b.Property<long?>("ProjectId")
                         .HasColumnType("bigint");

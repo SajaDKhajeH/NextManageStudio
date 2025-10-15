@@ -3,6 +3,7 @@
 public static class SettingKeys
 {
     public const string IsToman = "IsToman";
+    public const string PriceUnit = "PriceUnit";
     public const string TaxPercent = "TaxPercent";
     public const string StudioName = "StudioName";
     public const string MinimumPaymentPercentageReadyToDesign = "MinimumPaymentPercentageReadyToDesign";

@@ -35,5 +35,10 @@ public class TransactionConfig : IEntityTypeConfiguration<Transaction>
         entity.Property(x => x.Description)
             .HasMaxLength(4000);
 
+
+        entity.Property(x => x.PriceUnit)
+            .HasColumnType("char(3)")
+            .IsRequired(false);
+
     }
 }

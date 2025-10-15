@@ -9,6 +9,7 @@ public class CreateInvoiceCommand : IRequest<Result<long>>
     public string Date { get; set; }
     public decimal SumPrice { get; set; }
     public decimal DiscountPercent { get; set; }
+    public decimal DiscountPrice { get; set; }
     public byte DetailCount { get; set; }
     public string Desc { get; set; }
     public bool IsArchive { get; set; }
@@ -25,7 +26,8 @@ public class CreateInvoiceCommand : IRequest<Result<long>>
             Description = Desc,
             IsArchive = IsArchive,
             ProjectId = ProjectId,
-            DiscountPercent = DiscountPercent
+            DiscountPercent = DiscountPercent,
+            DiscountPrice = DiscountPrice
         };
         return domain;
     }
