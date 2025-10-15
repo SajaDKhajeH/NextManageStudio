@@ -101,7 +101,8 @@ public class UrlClickCommandHandler(
         return Result<UrlClickDto>.Ok(new UrlClickDto
         {
             Price = json.Price,
-            Title = family.Title
+            Title = family.Title,
+            PriceUnitText = json.IsToman ? "تومان" : "ریال"
         });
     }
 }

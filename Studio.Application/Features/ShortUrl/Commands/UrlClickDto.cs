@@ -4,4 +4,5 @@ public class UrlClickDto
 {
     public string Title { get; set; }
     public decimal Price { get; set; }
+    public string PriceUnitText { get; set; }
 }

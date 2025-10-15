@@ -505,6 +505,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("DiscountPercent")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal>("DiscountPrice")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<long>("FamilyId")
                         .HasColumnType("bigint");
 
@@ -786,6 +789,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("FailedTime")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<long?>("InvoiceId")
+                        .HasColumnType("bigint");
+
                     b.Property<bool>("IsEmail")
                         .HasColumnType("bit");
 
@@ -807,6 +813,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<long?>("PersonId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ProjectId")
                         .HasColumnType("bigint");
 
                     b.Property<DateTime>("SendAt")
@@ -836,9 +845,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CreatedById");
 
+                    b.HasIndex("InvoiceId");
+
                     b.HasIndex("NotificationTemplateId");
 
                     b.HasIndex("PersonId");
+
+                    b.HasIndex("ProjectId");
 
                     b.ToTable("Notification", "base");
                 });
@@ -2313,6 +2326,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long?>("PayTypeId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("PriceUnit")
+                        .HasColumnType("char(3)");
+
                     b.Property<long?>("ProjectId")
                         .HasColumnType("bigint");
 
@@ -2735,6 +2751,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
+                    b.HasOne("Studio.Domain.Entities.Invoices.Invoice", "Invoice")
+                        .WithMany()
+                        .HasForeignKey("InvoiceId");
+
                     b.HasOne("Studio.Domain.Entities.NotificationTemplate", "NotificationTemplate")
                         .WithMany()
                         .HasForeignKey("NotificationTemplateId");
@@ -2743,11 +2763,19 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("PersonId");
 
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId");
+
                     b.Navigation("CreatedBy");
+
+                    b.Navigation("Invoice");
 
                     b.Navigation("NotificationTemplate");
 
                     b.Navigation("Person");
+
+                    b.Navigation("Project");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.NotificationTemplate", b =>

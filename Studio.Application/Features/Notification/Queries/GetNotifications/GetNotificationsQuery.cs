@@ -7,4 +7,5 @@ public class GetNotificationsQuery : PaginatedRequestBase, IRequest<PaginatedRes
 {
     public string FromDate { get; set; }
     public string ToDate { get; set; }
+    public long? ProjectId { get; set; }
 }

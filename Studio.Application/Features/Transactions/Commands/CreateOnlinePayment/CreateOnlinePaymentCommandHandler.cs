@@ -1,4 +1,5 @@
-﻿using Studio.Application.Common.Interfaces;
+﻿using Microsoft.Extensions.Primitives;
+using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Domain.Entities;
 using Studio.Shared.Constants;
@@ -167,7 +168,6 @@ IStudioUnitOfWork uow
         {
             return Result<string>.Failed(paymentGatewayResult.Message);
         }
-
-        return Result<string>.Ok(null);
+        return Result<string>.Ok(paymentGatewayResult.Data.Url);
     }
 }

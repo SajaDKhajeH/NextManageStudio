@@ -1,4 +1,5 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Products.Queries.GetSetting;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Enums;
@@ -10,6 +11,7 @@ namespace Studio.Application.Features.Invoices.Commands.UpdateInvoice;
 
 public class UpdateInvoiceCommandHandler(
     IStudioUnitOfWork uow,
+    ISender mediator,
     ICurrentUserService currentUserService,
     ICurrentTenantService tenantService
     ) : IRequestHandler<UpdateInvoiceCommand, Result<long>>
@@ -20,16 +22,9 @@ public class UpdateInvoiceCommandHandler(
             .Where(x => x.Id == currentUserService.UserId)
             .Select(x => new
             {
-                //x.MaxDiscountPriceAllow,
                 FullName = $"{x.FirstName} {x.LastName}"
             }).SingleAsync(ct);
-        //if (request.SumDiscount > 0)
-        //{
-        //    if (request.SumDiscount > (user.MaxDiscountPriceAllow ?? 0))
-        //    {
-        //        return Result<long>.Failed("امکان ثبت تخفیف بیش از مبلغ مشخص شده برای شما وجود ندارد");
-        //    }
-        //}
+
         if (request.InvoiceDetails.Any(x => x.Count == 0))
         {
             return Result<long>.Failed("لطفا تعداد تمامی اقلام فاکتور را مشخص کنید");
@@ -97,6 +92,7 @@ public class UpdateInvoiceCommandHandler(
         invoice.SumPrice = request.SumPrice;
         invoice.DetailCount = request.DetailCount;
         invoice.DiscountPercent = request.DiscountPercent;
+        invoice.DiscountPrice = request.DiscountPrice;
         invoice.Description = request.Desc;
         invoice.IsArchive = request.IsArchive;
 
@@ -113,6 +109,10 @@ public class UpdateInvoiceCommandHandler(
         if (request.DiscountPercent > 0)
         {
             invoice.SumDiscount = invoice.SumPrice * request.DiscountPercent / 100;
+        }
+        else
+        {
+            invoice.SumDiscount = request.DiscountPrice;
         }
 
         var taxPercent = byte.Parse(await uow.Settings
@@ -136,10 +136,15 @@ public class UpdateInvoiceCommandHandler(
             ChangeText = $"ویرایش فاکتور توسط {user.FullName}"
         });
 
-        var payRegardInvoicePrice = invoice.Payments.Single(x => x.PayRegard == Domain.Enums.PayRegards.InvoicePrice);
-        var payRegardInvoiceDiscount = invoice.Payments.SingleOrDefault(x => x.PayRegard == Domain.Enums.PayRegards.InvoiceDiscount);
+        var isToman = await mediator.Send(new GetSettingQuery(SettingKeys.IsToman), ct);
+        string priceUnit = isToman == "1" ? "IRT" : "IRR";
+
+        var payRegardInvoicePrice = invoice.Payments.Single(x => x.PayRegard == PayRegards.InvoicePrice);
+        var payRegardInvoiceDiscount = invoice.Payments.SingleOrDefault(x => x.PayRegard == PayRegards.InvoiceDiscount);
 
         payRegardInvoicePrice.BedPrice = invoice.SumPriceWithTax;
+        payRegardInvoicePrice.PriceUnit = priceUnit;
+
 
         if (payRegardInvoiceDiscount == null && invoice.SumDiscount > 0)
         {
@@ -147,12 +152,13 @@ public class UpdateInvoiceCommandHandler(
             {
                 BedPrice = 0,
                 BesPrice = invoice.SumDiscount,
-                PayRegard = Domain.Enums.PayRegards.InvoiceDiscount,
+                PayRegard = PayRegards.InvoiceDiscount,
                 Description = "بابت تخفیف فاکتور",
                 MiladiDate = miladiDate,
                 Date = shamsiDate,
                 Invoice = invoice,
-                FamilyId = invoice.FamilyId
+                FamilyId = invoice.FamilyId,
+                PriceUnit = priceUnit
             };
             invoice.Payments.Add(payRegardInvoiceDiscount);
         }
@@ -165,6 +171,7 @@ public class UpdateInvoiceCommandHandler(
             else
             {
                 payRegardInvoiceDiscount.BesPrice = invoice.SumDiscount;
+                payRegardInvoiceDiscount.PriceUnit = priceUnit;
             }
         }
 

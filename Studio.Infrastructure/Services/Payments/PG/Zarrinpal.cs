@@ -10,10 +10,10 @@ namespace Studio.Infrastructure.Services.PG;
 
 public class Zarrinpal : IPaymentGateway, IDisposable
 {
-    //const string merchentCode = "cfa83c81-89b0-4993-9445-2c3fcd323455";//for test
-
-    HttpClient _httpClient;
-    ILogger<Zarrinpal> _logger;
+    private const string ApiBaseUrl= "https://sandbox.zarinpal.com";
+    private const string GatewayBaseUrl = "https://www.sandbox.zarinpal.com/pg/StartPay";
+    private HttpClient _httpClient;
+    private ILogger<Zarrinpal> _logger;
     public Zarrinpal(ILogger<Zarrinpal> logger)
     {
         _httpClient = new HttpClient();
@@ -24,7 +24,7 @@ public class Zarrinpal : IPaymentGateway, IDisposable
         Result<PGResponseData> result = new() { Success = false };
         try
         {
-            string req = "https://api.zarinpal.com/pg/v4/payment/request.json";
+            string req = $"{ApiBaseUrl}/pg/v4/payment/request.json";
             var json = JsonSerializer.Serialize(p);
             var sc = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
             var response = await _httpClient.PostAsync(req, sc);
@@ -68,6 +68,12 @@ public class Zarrinpal : IPaymentGateway, IDisposable
             result.Data.Code = code;
             result.Data.Fee = fee;
             result.Success = code == 100 || code == 101;
+
+            if (result.Success)
+            {
+                result.Data.Url = $"{GatewayBaseUrl}/{result.Data.Authority}";
+            }
+
             return result;
         }
 
@@ -91,7 +97,7 @@ public class Zarrinpal : IPaymentGateway, IDisposable
         Result<PGVerifyResponseData> result = new() { Success = false };
         try
         {
-            string req = "https://api.zarinpal.com/pg/v4/payment/verify.json";
+            string req = $"{ApiBaseUrl}/pg/v4/payment/verify.json";
             var json = JsonSerializer.Serialize(p);
             var sc = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
             var response = await _httpClient.PostAsync(req, sc);

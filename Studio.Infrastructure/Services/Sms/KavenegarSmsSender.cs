@@ -2,6 +2,8 @@
 using Polly.CircuitBreaker;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
+using Studio.Domain.Repositories;
+using Studio.Shared.Constants;
 using System.Web;
 
 namespace Studio.Infrastructure.Services.Sms;
@@ -9,16 +11,15 @@ namespace Studio.Infrastructure.Services.Sms;
 internal class KavenegarSmsSender : ISmsSender
 {
     private static AsyncCircuitBreakerPolicy _circuitBreakerPolicy;
-    private readonly IStudioUnitOfWork _uow;
-
+    ISettingRepo _settingRepo;
     private readonly HttpClient _httpClient;
     private const string url = "https://api.kavenegar.com/";
 
-    public KavenegarSmsSender(IHttpClientFactory httpClientFactory, IStudioUnitOfWork uow)
+    public KavenegarSmsSender(IHttpClientFactory httpClientFactory, ISettingRepo settingRepo)
     {
-        _uow = uow;
+        _settingRepo = settingRepo;
         _circuitBreakerPolicy = Policy.Handle<Exception>()
-                               .CircuitBreakerAsync(2, TimeSpan.FromMinutes(1));
+                               .CircuitBreakerAsync(2, TimeSpan.FromSeconds(3));
 
         var _retryPolicy = Policy<Result>.Handle<Exception>().RetryAsync(2);
 
@@ -31,9 +32,26 @@ internal class KavenegarSmsSender : ISmsSender
 
     public async Task<Result<SendSmsResult>> SendSmsAsync(string receiver, string text, CancellationToken cancellationToken)
     {
+        string[] settingKeys =
+            [
+                SettingKeys.KavenegarApiKey,
+                SettingKeys.KavenegarSender
+            ];
+        var settings = await _settingRepo.GetSettingsAsync(settingKeys, cancellationToken);
 
-        string apiKey = "";
-        string sender = "";
+        if (!settings.TryGetValue(SettingKeys.KavenegarApiKey, out string? apiKey))
+        {
+            apiKey = null;
+        }
+        if (!settings.TryGetValue(SettingKeys.KavenegarSender, out string? sender))
+        {
+            sender = null;
+        }
+        if (string.IsNullOrEmpty(apiKey) || string.IsNullOrEmpty(sender))
+        {
+            return Result<SendSmsResult>.Failed("سامانه پیامکی برای شما راه اندازی نشده!");
+        }
+
         text = HttpUtility.HtmlEncode(text);
         var result = await _circuitBreakerPolicy.ExecuteAsync(async () =>
         {

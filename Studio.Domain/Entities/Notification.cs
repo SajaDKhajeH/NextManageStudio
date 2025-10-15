@@ -1,9 +1,16 @@
-﻿namespace Studio.Domain.Entities;
+﻿using Studio.Domain.Entities.Invoices;
+using Studio.Domain.Entities.Projects;
+
+namespace Studio.Domain.Entities;
 
 public class Notification : BaseEntity
 {
     public long? PersonId { get; set; }
     public Person Person { get; set; }
+    public long? ProjectId { get; set; }
+    public Project Project { get; set; }
+    public long? InvoiceId { get; set; }
+    public Invoice Invoice { get; set; }
     public long? TemplateId { get; set; }
     public NotificationTemplate NotificationTemplate { get; set; }
     public string Text { get; set; }

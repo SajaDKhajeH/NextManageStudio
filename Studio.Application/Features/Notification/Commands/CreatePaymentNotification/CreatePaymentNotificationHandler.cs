@@ -11,7 +11,7 @@ public class CreatePaymentNotificationHandler(
 : IRequestHandler<CreatePaymentNotificationCommand, Result>
 {
 
-    public async Task<Result> Handle(CreatePaymentNotificationCommand request, CancellationToken cancellationToken)
+    public async Task<Result> Handle(CreatePaymentNotificationCommand request, CancellationToken ct)
     {
         var familyId = request.FamilyId ?? 0;
 
@@ -30,7 +30,7 @@ public class CreatePaymentNotificationHandler(
         bool isToman = (await uow.Settings
             .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.IsToman)
             .Select(x => x.Value)
-            .SingleOrDefaultAsync(cancellationToken)) == "1";
+            .SingleOrDefaultAsync(ct)) == "1";
 
         var shortUrlPaymentInfo = new ShortUrlPaymentInfo
         {
@@ -49,10 +49,13 @@ public class CreatePaymentNotificationHandler(
             request.Text,
             request.Price,
             shortUrlPaymentInfo,
-            cancellationToken);
+            ct);
 
         if (!res.Success)
             return Result<List<Result>>.Failed(res.Message);
+
+        if (res.Data.Where(x => x.IsFailure).Any())
+            return Result<List<Result>>.Failed(string.Join(Environment.NewLine, res.Data.Where(x => x.IsFailure).Select(x => x.Message)));
 
         return Result<List<Result>>.Ok(res.Data.Where(x => x.IsFailure).ToList());
     }

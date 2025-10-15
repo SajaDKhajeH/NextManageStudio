@@ -1,49 +1,60 @@
-﻿using Studio.Application.Features.Families.Services;
-using Studio.Application.Notifications.Placeholders;
+﻿using Studio.Application.Features.Notification.Commands.CreatePaymentNotification;
+using Studio.Domain.Repositories;
 
 namespace Studio.Application.Features.Projects.Commands.SendMessage;
 
 public class ProjectSendMessageCommandHandler(
     IStudioUnitOfWork uow,
-    ISendNotificationService sendNotificationService)
+    ISender mediator,
+    ISettingRepo settingRepo)
     : IRequestHandler<ProjectSendMessageCommand, Result<List<Result>>>
 {
-    public async Task<Result<List<Result>>> Handle(ProjectSendMessageCommand request, CancellationToken cancellationToken)
+    public async Task<Result<List<Result>>> Handle(ProjectSendMessageCommand request, CancellationToken ct)
     {
+        bool hasSmsService = await settingRepo.HasSmsConfigAsync(ct);
+        if (!hasSmsService)
+        {
+            return Result<List<Result>>.Failed("سرویس پیامک برای شما فعال نیست");
+        }
+
         var projects = await uow.Projects
                 .Where(x => request.ProjectIds.Contains(x.Id))
-                .Select(x => new { x.FamilyId, x.StatusId })
-                .ToListAsync(cancellationToken);
+                .Select(x => new
+                {
+                    x.Id,
+                    x.FamilyId,
+                    x.StatusId,
+                    DebitPrice = x.Family.Transactions.Sum(x => x.BedPrice - x.BesPrice)
+                }).ToListAsync(ct);
 
         if (projects.Count != request.ProjectIds.Count())
         {
             return Result<List<Result>>.Failed("درخواست نامعتبر است!");
         }
-        if (!projects.TrueForAll(x => x.StatusId == request.ProjectStatusId))
+        if (request.ProjectStatusId > 0 && !projects.TrueForAll(x => x.StatusId == request.ProjectStatusId))
         {
             return Result<List<Result>>.Failed("درخواست نامعتبر است!!!");
         }
 
-        var familyIds = projects.Select(x => x.FamilyId).ToList();
-
-        var keyWords = new Dictionary<NotificationPlaceholder, string>()
+        var results = new List<Result>();
+        foreach (var project in projects)
         {
-            [NotificationPlaceholder.Url] = "person.FamilyTitle",
-            [NotificationPlaceholder.Price] = "person.FamilyTitle"
-        };
+            var sms = new CreatePaymentNotificationCommand
+            (
+                project.FamilyId,
+                InvoiceId: null,
+                project.Id,
+                request.SendToFather,
+                request.SendToMother,
+                project.DebitPrice,
+                request.Message
+            );
+            results.Add(await mediator.Send(sms, ct));
+        }
 
-        var res = await sendNotificationService.SendAllAsync(
-            familyIds.ToArray(),
-            request.SendToMother,
-            request.SendToFather,
-            request.Message,
-            50000,
-            null,
-            cancellationToken);
+        if (results.Any(x => x.IsFailure))
+            return Result<List<Result>>.Failed(string.Join(Environment.NewLine, results.Where(x => x.IsFailure).Select(x => x.Message)));
 
-        if (!res.Success)
-            return Result<List<Result>>.Failed(res.Message);
-
-        return Result<List<Result>>.Ok(res.Data.Where(x => x.IsFailure).ToList());
+        return Result<List<Result>>.Ok(results);
     }
 }

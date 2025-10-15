@@ -1,14 +1,17 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Products.Queries.GetSetting;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Enums;
 using Studio.Shared.Constants;
 using Studio.Shared.Extentions;
+using System.Text;
 
 namespace Studio.Application.Features.Invoices.Commands.CreateInvoice;
 
 public class CreateInvoiceCommandHandler(
     IStudioUnitOfWork uow,
+        ISender mediator,
     ICurrentUserService currentUserService,
     ICurrentTenantService tenantService)
     : IRequestHandler<CreateInvoiceCommand, Result<long>>
@@ -103,6 +106,10 @@ public class CreateInvoiceCommandHandler(
         {
             invoice.SumDiscount = invoice.SumPrice * request.DiscountPercent / 100;
         }
+        else
+        {
+            invoice.SumDiscount = request.DiscountPrice;
+        }
 
         var taxPercent = byte.Parse(await uow.Settings
             .Where(x => x.TenantId == tenantService.CurrentTenant.TenantId && x.Key == SettingKeys.TaxPercent)
@@ -138,12 +145,21 @@ public class CreateInvoiceCommandHandler(
                 BesPrice = 0,
 
                 PayRegard = PayRegards.InvoicePrice,
-                Description = "بابت مبلغ فاکتور",
+                Description = "بابت مبلغ فاکتور"
             }
         };
 
         if (invoice.SumDiscount > 0)
         {
+            StringBuilder discountDescBuilder = new StringBuilder();
+            discountDescBuilder.Append("بابت تخفیف فاکتور");
+
+            if (request.DiscountPercent > 0)
+                discountDescBuilder.Append($" درصد تخفیف:{request.DiscountPercent}%");
+
+            if (request.DiscountPrice > 0)
+                discountDescBuilder.Append($" مبلغ تخفیف:{request.DiscountPercent}");
+
             invoice.Payments.Add(new Transaction
             {
                 BedPrice = 0,
@@ -154,6 +170,8 @@ public class CreateInvoiceCommandHandler(
             });
         }
 
+        var isToman = await mediator.Send(new GetSettingQuery(SettingKeys.IsToman), ct);
+        string priceUnit = isToman == "1" ? "IRT" : "IRR";
 
         foreach (var payment in invoice.Payments)
         {
@@ -161,6 +179,7 @@ public class CreateInvoiceCommandHandler(
             payment.Date = shamsiDate;
             payment.Invoice = invoice;
             payment.FamilyId = invoice.FamilyId;
+            payment.PriceUnit = priceUnit;
         }
 
         uow.Invoices.Add(invoice);

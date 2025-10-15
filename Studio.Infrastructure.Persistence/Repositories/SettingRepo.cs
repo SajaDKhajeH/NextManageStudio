@@ -26,6 +26,12 @@ public class SettingRepo(IStudioUnitOfWork uow) : ISettingRepo
 
         return $"{baseUrl}/files/";
     }
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="keys">cref="SettingKeys"</param>
+    /// <param name="ct"></param>
+    /// <returns></returns>
     public async Task<Dictionary<string, string>> GetSettingsAsync(string[] keys, CancellationToken ct)
     {
         var settings = await uow.Settings
@@ -34,5 +40,30 @@ public class SettingRepo(IStudioUnitOfWork uow) : ISettingRepo
             .ToListAsync(ct);
 
         return settings.ToDictionary(x => x.Key, x => x.Value);
+    }
+
+    public async Task<bool> HasSmsConfigAsync(CancellationToken cancellationToken)
+    {
+        string[] settingKeys =
+          [
+              SettingKeys.KavenegarApiKey,
+                SettingKeys.KavenegarSender
+          ];
+        var settings = await GetSettingsAsync(settingKeys, cancellationToken);
+
+        if (!settings.TryGetValue(SettingKeys.KavenegarApiKey, out string? apiKey))
+        {
+            apiKey = null;
+        }
+        if (!settings.TryGetValue(SettingKeys.KavenegarSender, out string? sender))
+        {
+            sender = null;
+        }
+        if (string.IsNullOrEmpty(apiKey) || string.IsNullOrEmpty(sender))
+        {
+            return false;
+        }
+
+        return true;
     }
 }

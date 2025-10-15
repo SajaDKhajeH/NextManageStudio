@@ -13,6 +13,7 @@ public class Transaction : BaseEntity
     public Project Project { get; set; }
     public decimal BedPrice { get; set; }
     public decimal BesPrice { get; set; }
+    public string PriceUnit { get; set; }
     public string Date { get; set; }
     public DateTime MiladiDate { get; set; }
     /// <summary>

@@ -36,6 +36,7 @@ public class Invoice : BaseEntity
     public byte TaxPercent { get; set; }
     public byte DetailCount { get; set; }
     public decimal DiscountPercent { get; set; }
+    public decimal DiscountPrice { get; set; }
     public string Description { get; set; }
     public bool IsArchive { get; set; }
     public long? ProjectId { get; set; }
