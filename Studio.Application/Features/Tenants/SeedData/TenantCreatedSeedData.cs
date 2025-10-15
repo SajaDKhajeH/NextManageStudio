@@ -431,9 +431,17 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             {
                 Key = PayUrl.PayUrlKey,
                 Title = "لینک پرداخت",
-                Keywords = PayUrl.Keys.GetAllKeys,
+                Keywords = PayUrl.Keys.GetAllPayUrlKeys,
                 DescForUser = "لینک پرداخت",
                 TemplateText = "سلام {{عنوان خانواده}} عزیز  لطفا از طریق لینک زیر مبلغ {{مبلغ}} را پرداخت کنید  {{لینک}}  با تشکر"
+            },            
+            new NotificationTemplate
+            {
+                Key = PayUrl.PayResultKey,
+                Title = "رسید پرداخت",
+                Keywords = PayUrl.Keys.GetAllPayResultKeys,
+                DescForUser = "رسید پرداخت",
+                TemplateText = "خانواده عزیز {{عنوان خانواده}} 🎉 پرداخت شما در سامانه ثبت شد    📅 تاریخ: {{تاریخ}}  ⏰ ساعت: {{ساعت}}  💰 مبلغ: {{مبلغ}}  👤 ثبت توسط: {{دریافت کننده}}    از اعتماد شما بی‌نهایت سپاسگزاریم! 💖"
             },
         ];
         for (int i = 0; i < notificationTemplates.Length; i++)
