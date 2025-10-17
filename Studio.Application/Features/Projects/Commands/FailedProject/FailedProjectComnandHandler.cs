@@ -5,11 +5,11 @@ namespace Studio.Application.Features.Projects.Commands.FailedProject;
 
 public class FailedProjectCommandHandler(IStudioUnitOfWork uow, IDomainEventDispatcher domainEventDispatcher) : IRequestHandler<FailedProjectCommand, Result>
 {
-    public async Task<Result> Handle(FailedProjectCommand request, CancellationToken cancellationToken)
+    public async Task<Result> Handle(FailedProjectCommand request, CancellationToken ct)
     {
         var project = await uow.Projects
                 .Where(x => x.Id == request.Id)
-                .SingleOrDefaultAsync(cancellationToken);
+                .SingleOrDefaultAsync(ct);
 
         if (project == null)
         {
@@ -40,7 +40,7 @@ public class FailedProjectCommandHandler(IStudioUnitOfWork uow, IDomainEventDisp
         var familyTitle = await uow.Projects
             .Where(x => x.Id == request.Id)
             .Select(x => x.Family.Title)
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(ct);
 
         project.AddDomainEvent(new FailedProjectEvent
         {
@@ -48,14 +48,14 @@ public class FailedProjectCommandHandler(IStudioUnitOfWork uow, IDomainEventDisp
             FamilyTitle = familyTitle
         });
 
-        var result = await uow.SaveChangesAsync(cancellationToken);
+        var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
         {
             project.ClearDomainEvents();
             return Result.Failed(result.Message);
         }
 
-        await domainEventDispatcher.DispatchEventsAsync(project.DomainEvents);
+        await domainEventDispatcher.DispatchEventsAsync(project.DomainEvents, ct);
         project.ClearDomainEvents();
 
         return Result.Ok();

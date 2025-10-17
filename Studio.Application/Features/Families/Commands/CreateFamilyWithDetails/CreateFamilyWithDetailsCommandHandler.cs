@@ -1,16 +1,16 @@
 ﻿using Studio.Application.Features.Families.Events;
-using Studio.Application.Features.Schedules.Events;
 using Studio.Domain.Entities;
 using Studio.Domain.Events;
 using Studio.Domain.ValueObjects;
-using static Studio.Domain.Enums.NotificationTemplateKeyWords;
 
 namespace Studio.Application.Features.Families.Commands.CreateFamilyWithDetails;
 
-public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow, IDomainEventDispatcher domainEventDispatcher)
- : IRequestHandler<CreateFamilyWithDetailsCommand, Result<long>>
+public class CreateFamilyWithDetailsCommandHandler(
+    IStudioUnitOfWork uow,
+    IDomainEventDispatcher domainEventDispatcher
+) : IRequestHandler<CreateFamilyWithDetailsCommand, Result<long>>
 {
-    public async Task<Result<long>> Handle(CreateFamilyWithDetailsCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CreateFamilyWithDetailsCommand request, CancellationToken ct)
     {
         using var transaction = await uow.BeginTransactionAsync();
 
@@ -46,7 +46,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow, IDomai
                     Gender = request.Father.Gender,
                 };
                 uow.Persons.Add(father);
-                saveResult = await uow.SaveChangesAsync(cancellationToken);
+                saveResult = await uow.SaveChangesAsync(ct);
                 if (saveResult.Success)
                 {
                     fatherId = father.Id;
@@ -86,7 +86,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow, IDomai
                     Gender = request.Mother.Gender,
                 };
                 uow.Persons.Add(mother);
-                saveResult = await uow.SaveChangesAsync(cancellationToken);
+                saveResult = await uow.SaveChangesAsync(ct);
                 if (saveResult.Success)
                 {
                     motherId = mother.Id;
@@ -113,7 +113,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow, IDomai
                 Active = request.Active
             };
             uow.Families.Add(family);
-            saveResult = await uow.SaveChangesAsync(cancellationToken);
+            saveResult = await uow.SaveChangesAsync(ct);
             if (!saveResult.Success)
             {
                 await transaction.RollbackAsync();
@@ -142,10 +142,12 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow, IDomai
             {
                 FamilyTitle = family.Title,
                 FatherMobile = request.Father?.Mobile,
-                MotherMobile = request.Mother?.Mobile
+                MotherMobile = request.Mother?.Mobile,
+                FatherId = family?.FatherId,
+                MotherId = family?.MotherId
             });
 
-            saveResult = await uow.SaveChangesAsync(cancellationToken);
+            saveResult = await uow.SaveChangesAsync(ct);
             if (!saveResult.Success)
             {
                 await transaction.RollbackAsync();
@@ -155,7 +157,7 @@ public class CreateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow, IDomai
 
             await transaction.CommitAsync();
 
-            await domainEventDispatcher.DispatchEventsAsync(family.DomainEvents);
+            await domainEventDispatcher.DispatchEventsAsync(family.DomainEvents, ct);
             family.ClearDomainEvents();
 
             return Result<long>.Ok(family.Id);

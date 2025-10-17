@@ -1,14 +1,22 @@
-﻿using Studio.Domain.Repositories;
+﻿using Studio.Application.Common.Interfaces;
 using Studio.Shared.Dtos;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Notification.Queries.GetNotifications;
 
-public class GetNotificationsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetNotificationsQuery, PaginatedResultDto<GetNotificationsDto>>
+public class GetNotificationsQueryHandler(
+    IStudioUnitOfWork uow,
+    ICurrentTenantService currentTenantService
+) : IRequestHandler<GetNotificationsQuery, PaginatedResultDto<GetNotificationsDto>>
 {
     public async Task<PaginatedResultDto<GetNotificationsDto>> Handle(GetNotificationsQuery request, CancellationToken ct)
     {
-        var notifQuery = uow.Notifications.AsQueryable();
+        var tenantId = currentTenantService.CurrentTenant.TenantId;
+
+        var notifQuery = uow.Notifications
+            .IgnoreQueryFilters()
+            .Where(x => x.TenantId == tenantId && x.Deleted == false)
+            .AsQueryable();
 
         if (!string.IsNullOrEmpty(request.SearchText))
         {
@@ -34,17 +42,15 @@ public class GetNotificationsQueryHandler(IStudioUnitOfWork uow) : IRequestHandl
         .OrderByDescending(f => f.CreationTime)
         .Skip(request.PageIndex * request.PageSize)
         .Take(request.PageSize)
-        .Join(uow.Users, n => n.CreatedById, u => u.Id, (n, u) => new { N = n, U = u })
         .Select(x => new GetNotificationsDto
         {
-            Id = x.N.Id,
-            CreationDateTime = x.N.CreationTime.ToShamsiWithTime(),
-            Mobile = x.N.Mobile,
-            //Title = $"{x.N.Person.FirstName} {x.N.Person.LastName}",
-            Text = x.N.Text,
-            Creator = $"{x.U.FirstName} {x.U.LastName}",
-            SendDateTime = x.N.SendAt.ToShamsiWithTime(),
-            Status = x.N.SentTime == null ? (x.N.SendAt < now ? 1 : 2) : 3
+            Id = x.Id,
+            CreationDateTime = x.CreationTime.ToShamsiWithTime(),
+            Mobile = x.Mobile,
+            Text = x.Text,
+            Creator = x.CreatedBy == null ? "سیستم" : $"{x.CreatedBy.FirstName} {x.CreatedBy.LastName}",
+            SendDateTime = x.SendAt.ToShamsiWithTime(),
+            Status = x.FailedTime != null ? -1 : x.SentTime == null ? (x.SendAt < now ? 1 : 2) : 3
         }).ToListAsync(ct);
 
         return new PaginatedResultDto<GetNotificationsDto>

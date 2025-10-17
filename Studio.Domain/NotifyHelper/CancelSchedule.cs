@@ -1,9 +1,10 @@
 ﻿
 namespace Studio.Domain.NotifyHelper;
 
-public class CancelSchedule
+public class ScheduleNotify
 {
     public const string CancelScheduleKey = "CancelSchedule";
+    public const string AfterReservScheduleKey = "AfterReservSchedule";
     public const string CancelScheduleReasonKey = "CancelScheduleReason";
 
     public static string GenerateText(string text, string familyTitle, string date, string time)

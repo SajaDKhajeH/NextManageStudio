@@ -36,6 +36,7 @@ public static class NotificationTemplateKeys
     public const string MotherBirthDate = "MotherBirthDate";
     public const string PayUrlKey = PayUrl.PayUrlKey;
     public const string ScheduleReminder = "ScheduleReminder";
+    public const string AfterReservSchedule = ScheduleNotify.AfterReservScheduleKey;
     public const string InvoiceUrl = "InvoiceUrl";
 
 }

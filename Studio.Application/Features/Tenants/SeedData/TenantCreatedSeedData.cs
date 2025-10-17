@@ -386,9 +386,9 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             //},
             new NotificationTemplate
             {
-                Key = CancelSchedule.CancelScheduleReasonKey,
+                Key = ScheduleNotify.CancelScheduleReasonKey,
                 Title = "لغو نوبت",
-                Keywords = CancelSchedule.Keys.GetAllKeys,
+                Keywords = ScheduleNotify.Keys.GetAllKeys,
                 DescForUser ="زمانی که نوبتی با این نوع لغو می شود این پیام برای شخصی که انتخاب کردید ارسال می شود",
                 TemplateText = "سلام {{نام پرسنل}} نوبت {{عنوان خانواده}} برای تاریخ {{تاریخ نوبت}} و ساعت {{ساعت نوبت}} به علت {{علت لغو}} لغو شده است.   در صورت نیاز اقدام مقتضی مبذول گردد! 😊"
             },new NotificationTemplate

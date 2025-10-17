@@ -18,6 +18,7 @@ public class UpdateTemplateCommandHandler(IStudioUnitOfWork uow) : IRequestHandl
         tmp.TemplateText = request.NotificationTemplate;
         tmp.SendDaysToEvent = request.SendDaysToEvent;
         tmp.SendToFather = request.SendToFather;
+        tmp.SendHoursToEvent = request.SendHoursToEvent;
         tmp.SendToMother = request.SendToMother;
         tmp.Active = request.Active;
 

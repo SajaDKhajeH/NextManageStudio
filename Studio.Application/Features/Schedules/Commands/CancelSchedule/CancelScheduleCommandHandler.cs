@@ -4,7 +4,10 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Schedules.Commands.CancelSchedule;
 
-public class CancelScheduleCommandHandler(IStudioUnitOfWork uow, IDomainEventDispatcher domainEventDispatcher) : IRequestHandler<CancelScheduleCommand, Result<long>>
+public class CancelScheduleCommandHandler(
+    IStudioUnitOfWork uow,
+    IDomainEventDispatcher domainEventDispatcher
+) : IRequestHandler<CancelScheduleCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(CancelScheduleCommand request, CancellationToken ct)
     {
@@ -54,7 +57,7 @@ public class CancelScheduleCommandHandler(IStudioUnitOfWork uow, IDomainEventDis
             return Result<long>.Failed(result.Message);
         }
 
-        await domainEventDispatcher.DispatchEventsAsync(schedule.DomainEvents);
+        await domainEventDispatcher.DispatchEventsAsync(schedule.DomainEvents, ct);
         schedule.ClearDomainEvents();
 
         return Result<long>.Ok(schedule.Id);

@@ -14,6 +14,8 @@ public class GetNotificationsDto
     {
         get
         {
+            if (Status == -1)
+                return "خطا";
             if (Status == 1)
                 return "ارسال نشده";
             if (Status == 2)

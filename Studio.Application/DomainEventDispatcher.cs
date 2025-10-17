@@ -11,11 +11,11 @@ public class DomainEventDispatcher : IDomainEventDispatcher
         _mediator = mediator;
     }
 
-    public async Task DispatchEventsAsync(IEnumerable<IDomainEvent> domainEvents)
+    public async Task DispatchEventsAsync(IEnumerable<IDomainEvent> domainEvents, CancellationToken ct)
     {
         foreach (var domainEvent in domainEvents)
         {
-            await _mediator.Publish(domainEvent);
+            await _mediator.Publish(domainEvent, ct);
         }
     }
 }

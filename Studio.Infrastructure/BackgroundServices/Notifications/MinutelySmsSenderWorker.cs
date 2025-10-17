@@ -34,8 +34,7 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
     }
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-        //TODO:: Be 60
-        var delay = TimeSpan.FromSeconds(6);
+        var delay = TimeSpan.FromSeconds(60);
 
         while (!ct.IsCancellationRequested)
         {
@@ -163,8 +162,6 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                     }
                                 }
                             }
-
-                            await SetSentAsync(n, ct);
                         }
                         else if (n.EntityName == nameof(Invoice) && template.Key == NotificationTemplateKeys.InvoiceUrl)
                         {
@@ -223,10 +220,10 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                     }
                                 }
                             }
-
-                            await SetSentAsync(n, ct);
                         }
                     }
+
+                    await SetSentAsync(n, ct);
                 }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -251,18 +248,6 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
         int counter = 0;
         foreach (var person in persons)
         {
-            bool exists = await _uow.Notifications
-                                .AnyAsync(x =>
-                                 x.PersonId == person.Id &&//this is unique for add tenants then not need check tenant
-                                 x.SendAt.Date == DateTime.Now.Date &&
-                                 x.TemplateId != null &&
-                                 x.TemplateId == templateId &&
-                                 x.IsSms
-                                , ct);
-            if (exists)
-            {
-                continue;
-            }
             var values = new Dictionary<NotificationPlaceholder, string>
             {
                 [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle

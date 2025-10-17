@@ -97,7 +97,7 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
         if ((Categories)item.CategoryId == Categories.ScheduleCancelationReason)
         {
             var template = await uow.NotificationTemplates
-          .Where(x => x.Key == CancelSchedule.CancelScheduleReasonKey && x.IsBaseTemplate)
+          .Where(x => x.Key == ScheduleNotify.CancelScheduleReasonKey && x.IsBaseTemplate)
           .SingleAsync(cancellationToken);
 
             notification = Domain.NotifyHelper.Notification.CloneTemplate(template);

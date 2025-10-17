@@ -4,15 +4,17 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Families.Events;
 
-internal class FamilyRegisterEventHandler : INotificationHandler<FamilyRegisterEvent>
+internal sealed class FamilyRegisterEventHandler : INotificationHandler<FamilyRegisterEvent>
 {
     private readonly ISmsSender _smsSender;
     private readonly IStudioUnitOfWork _uow;
+    private readonly ICurrentTenantService _currentTenantService;
 
-    public FamilyRegisterEventHandler(ISmsSender smsSender, IStudioUnitOfWork uow)
+    public FamilyRegisterEventHandler(ISmsSender smsSender, IStudioUnitOfWork uow, ICurrentTenantService currentTenantService)
     {
         _smsSender = smsSender;
         _uow = uow;
+        _currentTenantService = currentTenantService;
     }
 
     public async Task Handle(FamilyRegisterEvent notification, CancellationToken ct)
@@ -30,11 +32,45 @@ internal class FamilyRegisterEventHandler : INotificationHandler<FamilyRegisterE
 
         if (welcomeNotif.SendSms)
         {
-            if (welcomeNotif.SendToFather && notification.FatherMobile.IsValidMobile())
-                await _smsSender.SendSmsAsync(notification.FatherMobile, text, ct);
+            if (welcomeNotif.SendToFather && notification.FatherId.HasValue && notification.FatherMobile.IsValidMobile())
+                await SendSmsAsync(notification.FatherMobile, notification.FatherId.Value, text, ct);
 
-            if (welcomeNotif.SendToMother && notification.MotherMobile.IsValidMobile())
-                await _smsSender.SendSmsAsync(notification.MotherMobile, text, ct);
+
+            if (welcomeNotif.SendToMother && notification.MotherId.HasValue && notification.MotherMobile.IsValidMobile())
+                await SendSmsAsync(notification.MotherMobile, notification.MotherId.Value, text, ct);
+        }
+    }
+
+    private async Task SendSmsAsync(string mobile, long personId, string text, CancellationToken ct)
+    {
+        var notif = new Domain.Entities.Notification
+        {
+            Text = text,
+            Mobile = mobile,
+            IsSms = true,
+            SendAt = DateTime.Now,
+            PersonId = personId,
+            TenantId = _currentTenantService.CurrentTenant.TenantId,
+        };
+        _uow.Notifications.Add(notif);
+
+        var notifSaveRes = await _uow.SaveChangesAsync(ct);
+        if (notifSaveRes.Success)
+        {
+            var sendSMSRes = await _smsSender.SendSmsAsync(mobile, text, ct);
+            if (sendSMSRes.Success)
+            {
+                var data = sendSMSRes.Data;
+                notif.SentTime = DateTime.Now;
+                notif.SuccessId = data.MessageId;
+                notif.Cost = data.Cost;
+            }
+            else
+            {
+                notif.FailedTime = DateTime.Now;
+                notif.FailedText = sendSMSRes.Message;
+            }
+            await _uow.SaveChangesAsync(ct);
         }
     }
 }

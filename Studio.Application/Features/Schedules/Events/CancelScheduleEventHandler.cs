@@ -7,11 +7,13 @@ internal class CancelScheduleEventHandler : INotificationHandler<CancelScheduleE
 {
     private readonly ISmsSender _smsSender;
     private readonly IStudioUnitOfWork _uow;
+    private readonly ICurrentTenantService _currentTenantService;
 
-    public CancelScheduleEventHandler(ISmsSender smsSender, IStudioUnitOfWork uow)
+    public CancelScheduleEventHandler(ISmsSender smsSender, IStudioUnitOfWork uow, ICurrentTenantService currentTenantService)
     {
         _smsSender = smsSender;
         _uow = uow;
+        _currentTenantService = currentTenantService;
     }
 
     public async Task Handle(CancelScheduleEvent notification, CancellationToken ct)
@@ -46,7 +48,7 @@ internal class CancelScheduleEventHandler : INotificationHandler<CancelScheduleE
         string date = notification.Date;
         string time = notification.Time;
         string cancelReason = scheduleCancelReasonNotif.Title;
-        string text = Domain.NotifyHelper.CancelSchedule.GenerateText(templateText,
+        string text = Domain.NotifyHelper.ScheduleNotify.GenerateText(templateText,
         familyTitle,
         date,
         time,
@@ -56,8 +58,40 @@ internal class CancelScheduleEventHandler : INotificationHandler<CancelScheduleE
         {
             foreach (var user in scheduleCancelReasonNotif.NotificationTemplate.Users)
             {
-                await _smsSender.SendSmsAsync(user.Mobile, text, ct);
+                await SendSmsAsync(user.Mobile, user.Id, text, ct);
             }
+        }
+    }
+    private async Task SendSmsAsync(string mobile, long personId, string text, CancellationToken ct)
+    {
+        var notif = new Domain.Entities.Notification
+        {
+            Text = text,
+            Mobile = mobile,
+            IsSms = true,
+            SendAt = DateTime.Now,
+            PersonId = personId,
+            TenantId = _currentTenantService.CurrentTenant.TenantId,
+        };
+        _uow.Notifications.Add(notif);
+
+        var notifSaveRes = await _uow.SaveChangesAsync(ct);
+        if (notifSaveRes.Success)
+        {
+            var sendSMSRes = await _smsSender.SendSmsAsync(mobile, text, ct);
+            if (sendSMSRes.Success)
+            {
+                var data = sendSMSRes.Data;
+                notif.SentTime = DateTime.Now;
+                notif.SuccessId = data.MessageId;
+                notif.Cost = data.Cost;
+            }
+            else
+            {
+                notif.FailedTime = DateTime.Now;
+                notif.FailedText = sendSMSRes.Message;
+            }
+            await _uow.SaveChangesAsync(ct);
         }
     }
 }
