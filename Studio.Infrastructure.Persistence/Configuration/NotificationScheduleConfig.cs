@@ -12,12 +12,12 @@ public class NotificationScheduleConfig : IEntityTypeConfiguration<NotificationS
         entity.SetBaseEntityConfig();
 
         entity.Property(e => e.SendAt)
-            .HasColumnType("datetimeoffset(0)")
+            .HasColumnType("datetime2(0)")
             .HasDefaultValueSql("GETDATE()")
             .IsRequired(true);
 
         entity.Property(e => e.SentAt)
-            .HasColumnType("datetimeoffset(0)")
+            .HasColumnType("datetime2(0)")
             .IsRequired(false);
 
 

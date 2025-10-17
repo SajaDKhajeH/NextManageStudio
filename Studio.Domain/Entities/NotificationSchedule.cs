@@ -2,7 +2,7 @@
 
 public class NotificationSchedule : BaseEntity
 {
-    public NotificationSchedule(string entityName, long entityId, DateTimeOffset sendAt)
+    public NotificationSchedule(string entityName, long entityId, DateTime sendAt)
     {
         EntityName = entityName;
         EntityId = entityId;
@@ -12,6 +12,6 @@ public class NotificationSchedule : BaseEntity
 
     public string EntityName { get; set; }
     public long EntityId { get; set; }
-    public DateTimeOffset SendAt { get; set; }
-    public DateTimeOffset? SentAt { get; set; }
+    public DateTime SendAt { get; set; }
+    public DateTime? SentAt { get; set; }
 }

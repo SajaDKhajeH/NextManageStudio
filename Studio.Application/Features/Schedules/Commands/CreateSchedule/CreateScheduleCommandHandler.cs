@@ -71,7 +71,7 @@ public class CreateScheduleCommandHandler(IStudioUnitOfWork uow)
         }
         var d = schedule.MiladiDate;
         var t = schedule.Time ?? new TimeSpan(09, 00, 00);
-        var scheduleTime = new DateTimeOffset(d.Year, d.Month, d.Day, t.Hours, t.Minutes, t.Seconds, DateTimeOffset.UtcNow.Offset);
+        var scheduleTime = new DateTime(d.Year, d.Month, d.Day, t.Hours, t.Minutes, t.Seconds);
 
         return new NotificationSchedule
             (

@@ -897,13 +897,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<DateTimeOffset>("SendAt")
+                    b.Property<DateTime>("SendAt")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("datetimeoffset(0)")
+                        .HasColumnType("datetime2(0)")
                         .HasDefaultValueSql("GETDATE()");
 
-                    b.Property<DateTimeOffset?>("SentAt")
-                        .HasColumnType("datetimeoffset(0)");
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("int");

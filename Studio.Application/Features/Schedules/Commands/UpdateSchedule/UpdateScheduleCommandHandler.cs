@@ -59,7 +59,7 @@ public class UpdateScheduleCommandHandler(IStudioUnitOfWork uow)
             {
                 var d = persianDate.MiladiDate.Value;
                 var t = request.Time ?? new TimeSpan(09, 00, 00);
-                var scheduleTime = new DateTimeOffset(d.Year, d.Month, d.Day, t.Hours, t.Minutes, t.Seconds, DateTimeOffset.UtcNow.Offset);
+                var scheduleTime = new DateTime(d.Year, d.Month, d.Day, t.Hours, t.Minutes, t.Seconds);
                 reminderNotif.SendAt = scheduleTime.AddHours(notificationTemplate.SendHoursToEvent);
             }
         }

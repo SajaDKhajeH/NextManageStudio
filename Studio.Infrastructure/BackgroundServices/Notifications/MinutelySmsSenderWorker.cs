@@ -55,7 +55,7 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                 _sms = scope.ServiceProvider.GetRequiredService<ISmsSender>();
                 _renderer = scope.ServiceProvider.GetRequiredService<INotificationTemplateRenderer>();
 
-                var now = DateTime.UtcNow;
+                var now = DateTime.Now;
 
                 var due = await _uow.NotificationSchedules
                             .IgnoreQueryFilters()
@@ -242,7 +242,7 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
 
     private async Task SetSentAsync(NotificationSchedule n, CancellationToken ct)
     {
-        n.SentAt = DateTime.UtcNow;
+        n.SentAt = DateTime.Now;
         await _uow.SaveChangesAsync(ct);
     }
 
