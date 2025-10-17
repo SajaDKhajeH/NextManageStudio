@@ -6,11 +6,11 @@ namespace Studio.Application.Features.Schedules.Commands.CancelSchedule;
 
 public class CancelScheduleCommandHandler(IStudioUnitOfWork uow, IDomainEventDispatcher domainEventDispatcher) : IRequestHandler<CancelScheduleCommand, Result<long>>
 {
-    public async Task<Result<long>> Handle(CancelScheduleCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CancelScheduleCommand request, CancellationToken ct)
     {
         var schedule = await uow.Schedules
                 .Where(x => x.Id == request.Id)
-                .SingleOrDefaultAsync(cancellationToken);
+                .SingleOrDefaultAsync(ct);
 
         if (schedule == null)
         {
@@ -36,17 +36,18 @@ public class CancelScheduleCommandHandler(IStudioUnitOfWork uow, IDomainEventDis
         var familyTitle = await uow.Schedules
             .Where(x => x.Id == request.Id)
             .Select(x => x.Family.Title)
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(ct);
 
         schedule.AddDomainEvent(new CancelScheduleEvent
         {
+            ScheduleId = schedule.Id,
             CancelReasonId = request.CancelReasonId,
             Date = schedule.Date,
             Time = schedule.Time?.ToTime(),
             FamilyTitle = familyTitle
         });
 
-        var result = await uow.SaveChangesAsync(cancellationToken);
+        var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
         {
             schedule.ClearDomainEvents();

@@ -10,6 +10,7 @@ public class NotificationTemplate : BaseEntity
     public bool SendToMother { get; set; }
     public bool SendToFather { get; set; }
     public int SendDaysToEvent { get; set; }
+    public int SendHoursToEvent { get; set; }
     public int Priority { get; set; }
     public bool Active { get; set; }
     /// <summary>

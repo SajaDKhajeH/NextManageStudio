@@ -31,6 +31,7 @@ public static class ConfigureServices
         services.AddScoped<IShortUrlFactory, ShortUrlFactory>();
         
         services.AddHostedService<BirthdaySmsSenderWorker>();
+        services.AddHostedService<MinutelySmsSenderWorker>();
 
         return services;
     }

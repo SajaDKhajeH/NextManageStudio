@@ -1,4 +1,7 @@
-﻿using Studio.Domain.Entities;
+﻿using MediatR;
+using Studio.Application.Features.Notification.Queries.GetNotifications;
+using Studio.Domain.Entities;
+using Studio.Domain.Enums;
 using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Schedules.Commands.CreateSchedule;
@@ -7,7 +10,7 @@ public class CreateScheduleCommandHandler(IStudioUnitOfWork uow)
     : IRequestHandler<CreateScheduleCommand, Result<long>>
 {
 
-    public async Task<Result<long>> Handle(CreateScheduleCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CreateScheduleCommand request, CancellationToken ct)
     {
         var persianDate = new PersianDate(request.Date);
         if (request.Time.HasValue)
@@ -24,23 +27,7 @@ public class CreateScheduleCommandHandler(IStudioUnitOfWork uow)
                 return Result<long>.Failed("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
             }
         }
-        #region Logic
-        /*
-         if @TurnDate is not null and 
-	   @TurnTime is not null and
-	   exists(select 1 from dbo.Vi_Request 
-				WHERE @TurnTime>'00:00' and 
-					  [R_TurnTime]=@TurnTime and 
-					  [R_TurnDate]=@TurnDate and 
-					  (@LocationId IS NULL OR R_Location=@LocationId)
-					)--کنسل نشده باشه و همینطور تحویل نشده باشه
-		begin
-			set @Message=N'این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است'
-			set @HasError=1
-			return 0
-		end	
-         */
-        #endregion
+
         var schedule = new Schedule
         {
             Date = persianDate.Date,
@@ -52,15 +39,45 @@ public class CreateScheduleCommandHandler(IStudioUnitOfWork uow)
             PhotoTopicId = request.PhotoTopicId.Value,
             Time = request.Time,
             ProjectId = request.ProjectId
-            //ScheduleStep = Domain.Enums.ScheduleSteps.Unknown
         };
-        await uow.Schedules.AddAsync(schedule, cancellationToken);
-        var result = await uow.SaveChangesAsync(cancellationToken);
+        uow.Schedules.Add(schedule);
+        var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
             return Result<long>.Failed(result.Message);
 
-        //TODO::
-        //EXEC dbo.usp_SendSMS_WhenRezervTurn @RersultId
+        var notif = await GetNotificationScheduleAsync(schedule, ct);
+        if (notif != null)
+        {
+            uow.NotificationSchedules.Add(notif);
+            result = await uow.SaveChangesAsync(ct);
+            #region Dont return failed if not success
+            //if (!result.Success)
+            //    return Result<long>.Failed(result.Message);
+            #endregion
+        }
+
         return Result<long>.Ok(schedule.Id);
+    }
+
+    private async Task<NotificationSchedule> GetNotificationScheduleAsync(Schedule schedule, CancellationToken ct)
+    {
+        var notificationTemplate = await uow.NotificationTemplates
+              .Where(x => x.Key == NotificationTemplateKeys.ScheduleReminder && x.Active)
+              .SingleOrDefaultAsync(ct);
+
+        if (notificationTemplate == null)
+        {
+            return null;
+        }
+        var d = schedule.MiladiDate;
+        var t = schedule.Time ?? new TimeSpan(09, 00, 00);
+        var scheduleTime = new DateTimeOffset(d.Year, d.Month, d.Day, t.Hours, t.Minutes, t.Seconds, DateTimeOffset.UtcNow.Offset);
+
+        return new NotificationSchedule
+            (
+                nameof(Schedule),
+                schedule.Id,
+                scheduleTime.AddHours(notificationTemplate.SendHoursToEvent)
+            );
     }
 }

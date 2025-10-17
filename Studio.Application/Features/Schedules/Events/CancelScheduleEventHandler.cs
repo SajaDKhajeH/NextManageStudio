@@ -1,4 +1,5 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Domain.Entities;
 
 namespace Studio.Application.Features.Schedules.Events;
 
@@ -13,17 +14,27 @@ internal class CancelScheduleEventHandler : INotificationHandler<CancelScheduleE
         _uow = uow;
     }
 
-    public async Task Handle(CancelScheduleEvent notification, CancellationToken cancellationToken)
+    public async Task Handle(CancelScheduleEvent notification, CancellationToken ct)
     {
         if (notification.CancelReasonId == null)
             return;
+
+        var reminderNotif = await _uow.NotificationSchedules
+            .Where(x => x.EntityName == nameof(Schedule) && x.EntityId == notification.ScheduleId)
+            .SingleOrDefaultAsync(ct);
+
+        if (reminderNotif != null)
+        {
+            _uow.NotificationSchedules.Remove(reminderNotif);
+            await _uow.SaveChangesAsync(ct);
+        }
 
         var scheduleCancelReasonNotif = await _uow.Items
             .Include(x => x.NotificationTemplate)
             .Include(x => x.NotificationTemplate.Users)
             .Where(x => x.Id == notification.CancelReasonId)
             .Select(x => new { x.NotificationTemplate, x.Title })
-            .SingleAsync(cancellationToken);
+            .SingleAsync(ct);
 
         if (!scheduleCancelReasonNotif.NotificationTemplate.Active)
         {
@@ -45,7 +56,7 @@ internal class CancelScheduleEventHandler : INotificationHandler<CancelScheduleE
         {
             foreach (var user in scheduleCancelReasonNotif.NotificationTemplate.Users)
             {
-                await _smsSender.SendSmsAsync(user.Mobile, text, cancellationToken);
+                await _smsSender.SendSmsAsync(user.Mobile, text, ct);
             }
         }
     }

@@ -33,6 +33,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Page> Pages { get; }
     public DbSet<Setting> Settings { get; }
     public DbSet<Notification> Notifications { get; }
+    public DbSet<NotificationSchedule> NotificationSchedules { get; }
     public DbSet<NotificationTemplate> NotificationTemplates { get; }
     public DbSet<Cost> Costs { get; }
     public DbSet<Transaction> Transactions { get; }

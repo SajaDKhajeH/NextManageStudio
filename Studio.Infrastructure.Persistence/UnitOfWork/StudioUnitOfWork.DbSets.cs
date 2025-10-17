@@ -26,6 +26,7 @@ public partial class StudioUnitOfWork
     public DbSet<Page> Pages => _context.Set<Page>();
     public DbSet<Setting> Settings => _context.Set<Setting>();
     public DbSet<Notification> Notifications => _context.Set<Notification>();
+    public DbSet<NotificationSchedule> NotificationSchedules => _context.Set<NotificationSchedule>();
     public DbSet<NotificationTemplate> NotificationTemplates => _context.Set<NotificationTemplate>();
     public DbSet<Cost> Costs => _context.Set<Cost>();
     public DbSet<Transaction> Transactions => _context.Set<Transaction>();

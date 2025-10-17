@@ -5,7 +5,7 @@ namespace Studio.Application.Features.Transactions.Commands.CreatePayment;
 
 public class CreatePaymentCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreatePaymentCommand, Result<long>>
 {
-    public async Task<Result<long>> Handle(CreatePaymentCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CreatePaymentCommand request, CancellationToken ct)
     {
         if (!request.FamilyId.HasValue)
         {
@@ -14,18 +14,18 @@ public class CreatePaymentCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
                 request.FamilyId = await uow.Projects
                     .Where(x => x.Id == request.ProjectId)
                     .Select(x => x.FamilyId)
-                    .SingleAsync(cancellationToken);
+                    .SingleAsync(ct);
             }
             else if (request.InvoiceId.HasValue)
             {
                 request.FamilyId = await uow.Invoices
                     .Where(x => x.Id == request.InvoiceId)
                     .Select(x => x.FamilyId)
-                    .SingleAsync(cancellationToken);
+                    .SingleAsync(ct);
             }
             else
             {
-                return Result<long>.Failed("برای دریافت بیعانه باید خانواده یا پروژه مشخص باشد");
+                return Result<long>.Failed("برای دریافت هزینه باید خانواده یا پروژه مشخص باشد");
             }
         }
         var pay = new Transaction
@@ -44,7 +44,7 @@ public class CreatePaymentCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
         };
 
         uow.Transactions.Add(pay);
-        var result = await uow.SaveChangesAsync(cancellationToken);
+        var result = await uow.SaveChangesAsync(ct);
 
         if (result.Success)
         {
