@@ -30,6 +30,7 @@ public class ScheduleNotify
         public const string CancelReason = "{{علت لغو}}";
         public const string Date = "{{تاریخ نوبت}}";
         public const string Time = "{{ساعت نوبت}}";
-        public static string GetAllKeys => $"{UserTitle}-{Date}-{Time}";
+        public static string GetAllKeysForCancel => $"{UserTitle}-{Date}-{Time}";
+        public static string GetAllKeysForReserv => $"{FamilyTitle}-{Date}-{Time}";
     }
 }
