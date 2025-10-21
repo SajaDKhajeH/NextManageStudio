@@ -1,4 +1,5 @@
 ﻿using Studio.Domain.Entities.Projects;
+using Studio.Domain.Events;
 
 namespace Studio.Domain.Entities.Invoices;
 
@@ -44,4 +45,25 @@ public class Invoice : BaseEntity
     public virtual ICollection<Transaction> Payments { get; set; }
     public virtual ICollection<InvoiceDetail> InvoiceDetails { get; set; }
     public virtual ICollection<InvoiceChange> InvoiceChanges { get; set; }
+    
+    
+    
+    
+    private readonly List<IDomainEvent> _domainEvents = new List<IDomainEvent>();
+    public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
+
+    public void AddDomainEvent(IDomainEvent domainEvent)
+    {
+        _domainEvents.Add(domainEvent);
+    }
+
+    public void RemoveDomainEvent(IDomainEvent domainEvent)
+    {
+        _domainEvents.Remove(domainEvent);
+    }
+
+    public void ClearDomainEvents()
+    {
+        _domainEvents.Clear();
+    }
 }

@@ -1,8 +1,10 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Invoices.Events;
 using Studio.Application.Features.Products.Queries.GetSetting;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Enums;
+using Studio.Domain.Events;
 using Studio.Domain.ValueObjects;
 using Studio.Shared.Constants;
 using Studio.Shared.Extentions;
@@ -11,6 +13,7 @@ namespace Studio.Application.Features.Invoices.Commands.UpdateInvoice;
 
 public class UpdateInvoiceCommandHandler(
     IStudioUnitOfWork uow,
+    IDomainEventDispatcher domainEventDispatcher,
     ISender mediator,
     ICurrentUserService currentUserService,
     ICurrentTenantService tenantService
@@ -77,7 +80,11 @@ public class UpdateInvoiceCommandHandler(
             .Select(x => new
             {
                 x.FatherId,
-                x.MotherId
+                x.MotherId,
+                x.Title,
+                FatherMobile = x.Father == null ? "" : x.Father.Mobile,
+                MotherMobile = x.Mother == null ? "" : x.Mother.Mobile,
+                DebitPrice = x.Transactions.Sum(y => y.BedPrice - y.BesPrice)
             }).SingleAsync(ct);
 
         var invoice = await uow.Invoices
@@ -95,6 +102,7 @@ public class UpdateInvoiceCommandHandler(
         invoice.DiscountPrice = request.DiscountPrice;
         invoice.Description = request.Desc;
         invoice.IsArchive = request.IsArchive;
+        invoice.Guid = Guid.NewGuid();
 
         invoice.InvoiceDetails = new List<InvoiceDetail>();
         foreach (var detail in request.InvoiceDetails)
@@ -174,12 +182,35 @@ public class UpdateInvoiceCommandHandler(
                 payRegardInvoiceDiscount.PriceUnit = priceUnit;
             }
         }
+        
+        string baseUrl = tenantService.CurrentTenant.Domain;
 
+        invoice.AddDomainEvent(new CreateOrUpdateInvoiceEvent
+        {
+            Date = invoice.Date,
+            FamilyTitle = family.Title,
+            FatherMobile = family.FatherMobile,
+            MotherMobile = family.MotherMobile,
+            MotherId = family.MotherId,
+            FatherId = family.FatherId,
+            InvoiceUrl = $"{baseUrl}/r?invoice={invoice.Id}&guid={invoice.Guid}",
+            IsCreate = false,
+            ModPrice = family.DebitPrice.ToFinanPrice(),
+            SumDiscount = invoice.SumDiscount.ToFinanPrice(),
+            SumPrice = invoice.SumPrice.ToFinanPrice()
+        });
+        
         var result = await uow.SaveChangesAsync(ct);
 
         if (!result.Success)
+        {
+            invoice.ClearDomainEvents();
             return Result<long>.Failed(result.Message);
+        }
 
+        await domainEventDispatcher.DispatchEventsAsync(invoice.DomainEvents, ct);
+        invoice.ClearDomainEvents();
+        
         return Result<long>.Ok(invoice.Id);
     }
 }
