@@ -34,5 +34,9 @@ public class ProjectCheckListItemConfig : IEntityTypeConfiguration<ProjectCheckL
             .HasForeignKey(x => x.ItemId)
             .HasConstraintName("FK_ProjectCheckListItem_Item_ItemId")
             .OnDelete(DeleteBehavior.NoAction);
+        
+        entity.HasIndex(e => new { e.ProjectId, e.ItemId })
+            .HasDatabaseName("IX_ProjectCheckListItem_ProjectId_ItemId");
+
     }
 }

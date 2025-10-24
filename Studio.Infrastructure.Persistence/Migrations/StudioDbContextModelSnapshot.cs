@@ -1727,7 +1727,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.HasIndex("ProjectId");
+                    b.HasIndex("ProjectId", "ItemId")
+                        .HasDatabaseName("IX_ProjectCheckListItem_ProjectId_ItemId");
 
                     b.ToTable("ProjectCheckListItem", "base");
                 });
