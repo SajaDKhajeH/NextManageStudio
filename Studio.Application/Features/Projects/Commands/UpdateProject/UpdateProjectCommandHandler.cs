@@ -118,7 +118,7 @@ public class UpdateProjectCommandHandler(
                 project.ProjectExpenses.Add(new ProjectExpense
                 {
                     Description = expense.Desc,
-                    Id = expense.Id.HasValue ? expense.Id.Value : 0,
+                    Id = expense.Id ?? 0,
                     ItemId = expense.Material.Id,
                     Title = expense.Material.Title,
                     Price = expense.Expense,
@@ -138,7 +138,7 @@ public class UpdateProjectCommandHandler(
                 project.ProjectExpenses.Add(new ProjectExpense
                 {
                     Description = expense.Desc,
-                    Id = expense.Id.HasValue ? expense.Id.Value : 0,
+                    Id = expense.Id ?? 0,
                     ItemId = expense.Location.Id,
                     Title = expense.Location.Title,
                     Price = expense.Expense,
@@ -158,7 +158,7 @@ public class UpdateProjectCommandHandler(
                 project.ProjectExpenses.Add(new ProjectExpense
                 {
                     Description = expense.Desc,
-                    Id = expense.Id.HasValue ? expense.Id.Value : 0,
+                    Id = expense.Id ?? 0,
                     ItemId = expense.Beneficiary.Id,
                     Title = expense.Beneficiary.Title,
                     Price = expense.Expense,
@@ -181,7 +181,7 @@ public class UpdateProjectCommandHandler(
                 project.ProjectFiles.Add(new ProjectFile
                 {
                     Description = file.Desc,
-                    Id = file.Id.HasValue ? file.Id.Value : 0,
+                    Id = file.Id ?? 0,
                     Title = file.Code,
                     WorkerId = file.Worker.Id,
                     ProjectFileType = ProjectFileTypes.Picture,
@@ -202,7 +202,7 @@ public class UpdateProjectCommandHandler(
                 project.ProjectFiles.Add(new ProjectFile
                 {
                     Description = file.Desc,
-                    Id = file.Id.HasValue ? file.Id.Value : 0,
+                    Id = file.Id ?? 0,
                     Title = file.Code,
                     WorkerId = file.Worker.Id,
                     ProjectFileType = ProjectFileTypes.Video
@@ -266,8 +266,22 @@ public class UpdateProjectCommandHandler(
 
         if (!oldProject.IsForce.Equals(project.IsForce))
         {
-            Func<bool, string> GetForceText = force => force ? "فوری" : "غیرفوری";
-            sb.AppendLine($"تغییر وضعیت فوری پروژه از {GetForceText(oldProject.IsForce)} به {GetForceText(project.IsForce)}");
+            string GetText(bool force) => force ? "فوری" : "غیرفوری";
+            sb.AppendLine($"تغییر وضعیت فوری پروژه از {GetText(oldProject.IsForce)} به {GetText(project.IsForce)}");
+        }
+        
+        if (!oldProject.HasContract.Equals(project.HasContract))
+        {
+            string GetText(bool hasContract) => hasContract ? "با قرارداد" : "بدون قراردارد";
+            sb.AppendLine($"تغییر وضعیت قرارداد پروژه از {GetText(oldProject.HasContract)} به {GetText(project.HasContract)}");
+        }
+        
+        var oldContractDate = oldProject.ContractDate ?? string.Empty;
+        var contractDate = project.ContractDate ?? string.Empty;
+        
+        if (!oldContractDate.Equals(contractDate))
+        {
+            sb.AppendLine($"تغییر تاریخ قرارداد از {oldContractDate} به {contractDate}");
         }
         return sb.ToString();
     }
