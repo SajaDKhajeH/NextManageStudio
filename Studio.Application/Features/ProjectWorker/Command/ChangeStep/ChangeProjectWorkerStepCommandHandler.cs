@@ -47,7 +47,7 @@ public class ChangeProjectWorkerStepCommandHandler(
         if (request.Category == CheckListCategories.ProjectDesignerStep)
         {
             currentStep = project.DesignerStepId == null ? null : steps.Single(x => x.Id == project.DesignerStepId);
-            if (project.DesignerId != null && project.DesignerId != currentUserService.UserId)
+            if (project.DesignerId != null && project.DesignerId != currentUserService.UserId && !currentUserService.IsStaffTeam)
             {
                 await activityLogger.LogAsync(project.Id, "ChangeStep", "تلاش ناموفق: شخص دیگری مسئول پروژه است", false, cancellationToken);
                 return Result<ChangeProjectWorkerStepResult>.Failed("شخص دیگری به عنوان مسئول کار بر روی این پروژه انتخاب شده");
@@ -56,7 +56,7 @@ public class ChangeProjectWorkerStepCommandHandler(
         else if (request.Category == CheckListCategories.ProjectEditorStep)
         {
             currentStep = project.EditorStepId == null ? null : steps.Single(x => x.Id == project.EditorStepId);
-            if (project.EditorId != null && project.EditorId != currentUserService.UserId)
+            if (project.EditorId != null && project.EditorId != currentUserService.UserId && !currentUserService.IsStaffTeam)
             {
                 await activityLogger.LogAsync(project.Id, "ChangeStep", "تلاش ناموفق: شخص دیگری مسئول پروژه است", false, cancellationToken);
                 return Result<ChangeProjectWorkerStepResult>.Failed("شخص دیگری به عنوان مسئول کار بر روی این پروژه انتخاب شده");
