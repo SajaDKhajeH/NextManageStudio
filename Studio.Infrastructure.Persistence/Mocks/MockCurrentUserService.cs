@@ -8,5 +8,10 @@ public class MockCurrentUserService : ICurrentUserService
 {
     public long UserId => SeedConstants.AdminId;
     public Roles Role => Roles.Admin;
+    public async Task<string> GetFullNameAsync(CancellationToken ct)
+    {
+        return await Task.FromResult("");
+    }
+
     public long UserRoleId => SeedConstants.AdminUserRoleId;
 }

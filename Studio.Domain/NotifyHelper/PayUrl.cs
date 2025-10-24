@@ -17,14 +17,14 @@ public class PayUrl
     }
     public static string GeneratePayResultText(string text,
         string familyTitle,
-        string reciver,
+        string receiver,
         string date,
         string time,
         string price)
     {
         return text
             .Replace(Keys.FamilyTitle, familyTitle)
-            .Replace(Keys.Reciver, reciver)
+            .Replace(Keys.Receiver, receiver)
             .Replace(Keys.Date, date)
             .Replace(Keys.Time, time)
             .Replace(Keys.Price, price);
@@ -34,10 +34,10 @@ public class PayUrl
         public const string FamilyTitle = Constants.Keys.FamilyTitle;
         public const string Url = Constants.Keys.Url;
         public const string Price = Constants.Keys.Price;
-        public const string Reciver = "{{دریافت کننده}}";
+        public const string Receiver = "{{دریافت کننده}}";
         public const string Date = Constants.Keys.Date;
         public const string Time = Constants.Keys.Time;
         public static string GetAllPayUrlKeys => $"{FamilyTitle}-{Url}-{Price}";
-        public static string GetAllPayResultKeys => $"{FamilyTitle}-{Reciver}-{Price}-{Date}-{Time}";
+        public static string GetAllPayResultKeys => $"{FamilyTitle}-{Receiver}-{Price}-{Date}-{Time}";
     }
 }

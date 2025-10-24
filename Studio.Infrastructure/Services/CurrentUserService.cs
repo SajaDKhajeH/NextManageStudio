@@ -2,16 +2,23 @@
 using Studio.Application.Common.Interfaces;
 using Studio.Domain.Enums;
 using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Studio.Application.Common;
 
 namespace Studio.Infrastructure.Services;
 
 public class CurrentUserService : ICurrentUserService
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IServiceProvider _sp;
 
-    public CurrentUserService(IHttpContextAccessor httpContextAccessor)
+    public CurrentUserService(
+        IHttpContextAccessor httpContextAccessor,
+        IServiceProvider sp)
     {
         _httpContextAccessor = httpContextAccessor;
+        _sp = sp;
     }
 
     public long UserId
@@ -38,6 +45,24 @@ public class CurrentUserService : ICurrentUserService
             var userRoleClaim = user.FindFirst(ClaimTypes.Role)?.Value ?? "Unknown";
             return Enum.Parse<Roles>(userRoleClaim);
         }
+    }
+
+    public async Task<string> GetFullNameAsync(CancellationToken ct)
+    {
+        var userId = UserId;
+        
+        if (userId == 0)
+            return string.Empty;
+        
+        using var scope = _sp.CreateScope();
+        var uow = scope.ServiceProvider.GetRequiredService<IStudioUnitOfWork>();
+        
+        var fullName = await uow.Persons
+            .Where(x => x.Id == userId)
+            .Select(x => x.FirstName + " " + x.LastName)
+            .SingleAsync(ct);
+
+        return fullName;
     }
 
     public long UserRoleId
