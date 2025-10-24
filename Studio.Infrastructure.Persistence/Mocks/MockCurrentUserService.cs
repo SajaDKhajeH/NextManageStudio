@@ -13,5 +13,7 @@ public class MockCurrentUserService : ICurrentUserService
         return await Task.FromResult("");
     }
 
+    public bool IsStaffTeam => Role is Roles.Admin or Roles.Secretary;
+
     public long UserRoleId => SeedConstants.AdminUserRoleId;
 }

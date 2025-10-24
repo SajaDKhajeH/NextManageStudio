@@ -50,13 +50,13 @@ public class CurrentUserService : ICurrentUserService
     public async Task<string> GetFullNameAsync(CancellationToken ct)
     {
         var userId = UserId;
-        
+
         if (userId == 0)
             return string.Empty;
-        
+
         using var scope = _sp.CreateScope();
         var uow = scope.ServiceProvider.GetRequiredService<IStudioUnitOfWork>();
-        
+
         var fullName = await uow.Persons
             .Where(x => x.Id == userId)
             .Select(x => x.FirstName + " " + x.LastName)
@@ -64,6 +64,8 @@ public class CurrentUserService : ICurrentUserService
 
         return fullName;
     }
+
+    public bool IsStaffTeam => Role is Roles.Admin or Roles.Secretary;
 
     public long UserRoleId
     {
