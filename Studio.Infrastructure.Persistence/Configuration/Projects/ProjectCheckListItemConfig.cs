@@ -36,6 +36,7 @@ public class ProjectCheckListItemConfig : IEntityTypeConfiguration<ProjectCheckL
             .OnDelete(DeleteBehavior.NoAction);
         
         entity.HasIndex(e => new { e.ProjectId, e.ItemId })
+            .IsUnique()
             .HasDatabaseName("IX_ProjectCheckListItem_ProjectId_ItemId");
 
     }

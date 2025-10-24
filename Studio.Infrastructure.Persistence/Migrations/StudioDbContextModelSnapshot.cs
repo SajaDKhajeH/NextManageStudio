@@ -1728,6 +1728,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("ItemId");
 
                     b.HasIndex("ProjectId", "ItemId")
+                        .IsUnique()
                         .HasDatabaseName("IX_ProjectCheckListItem_ProjectId_ItemId");
 
                     b.ToTable("ProjectCheckListItem", "base");
