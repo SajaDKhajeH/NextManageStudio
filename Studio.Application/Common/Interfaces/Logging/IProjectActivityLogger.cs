@@ -1,12 +1,14 @@
-﻿namespace Studio.Application.Common.Interfaces.Logging;
+﻿using Studio.Domain.Enums;
+
+namespace Studio.Application.Common.Interfaces.Logging;
 
 public interface IProjectActivityLogger
 {
     Task LogAsync(
         long projectId,
-        string action,
         string message,
+        LogTypes logType,
         bool isSuccess,
-        CancellationToken cancellationToken = default
+        CancellationToken ct = default
     );
 }

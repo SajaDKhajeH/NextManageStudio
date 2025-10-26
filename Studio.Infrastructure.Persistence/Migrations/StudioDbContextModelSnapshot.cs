@@ -1878,11 +1878,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<string>("Action")
-                        .IsRequired()
-                        .HasMaxLength(127)
-                        .HasColumnType("nvarchar(127)");
-
                     b.Property<long>("CreatedById")
                         .HasColumnType("bigint");
 
@@ -1893,6 +1888,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("IsSuccess")
                         .HasColumnType("bit");
+
+                    b.Property<byte>("LogType")
+                        .HasColumnType("tinyint");
 
                     b.Property<long>("ProjectId")
                         .HasColumnType("bigint");

@@ -8,10 +8,10 @@ using Studio.Shared.Extentions;
 namespace Studio.Application.Features.Projects.Commands.CreateProject;
 
 public class CreateProjectCommandHandler(
-    IStudioUnitOfWork uow, 
+    IStudioUnitOfWork uow,
     IProjectActivityLogger activityLogger,
     ICurrentUserService currentUserService
-    ) : IRequestHandler<CreateProjectCommand, Result<long>>
+) : IRequestHandler<CreateProjectCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(CreateProjectCommand request, CancellationToken ct)
     {
@@ -29,6 +29,7 @@ public class CreateProjectCommandHandler(
         }
 
         #region CheckPermission
+
         if (currentUserService.Role != Domain.Enums.Roles.Admin)
         {
             var userRoleId = currentUserService.UserRoleId;
@@ -47,6 +48,7 @@ public class CreateProjectCommandHandler(
                 return Result<long>.Failed("شما مجوز ایجاد این نوع پروژه را ندارید!");
             }
         }
+
         #endregion
 
         // 2) ساخت پروژه
@@ -84,6 +86,7 @@ public class CreateProjectCommandHandler(
                 ItemId = x.ItemId,
                 Priority = x.Priority,
                 Title = x.Title,
+                CheckListCategory = CheckListCategories.Project
             }).ToList();
         }
 
@@ -161,19 +164,6 @@ public class CreateProjectCommandHandler(
         var saveResult = await uow.SaveChangesAsync(ct);
         if (!saveResult.Success)
         {
-            // Best-effort: تلاش برای ثبت لاگ شکست (ممکن است اگر مشکل دیتا/کانکشن باشد، این هم شکست بخورد)
-            try
-            {
-                await activityLogger.LogAsync(
-                    project.Id,
-                    "ایجاد پروژه",
-                    $"ایجاد پروژه ناموفق بود: {saveResult.Message}",
-                    false,
-                    ct
-                );
-            }
-            catch { /* swallow: نمی‌گذاریم خطای لاگ مسیر را تغییر دهد */ }
-
             return saveResult.Failed<long>();
         }
 
@@ -188,31 +178,8 @@ public class CreateProjectCommandHandler(
 
         if (!saveResult.Success)
         {
-            // Best-effort: تلاش برای ثبت لاگ شکست (ممکن است اگر مشکل دیتا/کانکشن باشد، این هم شکست بخورد)
-            try
-            {
-                await activityLogger.LogAsync(
-                    project.Id,
-                    "ایجاد پروژه",
-                    $"ایجاد پروژه ناموفق بود: {saveResult.Message}",
-                    false,
-                    ct
-                );
-            }
-            catch { /* swallow: نمی‌گذاریم خطای لاگ مسیر را تغییر دهد */ }
-
             return saveResult.Failed<long>();
         }
-
-
-        // 7) لاگ موفقیت
-        await activityLogger.LogAsync(
-            project.Id,
-            "ایجاد پروژه",
-            $"ایجاد پروژه {project.Title}",
-            true,
-            ct
-        );
 
         return Result<long>.Ok(project.Id);
     }
