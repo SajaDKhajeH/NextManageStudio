@@ -15,6 +15,11 @@ public class GetProjectLogsQueryHandler(IStudioUnitOfWork uow)
             projectLogsQuery = projectLogsQuery.Where(x => x.LogType == request.LogType);
         }
 
+        if (!string.IsNullOrEmpty(request.SearchText))
+        {
+            projectLogsQuery = projectLogsQuery.Where(x => x.Text.Contains(request.SearchText));
+        }
+
         var totalCount = await projectLogsQuery.CountAsync(ct);
 
         var projectLogs = await projectLogsQuery
