@@ -60,6 +60,11 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
             projectsQuery = projectsQuery.Where(x => x.CreatedById == request.CreatorId.Value);
         }
 
+        if (request.OnlyForce)
+        {
+            projectsQuery = projectsQuery.Where(x => x.IsForce);
+        }
+
         var projects = await projectsQuery
             .Join(uow.Users, p => p.CreatedById, u => u.Id, (p, u) => new { P = p, U = u })
             .Select(x => new GetAllProjectsWithDetailVM

@@ -14,4 +14,5 @@ public class GetAllProjectsWithDetailQuery : IRequest<Result<List<GetAllProjects
     public long? EditorStep { get; set; }
     public long? CreatorId { get; set; }
     public bool OnlyIndeptedFamilies { get; set; }
+    public bool OnlyForce { get; set; }
 }
