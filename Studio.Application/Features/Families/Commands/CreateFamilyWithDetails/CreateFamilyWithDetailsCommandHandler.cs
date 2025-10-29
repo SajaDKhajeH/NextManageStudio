@@ -23,8 +23,9 @@ public class CreateFamilyWithDetailsCommandHandler(
             {
                 if (!string.IsNullOrEmpty(request.Father.Mobile))
                 {
-                    var isDuplicateFatherMobile = await uow.Persons
-                        .Where(x => x.Mobile == request.Father.Mobile)
+                    //check from family because family delete is checking but person not checks (not delete when family delete)
+                    var isDuplicateFatherMobile = await uow.Families
+                        .Where(x => x.Father.Mobile == request.Father.Mobile)
                         .AnyAsync();
 
                     if (isDuplicateFatherMobile)
@@ -63,8 +64,9 @@ public class CreateFamilyWithDetailsCommandHandler(
             {
                 if (!string.IsNullOrEmpty(request.Mother.Mobile))
                 {
-                    var isDuplicateMotherMobile = await uow.Persons
-                        .Where(x => x.Mobile == request.Mother.Mobile)
+                    //check from family because family delete is checking but person not checks (not delete when family delete)
+                    var isDuplicateMotherMobile = await uow.Families
+                        .Where(x => x.Father.Mobile == request.Mother.Mobile)
                         .AnyAsync();
 
                     if (isDuplicateMotherMobile)
