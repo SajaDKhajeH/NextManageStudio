@@ -4,12 +4,12 @@ namespace Studio.Application.Features.Projects.Commands.CheckListDone;
 
 public class CheckListDoneCommandHandler(IStudioUnitOfWork uow,ICurrentUserService currentUserService) : IRequestHandler<CheckListDoneCommand, Result>
 {
-    public async Task<Result> Handle(CheckListDoneCommand request, CancellationToken cancellationToken)
+    public async Task<Result> Handle(CheckListDoneCommand request, CancellationToken ct)
     {
         var project = await uow.Projects
                 .Include(x => x.CheckLists)
                 .Where(x => x.Id == request.ProjectId)
-                .SingleOrDefaultAsync(cancellationToken);
+                .SingleOrDefaultAsync(ct);
 
         if (project == null)
         {
@@ -28,7 +28,7 @@ public class CheckListDoneCommandHandler(IStudioUnitOfWork uow,ICurrentUserServi
         uow.Projects.Update(project);
 
      
-        var result = await uow.SaveChangesAsync(cancellationToken);
+        var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
             return Result.Failed(result.Message);
 

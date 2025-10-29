@@ -10,33 +10,40 @@ namespace Studio.Application.Features.ProjectWorker.Command.ChangeStep;
 public class ChangeProjectWorkerStepCommandHandler(
     IStudioUnitOfWork uow,
     ICurrentUserService currentUserService,
-    IProjectActivityLogger activityLogger)
+    IProjectActivityLogger activityLogger,
+    ISender mediator)
     : IRequestHandler<ChangeProjectWorkerStepCommand, Result<ChangeProjectWorkerStepResult>>
 {
-    public async Task<Result<ChangeProjectWorkerStepResult>> Handle(ChangeProjectWorkerStepCommand request, CancellationToken cancellationToken)
+    private LogTypes _logType;
+
+    public async Task<Result<ChangeProjectWorkerStepResult>> Handle(ChangeProjectWorkerStepCommand request,
+        CancellationToken ct)
     {
+        _logType = request.Category == CheckListCategories.ProjectDesignerStep
+            ? LogTypes.DesignerStepChange
+            : LogTypes.EditorStepChange;
         var project = await uow.Projects
             .Where(x => x.Id == request.Id)
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(ct);
 
         if (project == null)
         {
-            await activityLogger.LogAsync(request.Id, "ChangeStep", "پروژه‌ای با این شناسه یافت نشد", false, cancellationToken);
+            await LogAsync(request.Id, "پروژه‌ای با این شناسه یافت نشد", false, ct);
             return Result<ChangeProjectWorkerStepResult>.Failed("پروژه ای با این شناسه یافت نشد");
         }
 
         if (request.TargetStepId == 0)
         {
-            await activityLogger.LogAsync(project.Id, "ChangeStep", "حذف مسئول از پروژه", true, cancellationToken);
-            return await RemoveProjectWorkerAsync(project, request, cancellationToken);
+            await LogAsync(request.Id, "حذف مسئول از پروژه", true, ct);
+            return await RemoveProjectWorkerAsync(project, request, ct);
         }
-
-        var stepsQuery = new GetWorkerStepsQueryHandler(uow, currentUserService);
-        var stepsRes = await stepsQuery.Handle(new GetWorkerStepsQuery { Category = request.Category }, cancellationToken);
+        
+        var stepsRes = await mediator.Send(new GetWorkerStepsQuery { Category = request.Category }, ct);
 
         if (!stepsRes.Success)
         {
-            await activityLogger.LogAsync(project.Id, "ChangeStep", $"دریافت مراحل {request.Category.ToString()} ناموفق: {stepsRes.Message}", false, cancellationToken);
+            string msg = $"دریافت مراحل {request.Category.ToString()} ناموفق: {stepsRes.Message}";
+            await LogAsync(project.Id, msg, false, ct);
             return Result<ChangeProjectWorkerStepResult>.Failed(stepsRes.Message);
         }
 
@@ -47,19 +54,23 @@ public class ChangeProjectWorkerStepCommandHandler(
         if (request.Category == CheckListCategories.ProjectDesignerStep)
         {
             currentStep = project.DesignerStepId == null ? null : steps.Single(x => x.Id == project.DesignerStepId);
-            if (project.DesignerId != null && project.DesignerId != currentUserService.UserId)
+            if (project.DesignerId != null && project.DesignerId != currentUserService.UserId &&
+                !currentUserService.IsStaffTeam)
             {
-                await activityLogger.LogAsync(project.Id, "ChangeStep", "تلاش ناموفق: شخص دیگری مسئول پروژه است", false, cancellationToken);
-                return Result<ChangeProjectWorkerStepResult>.Failed("شخص دیگری به عنوان مسئول کار بر روی این پروژه انتخاب شده");
+                await LogAsync(project.Id, "تلاش ناموفق: شخص دیگری مسئول پروژه است", false, ct);
+                return Result<ChangeProjectWorkerStepResult>.Failed(
+                    "شخص دیگری به عنوان مسئول کار بر روی این پروژه انتخاب شده");
             }
         }
         else if (request.Category == CheckListCategories.ProjectEditorStep)
         {
             currentStep = project.EditorStepId == null ? null : steps.Single(x => x.Id == project.EditorStepId);
-            if (project.EditorId != null && project.EditorId != currentUserService.UserId)
+            if (project.EditorId != null && project.EditorId != currentUserService.UserId &&
+                !currentUserService.IsStaffTeam)
             {
-                await activityLogger.LogAsync(project.Id, "ChangeStep", "تلاش ناموفق: شخص دیگری مسئول پروژه است", false, cancellationToken);
-                return Result<ChangeProjectWorkerStepResult>.Failed("شخص دیگری به عنوان مسئول کار بر روی این پروژه انتخاب شده");
+                await LogAsync(project.Id, "تلاش ناموفق: شخص دیگری مسئول پروژه است", false, ct);
+                return Result<ChangeProjectWorkerStepResult>.Failed(
+                    "شخص دیگری به عنوان مسئول کار بر روی این پروژه انتخاب شده");
             }
         }
 
@@ -79,12 +90,13 @@ public class ChangeProjectWorkerStepCommandHandler(
                             isAdmin,
                             request.Category.Value,
                             uow,
-                            cancellationToken);
+                            ct);
 
                         if (!firstStepRes.Success)
                         {
                             return Result<ChangeProjectWorkerStepResult>.Failed(firstStepRes.Message);
                         }
+
                         currentStep = steps.Single(x => x.Id == firstStepRes.Data);
                     }
                 }
@@ -98,23 +110,26 @@ public class ChangeProjectWorkerStepCommandHandler(
                             isAdmin,
                             request.Category.Value,
                             uow,
-                            cancellationToken);
+                            ct);
 
                         if (!firstStepRes.Success)
                         {
                             return Result<ChangeProjectWorkerStepResult>.Failed(firstStepRes.Message);
                         }
+
                         currentStep = steps.Single(x => x.Id == firstStepRes.Data);
                     }
                 }
+
                 if (currentStep == null)
                 {
-                    await activityLogger.LogAsync(project.Id, "ChangeStep", "تلاش ناموفق: پرش بیش از یک مرحله", false, cancellationToken);
+                    await LogAsync(project.Id, "تلاش ناموفق: پرش بیش از یک مرحله", false, ct);
                     return Result<ChangeProjectWorkerStepResult>.Failed("لطفا مراحل را یکی یکی پیش ببرید!");
                 }
+
                 if (steps.Any(x => x.Priority < targetStep.Priority && x.Priority > currentStep.Priority))
                 {
-                    await activityLogger.LogAsync(project.Id, "ChangeStep", "تلاش ناموفق: پرش بیش از یک مرحله", false, cancellationToken);
+                    await LogAsync(project.Id, "تلاش ناموفق: پرش بیش از یک مرحله", false, ct);
                     return Result<ChangeProjectWorkerStepResult>.Failed("لطفا مراحل را یکی یکی پیش ببرید!");
                 }
             }
@@ -123,16 +138,15 @@ public class ChangeProjectWorkerStepCommandHandler(
         {
             if (steps.Any(x => x.Priority > currentStep.Priority && x.Priority < targetStep.Priority))
             {
-                await activityLogger.LogAsync(project.Id, "ChangeStep", "تلاش ناموفق: پرش بیش از یک مرحله", false, cancellationToken);
+                await LogAsync(project.Id, "تلاش ناموفق: پرش بیش از یک مرحله", false, ct);
                 return Result<ChangeProjectWorkerStepResult>.Failed("لطفا مراحل را یکی یکی پیش ببرید!");
             }
 
             if (targetStep.Id == currentStep.Id)
             {
-                await activityLogger.LogAsync(project.Id, "ChangeStep", "تلاش ناموفق: مرحله فعلی همان مرحله مقصد است", false, cancellationToken);
+                await LogAsync(project.Id, "تلاش ناموفق: مرحله فعلی همان مرحله مقصد است", false, ct);
                 return Result<ChangeProjectWorkerStepResult>.Failed("شما الان در همین وضعیت قرار دارید");
             }
-
 
 
             var isGoingNext = targetStep.Priority > currentStep.Priority;
@@ -152,14 +166,14 @@ public class ChangeProjectWorkerStepCommandHandler(
             {
                 var projectWorkerCheckList = await uow.ProjectCheckListItems
                     .Where(x => x.ParentId == currentStep.Id)
-                    .ToListAsync(cancellationToken);
+                    .ToListAsync(ct);
 
                 if (!projectWorkerCheckList.Any())
                 {
                     var checkList = await uow.Items
                         .Include(x => x.SubItems)
                         .Where(x => x.Id == currentStep.Id)
-                        .SingleAsync(cancellationToken);
+                        .SingleAsync(ct);
                     projectWorkerCheckList = checkList.SubItems.Select(x => new ProjectCheckListItem
                     {
                         ParentId = currentStep.Id,
@@ -172,7 +186,7 @@ public class ChangeProjectWorkerStepCommandHandler(
                     if (projectWorkerCheckList.Any())
                     {
                         uow.ProjectCheckListItems.AddRange(projectWorkerCheckList);
-                        var res = await uow.SaveChangesAsync(cancellationToken);
+                        var res = await uow.SaveChangesAsync(ct);
                         if (!res.Success)
                         {
                             return Result<ChangeProjectWorkerStepResult>.Failed(res.Message);
@@ -182,6 +196,7 @@ public class ChangeProjectWorkerStepCommandHandler(
 
                 if (projectWorkerCheckList.Any())
                 {
+                    await LogAsync(project.Id, $"نمایش چک لیست هنگام تغییر مرحله به {targetStep.Title}", false, ct);
                     return Result<ChangeProjectWorkerStepResult>.Ok(new ChangeProjectWorkerStepResult
                     {
                         HasUnDoneCheckList = true,
@@ -210,21 +225,34 @@ public class ChangeProjectWorkerStepCommandHandler(
             if (project.EditorId == null)
                 project.EditorId = currentUserService.UserId;
         }
+
         project.LastStepChangeTime = DateTime.UtcNow;
         uow.Projects.Update(project);
-        var result = await uow.SaveChangesAsync(cancellationToken);
+        var result = await uow.SaveChangesAsync(ct);
 
         if (!result.Success)
         {
-            await activityLogger.LogAsync(project.Id, "ChangeStep", $"ذخیره تغییر مرحله ناموفق: {result.Message}", false, cancellationToken);
+            await LogAsync(project.Id, $"ذخیره تغییر مرحله ناموفق: {result.Message}", false, ct);
             return Result<ChangeProjectWorkerStepResult>.Failed(result.Message);
         }
 
-        await activityLogger.LogAsync(project.Id, "ChangeStep", $"مرحله پروژه تغییر کرد به {targetStep.Title}", true, cancellationToken);
-        return Result<ChangeProjectWorkerStepResult>.Ok(new ChangeProjectWorkerStepResult { HasUnDoneCheckList = false });
+        await LogAsync(project.Id, $"مرحله پروژه تغییر کرد به {targetStep.Title}", true, ct);
+        return Result<ChangeProjectWorkerStepResult>.Ok(
+            new ChangeProjectWorkerStepResult { HasUnDoneCheckList = false });
     }
 
-    private async Task<Result<ChangeProjectWorkerStepResult>> RemoveProjectWorkerAsync(Project project, ChangeProjectWorkerStepCommand request, CancellationToken cancellationToken)
+    private async Task LogAsync(long projectId, string msg, bool isSuccess, CancellationToken ct)
+    {
+        await activityLogger.LogAsync(
+            projectId,
+            msg,
+            _logType,
+            isSuccess,
+            ct);
+    }
+
+    private async Task<Result<ChangeProjectWorkerStepResult>> RemoveProjectWorkerAsync(Project project,
+        ChangeProjectWorkerStepCommand request, CancellationToken cancellationToken)
     {
         if (request.Category == CheckListCategories.ProjectDesignerStep)
         {
@@ -243,6 +271,8 @@ public class ChangeProjectWorkerStepCommandHandler(
         {
             return Result<ChangeProjectWorkerStepResult>.Failed(result.Message);
         }
-        return Result<ChangeProjectWorkerStepResult>.Ok(new ChangeProjectWorkerStepResult { HasUnDoneCheckList = false });
+
+        return Result<ChangeProjectWorkerStepResult>.Ok(
+            new ChangeProjectWorkerStepResult { HasUnDoneCheckList = false });
     }
 }

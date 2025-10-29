@@ -856,6 +856,65 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("Notification", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.NotificationSchedule", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<long?>("DeletedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long>("EntityId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("EntityName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<long?>("ModifiedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime>("SendAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.ToTable("NotificationSchedule", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.NotificationTemplate", b =>
                 {
                     b.Property<long>("Id")
@@ -919,6 +978,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("SendEmail")
                         .HasColumnType("bit");
+
+                    b.Property<int>("SendHoursToEvent")
+                        .HasColumnType("int");
 
                     b.Property<bool>("SendSms")
                         .HasColumnType("bit");
@@ -1161,6 +1223,14 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Priority = 1,
                             ShowOnMenu = true,
                             Title = "داشبورد"
+                        },
+                        new
+                        {
+                            Id = (short)20,
+                            Name = "AdminDashboard.aspx",
+                            Priority = 2,
+                            ShowOnMenu = true,
+                            Title = "داشبورد مدیریت"
                         },
                         new
                         {
@@ -1657,7 +1727,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ItemId");
 
-                    b.HasIndex("ProjectId");
+                    b.HasIndex("ProjectId", "ItemId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProjectCheckListItem_ProjectId_ItemId");
 
                     b.ToTable("ProjectCheckListItem", "base");
                 });
@@ -1806,11 +1878,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<string>("Action")
-                        .IsRequired()
-                        .HasMaxLength(127)
-                        .HasColumnType("nvarchar(127)");
-
                     b.Property<long>("CreatedById")
                         .HasColumnType("bigint");
 
@@ -1821,6 +1888,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("IsSuccess")
                         .HasColumnType("bit");
+
+                    b.Property<byte>("LogType")
+                        .HasColumnType("tinyint");
 
                     b.Property<long>("ProjectId")
                         .HasColumnType("bigint");
@@ -2776,6 +2846,17 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Person");
 
                     b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.NotificationSchedule", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.NotificationTemplate", b =>

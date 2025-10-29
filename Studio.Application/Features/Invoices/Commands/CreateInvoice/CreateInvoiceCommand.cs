@@ -27,7 +27,8 @@ public class CreateInvoiceCommand : IRequest<Result<long>>
             IsArchive = IsArchive,
             ProjectId = ProjectId,
             DiscountPercent = DiscountPercent,
-            DiscountPrice = DiscountPrice
+            DiscountPrice = DiscountPrice,
+            Guid = Guid.NewGuid()
         };
         return domain;
     }

@@ -11,6 +11,7 @@ using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
 using Studio.Domain.Entities;
 using Studio.Domain.Enums;
+using Studio.Shared.Extentions;
 
 namespace Studio.Infrastructure.BackgroundServices.Notifications;
 
@@ -40,7 +41,7 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
         {
             try
             {
-                if (NotificationConfig.IsValidTimeForSendNotification())
+                if (!NotificationConfig.IsValidTimeForSendNotification())
                 {
                     await Task.Delay(delay, stoppingToken);
                     continue;
@@ -114,6 +115,7 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
                                     Mobile = x.Father.Mobile,
                                     TenantId = x.TenantId
                                 }).ToListAsync(stoppingToken);
+                            fathers = fathers.Where(x => x.Mobile.IsValidMobile()).ToList();
                             if (fathers.Any())
                                 totalCount += await SendNotificationsAsync(template.Id, template.TemplateText, fathers, stoppingToken);
                             #endregion
@@ -136,6 +138,7 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
                                     Mobile = x.FatherMobile,
                                     TenantId = template.TenantId
                                 }).ToList();
+                            fathers = fathers.Where(x => x.Mobile.IsValidMobile()).ToList();
                             if (fathers.Any())
                                 totalCount += await SendNotificationsAsync(template.Id, template.TemplateText, fathers, stoppingToken);
                         }
@@ -162,6 +165,7 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
                                     Mobile = x.Mother.Mobile,
                                     TenantId = x.TenantId
                                 }).ToListAsync(stoppingToken);
+                            mothers = mothers.Where(x => x.Mobile.IsValidMobile()).ToList();
                             if (mothers.Any())
                                 totalCount += await SendNotificationsAsync(template.Id, template.TemplateText, mothers, stoppingToken);
                             #endregion
@@ -184,6 +188,8 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
                                     Mobile = x.MotherMobile,
                                     TenantId = template.TenantId
                                 }).ToList();
+
+                            mothers = mothers.Where(x => x.Mobile.IsValidMobile()).ToList();
                             if (mothers.Any())
                                 totalCount += await SendNotificationsAsync(template.Id, template.TemplateText, mothers, stoppingToken);
                         }

@@ -1,10 +1,12 @@
-﻿namespace Studio.Application.Features.Schedules.Commands.DeleteSchedule;
+﻿using Studio.Domain.Entities;
+
+namespace Studio.Application.Features.Schedules.Commands.DeleteSchedule;
 
 public class DeleteScheduleCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<DeleteScheduleCommand, Result<DeleteCommandDto>>
 {
-    public async Task<Result<DeleteCommandDto>> Handle(DeleteScheduleCommand request, CancellationToken cancellationToken)
+    public async Task<Result<DeleteCommandDto>> Handle(DeleteScheduleCommand request, CancellationToken ct)
     {
-        var schedule = await uow.Schedules.FindAsync(request.Id, cancellationToken);
+        var schedule = await uow.Schedules.FindAsync(request.Id, ct);
 
         if (schedule == null)
         {
@@ -61,7 +63,16 @@ public class DeleteScheduleCommandHandler(IStudioUnitOfWork uow) : IRequestHandl
         //    }
         //}
 
-        var result = await uow.SaveChangesAsync(cancellationToken);
+        var reminderNotif = await uow.NotificationSchedules
+            .Where(x => x.EntityName == nameof(Schedule) && x.EntityId == request.Id)
+            .SingleOrDefaultAsync(ct);
+
+        if (reminderNotif != null)
+        {
+            uow.NotificationSchedules.Remove(reminderNotif);
+        }
+
+        var result = await uow.SaveChangesAsync(ct);
         return Result<DeleteCommandDto>.Ok(new DeleteCommandDto(IsConfirmationNeeded: false));
     }
 }

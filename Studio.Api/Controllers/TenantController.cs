@@ -14,7 +14,7 @@ public class TenantController : BaseController
 
 
     [HttpGet]
-    [Authorize]
+    [AllowAnonymous]
     public async Task<ActionResult<Result<GetTenantInfoForReportDto>>> GetTenantInfoForReport(CancellationToken ct)
        => await Mediator.Send(new GetTenantInfoForReportQuery(), ct);
 }

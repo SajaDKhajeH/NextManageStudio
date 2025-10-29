@@ -10,6 +10,7 @@ internal static class PageSeed
         return
         [
             new Page { Id = ((short)Pages.Dashboard), Title = "داشبورد", Name = "Dashboard.aspx", Priority = 1, ShowOnMenu = true },
+            new Page { Id = 20, Title = "داشبورد مدیریت", Name = "AdminDashboard.aspx", Priority = 2, ShowOnMenu = true },
             new Page { Id = 2, Title = "مدیریت پرسنل", Name = "Personnel.aspx", Priority = 10, ShowOnMenu = true },
             new Page { Id = ((short)Pages.Family), Title = "مدیریت خانواده ها", Name = "Family.aspx", Priority = 20, ShowOnMenu = true },
             new Page { Id = ((short)Pages.ManageInvoice), Title = "مدیریت فاکتورها", Name = "ManageInvoice.aspx", Priority = 30, ShowOnMenu = true },

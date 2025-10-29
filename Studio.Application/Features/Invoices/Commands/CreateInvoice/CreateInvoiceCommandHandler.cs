@@ -6,17 +6,19 @@ using Studio.Domain.Enums;
 using Studio.Shared.Constants;
 using Studio.Shared.Extentions;
 using System.Text;
+using Studio.Application.Features.Invoices.Events;
+using Studio.Domain.Events;
 
 namespace Studio.Application.Features.Invoices.Commands.CreateInvoice;
 
 public class CreateInvoiceCommandHandler(
     IStudioUnitOfWork uow,
-        ISender mediator,
+    IDomainEventDispatcher domainEventDispatcher,
+    ISender mediator,
     ICurrentUserService currentUserService,
     ICurrentTenantService tenantService)
     : IRequestHandler<CreateInvoiceCommand, Result<long>>
 {
-
     public async Task<Result<long>> Handle(CreateInvoiceCommand request, CancellationToken ct)
     {
         var user = await uow.Users
@@ -30,14 +32,15 @@ public class CreateInvoiceCommandHandler(
         if (request.DiscountPercent > 0)
         {
             #region CheckPermission
+
             if (currentUserService.Role != Domain.Enums.Roles.Admin)
             {
                 if (request.ProjectId != null)
                 {
                     var projectTypeId = await uow.Projects
-                    .Where(x => x.Id == request.ProjectId)
-                    .Select(x => x.ProjectTypeId)
-                    .SingleAsync(ct);
+                        .Where(x => x.Id == request.ProjectId)
+                        .Select(x => x.ProjectTypeId)
+                        .SingleAsync(ct);
 
                     var userRoleId = currentUserService.UserRoleId;
                     var projectTypesHasAccess = await uow.DataPermissions
@@ -54,13 +57,16 @@ public class CreateInvoiceCommandHandler(
                     {
                         return Result<long>.Failed("شما مجوز ثبت فاکتور برای این نوع پروژه را ندارید!");
                     }
+
                     var maxDiscountPercentAllowed = projectTypeAccess.DiscountPercent ?? 0;
                     if (request.DiscountPercent > maxDiscountPercentAllowed)
                     {
-                        return Result<long>.Failed($"حداکثر اعمال تخفیف مجاز برای شما {maxDiscountPercentAllowed}% می باشد");
+                        return Result<long>.Failed(
+                            $"حداکثر اعمال تخفیف مجاز برای شما {maxDiscountPercentAllowed}% می باشد");
                     }
                 }
             }
+
             #endregion
         }
 
@@ -80,14 +86,18 @@ public class CreateInvoiceCommandHandler(
         {
             return Result<long>.Failed("لطفا قیمت فروش تمامی اقلام فاکتور را مشخص کنید");
         }
+
         var family = await uow.Families
             .Where(x => x.Id == request.FamilyId)
             .Select(x => new
             {
                 x.FatherId,
-                x.MotherId
+                x.MotherId,
+                x.Title,
+                FatherMobile = x.Father == null ? "" : x.Father.Mobile,
+                MotherMobile = x.Mother == null ? "" : x.Mother.Mobile,
+                DebitPrice = x.Transactions.Sum(y => y.BedPrice - y.BesPrice)
             }).SingleAsync(ct);
-
 
 
         var invoice = request.ToDomain();
@@ -111,6 +121,7 @@ public class CreateInvoiceCommandHandler(
             invoice.SumDiscount = request.DiscountPrice;
         }
 
+        var tenantId = tenantService.CurrentTenant.TenantId;
         var taxPercent = byte.Parse(await uow.Settings
             .Where(x => x.TenantId == tenantService.CurrentTenant.TenantId && x.Key == SettingKeys.TaxPercent)
             .Select(x => x.Value)
@@ -130,11 +141,11 @@ public class CreateInvoiceCommandHandler(
 
         invoice.InvoiceChanges = new List<InvoiceChange>()
         {
-             new InvoiceChange
-             {
-                 ChangeText = $"ثبت فاکتور توسط {user.FullName}",
-                 Invoice = invoice
-             }
+            new InvoiceChange
+            {
+                ChangeText = $"ثبت فاکتور توسط {user.FullName}",
+                Invoice = invoice
+            }
         };
 
         invoice.Payments = new List<Transaction>()
@@ -166,7 +177,8 @@ public class CreateInvoiceCommandHandler(
                 BesPrice = invoice.SumDiscount,
 
                 PayRegard = PayRegards.InvoiceDiscount,
-                Description = $"بابت تخفیف فاکتور{(request.DiscountPercent > 0 ? $" درصد تخفیف:{request.DiscountPercent}%" : "")}"
+                Description =
+                    $"بابت تخفیف فاکتور{(request.DiscountPercent > 0 ? $" درصد تخفیف:{request.DiscountPercent}%" : "")}"
             });
         }
 
@@ -184,40 +196,35 @@ public class CreateInvoiceCommandHandler(
 
         uow.Invoices.Add(invoice);
 
+        string baseUrl = tenantService.CurrentTenant.Domain;
 
-        ////TODO::
-        //var text = status.NotificationTemplate;
-        ////text = text.Replace("{{عنوان خانواده}}", familyInfo.F_Title);
-        ////text = text.Replace("{{مجموع فاکتور}}", factorInfo.F_SumPrice.ShowPrice(TextAfterPrice));
-        ////text = text.Replace("{{مجموع تخفیف}}", (factorInfo.F_SumDiscountPrice == null || factorInfo.F_SumDiscountPrice == 0 ? "---" : factorInfo.F_SumDiscountPrice.Value.ShowPrice(TextAfterPrice)));
-        ////text = text.Replace("{{مانده حساب}}", (factorInfo.ModPrice == 0 ? "---" : factorInfo.ModPrice.ShowPrice(TextAfterPrice)));
-        ////text = text.Replace("{{لینک فاکتور}}", FactorLink);
-        //var notification = new Notification
-        //{
-        //    Text = text,
-        //    SentAt = DateTime.UtcNow,
+        var eventChange = new CreateOrUpdateInvoiceEvent
+        {
+            Date = invoice.Date,
+            FamilyTitle = family.Title,
+            FatherMobile = family.FatherMobile,
+            MotherMobile = family.MotherMobile,
+            MotherId = family.MotherId,
+            FatherId = family.FatherId,
+            IsCreate = true,
+            ModPrice = family.DebitPrice.ToFinanPrice(),
+            SumDiscount = invoice.SumDiscount.ToFinanPrice(),
+            SumPrice = invoice.SumPrice.ToFinanPrice()
+        };
+        invoice.AddDomainEvent(eventChange);
 
-        //    IsSms = true,
-        //    IsEmail = false
-        //};
-        //if (status.SendToFather && family.FatherId.HasValue)
-        //{
-        //    var fatherNotif = notification.Clone();
-        //    fatherNotif.PersonId = family.FatherId.Value;
-        //    uow.Notifications.Add(fatherNotif);
-        //}
-        //if (status.SendToMother && family.MotherId.HasValue)
-        //{
-        //    var motherNotif = notification.Clone();
-        //    motherNotif.PersonId = family.MotherId.Value;
-        //    uow.Notifications.Add(motherNotif);
-        //}
-
+        eventChange.InvoiceUrl = $"{baseUrl}/r?invoice={invoice.Id}&guid={invoice.Guid}";
 
         var result = await uow.SaveChangesAsync(ct);
 
         if (!result.Success)
+        {
+            invoice.ClearDomainEvents();
             return Result<long>.Failed(result.Message);
+        }
+
+        await domainEventDispatcher.DispatchEventsAsync(invoice.DomainEvents, ct);
+        invoice.ClearDomainEvents();
 
         return Result<long>.Ok(invoice.Id);
     }

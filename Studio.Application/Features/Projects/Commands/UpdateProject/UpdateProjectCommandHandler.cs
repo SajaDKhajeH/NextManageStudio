@@ -12,7 +12,7 @@ public class UpdateProjectCommandHandler(
     IStudioUnitOfWork uow,
     IProjectActivityLogger activityLogger,
     ICurrentUserService currentUserService
-    ) : IRequestHandler<UpdateProjectCommand, Result<long>>
+) : IRequestHandler<UpdateProjectCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(UpdateProjectCommand request, CancellationToken ct)
     {
@@ -29,6 +29,7 @@ public class UpdateProjectCommandHandler(
         }
 
         #region CheckPermission
+
         if (currentUserService.Role != Domain.Enums.Roles.Admin)
         {
             var userRoleId = currentUserService.UserRoleId;
@@ -48,8 +49,8 @@ public class UpdateProjectCommandHandler(
             }
 
             projectTypeAccess = projectTypesHasAccess
-               .Where(x => x.RowId == request.ProjectTypeId)
-               .Single();
+                .Where(x => x.RowId == request.ProjectTypeId)
+                .Single();
 
             if (!projectTypeAccess.CanView)
             {
@@ -59,8 +60,8 @@ public class UpdateProjectCommandHandler(
             var newProjectTypeMaxDiscountPercent = projectTypeAccess.DiscountPercent ?? 0;
 
             if (await uow.Invoices
-                .Where(x => x.ProjectId == request.Id)
-                .AnyAsync(x => x.DiscountPercent > newProjectTypeMaxDiscountPercent, ct))
+                    .Where(x => x.ProjectId == request.Id)
+                    .AnyAsync(x => x.DiscountPercent > newProjectTypeMaxDiscountPercent, ct))
             {
                 StringBuilder sb = new StringBuilder()
                     .Append("برای این پروژه فاکتوری با بیش از ")
@@ -71,6 +72,7 @@ public class UpdateProjectCommandHandler(
                 return Result<long>.Failed(sb.ToString());
             }
         }
+
         #endregion
 
         var startDate = new PersianDate(request.StartDate);
@@ -107,10 +109,12 @@ public class UpdateProjectCommandHandler(
         //    }).ToList();
         //}
 
-        foreach (var expense in project.ProjectExpenses.Where(x => x.ProjectExpenseType == ProjectExpenseTypes.Material))
+        foreach (var expense in
+                 project.ProjectExpenses.Where(x => x.ProjectExpenseType == ProjectExpenseTypes.Material))
         {
             project.ProjectExpenses.Remove(expense);
         }
+
         if (request.Materials?.Any() ?? false)
         {
             foreach (var expense in request.Materials)
@@ -118,7 +122,7 @@ public class UpdateProjectCommandHandler(
                 project.ProjectExpenses.Add(new ProjectExpense
                 {
                     Description = expense.Desc,
-                    Id = expense.Id.HasValue ? expense.Id.Value : 0,
+                    Id = expense.Id ?? 0,
                     ItemId = expense.Material.Id,
                     Title = expense.Material.Title,
                     Price = expense.Expense,
@@ -127,10 +131,12 @@ public class UpdateProjectCommandHandler(
             }
         }
 
-        foreach (var expense in project.ProjectExpenses.Where(x => x.ProjectExpenseType == ProjectExpenseTypes.Location))
+        foreach (var expense in
+                 project.ProjectExpenses.Where(x => x.ProjectExpenseType == ProjectExpenseTypes.Location))
         {
             project.ProjectExpenses.Remove(expense);
         }
+
         if (request.Locations?.Any() ?? false)
         {
             foreach (var expense in request.Locations)
@@ -138,7 +144,7 @@ public class UpdateProjectCommandHandler(
                 project.ProjectExpenses.Add(new ProjectExpense
                 {
                     Description = expense.Desc,
-                    Id = expense.Id.HasValue ? expense.Id.Value : 0,
+                    Id = expense.Id ?? 0,
                     ItemId = expense.Location.Id,
                     Title = expense.Location.Title,
                     Price = expense.Expense,
@@ -147,10 +153,12 @@ public class UpdateProjectCommandHandler(
             }
         }
 
-        foreach (var expense in project.ProjectExpenses.Where(x => x.ProjectExpenseType == ProjectExpenseTypes.Beneficiary))
+        foreach (var expense in project.ProjectExpenses.Where(x =>
+                     x.ProjectExpenseType == ProjectExpenseTypes.Beneficiary))
         {
             project.ProjectExpenses.Remove(expense);
         }
+
         if (request.Beneficiaries?.Any() ?? false)
         {
             foreach (var expense in request.Beneficiaries)
@@ -158,7 +166,7 @@ public class UpdateProjectCommandHandler(
                 project.ProjectExpenses.Add(new ProjectExpense
                 {
                     Description = expense.Desc,
-                    Id = expense.Id.HasValue ? expense.Id.Value : 0,
+                    Id = expense.Id ?? 0,
                     ItemId = expense.Beneficiary.Id,
                     Title = expense.Beneficiary.Title,
                     Price = expense.Expense,
@@ -171,6 +179,7 @@ public class UpdateProjectCommandHandler(
         {
             project.ProjectFiles.Remove(file);
         }
+
         if (request.Photos?.Any() ?? false)
         {
             //if (request.Photos.Any(x => x.NeedUpload))
@@ -181,7 +190,7 @@ public class UpdateProjectCommandHandler(
                 project.ProjectFiles.Add(new ProjectFile
                 {
                     Description = file.Desc,
-                    Id = file.Id.HasValue ? file.Id.Value : 0,
+                    Id = file.Id ?? 0,
                     Title = file.Code,
                     WorkerId = file.Worker.Id,
                     ProjectFileType = ProjectFileTypes.Picture,
@@ -195,6 +204,7 @@ public class UpdateProjectCommandHandler(
         {
             project.ProjectFiles.Remove(file);
         }
+
         if (request.Videos?.Any() ?? false)
         {
             foreach (var file in request.Videos)
@@ -202,7 +212,7 @@ public class UpdateProjectCommandHandler(
                 project.ProjectFiles.Add(new ProjectFile
                 {
                     Description = file.Desc,
-                    Id = file.Id.HasValue ? file.Id.Value : 0,
+                    Id = file.Id ?? 0,
                     Title = file.Code,
                     WorkerId = file.Worker.Id,
                     ProjectFileType = ProjectFileTypes.Video
@@ -219,12 +229,13 @@ public class UpdateProjectCommandHandler(
         //    schedule.ProjectId = project.Id;
         //    uow.Schedules.Update(schedule);
         //}
-        string log = LogUpdateProject(project);
+        string logMsg = LogUpdateProject(project);
         var result = await uow.SaveChangesAsync(ct);
-        if (!string.IsNullOrEmpty(log))
+        if (!string.IsNullOrEmpty(logMsg))
         {
-            await activityLogger.LogAsync(project.Id, "ویرایش پروژه", log, result.Success);
+            await activityLogger.LogAsync(project.Id, logMsg, LogTypes.EditProject, result.Success);
         }
+
         if (!result.Success)
             return result.Failed<long>();
 
@@ -252,8 +263,8 @@ public class UpdateProjectCommandHandler(
         }
 
         if (!string.Equals(oldProject.EndDate ?? string.Empty,
-                     project.EndDate ?? string.Empty,
-                     StringComparison.Ordinal))
+                project.EndDate ?? string.Empty,
+                StringComparison.Ordinal))
 
         {
             sb.AppendLine($"تغییر تاریخ پایان از {oldProject.EndDate ?? ""} به {project.EndDate ?? ""}");
@@ -261,14 +272,34 @@ public class UpdateProjectCommandHandler(
 
         if (!oldProject.ProjectTypeId.Equals(project.ProjectTypeId))
         {
-            sb.AppendLine($"تغییر نوع پروژه از {oldProject.ProjectType.Title} به {project.ProjectType.Title}");
+            var newProjectType = uow.Items
+                .Where(x => x.Id == project.ProjectTypeId)
+                .Select(x => x.Title)
+                .Single();
+            sb.AppendLine($"تغییر نوع پروژه از {oldProject.ProjectType.Title} به {newProjectType}");
         }
 
         if (!oldProject.IsForce.Equals(project.IsForce))
         {
-            Func<bool, string> GetForceText = force => force ? "فوری" : "غیرفوری";
-            sb.AppendLine($"تغییر وضعیت فوری پروژه از {GetForceText(oldProject.IsForce)} به {GetForceText(project.IsForce)}");
+            string GetText(bool force) => force ? "فوری" : "غیرفوری";
+            sb.AppendLine($"تغییر وضعیت فوری پروژه از {GetText(oldProject.IsForce)} به {GetText(project.IsForce)}");
         }
+
+        if (!oldProject.HasContract.Equals(project.HasContract))
+        {
+            string GetText(bool hasContract) => hasContract ? "با قرارداد" : "بدون قراردارد";
+            sb.AppendLine(
+                $"تغییر وضعیت قرارداد پروژه از {GetText(oldProject.HasContract)} به {GetText(project.HasContract)}");
+        }
+
+        var oldContractDate = oldProject.ContractDate ?? string.Empty;
+        var contractDate = project.ContractDate ?? string.Empty;
+
+        if (!oldContractDate.Equals(contractDate))
+        {
+            sb.AppendLine($"تغییر تاریخ قرارداد از {oldContractDate} به {contractDate}");
+        }
+
         return sb.ToString();
     }
 }

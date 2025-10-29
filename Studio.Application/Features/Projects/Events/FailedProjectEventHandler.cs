@@ -6,16 +6,18 @@ internal class FailedProjectEventHandler : INotificationHandler<FailedProjectEve
 {
     private readonly ISmsSender _smsSender;
     private readonly IStudioUnitOfWork _uow;
+    private readonly ICurrentTenantService _currentTenantService;
     //private readonly IEmailSender _emailSender;
 
-    public FailedProjectEventHandler(ISmsSender smsSender, IStudioUnitOfWork uow)
+    public FailedProjectEventHandler(ISmsSender smsSender, IStudioUnitOfWork uow, ICurrentTenantService currentTenantService)
     {
         _smsSender = smsSender;
         _uow = uow;
+        _currentTenantService = currentTenantService;
         // _emailSender = emailSender;
     }
 
-    public async Task Handle(FailedProjectEvent notification, CancellationToken cancellationToken)
+    public async Task Handle(FailedProjectEvent notification, CancellationToken ct)
     {
         if (notification.FailedReasonId == null)
             return;
@@ -25,7 +27,7 @@ internal class FailedProjectEventHandler : INotificationHandler<FailedProjectEve
             .Include(x => x.NotificationTemplate.Users)
             .Where(x => x.Id == notification.FailedReasonId)
             .Select(x => new { x.NotificationTemplate, x.Title })
-            .SingleAsync(cancellationToken);
+            .SingleAsync(ct);
 
         if (!failedProjectNotif.NotificationTemplate.Active)
         {
@@ -43,8 +45,41 @@ internal class FailedProjectEventHandler : INotificationHandler<FailedProjectEve
         {
             foreach (var user in failedProjectNotif.NotificationTemplate.Users)
             {
-                await _smsSender.SendSmsAsync(user.Mobile, text, cancellationToken);
+                await SendSmsAsync(user.Mobile, user.Id, text, ct);
             }
         }
     }
+    private async Task SendSmsAsync(string mobile, long personId, string text, CancellationToken ct)
+    {
+        var notif = new Domain.Entities.Notification
+        {
+            Text = text,
+            Mobile = mobile,
+            IsSms = true,
+            SendAt = DateTime.Now,
+            PersonId = personId,
+            TenantId = _currentTenantService.CurrentTenant.TenantId,
+        };
+        _uow.Notifications.Add(notif);
+
+        var notifSaveRes = await _uow.SaveChangesAsync(ct);
+        if (notifSaveRes.Success)
+        {
+            var sendSMSRes = await _smsSender.SendSmsAsync(mobile, text, ct);
+            if (sendSMSRes.Success)
+            {
+                var data = sendSMSRes.Data;
+                notif.SentTime = DateTime.Now;
+                notif.SuccessId = data.MessageId;
+                notif.Cost = data.Cost;
+            }
+            else
+            {
+                notif.FailedTime = DateTime.Now;
+                notif.FailedText = sendSMSRes.Message;
+            }
+            await _uow.SaveChangesAsync(ct);
+        }
+    }
+
 }

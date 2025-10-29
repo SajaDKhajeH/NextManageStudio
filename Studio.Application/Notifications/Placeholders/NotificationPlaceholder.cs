@@ -1,4 +1,6 @@
-﻿namespace Studio.Application.Notifications.Placeholders;
+﻿using Studio.Domain.Enums;
+
+namespace Studio.Application.Notifications.Placeholders;
 
 /// <summary>
 /// تمام Placeholderهای مجاز برای Templateهای اعلان (Notification Templates)
@@ -24,12 +26,12 @@ public static class NotificationPlaceholderExtensions
     public static string ToTemplateKey(this NotificationPlaceholder placeholder) =>
         placeholder switch
         {
-            NotificationPlaceholder.FamilyTitle => "{{عنوان خانواده}}",
+            NotificationPlaceholder.FamilyTitle => NotificationTemplateKeyWords.FamilyTitle,
             NotificationPlaceholder.PersonTitle => "{{نام پرسنل}}",
             NotificationPlaceholder.Price => "{{مبلغ}}",
             NotificationPlaceholder.Url => "{{لینک}}",
-            NotificationPlaceholder.MotherName => "{{نام بانو}}",
-            NotificationPlaceholder.FatherName => "{{نام مرد}}",
+            NotificationPlaceholder.MotherName => NotificationTemplateKeyWords.MotherName,
+            NotificationPlaceholder.FatherName => NotificationTemplateKeyWords.FatherName,
             NotificationPlaceholder.Date => "{{تاریخ}}",
             NotificationPlaceholder.Time => "{{ساعت}}",
             NotificationPlaceholder.CancelReason => "{{علت لغو}}",

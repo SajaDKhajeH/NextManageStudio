@@ -14,6 +14,16 @@ public class GetTemplateQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
             return Result<GetTemplateDto>.Failed("Notification with ID {request.Id} not found.");
         }
 
+        string[] canSetSendHoursToEventKeys =
+        {
+             Domain.Enums.NotificationTemplateKeys.ScheduleReminder,
+             Domain.Enums.NotificationTemplateKeys.InvoiceUrl
+        }; 
+        string[] sendBeforeEventKeys =
+        {
+             Domain.Enums.NotificationTemplateKeys.ScheduleReminder
+        };
+
         var notif = new GetTemplateDto
         {
             Id = notification.Id,
@@ -25,7 +35,10 @@ public class GetTemplateQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
             SendToMother = notification.SendToMother,
             SendToFather = notification.SendToFather,
             SendDaysToEvent = notification.SendDaysToEvent,
+            SendHoursToEvent = notification.SendHoursToEvent,
             CanSetSendDaysToEvent = Domain.Enums.NotificationTemplateKeys.Mahgard.All.Contains(notification.Key),
+            CanSetSendHoursToEvent = canSetSendHoursToEventKeys.Contains(notification.Key),
+            SendBeforeEvent = sendBeforeEventKeys.Contains(notification.Key),
             Active = notification.Active
         };
         if (notification.Users != null)

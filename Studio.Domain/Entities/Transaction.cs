@@ -1,5 +1,6 @@
 ﻿using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Projects;
+using Studio.Domain.Events;
 
 namespace Studio.Domain.Entities;
 
@@ -32,4 +33,24 @@ public class Transaction : BaseEntity
     public Item CashBank { get; set; }
     public string TrackingCode { get; set; }
     public string Description { get; set; }
+    
+    
+    
+    private readonly List<IDomainEvent> _domainEvents = new ();
+    public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
+
+    public void AddDomainEvent(IDomainEvent domainEvent)
+    {
+        _domainEvents.Add(domainEvent);
+    }
+
+    public void RemoveDomainEvent(IDomainEvent domainEvent)
+    {
+        _domainEvents.Remove(domainEvent);
+    }
+
+    public void ClearDomainEvents()
+    {
+        _domainEvents.Clear();
+    }
 }
