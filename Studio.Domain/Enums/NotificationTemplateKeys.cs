@@ -38,5 +38,7 @@ public static class NotificationTemplateKeys
     public const string ScheduleReminder = "ScheduleReminder";
     public const string AfterReservSchedule = ScheduleNotify.AfterReservScheduleKey;
     public const string InvoiceUrl = "InvoiceUrl";
+    public const string ProjectBeneficiaryCreateProject = ProjectBeneficiaries.ProjectBeneficiaryCreateProjectKey;
+    public const string ProjectBeneficiaryReminder = ProjectBeneficiaries.ProjectBeneficiaryReminderKey;
 
 }

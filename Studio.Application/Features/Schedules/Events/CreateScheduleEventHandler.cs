@@ -50,7 +50,7 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
                 await SendSmsAsync(notification.FatherMobile, notification.FatherId.Value, text, ct);
 
             if (afterReservSchedule.SendToMother && notification.MotherId.HasValue && notification.MotherMobile.IsValidMobile())
-                await SendSmsAsync(notification.FatherMobile, notification.MotherId.Value, text, ct);
+                await SendSmsAsync(notification.MotherMobile, notification.MotherId.Value, text, ct);
         }
     }
     private async Task<NotificationSchedule> GetNotificationScheduleAsync(CreateScheduleEvent schedule, CancellationToken ct)

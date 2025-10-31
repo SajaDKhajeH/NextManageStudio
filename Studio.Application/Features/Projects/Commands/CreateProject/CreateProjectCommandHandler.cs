@@ -1,7 +1,9 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
+using Studio.Application.Features.Projects.Events;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
+using Studio.Domain.Events;
 using Studio.Domain.ValueObjects;
 using Studio.Shared.Extentions;
 
@@ -9,8 +11,8 @@ namespace Studio.Application.Features.Projects.Commands.CreateProject;
 
 public class CreateProjectCommandHandler(
     IStudioUnitOfWork uow,
-    IProjectActivityLogger activityLogger,
-    ICurrentUserService currentUserService
+    ICurrentUserService currentUserService,
+    IDomainEventDispatcher domainEventDispatcher
 ) : IRequestHandler<CreateProjectCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(CreateProjectCommand request, CancellationToken ct)
@@ -169,17 +171,36 @@ public class CreateProjectCommandHandler(
 
         if (request.ScheduleId.HasValue)
         {
-            var schedule = uow.Schedules.Where(x => x.Id == request.ScheduleId.Value).Single();
+            var schedule = await uow.Schedules
+                .Where(x => x.Id == request.ScheduleId.Value)
+                .SingleAsync(ct);
             schedule.ProjectId = project.Id;
-            uow.Schedules.Update(schedule);
+        }
+
+        if (project.SubmitStatus == ProjectSubmitStatus.Submitted)
+        {
+            project.AddDomainEvent(new CreateOrUpdateProjectEvent
+            {
+                IsCreate = true,
+                ProjectId = project.Id,
+                StartDate = project.StartDate
+            });
+        }
+        else
+        {
+            //will handle in SubmitProjectCommandHandler
         }
 
         saveResult = await uow.SaveChangesAsync(ct);
 
         if (!saveResult.Success)
         {
+            project.ClearDomainEvents();
             return saveResult.Failed<long>();
         }
+
+        await domainEventDispatcher.DispatchEventsAsync(project.DomainEvents, ct);
+        project.ClearDomainEvents();
 
         return Result<long>.Ok(project.Id);
     }

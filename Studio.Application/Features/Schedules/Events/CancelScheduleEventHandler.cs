@@ -43,12 +43,12 @@ internal class CancelScheduleEventHandler : INotificationHandler<CancelScheduleE
             return;
         }
 
-        string templateText = scheduleCancelReasonNotif.NotificationTemplate.TemplateText;
-        string familyTitle = notification.FamilyTitle;
-        string date = notification.Date;
-        string time = notification.Time;
-        string cancelReason = scheduleCancelReasonNotif.Title;
-        string text = Domain.NotifyHelper.ScheduleNotify.GenerateText(templateText,
+        var templateText = scheduleCancelReasonNotif.NotificationTemplate.TemplateText;
+        var familyTitle = notification.FamilyTitle;
+        var date = notification.Date;
+        var time = notification.Time;
+        var cancelReason = scheduleCancelReasonNotif.Title;
+        var text = Domain.NotifyHelper.ScheduleNotify.GenerateText(templateText,
         familyTitle,
         date,
         time,
