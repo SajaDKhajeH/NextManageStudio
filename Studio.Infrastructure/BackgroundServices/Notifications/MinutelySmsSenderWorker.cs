@@ -146,7 +146,8 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                 {
                                     if (father.Mobile.IsValidMobile())
                                     {
-                                        await SendNotificationsAsync(template.Id, template.TemplateText, true, ct, father);
+                                        await SendNotificationsAsync(template.Id, template.TemplateText, ct,
+                                            father);
                                     }
                                 }
                             }
@@ -170,7 +171,8 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                 {
                                     if (mother.Mobile.IsValidMobile())
                                     {
-                                        await SendNotificationsAsync(template.Id, template.TemplateText, true, ct, mother);
+                                        await SendNotificationsAsync(template.Id, template.TemplateText, ct,
+                                            mother);
                                     }
                                 }
                             }
@@ -206,7 +208,8 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                 {
                                     if (father.Mobile.IsValidMobile())
                                     {
-                                        await SendNotificationsAsync(template.Id, template.TemplateText, true, ct, father);
+                                        await SendNotificationsAsync(template.Id, template.TemplateText, ct,
+                                            father);
                                     }
                                 }
                             }
@@ -230,7 +233,7 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                 {
                                     if (mother.Mobile.IsValidMobile())
                                     {
-                                        await SendNotificationsAsync(template.Id, template.TemplateText, true, ct,
+                                        await SendNotificationsAsync(template.Id, template.TemplateText, ct,
                                             mother);
                                     }
                                 }
@@ -264,7 +267,7 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                     .Where(x => x.Id == project.FamilyId)
                                     .Select(x => x.Title)
                                     .SingleAsync(ct);
-                                
+
                                 var beneficiaries = await _uow.UserRoles
                                     .IgnoreQueryFilters()
                                     .Where(x => beneficiariesIds.Contains(x.Id))
@@ -273,27 +276,30 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                         Id = x.UserId,
                                         Mobile = x.User.Mobile,
                                         FamilyTitle = familyTitle,
-                                        TenantId = x.TenantId
+                                        TenantId = x.TenantId,
+                                        PersonTitle = $"{x.User.FirstName} {x.User.LastName}"
                                     }).ToArrayAsync(ct);
                                 beneficiaries = beneficiaries
                                     .Where(x => x.Mobile.IsValidMobile())
                                     .ToArray();
 
-                                
                                 var projectType = await _uow.Items
                                     .IgnoreQueryFilters()
                                     .Where(x => x.Id == project.ProjectTypeId)
                                     .Select(x => x.Title)
                                     .SingleAsync(ct);
 
-                                var text = ProjectBeneficiaries.GenerateText(
-                                    template.TemplateText,
-                                    familyTitle,
-                                    project.StartDate,
-                                    projectType
-                                );
-
-                                await SendNotificationsAsync(template.Id, text, false, ct, beneficiaries);
+                                foreach (var beneficiary in beneficiaries)
+                                {
+                                    var text = ProjectBeneficiaries.GenerateText(
+                                        template.TemplateText,
+                                        familyTitle,
+                                        project.StartDate,
+                                        projectType,
+                                        NotificationTemplateKeyWords.PersonTitle
+                                    );
+                                    await SendNotificationsAsync(template.Id, text, ct, beneficiaries);
+                                }
                             }
                         }
                     }
@@ -321,22 +327,19 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
     private async Task<int> SendNotificationsAsync(
         long templateId,
         string text,
-        bool isTemplateText,
         CancellationToken ct,
         params PersonForSendSMS[] persons)
     {
         int counter = 0;
         foreach (var person in persons)
         {
-            if (isTemplateText)
+            var values = new Dictionary<NotificationPlaceholder, string>
             {
-                var values = new Dictionary<NotificationPlaceholder, string>
-                {
-                    [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle
-                };
+                [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle,
+                [NotificationPlaceholder.PersonTitle] = person.PersonTitle,
+            };
 
-                text = _renderer.Render(text, values);
-            }
+            text = _renderer.Render(text, values);
 
             var notif = new Notification
             {

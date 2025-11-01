@@ -27,7 +27,7 @@ public static class NotificationPlaceholderExtensions
         placeholder switch
         {
             NotificationPlaceholder.FamilyTitle => NotificationTemplateKeyWords.FamilyTitle,
-            NotificationPlaceholder.PersonTitle => "{{نام پرسنل}}",
+            NotificationPlaceholder.PersonTitle => NotificationTemplateKeyWords.PersonTitle,
             NotificationPlaceholder.Price => "{{مبلغ}}",
             NotificationPlaceholder.Url => "{{لینک}}",
             NotificationPlaceholder.MotherName => NotificationTemplateKeyWords.MotherName,

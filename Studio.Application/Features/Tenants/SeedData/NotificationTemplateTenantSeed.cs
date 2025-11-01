@@ -277,16 +277,20 @@ internal class NotificationTemplateTenantSeed(
                 Title = "اطلاع رسانی ثبت پروژه برای ذی نفعان",
                 Keywords = ProjectBeneficiaries.Keys.GetAllKeys,
                 DescForUser = "اطلاع رسانی ثبت پروژه برای ذی نفعان",
-                TemplateText = "پروژه جدید ثبت شد",
+                TemplateText = @"سلام {{نام کامل ذی نفع}} عزیز
+شما در پروژه {{نوع پروژه}} برای خانواده {{عنوان خانواده}} قرار گرفته اید
+تاریخ شروع پروژه: {{تاریخ شروع}}",
                 SendHoursToEvent = 2
             },
             new()
             {
                 Key = ProjectBeneficiaries.ProjectBeneficiaryReminderKey,
-                Title = "یادآور شروع پروژه برای ذی نفعان",
+                Title ="یادآور شروع پروژه برای ذی نفعان",
                 Keywords = ProjectBeneficiaries.Keys.GetAllKeys,
                 DescForUser = "یادآور شروع پروژه برای ذی نفعان",
-                TemplateText = "پروژه جدید شروع شد",
+                TemplateText = @"سلام {{نام کامل ذی نفع}} عزیز
+یادآوری پروژه {{نوع پروژه}} در تاریخ {{تاریخ شروع}}
+پروژه برای خانواده {{عنوان خانواده}} هست",
                 SendDaysToEvent = 2
             },
         ];
