@@ -6,8 +6,8 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Projects.Events;
 
-internal sealed class CreateOrUpdateProjectEventHandler (IStudioUnitOfWork uow
-): INotificationHandler<CreateOrUpdateProjectEvent>
+internal sealed class CreateOrUpdateProjectEventHandler(IStudioUnitOfWork uow
+) : INotificationHandler<CreateOrUpdateProjectEvent>
 {
 
     public async Task Handle(CreateOrUpdateProjectEvent notification, CancellationToken ct)
@@ -18,15 +18,34 @@ internal sealed class CreateOrUpdateProjectEventHandler (IStudioUnitOfWork uow
         var reminder = await GetNotificationBeneficiaryReminderAsync(notification, ct);
         if (reminder != null)
         {
-            uow.NotificationSchedules.Add(reminder);
+            if (notification.IsCreate)
+            {
+                uow.NotificationSchedules.Add(reminder);
+            }
+            else
+            {
+                var ns = await uow.NotificationSchedules
+                   .Where(x => x.EntityName == reminder.EntityName)
+                   .Where(x => x.EntityId == reminder.EntityId)
+                   .FirstOrDefaultAsync(ct);
+
+                if (ns == null)
+                    uow.NotificationSchedules.Add(reminder);
+                else
+                    ns.SendAt = reminder.SendAt;
+            }
+
             await uow.SaveChangesAsync(ct);
         }
-        
-        var createProject = await GetNotificationCreateProjectForBeneficiaryAsync(notification, ct);
-        if (createProject != null)
+
+        if (notification.IsCreate)
         {
-            uow.NotificationSchedules.Add(createProject);
-            await uow.SaveChangesAsync(ct);
+            var createProject = await GetNotificationCreateProjectForBeneficiaryAsync(notification, ct);
+            if (createProject != null)
+            {
+                uow.NotificationSchedules.Add(createProject);
+                await uow.SaveChangesAsync(ct);
+            }
         }
     }
 
@@ -39,7 +58,7 @@ internal sealed class CreateOrUpdateProjectEventHandler (IStudioUnitOfWork uow
 
         if (notificationTemplate == null)
         {
-             return null;
+            return null;
         }
 
         var d = project.StartDate.ToMiladi();
@@ -52,7 +71,7 @@ internal sealed class CreateOrUpdateProjectEventHandler (IStudioUnitOfWork uow
             scheduleTime.AddDays(notificationTemplate.SendDaysToEvent)
         );
     }
-    
+
     private async Task<NotificationSchedule> GetNotificationCreateProjectForBeneficiaryAsync(CreateOrUpdateProjectEvent project,
         CancellationToken ct)
     {
