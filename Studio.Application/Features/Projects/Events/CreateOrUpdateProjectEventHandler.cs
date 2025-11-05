@@ -12,15 +12,14 @@ internal sealed class CreateOrUpdateProjectEventHandler(IStudioUnitOfWork uow
 
     public async Task Handle(CreateOrUpdateProjectEvent notification, CancellationToken ct)
     {
-        if (!notification.IsCreate)
-            return;
 
         var reminder = await GetNotificationBeneficiaryReminderAsync(notification, ct);
         if (reminder != null)
         {
             if (notification.IsCreate)
             {
-                uow.NotificationSchedules.Add(reminder);
+                if (reminder.SendAt >= DateTime.Now.Date)
+                    uow.NotificationSchedules.Add(reminder);
             }
             else
             {
@@ -30,7 +29,10 @@ internal sealed class CreateOrUpdateProjectEventHandler(IStudioUnitOfWork uow
                    .FirstOrDefaultAsync(ct);
 
                 if (ns == null)
-                    uow.NotificationSchedules.Add(reminder);
+                {
+                    if (reminder.SendAt >= DateTime.Now.Date)
+                        uow.NotificationSchedules.Add(reminder);
+                }
                 else
                     ns.SendAt = reminder.SendAt;
             }
