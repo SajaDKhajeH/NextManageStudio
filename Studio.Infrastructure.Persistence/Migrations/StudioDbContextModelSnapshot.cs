@@ -864,6 +864,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<bool>("Canceled")
+                        .HasColumnType("bit");
+
+                    b.Property<long?>("CanceledById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("CanceledTime")
+                        .HasColumnType("datetime2");
+
                     b.Property<long>("CreatedById")
                         .HasColumnType("bigint");
 
@@ -912,6 +921,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CanceledById");
 
                     b.HasIndex("CreatedById");
 
@@ -1300,6 +1311,14 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Priority = 90,
                             ShowOnMenu = true,
                             Title = "صف پیامک"
+                        },
+                        new
+                        {
+                            Id = (short)18,
+                            Name = "SentSms.aspx",
+                            Priority = 95,
+                            ShowOnMenu = true,
+                            Title = "پیام های ارسالی"
                         },
                         new
                         {
@@ -2855,6 +2874,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Studio.Domain.Entities.NotificationSchedule", b =>
                 {
+                    b.HasOne("Studio.Domain.Entities.User", "CanceledBy")
+                        .WithMany()
+                        .HasForeignKey("CanceledById");
+
                     b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedById")
@@ -2866,6 +2889,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TemplateId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("CanceledBy");
 
                     b.Navigation("CreatedBy");
 

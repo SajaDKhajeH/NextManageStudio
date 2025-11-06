@@ -4,6 +4,7 @@ using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Features.Notification.Commands.CreatePaymentNotification;
 using Studio.Application.Features.Notification.Queries.GetNotifications;
+using Studio.Application.Features.Notification.Queries.GetNotificationSchedules;
 using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
@@ -16,6 +17,12 @@ public class NotificationController : BaseController
         => await Mediator.Send(command, ct);
 
     [HttpGet]
-    public async Task<ActionResult<PaginatedResultDto<GetNotificationsDto>>> GetNotifications([FromQuery] GetNotificationsQuery query,CancellationToken ct)
+    public async Task<ActionResult<PaginatedResultDto<GetNotificationsDto>>> GetNotifications(
+        [FromQuery] GetNotificationsQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
+
+    [HttpGet]
+    public async Task<ActionResult<PaginatedResultDto<GetNotificationSchedulesDto>>> GetNotificationSchedules(
+        [FromQuery] GetNotificationSchedulesQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
 }

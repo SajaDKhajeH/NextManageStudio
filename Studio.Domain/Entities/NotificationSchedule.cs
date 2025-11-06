@@ -17,4 +17,9 @@ public class NotificationSchedule : BaseEntity
     public NotificationTemplate Template { get; set; }
     public DateTime SendAt { get; set; }
     public DateTime? SentAt { get; set; }
+    
+    public bool Canceled { get; set; }
+    public long? CanceledById { get; set; }
+    public User CanceledBy { get; set; }
+    public DateTime? CanceledTime { get; set; }
 }

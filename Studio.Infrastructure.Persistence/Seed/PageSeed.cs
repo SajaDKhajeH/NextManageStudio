@@ -19,6 +19,7 @@ internal static class PageSeed
             new Page { Id = 8, Title = "هزینه ها", Name = "Cost.aspx", Priority = 70, ShowOnMenu = true },
             new Page { Id = 9, Title = "ارسال پیامک", Name = "SendSms.aspx", Priority = 80, ShowOnMenu = true },
             new Page { Id = 10, Title = "صف پیامک", Name = "QueueSMS.aspx", Priority = 90, ShowOnMenu = true },
+            new Page { Id = 18, Title = "پیام های ارسالی", Name = "SentSms.aspx", Priority = 95, ShowOnMenu = true },
             new Page { Id = 11, Title = "اطلاعات پایه", Name = "BasicData.aspx", Priority = 100, ShowOnMenu = true },
             new Page { Id = 12, Title = "گزارش ها", Name = "Reports.aspx", Priority = 110, ShowOnMenu = true },
             new Page { Id = ((short)Pages.ManageProject), Title = "مدیریت پروژه", Name = "ManageProject.aspx", Priority = 21, ShowOnMenu = true },
