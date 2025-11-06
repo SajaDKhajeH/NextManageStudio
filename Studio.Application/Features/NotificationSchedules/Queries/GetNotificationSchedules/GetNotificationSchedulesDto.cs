@@ -1,4 +1,4 @@
-﻿namespace Studio.Application.Features.Notification.Queries.GetNotificationSchedules;
+﻿namespace Studio.Application.Features.NotificationSchedules.Queries.GetNotificationSchedules;
 
 public class GetNotificationSchedulesDto
 {

@@ -1,8 +1,9 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Domain.ValueObjects;
 using Studio.Shared.Dtos;
 using Studio.Shared.Extentions;
 
-namespace Studio.Application.Features.Notification.Queries.GetNotificationSchedules;
+namespace Studio.Application.Features.NotificationSchedules.Queries.GetNotificationSchedules;
 
 public class GetNotificationSchedulesQueryHandler(
     IStudioUnitOfWork uow,
@@ -25,10 +26,24 @@ public class GetNotificationSchedulesQueryHandler(
             notifQuery = notifQuery.Where(x => x.TemplateId == request.NotificationTemplateId);
         }
 
+        var fromDate = new PersianDate(request.FromDate);
+        if (fromDate.HasDate && fromDate.IsValidDate)
+        {
+            var miladi = fromDate.MiladiDate;
+            notifQuery = notifQuery.Where(x => x.SendAt >= miladi);
+        }
+        
+        var toDate = new PersianDate(request.ToDate);
+        if (toDate.HasDate && toDate.IsValidDate)
+        {
+            var miladi = toDate.MiladiDate;
+            notifQuery = notifQuery.Where(x => x.SendAt <= miladi);
+        }
+
         var totalCount = await notifQuery.CountAsync(ct);
 
         var data = await notifQuery
-            .OrderByDescending(f => f.CreationTime)
+            .OrderBy(f => f.SendAt)
             .Skip(request.PageIndex * request.PageSize)
             .Take(request.PageSize)
             .Select(x => new
@@ -44,7 +59,7 @@ public class GetNotificationSchedulesQueryHandler(
         {
             Id = x.Id,
             SendAtDate = x.SendAt.ToShamsi() +
-                         (x.SendAt.TimeOfDay == TimeSpan.Zero ? "" : x.SendAt.TimeOfDay.ToTime()),
+                         (x.SendAt.TimeOfDay == TimeSpan.Zero ? "" : "-" + x.SendAt.TimeOfDay.ToTime()),
             Title = x.Title +
                     $"({(x.EntityName == "Project" ? uow.Projects
                         .Where(y => y.Id == x.EntityId)
