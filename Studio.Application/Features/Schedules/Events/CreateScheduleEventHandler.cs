@@ -71,7 +71,8 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
             (
                 nameof(Schedule),
                 schedule.ScheduleId,
-                scheduleTime.AddHours(notificationTemplate.SendHoursToEvent)
+                scheduleTime.AddHours(notificationTemplate.SendHoursToEvent),
+                notificationTemplate.Id
             );
     }
     private async Task SendSmsAsync(string mobile, long personId, string text, CancellationToken ct)

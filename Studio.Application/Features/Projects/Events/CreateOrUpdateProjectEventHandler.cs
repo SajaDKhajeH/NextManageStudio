@@ -18,7 +18,7 @@ internal sealed class CreateOrUpdateProjectEventHandler(IStudioUnitOfWork uow
         {
             if (notification.IsCreate)
             {
-                if (reminder.SendAt >= DateTime.Now.Date)
+                if (notification.StartDate.ToMiladi().Date >= DateTime.Now.Date)
                     uow.NotificationSchedules.Add(reminder);
             }
             else
@@ -30,11 +30,13 @@ internal sealed class CreateOrUpdateProjectEventHandler(IStudioUnitOfWork uow
 
                 if (ns == null)
                 {
-                    if (reminder.SendAt >= DateTime.Now.Date)
+                    if (notification.StartDate.ToMiladi().Date >= DateTime.Now.Date)
                         uow.NotificationSchedules.Add(reminder);
                 }
                 else
+                {
                     ns.SendAt = reminder.SendAt;
+                }
             }
 
             await uow.SaveChangesAsync(ct);
@@ -70,7 +72,8 @@ internal sealed class CreateOrUpdateProjectEventHandler(IStudioUnitOfWork uow
         (
             nameof(Project),
             project.ProjectId,
-            scheduleTime.AddDays(notificationTemplate.SendDaysToEvent)
+            scheduleTime.AddDays(notificationTemplate.SendDaysToEvent),
+            notificationTemplate.Id
         );
     }
 
@@ -91,7 +94,8 @@ internal sealed class CreateOrUpdateProjectEventHandler(IStudioUnitOfWork uow
         (
             nameof(Project),
             project.ProjectId,
-            DateTime.Now.AddHours(notificationTemplate.SendHoursToEvent)
+            DateTime.Now.AddHours(notificationTemplate.SendHoursToEvent),
+            notificationTemplate.Id
         );
     }
 }

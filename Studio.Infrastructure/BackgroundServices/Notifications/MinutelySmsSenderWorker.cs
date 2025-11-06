@@ -91,12 +91,6 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                               ) ||
                               (
                                   x.Key == NotificationTemplateKeys.InvoiceUrl && (x.SendToFather || x.SendToMother)
-                              ) ||
-                              (
-                                  x.Key == NotificationTemplateKeys.ProjectBeneficiaryReminder
-                              ) ||
-                              (
-                                  x.Key == NotificationTemplateKeys.ProjectBeneficiaryCreateProject
                               )
                           )
                     )
@@ -239,67 +233,90 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                 }
                             }
                         }
-                        else if (n.EntityName == nameof(Project))
-                        {
-                            if (template.Key is NotificationTemplateKeys.ProjectBeneficiaryReminder
-                                or NotificationTemplateKeys.ProjectBeneficiaryCreateProject)
+                    }
+
+                    if (n.EntityName == nameof(Project))
+                    {
+                        var template = await _uow.NotificationTemplates
+                            .IgnoreQueryFilters()
+                            .Where(x => x.Id == n.TemplateId)
+                            .Where(x => x.Active)
+                            .Where(x => x.SendSms)
+                            .Where(x => x.Deleted == false)
+                            .Select(x => new
                             {
-                                var project = await _uow.Projects
-                                    .IgnoreQueryFilters()
-                                    .Where(x => x.Id == n.EntityId)
-                                    .SingleOrDefaultAsync(ct);
+                                x.Id,
+                                x.TenantId,
+                                x.TemplateText,
+                                x.SendToFather,
+                                x.SendToMother,
+                                x.Key
+                            }).SingleOrDefaultAsync(ct);
 
-                                if (project == null || project.Deleted)
+                        if (template == null)
+                        {
+                            await SetSentAsync(n, ct);
+                            continue;
+                        }
+
+                        if (template.Key is NotificationTemplateKeys.ProjectBeneficiaryReminder
+                            or NotificationTemplateKeys.ProjectBeneficiaryCreateProject)
+                        {
+                            var project = await _uow.Projects
+                                .IgnoreQueryFilters()
+                                .Where(x => x.Id == n.EntityId)
+                                .SingleOrDefaultAsync(ct);
+
+                            if (project == null || project.Deleted)
+                            {
+                                await SetSentAsync(n, ct);
+                                continue;
+                            }
+
+                            var beneficiariesIds = await _uow.ProjectExpenses
+                                .IgnoreQueryFilters()
+                                .Where(x => x.ProjectId == n.EntityId &&
+                                            x.ProjectExpenseType == ProjectExpenseTypes.Beneficiary)
+                                .Select(x => x.ItemId)
+                                .ToListAsync(ct);
+
+                            var familyTitle = await _uow.Families
+                                .IgnoreQueryFilters()
+                                .Where(x => x.Id == project.FamilyId)
+                                .Select(x => x.Title)
+                                .SingleAsync(ct);
+
+                            var beneficiaries = await _uow.UserRoles
+                                .IgnoreQueryFilters()
+                                .Where(x => beneficiariesIds.Contains(x.Id))
+                                .Select(x => new PersonForSendSMS
                                 {
-                                    await SetSentAsync(n, ct);
-                                    continue;
-                                }
+                                    Id = x.UserId,
+                                    Mobile = x.User.Mobile,
+                                    FamilyTitle = familyTitle,
+                                    TenantId = x.TenantId,
+                                    PersonTitle = $"{x.User.FirstName} {x.User.LastName}"
+                                }).ToArrayAsync(ct);
+                            beneficiaries = beneficiaries
+                                .Where(x => x.Mobile.IsValidMobile())
+                                .ToArray();
 
-                                var beneficiariesIds = await _uow.ProjectExpenses
-                                    .IgnoreQueryFilters()
-                                    .Where(x => x.ProjectId == n.EntityId &&
-                                                x.ProjectExpenseType == ProjectExpenseTypes.Beneficiary)
-                                    .Select(x => x.ItemId)
-                                    .ToListAsync(ct);
+                            var projectType = await _uow.Items
+                                .IgnoreQueryFilters()
+                                .Where(x => x.Id == project.ProjectTypeId)
+                                .Select(x => x.Title)
+                                .SingleAsync(ct);
 
-                                var familyTitle = await _uow.Families
-                                    .IgnoreQueryFilters()
-                                    .Where(x => x.Id == project.FamilyId)
-                                    .Select(x => x.Title)
-                                    .SingleAsync(ct);
-
-                                var beneficiaries = await _uow.UserRoles
-                                    .IgnoreQueryFilters()
-                                    .Where(x => beneficiariesIds.Contains(x.Id))
-                                    .Select(x => new PersonForSendSMS
-                                    {
-                                        Id = x.UserId,
-                                        Mobile = x.User.Mobile,
-                                        FamilyTitle = familyTitle,
-                                        TenantId = x.TenantId,
-                                        PersonTitle = $"{x.User.FirstName} {x.User.LastName}"
-                                    }).ToArrayAsync(ct);
-                                beneficiaries = beneficiaries
-                                    .Where(x => x.Mobile.IsValidMobile())
-                                    .ToArray();
-
-                                var projectType = await _uow.Items
-                                    .IgnoreQueryFilters()
-                                    .Where(x => x.Id == project.ProjectTypeId)
-                                    .Select(x => x.Title)
-                                    .SingleAsync(ct);
-
-                                foreach (var beneficiary in beneficiaries)
-                                {
-                                    var text = ProjectBeneficiaries.GenerateText(
-                                        template.TemplateText,
-                                        familyTitle,
-                                        project.StartDate,
-                                        projectType,
-                                        NotificationTemplateKeyWords.PersonTitle
-                                    );
-                                    await SendNotificationsAsync(template.Id, text, ct, beneficiaries);
-                                }
+                            foreach (var beneficiary in beneficiaries)
+                            {
+                                var text = ProjectBeneficiaries.GenerateText(
+                                    template.TemplateText,
+                                    familyTitle,
+                                    project.StartDate,
+                                    projectType,
+                                    NotificationTemplateKeyWords.PersonTitle
+                                );
+                                await SendNotificationsAsync(template.Id, text, ct, beneficiaries);
                             }
                         }
                     }
