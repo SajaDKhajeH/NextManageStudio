@@ -18,7 +18,16 @@ public class Item : BaseEntity
     public NotificationTemplate NotificationTemplate { get; set; }
     /// <summary>
     /// ارسال پیامک بازگشت به مرحله قبل
+    /// پیامک قوانین پروژه برای وقتی آیتم نوع پروژه هست
     /// </summary>
     public long? PreStepNotificationTemplateId { get; set; }
+    /// <summary>
+    /// ارسال پیامک بازگشت به مرحله قبل
+    /// پیامک قوانین پروژه برای وقتی آیتم نوع پروژه هست
+    /// </summary>
     public NotificationTemplate PreStepNotificationTemplate { get; set; }
+    /// <summary>
+    /// برای وقتی آیتم نوع پروژه هست. اینجا متن قوانین را میزنیم
+    /// </summary>
+    public string Desc { get; set; }
 }

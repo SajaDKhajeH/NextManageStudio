@@ -292,6 +292,13 @@ internal class NotificationTemplateTenantSeed(
 یادآوری پروژه {{نوع پروژه}} در تاریخ {{تاریخ شروع}}
 پروژه برای خانواده {{عنوان خانواده}} هست",
                 SendDaysToEvent = 2
+            },new()
+            {
+                Key = ProjectRules.ProjectRulesKey,
+                Title ="قوانین پروژه",
+                Keywords = ProjectRules.Keys.GetAllKeys,
+                DescForUser = "قوانین پروژه",
+                TemplateText = "متن پیشفرض قوانین"
             },
         ];
         for (var i = 0; i < notificationTemplates.Length; i++)

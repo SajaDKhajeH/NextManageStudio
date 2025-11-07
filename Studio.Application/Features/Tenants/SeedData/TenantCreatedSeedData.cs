@@ -122,9 +122,9 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
 
         #region NotificationTemplates
 
-        var notificationTemplateSeed = new 
-                NotificationTemplateTenantSeed(tenantId,_creationBy,_creationTime)
-                .GetNotificationTemplates();
+        var notificationTemplateSeed = new
+                NotificationTemplateTenantSeed(tenantId, _creationBy, _creationTime)
+            .GetNotificationTemplates();
         _uow.NotificationTemplates.AddRange(notificationTemplateSeed);
 
         #endregion
@@ -135,7 +135,70 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
 
         #endregion
 
-        await _uow.SaveChangesAsync(cancellationToken);
+        await using var transaction = await _uow.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            var result = await _uow.SaveChangesAsync(cancellationToken);
+            if (!result.Success)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                throw new Exception("Seeding failed:" + result.Message);
+            }
+
+            result = await SetProjectTypeDefaultNotificationTemplateAsync(cancellationToken);
+            if (!result.Success)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                throw new Exception("Seeding failed:" + result.Message);
+            }
+
+            result = await _uow.SaveChangesAsync(cancellationToken);
+
+            if (!result.Success)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                throw new Exception("Seeding failed:" + result.Message);
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw new Exception("Seeding failed catch:" + ex.Message);
+        }
+    }
+
+    private async Task<Result> SetProjectTypeDefaultNotificationTemplateAsync(CancellationToken cancellationToken)
+    {
+        var projectTypes = await _uow.Items
+            .Where(x => x.TenantId == tenantId)
+            .Where(x => x.CategoryId == (short)Domain.Enums.Categories.ProjectType)
+            .ToListAsync(cancellationToken);
+
+        foreach (var projectType in projectTypes)
+        {
+            var template = await _uow.NotificationTemplates
+                .Where(x => x.Key == ProjectRules.ProjectRulesKey && x.IsBaseTemplate)
+                .SingleAsync(cancellationToken);
+
+            var notification = Domain.NotifyHelper.Notification.CloneTemplate(template);
+            notification.Title += $"({projectType.Title})";
+            _uow.NotificationTemplates.Add(notification);
+            var res = await _uow.SaveChangesAsync(cancellationToken);
+
+            if (res.Success)
+            {
+                projectType.NotificationTemplateId = notification.Id;
+            }
+            else
+            {
+                return res;
+            }
+        }
+
+        return Result.Ok();
     }
 
     #region Users
@@ -308,7 +371,7 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
     }
 
     #endregion
-    
+
     #region ProjectStatus
 
     private ProjectStatus[] GetProjectStatuses()

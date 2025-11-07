@@ -43,9 +43,9 @@ public partial class StudioUnitOfWork(StudioDbContext studioDbContext)
         GC.SuppressFinalize(this);
     }
 
-    public Task<IDbContextTransaction> BeginTransactionAsync()
+    public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken)
     {
-        return _context.Database.BeginTransactionAsync();
+        return _context.Database.BeginTransactionAsync(cancellationToken);
     }
 
     public void UseTenant(int tenantId)

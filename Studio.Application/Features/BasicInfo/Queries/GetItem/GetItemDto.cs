@@ -6,4 +6,6 @@ public class GetItemDto
     public string Title { get; set; }
     public int Priority { get; set; }
     public bool Active { get; set; }
+    public string NotificationTemplateText { get; set; }
+    public string Desc { get; set; }
 }

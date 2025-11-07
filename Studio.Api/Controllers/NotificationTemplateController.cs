@@ -5,6 +5,7 @@ using Studio.Application.Common;
 using Studio.Application.Constants;
 using Studio.Application.Dtos;
 using Studio.Application.Features.NotificationTemplates.Commands.UpdateTemplate;
+using Studio.Application.Features.NotificationTemplates.Commands.UpdateTemplateText;
 using Studio.Application.Features.NotificationTemplates.Queries.GetAllTemplates;
 using Studio.Application.Features.NotificationTemplates.Queries.GetTemplate;
 using Studio.Application.Features.NotificationTemplates.Queries.GetTemplates;
@@ -28,6 +29,11 @@ public class NotificationTemplateController : BaseController
 
     [HttpPut]
     public async Task<ActionResult<Result<long>>> Update([FromBody] UpdateTemplateCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+
+    [HttpPatch]
+    public async Task<ActionResult<Result>> UpdateText([FromBody] UpdateTemplateTextCommand command,
+        CancellationToken ct)
         => await Mediator.Send(command, ct);
 
     [HttpGet]
