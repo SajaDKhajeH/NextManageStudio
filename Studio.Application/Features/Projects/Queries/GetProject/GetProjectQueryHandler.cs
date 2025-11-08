@@ -128,38 +128,58 @@ public class GetProjectQueryHandler(
 
         #region ProjectRules
 
-        var ruleNotifTemp = await uow.NotificationTemplates
-            .Where(x => x.Key == ProjectRules.ProjectRulesKey)
+        var projectTypeRule = await uow.Items
+            .Where(x => x.Id == project.ProjectTypeId)
             .Where(x => x.Active)
-            .Select(x => new { x.Id, x.TemplateText })
-            .SingleOrDefaultAsync(ct);
-
-        project.RulesNotifText = ruleNotifTemp.TemplateText;
-        var sentRuleNotification = await uow.Notifications
-            .Where(x => x.ProjectId == request.Id && x.TemplateId == ruleNotifTemp.Id)
-            .Select(x => new { x.SendAt, x.CreatedBy })
-            .FirstOrDefaultAsync(ct);
-
-        if (sentRuleNotification != null)
-        {
-            project.RulesNotifSendBy =
-                sentRuleNotification.CreatedBy.FirstName + " " + sentRuleNotification.CreatedBy.LastName;
-            project.RulesNotifSendTime = sentRuleNotification.SendAt.ToShamsiWithTime();
-        }
-
-        var acceptedRule = await uow.ProjectAcceptedRules
-            .Where(x => x.ProjectId == request.Id)
             .Select(x => new
             {
                 x.Id,
-                x.CreationTime,
-                x.Customer,
-            }).SingleOrDefaultAsync(ct);
+                x.NotificationTemplateId,
+                x.Desc
+            })
+            .SingleOrDefaultAsync(ct);
 
-        if (acceptedRule != null)
+        project.HasRule = !string.IsNullOrEmpty(projectTypeRule?.Desc);
+
+        if (project.HasRule)
         {
-            project.RulesAgreedTime = acceptedRule.CreationTime.ToShamsiWithTime();
-            project.RulesAgreedBy = acceptedRule.Customer.FirstName + " " + acceptedRule.Customer.LastName;
+            if (projectTypeRule?.NotificationTemplateId != null)
+            {
+                var ruleNotifTemp = await uow.NotificationTemplates
+                    .Where(x => x.Id == projectTypeRule.NotificationTemplateId && x.Active)
+                    .SingleOrDefaultAsync(ct);
+
+                if (ruleNotifTemp != null)
+                {
+                    project.RulesNotifText = ruleNotifTemp.TemplateText;
+                    var sentRuleNotification = await uow.Notifications
+                        .Where(x => x.ProjectId == request.Id && x.TemplateId == ruleNotifTemp.Id)
+                        .Select(x => new { x.SendAt, x.CreatedBy })
+                        .FirstOrDefaultAsync(ct);
+
+                    if (sentRuleNotification != null)
+                    {
+                        project.RulesNotifSendBy =
+                            sentRuleNotification.CreatedBy.FirstName + " " + sentRuleNotification.CreatedBy.LastName;
+                        project.RulesNotifSendTime = sentRuleNotification.SendAt.ToShamsiWithTime();
+                    }
+
+                    var acceptedRule = await uow.ProjectAcceptedRules
+                        .Where(x => x.ProjectId == request.Id)
+                        .Select(x => new
+                        {
+                            x.Id,
+                            x.CreationTime,
+                            x.Customer,
+                        }).SingleOrDefaultAsync(ct);
+
+                    if (acceptedRule != null)
+                    {
+                        project.RulesAgreedTime = acceptedRule.CreationTime.ToShamsiWithTime();
+                        project.RulesAgreedBy = acceptedRule.Customer.FirstName + " " + acceptedRule.Customer.LastName;
+                    }
+                }
+            }
         }
 
         #endregion
