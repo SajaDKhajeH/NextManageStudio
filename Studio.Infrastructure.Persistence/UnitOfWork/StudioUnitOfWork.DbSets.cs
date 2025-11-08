@@ -41,5 +41,6 @@ public partial class StudioUnitOfWork
     public DbSet<ProjectFile> ProjectFiles => _context.Set<ProjectFile>();
     public DbSet<ProjectStatus> ProjectStatuses => _context.Set<ProjectStatus>();
     public DbSet<ProjectCheckListItem> ProjectCheckListItems => _context.Set<ProjectCheckListItem>();
+    public DbSet<ProjectAcceptedRule> ProjectAcceptedRules => _context.Set<ProjectAcceptedRule>();
     public DbSet<ViewFamily> ViewFamilies => _context.Set<ViewFamily>();
 }

@@ -9,6 +9,7 @@ using Studio.Application.Features.Projects.Commands.CreateProject;
 using Studio.Application.Features.Projects.Commands.DeleteProject;
 using Studio.Application.Features.Projects.Commands.FailedProject;
 using Studio.Application.Features.Projects.Commands.SendMessage;
+using Studio.Application.Features.Projects.Commands.SendRulesMessage;
 using Studio.Application.Features.Projects.Commands.SubmitProject;
 using Studio.Application.Features.Projects.Commands.UpdateProject;
 using Studio.Application.Features.Projects.Dtos;
@@ -69,6 +70,10 @@ public class ProjectController : BaseController
     [HttpPost]
     public async Task<ActionResult<Result<List<Result>>>> SendSms(ProjectSendMessageCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
+    [HttpPost]
+    public async Task<ActionResult<Result>> SendRulesSms(SendRulesMessageCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+    
     [HttpGet]
     [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
     public async Task<ActionResult<Result<List<GetFilesDto>>>> GetPhotos([FromQuery] GetFilesQuery query, CancellationToken ct)

@@ -10,15 +10,13 @@ public class UrlClickCommandHandler(
     IStudioUnitOfWork uow
     ) : IRequestHandler<UrlClickCommand, Result<UrlClickDto>>
 {
-    public async Task<Result<UrlClickDto>> Handle(UrlClickCommand request, CancellationToken cancellationToken)
+    public async Task<Result<UrlClickDto>> Handle(UrlClickCommand request, CancellationToken ct)
     {
         var shortUrl = await uow.ShortUrls
             .Where(x => x.Token == request.Token)
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(ct);
 
         var tenantId = currentTenantService.CurrentTenant.TenantId;
-
-
 
         if (shortUrl == null)
         {
@@ -47,7 +45,7 @@ public class UrlClickCommandHandler(
         var merchentCode = await uow.Settings
                 .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.MerchentCode)
                 .Select(x => x.Value)
-                .SingleOrDefaultAsync(cancellationToken);
+                .SingleOrDefaultAsync(ct);
 
         if (string.IsNullOrEmpty(merchentCode))
         {
@@ -59,7 +57,7 @@ public class UrlClickCommandHandler(
         shortUrl.LastClickJsonInfo = JsonSerializer.Serialize(request.ClickInfo);
         shortUrl.UsedAt = DateTime.UtcNow;
 
-        var result = await uow.SaveChangesAsync(cancellationToken);
+        var result = await uow.SaveChangesAsync(ct);
 
         if (!result.Success)
         {
@@ -71,7 +69,7 @@ public class UrlClickCommandHandler(
         var family = await uow.Families
             .Where(x => x.Id == json.FamilyId)
             .Select(x => new { x.Title })
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(ct);
 
         if (family == null)
         {
@@ -82,7 +80,7 @@ public class UrlClickCommandHandler(
         var person = await uow.Persons
             .Where(x => x.Id == json.PersonId)
             .Select(x => new { x.Mobile })
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(ct);
 
         if (person == null)
         {
@@ -91,7 +89,7 @@ public class UrlClickCommandHandler(
 
         bool isPaid = await uow.OnlinePayments
             .Where(x => x.ShortUrlId == shortUrl.Id && x.VerifiedSuccess)
-            .AnyAsync(cancellationToken);
+            .AnyAsync(ct);
 
         if (isPaid)
         {

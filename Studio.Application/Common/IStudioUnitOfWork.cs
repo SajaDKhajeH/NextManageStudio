@@ -48,5 +48,6 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<ProjectFile> ProjectFiles { get; }
     public DbSet<ProjectStatus> ProjectStatuses { get; }
     public DbSet<ProjectCheckListItem> ProjectCheckListItems { get; }
+    public DbSet<ProjectAcceptedRule> ProjectAcceptedRules { get; }
     public DbSet<ViewFamily> ViewFamilies { get; }
 }

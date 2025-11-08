@@ -10,7 +10,7 @@ namespace Studio.Infrastructure.Persistence.Extensions;
 public static class ModelBuilderExtentions
 {
     public static void RegisterAllEntities<BaseType>(this ModelBuilder modelBuilder,
-                                                     params Assembly[] assemblies) where BaseType : class
+        params Assembly[] assemblies) where BaseType : class
     {
         IEnumerable<Type> types = assemblies.SelectMany(a => a.GetExportedTypes())
             .Where(c => c.IsClass && !c.IsAbstract && c.IsPublic);
@@ -20,6 +20,7 @@ public static class ModelBuilderExtentions
             modelBuilder.Entity(type);
         }
     }
+
     public static void AddGlobalFilters(this ModelBuilder modelBuilder, int tenantId)
     {
         modelBuilder.Entity<Person>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
@@ -35,9 +36,12 @@ public static class ModelBuilderExtentions
         modelBuilder.Entity<Schedule>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
         modelBuilder.Entity<Domain.Entities.File>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
 
-        modelBuilder.Entity<Project>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false && x.SubmitStatus == Domain.Enums.ProjectSubmitStatus.Submitted);
+        modelBuilder.Entity<Project>().HasQueryFilter(x =>
+            x.TenantId == tenantId && x.Deleted == false &&
+            x.SubmitStatus == Domain.Enums.ProjectSubmitStatus.Submitted);
         modelBuilder.Entity<ProjectStatus>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
         modelBuilder.Entity<ProjectLog>().HasQueryFilter(x => x.TenantId == tenantId);
+        modelBuilder.Entity<ProjectAcceptedRule>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
 
         modelBuilder.Entity<Setting>().HasQueryFilter(x => x.TenantId == tenantId);
 

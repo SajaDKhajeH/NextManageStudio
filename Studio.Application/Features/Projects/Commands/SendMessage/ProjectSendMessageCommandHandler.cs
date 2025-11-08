@@ -11,7 +11,7 @@ public class ProjectSendMessageCommandHandler(
 {
     public async Task<Result<List<Result>>> Handle(ProjectSendMessageCommand request, CancellationToken ct)
     {
-        bool hasSmsService = await settingRepo.HasSmsConfigAsync(ct);
+        var hasSmsService = await settingRepo.HasSmsConfigAsync(ct);
         if (!hasSmsService)
         {
             return Result<List<Result>>.Failed("سرویس پیامک برای شما فعال نیست");
@@ -24,7 +24,7 @@ public class ProjectSendMessageCommandHandler(
                     x.Id,
                     x.FamilyId,
                     x.StatusId,
-                    DebitPrice = x.Family.Transactions.Sum(x => x.BedPrice - x.BesPrice)
+                    DebitPrice = x.Family.Transactions.Sum(y => y.BedPrice - y.BesPrice)
                 }).ToListAsync(ct);
 
         if (projects.Count != request.ProjectIds.Count())
