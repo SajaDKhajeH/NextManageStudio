@@ -18,19 +18,20 @@ public class ProjectSendMessageCommandHandler(
         }
 
         var projects = await uow.Projects
-                .Where(x => request.ProjectIds.Contains(x.Id))
-                .Select(x => new
-                {
-                    x.Id,
-                    x.FamilyId,
-                    x.StatusId,
-                    DebitPrice = x.Family.Transactions.Sum(y => y.BedPrice - y.BesPrice)
-                }).ToListAsync(ct);
+            .Where(x => request.ProjectIds.Contains(x.Id))
+            .Select(x => new
+            {
+                x.Id,
+                x.FamilyId,
+                x.StatusId,
+                DebitPrice = x.Family.Transactions.Sum(y => y.BedPrice - y.BesPrice)
+            }).ToListAsync(ct);
 
         if (projects.Count != request.ProjectIds.Count())
         {
             return Result<List<Result>>.Failed("درخواست نامعتبر است!");
         }
+
         if (request.ProjectStatusId > 0 && !projects.TrueForAll(x => x.StatusId == request.ProjectStatusId))
         {
             return Result<List<Result>>.Failed("درخواست نامعتبر است!!!");
@@ -53,7 +54,8 @@ public class ProjectSendMessageCommandHandler(
         }
 
         if (results.Any(x => x.IsFailure))
-            return Result<List<Result>>.Failed(string.Join(Environment.NewLine, results.Where(x => x.IsFailure).Select(x => x.Message)));
+            return Result<List<Result>>.Failed(string.Join(Environment.NewLine,
+                results.Where(x => x.IsFailure).Select(x => x.Message)));
 
         return Result<List<Result>>.Ok(results);
     }

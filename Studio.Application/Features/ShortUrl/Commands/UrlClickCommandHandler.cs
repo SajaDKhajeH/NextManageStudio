@@ -87,8 +87,13 @@ public class UrlClickCommandHandler(
     {
         var json = JsonSerializer.Deserialize<ShortUrlProjectRuleInfo>(shortUrl.JsonData);
         var project = await uow.Projects
+            .Include(x => x.ProjectType)
             .Where(x => x.Id == json.ProjectId)
-            .Select(x => new { x.ProjectTypeId })
+            .Select(x => new
+            {
+                x.ProjectTypeId,
+                ProjectTypeTitle = x.ProjectType.Title,
+            })
             .SingleOrDefaultAsync(ct);
 
         if (project == null)
@@ -102,7 +107,8 @@ public class UrlClickCommandHandler(
             .FirstOrDefaultAsync(ct);
         return Result<UrlClickDto>.Ok(new UrlClickDto()
         {
-            Title = rulesText
+            Title = project.ProjectTypeTitle,
+            Text = rulesText
         });
     }
 

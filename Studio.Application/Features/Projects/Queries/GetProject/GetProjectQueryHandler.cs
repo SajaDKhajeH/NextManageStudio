@@ -19,7 +19,7 @@ public class GetProjectQueryHandler(
 {
     public async Task<Result<CreateProjectCommand>> Handle(GetProjectQuery request, CancellationToken ct)
     {
-        string baseUrl = await settingRepo.GetBaseUrlAsync(ct);
+        var baseUrl = await settingRepo.GetBaseUrlAsync(ct);
         var project = await uow.Projects
             .Where(x => x.Id == request.Id)
             .Select(x => new CreateProjectCommand

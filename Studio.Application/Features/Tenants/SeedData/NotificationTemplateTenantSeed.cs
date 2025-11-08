@@ -295,10 +295,10 @@ internal class NotificationTemplateTenantSeed(
             },new()
             {
                 Key = ProjectRules.ProjectRulesKey,
-                Title ="قوانین پروژه",
+                Title ="قوانین نوع پروژه",
                 Keywords = ProjectRules.Keys.GetAllKeys,
                 DescForUser = "قوانین پروژه",
-                TemplateText = "متن پیشفرض قوانین"
+                TemplateText = "سلام {{عنوان خانواده}} عزیز\nلطفا از طریق لینک زیر قوانین مربوط به پروژه خود را بخوانید و تایید کنید\n{{لینک قوانین}}"
             },
         ];
         for (var i = 0; i < notificationTemplates.Length; i++)

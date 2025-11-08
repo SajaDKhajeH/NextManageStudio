@@ -30,12 +30,15 @@ public class SendRulesMessageCommandHandler(
         var projectId = request.ProjectIds[0];
 
         var project = await uow.Projects
+            .Include(x => x.ProjectType)
             .Where(x => x.Id == projectId)
             .Select(x => new
             {
                 x.Id,
                 x.FamilyId,
                 x.TenantId,
+                x.StartDate,
+                ProjectTypeTitle = x.ProjectType.Title
             }).SingleOrDefaultAsync(ct);
         if (project == null)
         {
@@ -71,7 +74,6 @@ public class SendRulesMessageCommandHandler(
             return Result<List<Result>>.Failed("شماره موبایلی برای پدر و مادر این خانواده ثبت نشده!");
         }
 
-        // //Panels/Customer/ProjectRules.aspx?id=guid
         var persons = new List<PersonForSendSMS>();
 
         if (request.SendToFather && family.FatherId.HasValue && family.FatherMobile.IsValidMobile())
@@ -112,7 +114,9 @@ public class SendRulesMessageCommandHandler(
             {
                 [NotificationPlaceholder.RulesUrl] = url,
                 [NotificationPlaceholder.PersonTitle] = person.PersonTitle,
-                [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle
+                [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle,
+                [NotificationPlaceholder.ProjectType] = project.ProjectTypeTitle,
+                [NotificationPlaceholder.ProjectStartDate] = project.StartDate
             };
             var text = renderer.Render(request.Message, values);
 
