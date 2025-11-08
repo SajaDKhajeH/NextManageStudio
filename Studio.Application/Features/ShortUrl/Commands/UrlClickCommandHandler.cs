@@ -1,14 +1,16 @@
-﻿using Studio.Application.Common.Interfaces;
+﻿using System.Security.Cryptography;
+using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Shared.Constants;
 using System.Text.Json;
+using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.ShortUrl.Commands;
 
 public class UrlClickCommandHandler(
     ICurrentTenantService currentTenantService,
     IStudioUnitOfWork uow
-    ) : IRequestHandler<UrlClickCommand, Result<UrlClickDto>>
+) : IRequestHandler<UrlClickCommand, Result<UrlClickDto>>
 {
     public async Task<Result<UrlClickDto>> Handle(UrlClickCommand request, CancellationToken ct)
     {
@@ -42,16 +44,18 @@ public class UrlClickCommandHandler(
             return Result<UrlClickDto>.Failed("درخوست عیجیبیست!!!");
         }
 
-        var merchentCode = await uow.Settings
+        if (shortUrl.ShortUrlType == ShortUrlTypes.Payment)
+        {
+            var merchentCode = await uow.Settings
                 .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.MerchentCode)
                 .Select(x => x.Value)
                 .SingleOrDefaultAsync(ct);
 
-        if (string.IsNullOrEmpty(merchentCode))
-        {
-            return Result<UrlClickDto>.Failed("مرچنت کد یافت نشد!!!");
+            if (string.IsNullOrEmpty(merchentCode))
+            {
+                return Result<UrlClickDto>.Failed("مرچنت کد یافت نشد!!!");
+            }
         }
-
 
 
         shortUrl.LastClickJsonInfo = JsonSerializer.Serialize(request.ClickInfo);
@@ -64,6 +68,46 @@ public class UrlClickCommandHandler(
             return Result<UrlClickDto>.Failed(result.Message);
         }
 
+        if (shortUrl.ShortUrlType == ShortUrlTypes.Payment)
+        {
+            return await PaymentDetailsAsync(shortUrl, ct);
+        }
+        else if (shortUrl.ShortUrlType == ShortUrlTypes.RulesAcceptance)
+        {
+            return await RulesAcceptanceAsync(shortUrl, ct);
+        }
+        else
+        {
+            return Result<UrlClickDto>.Failed("unknown short url type");
+        }
+    }
+
+    private async Task<Result<UrlClickDto>> RulesAcceptanceAsync(Domain.Entities.ShortUrl shortUrl,
+        CancellationToken ct)
+    {
+        var json = JsonSerializer.Deserialize<ShortUrlProjectRuleInfo>(shortUrl.JsonData);
+        var project = await uow.Projects
+            .Where(x => x.Id == json.ProjectId)
+            .Select(x => new { x.ProjectTypeId })
+            .SingleOrDefaultAsync(ct);
+
+        if (project == null)
+        {
+            return Result<UrlClickDto>.Failed("پروژه ای با این شناسه یافت نشد!");
+        }
+
+        var rulesText = await uow.Items
+            .Where(x => x.Id == project.ProjectTypeId)
+            .Select(x => x.Desc)
+            .FirstOrDefaultAsync(ct);
+        return Result<UrlClickDto>.Ok(new UrlClickDto()
+        {
+            Title = rulesText
+        });
+    }
+
+    private async Task<Result<UrlClickDto>> PaymentDetailsAsync(Domain.Entities.ShortUrl shortUrl, CancellationToken ct)
+    {
         var json = JsonSerializer.Deserialize<ShortUrlPaymentInfo>(shortUrl.JsonData);
 
         var family = await uow.Families

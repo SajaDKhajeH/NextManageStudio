@@ -6,14 +6,18 @@ public class ShortUrl : CreateableEntity
     {
         IsActive = true;
     }
-    public ShortUrl(string token, string url, string jsonData, DateTime expiresAt, int tenantId) : this()
+
+    public ShortUrl(string token, string url, string jsonData, DateTime expiresAt, int tenantId,
+        ShortUrlTypes shortUrlType) : this()
     {
         Token = token;
         Url = url;
         JsonData = jsonData;
         ExpiresAt = expiresAt;
         TenantId = tenantId;
+        ShortUrlType = shortUrlType;
     }
+
     public int TenantId { get; set; }
     public string Token { get; set; }
     public string Url { get; set; }
@@ -22,4 +26,5 @@ public class ShortUrl : CreateableEntity
     public string LastClickJsonInfo { get; set; }
     public DateTime? UsedAt { get; set; }
     public bool IsActive { get; set; }
+    public ShortUrlTypes ShortUrlType { get; set; }
 }

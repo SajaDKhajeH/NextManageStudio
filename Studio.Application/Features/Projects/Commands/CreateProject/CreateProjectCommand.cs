@@ -27,6 +27,7 @@ public class CreateProjectCommand : IProjectUpsert, IRequest<Result<long>>
     public List<ProjectBeneficiaryModel> Beneficiaries { get; set; }
     public bool HasRule { get; set; }
     public string RulesNotifText { get; set; }
+    public string RulesNotifKeywords { get; set; }
     public string RulesNotifSendTime { get; set; }
     public string RulesNotifSendBy { get; set; }
     public string RulesAgreedBy { get; set; }

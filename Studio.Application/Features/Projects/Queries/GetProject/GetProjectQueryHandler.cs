@@ -136,8 +136,7 @@ public class GetProjectQueryHandler(
                 x.Id,
                 x.NotificationTemplateId,
                 x.Desc
-            })
-            .SingleOrDefaultAsync(ct);
+            }) .SingleOrDefaultAsync(ct);
 
         project.HasRule = !string.IsNullOrEmpty(projectTypeRule?.Desc);
 
@@ -152,6 +151,7 @@ public class GetProjectQueryHandler(
                 if (ruleNotifTemp != null)
                 {
                     project.RulesNotifText = ruleNotifTemp.TemplateText;
+                    project.RulesNotifKeywords = ruleNotifTemp.Keywords;
                     var sentRuleNotification = await uow.Notifications
                         .Where(x => x.ProjectId == request.Id && x.TemplateId == ruleNotifTemp.Id)
                         .Select(x => new { x.SendAt, x.CreatedBy })

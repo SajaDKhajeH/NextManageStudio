@@ -12,6 +12,7 @@ public class ProjectRulesAcceptanceCreateCommandHandler(
 {
     public async Task<Result> Handle(ProjectRulesAcceptanceCreateCommand request, CancellationToken ct)
     {
+        await Task.Delay(1001);
         var shortUrl = await uow.ShortUrls
             .Where(x => x.Token == request.Token)
             .SingleOrDefaultAsync(ct);
@@ -36,20 +37,9 @@ public class ProjectRulesAcceptanceCreateCommandHandler(
             }
         }
 
-
         if (shortUrl.TenantId != tenantId)
         {
             return Result.Failed("درخوست عیجیبیست!!!");
-        }
-
-        shortUrl.LastClickJsonInfo = JsonSerializer.Serialize(request.ClickInfo);
-        shortUrl.UsedAt = DateTime.UtcNow;
-
-        var result = await uow.SaveChangesAsync(ct);
-
-        if (!result.Success)
-        {
-            return Result.Failed(result.Message);
         }
 
         var json = JsonSerializer.Deserialize<ShortUrlProjectRuleInfo>(shortUrl.JsonData);
@@ -63,6 +53,14 @@ public class ProjectRulesAcceptanceCreateCommandHandler(
         {
             return Result.Failed("پروژه ای با این شناسه یافت نشد!");
         }
+        
+        var accepted = await uow.ProjectAcceptedRules
+            .Where(x => x.ProjectId == json.ProjectId && x.CustomerId == json.CustomerId)
+            .AnyAsync(ct);
+        if (accepted)
+        {
+            return  Result.Failed("قوانین را قبلاً تأیید کردید!");
+        }
 
         var rulesText = await uow.Items
             .Where(x => x.Id == project.ProjectTypeId)
@@ -73,7 +71,8 @@ public class ProjectRulesAcceptanceCreateCommandHandler(
             json.CustomerId,
             json.ProjectId,
             project.ProjectTypeId,
-            rulesText
+            rulesText,
+            createdById: json.CustomerId
         );
 
         uow.ProjectAcceptedRules.Add(rule);

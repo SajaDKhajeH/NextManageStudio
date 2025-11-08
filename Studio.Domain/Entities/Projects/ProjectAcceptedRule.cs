@@ -2,12 +2,14 @@
 
 public class ProjectAcceptedRule : BaseEntity
 {
-    public ProjectAcceptedRule(long customerId, long projectId, long projectTypeId, string acceptedDesc)
+    public ProjectAcceptedRule(long customerId, long projectId, long projectTypeId, string acceptedDesc,
+        long createdById)
     {
         CustomerId = customerId;
         ProjectId = projectId;
         ProjectTypeId = projectTypeId;
         AcceptedDesc = acceptedDesc;
+        CreatedById = createdById;
     }
 
     public long CustomerId { get; set; }

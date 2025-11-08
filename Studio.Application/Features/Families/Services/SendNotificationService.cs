@@ -3,6 +3,7 @@ using Studio.Application.Dtos;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
+using Studio.Domain.Enums;
 using Studio.Domain.Repositories;
 using Studio.Shared.Extentions;
 
@@ -78,7 +79,7 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
         {
             var res = new Result();
             shortUrlPaymentInfo.PersonId = person.Id;
-            var url = await shortUrlRepo.GenerateUrlAsync(shortUrlPaymentInfo, ct);
+            var url = await shortUrlRepo.GenerateUrlAsync(shortUrlPaymentInfo, ShortUrlTypes.Payment, ct);
 
             var values = new Dictionary<NotificationPlaceholder, string>()
             {

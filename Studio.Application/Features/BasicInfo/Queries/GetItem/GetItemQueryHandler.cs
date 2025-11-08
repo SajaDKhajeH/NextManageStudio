@@ -5,12 +5,15 @@ public class GetItemQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetIte
     public async Task<Result<GetItemDto>> Handle(GetItemQuery request, CancellationToken ct)
     {
         var item = await uow.Items
-        .FirstOrDefaultAsync(x => x.Id == request.Id, ct);
+            .Include(x => x.NotificationTemplate)
+            .Where(x => x.Id == request.Id)
+            .FirstOrDefaultAsync(ct);
 
         if (item == null)
         {
             return Result<GetItemDto>.Failed("Record with ID {request.Id} not found.");
         }
+
         return Result<GetItemDto>.Ok(new GetItemDto
         {
             Id = item.Id,

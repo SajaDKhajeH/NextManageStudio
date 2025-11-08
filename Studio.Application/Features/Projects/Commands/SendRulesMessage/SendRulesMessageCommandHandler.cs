@@ -5,6 +5,7 @@ using Studio.Application.Features.Notification.Commands.CreatePaymentNotificatio
 using Studio.Application.Features.Projects.Commands.SendMessage;
 using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
+using Studio.Domain.Enums;
 using Studio.Domain.Repositories;
 using Studio.Shared.Extentions;
 
@@ -16,32 +17,34 @@ public class SendRulesMessageCommandHandler(
     INotificationTemplateRenderer renderer,
     IShortUrlRepo shortUrlRepo,
     ISettingRepo settingRepo)
-    : IRequestHandler<SendRulesMessageCommand, Result>
+    : IRequestHandler<SendRulesMessageCommand, Result<List<Result>>>
 {
-    public async Task<Result> Handle(SendRulesMessageCommand request, CancellationToken ct)
+    public async Task<Result<List<Result>>> Handle(SendRulesMessageCommand request, CancellationToken ct)
     {
         var hasSmsService = await settingRepo.HasSmsConfigAsync(ct);
         if (!hasSmsService)
         {
-            return Result.Failed("سرویس پیامک برای شما فعال نیست");
+            return Result<List<Result>>.Failed("سرویس پیامک برای شما فعال نیست");
         }
 
+        var projectId = request.ProjectIds[0];
+
         var project = await uow.Projects
-            .Where(x => x.Id == request.ProjectId)
-            .Select(x=>new
+            .Where(x => x.Id == projectId)
+            .Select(x => new
             {
                 x.Id,
                 x.FamilyId,
                 x.TenantId,
-            }) .SingleOrDefaultAsync(ct);
+            }).SingleOrDefaultAsync(ct);
         if (project == null)
         {
-            return Result.Failed("شناسه پروژه معتبر نیست");
+            return Result<List<Result>>.Failed("شناسه پروژه معتبر نیست");
         }
 
         var family = await uow.Families
             .Where(x => x.Id == project.FamilyId)
-            .Select(x=>new
+            .Select(x => new
             {
                 x.FatherId,
                 x.MotherId,
@@ -55,35 +58,35 @@ public class SendRulesMessageCommandHandler(
 
         if (family == null)
         {
-            return Result.Failed("خانواده یافت نشد!");
+            return Result<List<Result>>.Failed("خانواده یافت نشد!");
         }
 
         if (!family.FatherId.HasValue && !family.MotherId.HasValue)
         {
-            return Result.Failed("پدر و مادر برای این خانواده تعریف نشده!");
+            return Result<List<Result>>.Failed("پدر و مادر برای این خانواده تعریف نشده!");
         }
 
         if (!family.FatherMobile.IsValidMobile() && !family.MotherMobile.IsValidMobile())
         {
-            return Result.Failed("شماره موبایلی برای پدر و مادر این خانواده ثبت نشده!");
+            return Result<List<Result>>.Failed("شماره موبایلی برای پدر و مادر این خانواده ثبت نشده!");
         }
 
         // //Panels/Customer/ProjectRules.aspx?id=guid
         var persons = new List<PersonForSendSMS>();
 
-        if (family.FatherId.HasValue && family.FatherMobile.IsValidMobile())
+        if (request.SendToFather && family.FatherId.HasValue && family.FatherMobile.IsValidMobile())
         {
             persons.Add(new PersonForSendSMS()
             {
                 Id = family.FatherId.Value,
                 FamilyTitle = family.Title,
                 Mobile = family.FatherMobile,
-                PersonTitle =family.FatherName,
+                PersonTitle = family.FatherName,
                 TenantId = project.TenantId
             });
         }
 
-        if (family.MotherId.HasValue && family.MotherMobile.IsValidMobile())
+        if (request.SendToMother && family.MotherId.HasValue && family.MotherMobile.IsValidMobile())
         {
             persons.Add(new PersonForSendSMS()
             {
@@ -95,20 +98,23 @@ public class SendRulesMessageCommandHandler(
             });
         }
 
+        var res = new Result();
+        var results = new List<Result>();
         foreach (var person in persons)
         {
             var url = await shortUrlRepo.GenerateUrlAsync(new ShortUrlProjectRuleInfo
             {
-                ProjectId = request.ProjectId,
+                ProjectId = projectId,
                 CustomerId = person.Id
-            }, ct);
+            }, ShortUrlTypes.RulesAcceptance, ct);
 
             var values = new Dictionary<NotificationPlaceholder, string>()
             {
-                [NotificationPlaceholder.Url] = url,
+                [NotificationPlaceholder.RulesUrl] = url,
+                [NotificationPlaceholder.PersonTitle] = person.PersonTitle,
                 [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle
             };
-            var text = renderer.Render(request.Text, values);
+            var text = renderer.Render(request.Message, values);
 
             var notif = new Domain.Entities.Notification
             {
@@ -132,23 +138,24 @@ public class SendRulesMessageCommandHandler(
                     notif.SentTime = DateTime.Now;
                     notif.SuccessId = data.MessageId;
                     notif.Cost = data.Cost;
-                    //res.Success = true;
+                    res.Success = true;
                 }
                 else
                 {
                     notif.FailedTime = DateTime.Now;
                     notif.FailedText = sendSMSRes.Message;
-                    // res = new Result()
-                    // {
-                    //     Success = false,
-                    //     Message = $"عدم ارسال برای خانواده {person.FamilyTitle} به علت: {sendSMSRes.Message}"
-                    // };
+                    res = new Result()
+                    {
+                        Success = false,
+                        Message = $"عدم ارسال برای خانواده {person.FamilyTitle} به علت: {sendSMSRes.Message}"
+                    };
                 }
 
+                results.Add(res);
                 await uow.SaveChangesAsync(ct);
             }
         }
 
-        return Result.Ok();
+        return Result<List<Result>>.Ok(results);
     }
 }

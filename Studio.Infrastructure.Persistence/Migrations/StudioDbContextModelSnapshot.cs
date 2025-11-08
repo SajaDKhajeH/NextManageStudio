@@ -2311,6 +2311,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsUnicode(true)
                         .HasColumnType("nvarchar(4000)");
 
+                    b.Property<byte>("ShortUrlType")
+                        .HasColumnType("tinyint");
+
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
