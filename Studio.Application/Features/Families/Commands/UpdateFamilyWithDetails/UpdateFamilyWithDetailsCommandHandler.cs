@@ -20,7 +20,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                     var duplicateFatherMobileId = await uow.Persons
                         .Where(x => x.Mobile == request.Father.Mobile)
                         .Select(x => x.Id)
-                        .SingleOrDefaultAsync(ct);
+                        .FirstOrDefaultAsync(ct);
 
                     if (duplicateFatherMobileId != 0)
                     {
@@ -86,7 +86,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                     var duplicateMotherMobileId = await uow.Persons
                         .Where(x => x.Mobile == request.Mother.Mobile)
                         .Select(x => x.Id)
-                        .SingleOrDefaultAsync(ct);
+                        .FirstOrDefaultAsync(ct);
 
                     if (duplicateMotherMobileId != 0)
                     {
