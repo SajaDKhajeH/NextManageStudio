@@ -146,6 +146,7 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
                 .SingleAsync(ct);
 
             notification = Domain.NotifyHelper.Notification.CloneTemplate(template);
+            notification.Active = true;
             notification.Title += $"({item.Title})";
 
             uow.NotificationTemplates.Add(notification);
