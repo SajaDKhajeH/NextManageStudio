@@ -160,6 +160,6 @@ public class SendRulesMessageCommandHandler(
             }
         }
 
-        return Result<List<Result>>.Ok(results);
+        return Result<List<Result>>.Ok(results.Where(x => x.IsFailure).ToList());
     }
 }
