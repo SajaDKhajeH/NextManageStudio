@@ -10,7 +10,7 @@ public class ProjectConfig : IEntityTypeConfiguration<Project>
     public void Configure(EntityTypeBuilder<Project> entity)
     {
         entity.SetBaseEntityConfig();
-
+        
         entity.Property(x => x.Title)
             .HasMaxLength(255)
             .IsRequired();

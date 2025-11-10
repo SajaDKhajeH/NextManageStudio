@@ -1,4 +1,5 @@
 ﻿using Studio.Domain.Enums;
+using Studio.Domain.NotifyHelper;
 
 namespace Studio.Application.Notifications.Placeholders;
 
@@ -11,11 +12,14 @@ public enum NotificationPlaceholder
     PersonTitle,
     Price,
     Url,
+    RulesUrl,
     MotherName,
     FatherName,
     Date,
     Time,
-    CancelReason
+    CancelReason,
+    ProjectStartDate,
+    ProjectType
 }
 
 public static class NotificationPlaceholderExtensions
@@ -27,9 +31,12 @@ public static class NotificationPlaceholderExtensions
         placeholder switch
         {
             NotificationPlaceholder.FamilyTitle => NotificationTemplateKeyWords.FamilyTitle,
-            NotificationPlaceholder.PersonTitle => "{{نام پرسنل}}",
+            NotificationPlaceholder.PersonTitle => NotificationTemplateKeyWords.PersonTitle,
             NotificationPlaceholder.Price => "{{مبلغ}}",
             NotificationPlaceholder.Url => "{{لینک}}",
+            NotificationPlaceholder.RulesUrl => ProjectRules.Keys.RulesUrl,
+            NotificationPlaceholder.ProjectStartDate => ProjectRules.Keys.StartDate,
+            NotificationPlaceholder.ProjectType => ProjectRules.Keys.ProjectType,
             NotificationPlaceholder.MotherName => NotificationTemplateKeyWords.MotherName,
             NotificationPlaceholder.FatherName => NotificationTemplateKeyWords.FatherName,
             NotificationPlaceholder.Date => "{{تاریخ}}",

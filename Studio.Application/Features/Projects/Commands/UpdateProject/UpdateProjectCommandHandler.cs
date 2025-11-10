@@ -1,7 +1,9 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
+using Studio.Application.Features.Projects.Events;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
+using Studio.Domain.Events;
 using Studio.Domain.ValueObjects;
 using Studio.Shared.Extentions;
 using System.Text;
@@ -11,7 +13,8 @@ namespace Studio.Application.Features.Projects.Commands.UpdateProject;
 public class UpdateProjectCommandHandler(
     IStudioUnitOfWork uow,
     IProjectActivityLogger activityLogger,
-    ICurrentUserService currentUserService
+    ICurrentUserService currentUserService,
+    IDomainEventDispatcher domainEventDispatcher
 ) : IRequestHandler<UpdateProjectCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(UpdateProjectCommand request, CancellationToken ct)
@@ -81,6 +84,7 @@ public class UpdateProjectCommandHandler(
         project.SubmitStatus = ProjectSubmitStatus.Submitted;
         project.Title = request.ProjectTitle;
         project.FamilyId = request.FamilyId;
+        bool isStartDateChanged = project.StartDate != startDate.Date;
         project.StartDate = startDate.Date;
         project.StartDateMiladi = startDate.MiladiDate.Value;
         project.EndDate = endDate.Date;
@@ -236,8 +240,24 @@ public class UpdateProjectCommandHandler(
             await activityLogger.LogAsync(project.Id, logMsg, LogTypes.EditProject, result.Success);
         }
 
+        if(isStartDateChanged)
+        {
+            project.AddDomainEvent(new CreateOrUpdateProjectEvent
+            {
+                IsCreate = false,
+                ProjectId = project.Id,
+                StartDate = project.StartDate
+            });
+        }
+
         if (!result.Success)
+        {
+            project.ClearDomainEvents();
             return result.Failed<long>();
+        }
+
+        await domainEventDispatcher.DispatchEventsAsync(project.DomainEvents, ct);
+        project.ClearDomainEvents();
 
         return Result<long>.Ok(project.Id);
     }

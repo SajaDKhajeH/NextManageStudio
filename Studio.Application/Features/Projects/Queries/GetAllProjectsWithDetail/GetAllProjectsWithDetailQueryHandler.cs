@@ -1,4 +1,5 @@
-﻿using Studio.Domain.ValueObjects;
+﻿using Studio.Application.Specifications;
+using Studio.Domain.ValueObjects;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
@@ -63,6 +64,18 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
         if (request.OnlyForce)
         {
             projectsQuery = projectsQuery.Where(x => x.IsForce);
+        }
+
+        if (request.RulesNotAgreed)
+        {
+            projectsQuery = projectsQuery
+                .WhereRulesSmsSent(uow)
+                .WhereRulesNotAgreed(uow);
+        }
+
+        if (request.RulesSmsNotSent)
+        {
+            projectsQuery = projectsQuery.WhereRulesSmsSent(uow);
         }
 
         var projects = await projectsQuery

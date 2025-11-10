@@ -1,16 +1,22 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Projects.Events;
+using Studio.Domain.Events;
 
 namespace Studio.Application.Features.Projects.Commands.SubmitProject;
 
-public class SubmitProjectCommandHandler(IStudioUnitOfWork uow, ICurrentTenantService currentTenantService) : IRequestHandler<SubmitProjectCommand, Result>
+public class SubmitProjectCommandHandler(
+    IStudioUnitOfWork uow,
+    ICurrentTenantService currentTenantService,
+    IDomainEventDispatcher domainEventDispatcher
+    ) : IRequestHandler<SubmitProjectCommand, Result>
 {
-    public async Task<Result> Handle(SubmitProjectCommand request, CancellationToken cancellationToken)
+    public async Task<Result> Handle(SubmitProjectCommand request, CancellationToken ct)
     {
         var tenantId = currentTenantService.CurrentTenant.TenantId;
         var project = await uow.Projects
             .IgnoreQueryFilters()
             .Where(x => x.Deleted == false && x.TenantId == tenantId && x.Id == request.Id)
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(ct);
 
         if (project == null)
         {
@@ -24,7 +30,22 @@ public class SubmitProjectCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSe
 
         project.SubmitStatus = Domain.Enums.ProjectSubmitStatus.Submitted;
 
-        var result = await uow.SaveChangesAsync(cancellationToken);
+        project.AddDomainEvent(new CreateOrUpdateProjectEvent
+        {
+            IsCreate = true,
+            StartDate = project.StartDate,
+            ProjectId = project.Id
+        });
+        
+        var result = await uow.SaveChangesAsync(ct);
+        if (!result.Success)
+        {
+            project.ClearDomainEvents();
+        }
+        
+        await domainEventDispatcher.DispatchEventsAsync(project.DomainEvents, ct);
+        project.ClearDomainEvents();
+        
         return result;
     }
 }

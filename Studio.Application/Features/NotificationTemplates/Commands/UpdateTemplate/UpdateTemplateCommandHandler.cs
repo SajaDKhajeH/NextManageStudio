@@ -2,12 +2,12 @@
 
 public class UpdateTemplateCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<UpdateTemplateCommand, Result<long>>
 {
-    public async Task<Result<long>> Handle(UpdateTemplateCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(UpdateTemplateCommand request, CancellationToken ct)
     {
         var tmp = await uow.NotificationTemplates
             .Include(x => x.Users)
             .Where(x => x.Id == request.Id)
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(ct);
 
         if (tmp == null)
         {
@@ -32,7 +32,7 @@ public class UpdateTemplateCommandHandler(IStudioUnitOfWork uow) : IRequestHandl
 
         uow.NotificationTemplates.Update(tmp);
 
-        var result = await uow.SaveChangesAsync(cancellationToken);
+        var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
         {
             return Result<long>.Failed(result.Message);

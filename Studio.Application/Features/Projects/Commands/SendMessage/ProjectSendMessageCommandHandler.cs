@@ -11,26 +11,27 @@ public class ProjectSendMessageCommandHandler(
 {
     public async Task<Result<List<Result>>> Handle(ProjectSendMessageCommand request, CancellationToken ct)
     {
-        bool hasSmsService = await settingRepo.HasSmsConfigAsync(ct);
+        var hasSmsService = await settingRepo.HasSmsConfigAsync(ct);
         if (!hasSmsService)
         {
             return Result<List<Result>>.Failed("سرویس پیامک برای شما فعال نیست");
         }
 
         var projects = await uow.Projects
-                .Where(x => request.ProjectIds.Contains(x.Id))
-                .Select(x => new
-                {
-                    x.Id,
-                    x.FamilyId,
-                    x.StatusId,
-                    DebitPrice = x.Family.Transactions.Sum(x => x.BedPrice - x.BesPrice)
-                }).ToListAsync(ct);
+            .Where(x => request.ProjectIds.Contains(x.Id))
+            .Select(x => new
+            {
+                x.Id,
+                x.FamilyId,
+                x.StatusId,
+                DebitPrice = x.Family.Transactions.Sum(y => y.BedPrice - y.BesPrice)
+            }).ToListAsync(ct);
 
         if (projects.Count != request.ProjectIds.Count())
         {
             return Result<List<Result>>.Failed("درخواست نامعتبر است!");
         }
+
         if (request.ProjectStatusId > 0 && !projects.TrueForAll(x => x.StatusId == request.ProjectStatusId))
         {
             return Result<List<Result>>.Failed("درخواست نامعتبر است!!!");
@@ -53,7 +54,8 @@ public class ProjectSendMessageCommandHandler(
         }
 
         if (results.Any(x => x.IsFailure))
-            return Result<List<Result>>.Failed(string.Join(Environment.NewLine, results.Where(x => x.IsFailure).Select(x => x.Message)));
+            return Result<List<Result>>.Failed(string.Join(Environment.NewLine,
+                results.Where(x => x.IsFailure).Select(x => x.Message)));
 
         return Result<List<Result>>.Ok(results);
     }

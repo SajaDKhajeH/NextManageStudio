@@ -1,15 +1,21 @@
-﻿namespace Studio.Application.Features.NotificationTemplates.Queries.GetAllTemplates;
+﻿using Studio.Application.Dtos;
 
-public class GetAllTemplatesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetAllTemplatesQuery, List<TemplateDto>>
+namespace Studio.Application.Features.NotificationTemplates.Queries.GetAllTemplates;
+
+public class GetAllTemplatesQueryHandler(IStudioUnitOfWork uow)
+    : IRequestHandler<GetAllTemplatesQuery, List<ItemComboBoxDto>>
 {
-    public async Task<List<TemplateDto>> Handle(GetAllTemplatesQuery request, CancellationToken cancellationToken)
+    public async Task<List<ItemComboBoxDto>> Handle(GetAllTemplatesQuery request, CancellationToken ct)
     {
         var items = await uow.NotificationTemplates
             .Where(x => x.Active)
+            .Where(x => request.Keys == null || request.Keys.Contains(x.Key))
             .OrderBy(x => x.Priority)
-            .Select(i => new TemplateDto
+            .Select(x => new ItemComboBoxDto
             {
-            }).ToListAsync(cancellationToken);
+                Id = x.Id,
+                Title = x.Title
+            }).ToListAsync(ct);
 
         return items;
     }

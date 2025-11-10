@@ -16,6 +16,7 @@ public class NotificationController : BaseController
         => await Mediator.Send(command, ct);
 
     [HttpGet]
-    public async Task<ActionResult<PaginatedResultDto<GetNotificationsDto>>> GetNotifications([FromQuery] GetNotificationsQuery query,CancellationToken ct)
+    public async Task<ActionResult<PaginatedResultDto<GetNotificationsDto>>> GetNotifications(
+        [FromQuery] GetNotificationsQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
 }

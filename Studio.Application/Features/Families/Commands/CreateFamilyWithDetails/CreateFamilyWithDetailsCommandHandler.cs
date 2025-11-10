@@ -12,7 +12,7 @@ public class CreateFamilyWithDetailsCommandHandler(
 {
     public async Task<Result<long>> Handle(CreateFamilyWithDetailsCommand request, CancellationToken ct)
     {
-        using var transaction = await uow.BeginTransactionAsync();
+        await using var transaction = await uow.BeginTransactionAsync(ct);
 
         try
         {

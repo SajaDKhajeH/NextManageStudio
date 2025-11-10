@@ -26,6 +26,10 @@ public class ItemConfig : IEntityTypeConfiguration<Item>
 
         entity.Property(x => x.Color)
             .HasMaxLength(8);
+        
+        entity.Property(x => x.Desc)
+            .IsRequired(false)
+            .HasMaxLength(4000);
 
         entity
             .HasOne(d => d.Category)

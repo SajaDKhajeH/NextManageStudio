@@ -700,6 +700,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<string>("Desc")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
                     b.Property<long?>("ItemId")
                         .HasColumnType("bigint");
 
@@ -864,6 +868,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<bool>("Canceled")
+                        .HasColumnType("bit");
+
+                    b.Property<long?>("CanceledById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("CanceledTime")
+                        .HasColumnType("datetime2");
+
                     b.Property<long>("CreatedById")
                         .HasColumnType("bigint");
 
@@ -905,12 +918,19 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("SentAt")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<long>("TemplateId")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CanceledById");
+
                     b.HasIndex("CreatedById");
+
+                    b.HasIndex("TemplateId");
 
                     b.ToTable("NotificationSchedule", "base");
                 });
@@ -1298,6 +1318,14 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Id = (short)18,
+                            Name = "SentSms.aspx",
+                            Priority = 95,
+                            ShowOnMenu = true,
+                            Title = "پیام های ارسالی"
+                        },
+                        new
+                        {
                             Id = (short)11,
                             Name = "BasicData.aspx",
                             Priority = 100,
@@ -1678,6 +1706,69 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("StatusId");
 
                     b.ToTable("Project", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectAcceptedRule", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AcceptedDesc")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<long?>("DeletedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("ModifiedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ProjectTypeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("ProjectTypeId");
+
+                    b.ToTable("ProjectAcceptedRule", "base");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectCheckListItem", b =>
@@ -2219,6 +2310,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(4000)
                         .IsUnicode(true)
                         .HasColumnType("nvarchar(4000)");
+
+                    b.Property<byte>("ShortUrlType")
+                        .HasColumnType("tinyint");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
@@ -2850,13 +2944,27 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Studio.Domain.Entities.NotificationSchedule", b =>
                 {
+                    b.HasOne("Studio.Domain.Entities.User", "CanceledBy")
+                        .WithMany()
+                        .HasForeignKey("CanceledById");
+
                     b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedById")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
+                    b.HasOne("Studio.Domain.Entities.NotificationTemplate", "Template")
+                        .WithMany()
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CanceledBy");
+
                     b.Navigation("CreatedBy");
+
+                    b.Navigation("Template");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.NotificationTemplate", b =>
@@ -3055,6 +3163,41 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("ProjectType");
 
                     b.Navigation("Status");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectAcceptedRule", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Person", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Item", "ProjectType")
+                        .WithMany()
+                        .HasForeignKey("ProjectTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Project");
+
+                    b.Navigation("ProjectType");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectCheckListItem", b =>

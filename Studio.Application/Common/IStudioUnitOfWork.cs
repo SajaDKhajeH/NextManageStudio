@@ -9,7 +9,7 @@ namespace Studio.Application.Common;
 public interface IUnitOfWork : IDisposable, IAsyncDisposable
 {
     public Task<Result> SaveChangesAsync(CancellationToken cancellationToken);
-    public Task<IDbContextTransaction> BeginTransactionAsync();
+    public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken);
 }
 
 public interface IStudioUnitOfWork : IUnitOfWork
@@ -48,5 +48,6 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<ProjectFile> ProjectFiles { get; }
     public DbSet<ProjectStatus> ProjectStatuses { get; }
     public DbSet<ProjectCheckListItem> ProjectCheckListItems { get; }
+    public DbSet<ProjectAcceptedRule> ProjectAcceptedRules { get; }
     public DbSet<ViewFamily> ViewFamilies { get; }
 }

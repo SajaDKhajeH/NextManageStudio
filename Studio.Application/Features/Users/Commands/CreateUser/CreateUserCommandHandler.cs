@@ -8,20 +8,20 @@ public class CreateUserCommandHandler(IStudioUnitOfWork uow,
     ICurrentUserService currentUserService)
     : IRequestHandler<CreateUserCommand, Result<long>>
 {
-    public async Task<Result<long>> Handle(CreateUserCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CreateUserCommand request, CancellationToken ct)
     {
-        using var transaction = await uow.BeginTransactionAsync();
+        await using var transaction = await uow.BeginTransactionAsync(ct);
         try
         {
             if (!string.IsNullOrEmpty(request.Mobile))
             {
                 var isDuplicateMobile = await uow.Users
                     .Where(x => x.Mobile == request.Mobile)
-                    .AnyAsync(cancellationToken);
+                    .AnyAsync(ct);
 
                 if (isDuplicateMobile)
                 {
-                    await transaction.RollbackAsync();
+                    await transaction.RollbackAsync(ct);
                     return Result<long>.Failed("شماره موبایل برای شخصی دیگر در سیستم ذخیره شده!");
                 }
             }
@@ -30,11 +30,11 @@ public class CreateUserCommandHandler(IStudioUnitOfWork uow,
             {
                 var isDuplicateUserName = await uow.Users
                     .Where(x => x.UserName == request.UserName)
-                    .AnyAsync(cancellationToken);
+                    .AnyAsync(ct);
 
                 if (isDuplicateUserName)
                 {
-                    await transaction.RollbackAsync();
+                    await transaction.RollbackAsync(ct);
                     return Result<long>.Failed("نام کاربری برای شخصی دیگر در سیستم ذخیره شده!");
                 }
             }
@@ -79,19 +79,19 @@ public class CreateUserCommandHandler(IStudioUnitOfWork uow,
             //    }));
             //}
 
-            var res = await uow.SaveChangesAsync(cancellationToken);
+            var res = await uow.SaveChangesAsync(ct);
             if (!res.Success)
             {
-                await transaction.RollbackAsync();
+                await transaction.RollbackAsync(ct);
                 return res.Failed<long>();
             }
 
-            await transaction.CommitAsync();
+            await transaction.CommitAsync(ct);
             return Result<long>.Ok(user.Id);
         }
         catch (Exception ex)
         {
-            await transaction.RollbackAsync();
+            await transaction.RollbackAsync(ct);
             return Result<long>.Failed(ex.Message);
         }
     }

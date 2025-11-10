@@ -14,15 +14,34 @@ public class GetTemplateQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
             return Result<GetTemplateDto>.Failed("Notification with ID {request.Id} not found.");
         }
 
+        List<string> canSetSendDaysToEvent =
+        [
+            Domain.Enums.NotificationTemplateKeys.ProjectBeneficiaryReminder
+        ];
+        canSetSendDaysToEvent.AddRange(Domain.Enums.NotificationTemplateKeys.Mahgard.All);
+
         string[] canSetSendHoursToEventKeys =
-        {
-             Domain.Enums.NotificationTemplateKeys.ScheduleReminder,
-             Domain.Enums.NotificationTemplateKeys.InvoiceUrl
-        }; 
+        [
+            Domain.Enums.NotificationTemplateKeys.ScheduleReminder,
+            Domain.Enums.NotificationTemplateKeys.InvoiceUrl,
+        ];
         string[] sendBeforeEventKeys =
-        {
-             Domain.Enums.NotificationTemplateKeys.ScheduleReminder
-        };
+        [
+            Domain.Enums.NotificationTemplateKeys.ScheduleReminder,
+            Domain.Enums.NotificationTemplateKeys.ProjectBeneficiaryReminder
+        ];
+
+        string[] dontSendToParentsKeys =
+        [
+            Domain.Enums.NotificationTemplateKeys.ProjectBeneficiaryCreateProject,
+            Domain.Enums.NotificationTemplateKeys.ProjectBeneficiaryReminder
+        ];
+        
+        string[] hidePriorityKeys =
+        [
+            Domain.Enums.NotificationTemplateKeys.ProjectBeneficiaryCreateProject,
+            Domain.Enums.NotificationTemplateKeys.ProjectBeneficiaryReminder
+        ];
 
         var notif = new GetTemplateDto
         {
@@ -36,15 +55,18 @@ public class GetTemplateQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
             SendToFather = notification.SendToFather,
             SendDaysToEvent = notification.SendDaysToEvent,
             SendHoursToEvent = notification.SendHoursToEvent,
-            CanSetSendDaysToEvent = Domain.Enums.NotificationTemplateKeys.Mahgard.All.Contains(notification.Key),
+            CanSetSendDaysToEvent = canSetSendDaysToEvent.Contains(notification.Key),
             CanSetSendHoursToEvent = canSetSendHoursToEventKeys.Contains(notification.Key),
             SendBeforeEvent = sendBeforeEventKeys.Contains(notification.Key),
-            Active = notification.Active
+            Active = notification.Active,
+            CanSendToParent = !dontSendToParentsKeys.Contains(notification.Key),
+            HidePriority = hidePriorityKeys.Contains(notification.Key)
         };
         if (notification.Users != null)
         {
             notif.Users = notification.Users.Select(x => x.Id).ToArray();
         }
+
         return Result<GetTemplateDto>.Ok(notif);
     }
 }

@@ -3,7 +3,10 @@ using Studio.Domain.Events;
 
 namespace Studio.Application.Features.Projects.Commands.FailedProject;
 
-public class FailedProjectCommandHandler(IStudioUnitOfWork uow, IDomainEventDispatcher domainEventDispatcher) : IRequestHandler<FailedProjectCommand, Result>
+public class FailedProjectCommandHandler(
+    IStudioUnitOfWork uow, 
+    IDomainEventDispatcher domainEventDispatcher
+    ) : IRequestHandler<FailedProjectCommand, Result>
 {
     public async Task<Result> Handle(FailedProjectCommand request, CancellationToken ct)
     {
