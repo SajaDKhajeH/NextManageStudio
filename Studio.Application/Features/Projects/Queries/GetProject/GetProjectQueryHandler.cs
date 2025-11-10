@@ -115,8 +115,7 @@ public class GetProjectQueryHandler(
                 .ToListAsync(ct);
 
             var projectTypeAccess = ptojectTypesHasAccess
-                .Where(x => x.RowId == project.ProjectTypeId)
-                .Single();
+                .Single(x => x.RowId == project.ProjectTypeId);
 
             if (!projectTypeAccess.CanView)
             {
@@ -136,7 +135,7 @@ public class GetProjectQueryHandler(
                 x.Id,
                 x.NotificationTemplateId,
                 x.Desc
-            }) .SingleOrDefaultAsync(ct);
+            }).SingleOrDefaultAsync(ct);
 
         project.HasRule = !string.IsNullOrEmpty(projectTypeRule?.Desc);
 
@@ -153,7 +152,7 @@ public class GetProjectQueryHandler(
                     project.RulesNotifText = ruleNotifTemp.TemplateText;
                     project.RulesNotifKeywords = ruleNotifTemp.Keywords;
                     var sentRuleNotification = await uow.Notifications
-                        .Where(x => x.ProjectId == request.Id && x.TemplateId == ruleNotifTemp.Id)
+                        .Where(x => x.ProjectId == request.Id && x.SentTime != null && x.FailedTime == null)
                         .Select(x => new { x.SendAt, x.CreatedBy })
                         .FirstOrDefaultAsync(ct);
 

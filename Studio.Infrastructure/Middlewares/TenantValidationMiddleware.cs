@@ -1,14 +1,11 @@
 ﻿using Dapper;
-using Microsoft.AspNetCore.Connections;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
-using Polly;
 using Serilog;
 using Studio.Application.Common.Interfaces;
 using Studio.Infrastructure.Tenancy;
 using Studio.Shared.Tenancy;
-using System.Data;
 
 namespace Studio.Infrastructure.Middlewares
 {
@@ -83,6 +80,7 @@ namespace Studio.Infrastructure.Middlewares
 
         private async Task<TenantContext?> FetchTenantFromDatabase(string tenant)
         {
+            //tenant = "stage.studiomanagement.ir";
             using var scope = _serviceProvider.CreateScope();
             var connectionFactory = scope.ServiceProvider.GetRequiredService<ISqlConnectionFactory>();
             var db = connectionFactory.CreateOpenConnectionAsync(default).GetAwaiter().GetResult();

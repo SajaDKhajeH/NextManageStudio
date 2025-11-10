@@ -12,7 +12,6 @@ public class ProjectRulesAcceptanceCreateCommandHandler(
 {
     public async Task<Result> Handle(ProjectRulesAcceptanceCreateCommand request, CancellationToken ct)
     {
-        await Task.Delay(1001);
         var shortUrl = await uow.ShortUrls
             .Where(x => x.Token == request.Token)
             .SingleOrDefaultAsync(ct);

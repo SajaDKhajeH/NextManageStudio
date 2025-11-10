@@ -17,7 +17,7 @@ public class ShortUrlRepo(
     public async Task<string> GenerateUrlAsync<T>(T data, ShortUrlTypes shortUrlType, CancellationToken ct)
     {
         var token = Guid.NewGuid();
-        var url = urlFactory.BuildUrl(token, shortUrlType);
+        var url = urlFactory.BuildUrl(token);
         var jsonData = JsonSerializer.Serialize(data);
         var shortUrl = new ShortUrl(
             token.ToString(),

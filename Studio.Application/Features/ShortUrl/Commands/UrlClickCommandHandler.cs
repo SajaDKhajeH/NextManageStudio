@@ -68,18 +68,25 @@ public class UrlClickCommandHandler(
             return Result<UrlClickDto>.Failed(result.Message);
         }
 
+        Result<UrlClickDto> res;
+
         if (shortUrl.ShortUrlType == ShortUrlTypes.Payment)
         {
-            return await PaymentDetailsAsync(shortUrl, ct);
+            res = await PaymentDetailsAsync(shortUrl, ct);
         }
         else if (shortUrl.ShortUrlType == ShortUrlTypes.RulesAcceptance)
         {
-            return await RulesAcceptanceAsync(shortUrl, ct);
+            res = await RulesAcceptanceAsync(shortUrl, ct);
         }
         else
         {
-            return Result<UrlClickDto>.Failed("unknown short url type");
+            res = Result<UrlClickDto>.Failed("unknown short url type");
         }
+
+        if (res.Success)
+            res.Data.Type = shortUrl.ShortUrlType.ToString();
+        
+        return res;
     }
 
     private async Task<Result<UrlClickDto>> RulesAcceptanceAsync(Domain.Entities.ShortUrl shortUrl,
