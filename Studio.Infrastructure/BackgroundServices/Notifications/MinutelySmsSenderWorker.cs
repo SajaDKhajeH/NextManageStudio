@@ -15,6 +15,7 @@ using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
 using Studio.Domain.NotifyHelper;
 using Studio.Shared.Extentions;
+using static System.Net.Mime.MediaTypeNames;
 using Notification = Studio.Domain.Entities.Notification;
 
 namespace Studio.Infrastructure.BackgroundServices.Notifications;
@@ -273,11 +274,11 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                 continue;
                             }
 
-                            var beneficiariesIds = await _uow.ProjectExpenses
+                            var beneficiaries = await _uow.ProjectExpenses
                                 .IgnoreQueryFilters()
-                                .Where(x => x.ProjectId == n.EntityId &&
+                                .Where(x => x.ProjectId == project.Id &&
                                             x.ProjectExpenseType == ProjectExpenseTypes.Beneficiary)
-                                .Select(x => x.ItemId)
+                                .Select(x => new { x.ItemId, x.Description })
                                 .ToListAsync(ct);
 
                             var familyTitle = await _uow.Families
@@ -286,7 +287,9 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                 .Select(x => x.Title)
                                 .SingleAsync(ct);
 
-                            var beneficiaries = await _uow.UserRoles
+                            var beneficiariesIds = beneficiaries.Select(x => x.ItemId).ToList();
+
+                            var beneficiaryPersons = await _uow.UserRoles
                                 .IgnoreQueryFilters()
                                 .Where(x => beneficiariesIds.Contains(x.Id))
                                 .Select(x => new PersonForSendSMS
@@ -297,7 +300,7 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                     TenantId = x.TenantId,
                                     PersonTitle = $"{x.User.FirstName} {x.User.LastName}"
                                 }).ToArrayAsync(ct);
-                            beneficiaries = beneficiaries
+                            beneficiaryPersons = beneficiaryPersons
                                 .Where(x => x.Mobile.IsValidMobile())
                                 .ToArray();
 
@@ -307,16 +310,24 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                 .Select(x => x.Title)
                                 .SingleAsync(ct);
 
-                            foreach (var beneficiary in beneficiaries)
+                            foreach (var beneficiaryPerson in beneficiaryPersons)
                             {
+                                var beneficiary = beneficiaries
+                                    .Where(x => x.ItemId == beneficiaryPerson.Id)
+                                    .FirstOrDefault();
+                                if (beneficiary == null)
+                                    continue;
+
                                 var text = ProjectBeneficiaries.GenerateText(
                                     template.TemplateText,
                                     familyTitle,
                                     project.StartDate,
                                     projectType,
-                                    NotificationTemplateKeyWords.PersonTitle
+                                    NotificationTemplateKeyWords.PersonTitle,
+                                    beneficiary.Description
+
                                 );
-                                await SendNotificationsAsync(template.Id, text, ct, beneficiaries);
+                                await SendNotificationsAsync(template.Id, text, ct, beneficiaryPerson);
                             }
                         }
                     }

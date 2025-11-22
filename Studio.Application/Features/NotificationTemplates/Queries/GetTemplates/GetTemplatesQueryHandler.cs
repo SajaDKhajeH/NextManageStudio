@@ -4,7 +4,7 @@ namespace Studio.Application.Features.NotificationTemplates.Queries.GetTemplates
 
 public class GetTemplatesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetTemplatesQuery, PaginatedResultDto<GetTemplatesDto>>
 {
-    public async Task<PaginatedResultDto<GetTemplatesDto>> Handle(GetTemplatesQuery request, CancellationToken cancellationToken)
+    public async Task<PaginatedResultDto<GetTemplatesDto>> Handle(GetTemplatesQuery request, CancellationToken ct)
     {
         var query = uow.NotificationTemplates.AsNoTracking();
 
@@ -12,6 +12,20 @@ public class GetTemplatesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<G
         {
             query = query.Where(x => x.Title.Contains(request.SearchText));
         }
+
+        string[] skipKeys =
+            [
+                Domain.NotifyHelper.EditorStepChange.EditorStepChangeToPreKey,
+                Domain.NotifyHelper.EditorStepChange.EditorStepChangeKey,
+                Domain.NotifyHelper.DesignerStepChange.DesignerStepChangeKey,
+                Domain.NotifyHelper.DesignerStepChange.DesignerStepChangeToPreKey,
+                Domain.NotifyHelper.ProjectRules.ProjectRulesKey,
+                Domain.NotifyHelper.FailedProject.FailedProjectKey,
+                Domain.NotifyHelper.FailedProject.FailedProjectReasonKey
+            ];
+
+        query = query.Where(x => !skipKeys.Contains(x.Key));
+
 
         var items = await query
         .OrderBy(x => x.Priority)
@@ -26,9 +40,9 @@ public class GetTemplatesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<G
             SendToMother = i.SendToMother,
             TemplateText = i.TemplateText,
             Active = i.Active
-        }).ToListAsync(cancellationToken);
+        }).ToListAsync(ct);
 
-        var totalCount = await query.CountAsync(cancellationToken);
+        var totalCount = await query.CountAsync(ct);
 
         return new PaginatedResultDto<GetTemplatesDto>()
         {
