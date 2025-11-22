@@ -72,7 +72,7 @@ internal sealed class CreateOrUpdateProjectEventHandler(IStudioUnitOfWork uow
         (
             nameof(Project),
             project.ProjectId,
-            scheduleTime.AddDays(notificationTemplate.SendDaysToEvent),
+            scheduleTime.AddDays(notificationTemplate.SendDaysToEvent * -1),
             notificationTemplate.Id
         );
     }
