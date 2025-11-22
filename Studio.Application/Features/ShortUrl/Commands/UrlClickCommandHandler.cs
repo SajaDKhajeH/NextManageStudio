@@ -1,9 +1,9 @@
-﻿using System.Security.Cryptography;
-using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos.ShortUrl;
-using Studio.Shared.Constants;
-using System.Text.Json;
 using Studio.Domain.Enums;
+using Studio.Shared.Constants;
+using Studio.Shared.Extentions;
+using System.Text.Json;
 
 namespace Studio.Application.Features.ShortUrl.Commands;
 
@@ -85,7 +85,7 @@ public class UrlClickCommandHandler(
 
         if (res.Success)
             res.Data.Type = shortUrl.ShortUrlType.ToString();
-        
+
         return res;
     }
 
@@ -94,12 +94,12 @@ public class UrlClickCommandHandler(
     {
         var json = JsonSerializer.Deserialize<ShortUrlProjectRuleInfo>(shortUrl.JsonData);
         var project = await uow.Projects
-            .Include(x => x.ProjectType)
+            //.Include(x => x.ProjectType)
             .Where(x => x.Id == json.ProjectId)
             .Select(x => new
             {
                 x.ProjectTypeId,
-                ProjectTypeTitle = x.ProjectType.Title,
+                //ProjectTypeTitle = x.ProjectType.Title,
             })
             .SingleOrDefaultAsync(ct);
 
@@ -112,10 +112,28 @@ public class UrlClickCommandHandler(
             .Where(x => x.Id == project.ProjectTypeId)
             .Select(x => x.Desc)
             .FirstOrDefaultAsync(ct);
+
+        var customerName = uow.Persons
+            .Where(x => x.Id == json.CustomerId)
+            .Select(x => $"{x.FirstName} {x.LastName}")
+            .FirstOrDefault();
+
+        var accepted = await uow.ProjectAcceptedRules
+         .Where(x => x.ProjectId == json.ProjectId && x.CustomerId == json.CustomerId)
+         .Select(x => new { x.CreationTime })
+         .FirstOrDefaultAsync(ct);
+
         return Result<UrlClickDto>.Ok(new UrlClickDto()
         {
-            Title = project.ProjectTypeTitle,
-            Text = rulesText
+            //Title = project.ProjectTypeTitle,
+            Text = rulesText,
+            Data = new
+            {
+                StudioName = currentTenantService.CurrentTenant.TenantName,
+                CustomerName = customerName,
+                AcceptedTime = accepted?.CreationTime.ToShamsiWithTime(),
+                Accepted = accepted != null
+            }
         });
     }
 
