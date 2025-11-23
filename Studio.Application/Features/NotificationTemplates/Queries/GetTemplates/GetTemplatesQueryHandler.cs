@@ -21,7 +21,8 @@ public class GetTemplatesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<G
                 Domain.NotifyHelper.DesignerStepChange.DesignerStepChangeToPreKey,
                 Domain.NotifyHelper.ProjectRules.ProjectRulesKey,
                 Domain.NotifyHelper.FailedProject.FailedProjectKey,
-                Domain.NotifyHelper.FailedProject.FailedProjectReasonKey
+                Domain.NotifyHelper.FailedProject.FailedProjectReasonKey,
+                Domain.NotifyHelper.ScheduleNotify.CancelScheduleReasonKey
             ];
 
         query = query.Where(x => !skipKeys.Contains(x.Key));
