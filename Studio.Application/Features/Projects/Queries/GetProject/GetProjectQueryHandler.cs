@@ -170,7 +170,8 @@ public class GetProjectQueryHandler(
                             x.Id,
                             x.CreationTime,
                             x.Customer,
-                        }).SingleOrDefaultAsync(ct);
+                        }).OrderByDescending(x => x.CreationTime)
+                        .FirstOrDefaultAsync(ct);
 
                     if (acceptedRule != null)
                     {
