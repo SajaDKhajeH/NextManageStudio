@@ -2476,7 +2476,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<DateTime>("MiladiDate")
-                        .HasColumnType("date");
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<long?>("ModifiedById")
                         .HasColumnType("bigint");
@@ -2494,6 +2494,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("char(3)");
 
                     b.Property<long?>("ProjectId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ScheduleId")
                         .HasColumnType("bigint");
 
                     b.Property<int>("TenantId")
@@ -2516,6 +2519,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("PayTypeId");
 
                     b.HasIndex("ProjectId");
+
+                    b.HasIndex("ScheduleId");
 
                     b.ToTable("Transaction", "base");
                 });
@@ -3435,6 +3440,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .WithMany("Payments")
                         .HasForeignKey("ProjectId");
 
+                    b.HasOne("Studio.Domain.Entities.Schedule", "Schedule")
+                        .WithMany()
+                        .HasForeignKey("ScheduleId");
+
                     b.Navigation("CashBank");
 
                     b.Navigation("CreatedBy");
@@ -3446,6 +3455,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("PayType");
 
                     b.Navigation("Project");
+
+                    b.Navigation("Schedule");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.UserRole", b =>

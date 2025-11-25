@@ -8,6 +8,8 @@ public class Transaction : BaseEntity
 {
     public long FamilyId { get; set; }
     public Family Family { get; set; }
+    public long? ScheduleId { get; set; }
+    public Schedule Schedule { get; set; }
     public long? InvoiceId { get; set; }
     public Invoice Invoice { get; set; }
     public long? ProjectId { get; set; }

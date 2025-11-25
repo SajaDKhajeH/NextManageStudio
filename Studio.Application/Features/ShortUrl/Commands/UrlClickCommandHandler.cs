@@ -1,4 +1,5 @@
-﻿using Studio.Application.Common.Interfaces;
+﻿using Microsoft.EntityFrameworkCore.Metadata;
+using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Domain.Enums;
 using Studio.Shared.Constants;
@@ -113,10 +114,36 @@ public class UrlClickCommandHandler(
             .Select(x => x.Desc)
             .FirstOrDefaultAsync(ct);
 
-        var customerName = uow.Persons
+        var customer = uow.Persons
             .Where(x => x.Id == json.CustomerId)
-            .Select(x => $"{x.FirstName} {x.LastName}")
-            .FirstOrDefault();
+            .Select(x => new
+            {
+                FullName = $"{x.FirstName} {x.LastName}",
+                x.Gender
+            }).FirstOrDefault();
+        string customerName = "";
+        if (string.IsNullOrWhiteSpace(customer?.FullName))
+        {
+            if (customer.Gender == Gender.Male)
+            {
+                customerName = uow.Families
+                    .Where(x => x.FatherId == json.CustomerId)
+                    .Select(x => x.Title)
+                    .FirstOrDefault();
+            }
+            else if (customer.Gender == Gender.Female)
+            {
+                customerName = uow.Families
+                    .Where(x => x.MotherId == json.CustomerId)
+                    .Select(x => x.Title)
+                    .FirstOrDefault();
+            }
+            else
+            {
+                customerName = "";
+            }
+        }
+
 
         var accepted = await uow.ProjectAcceptedRules
          .Where(x => x.ProjectId == json.ProjectId && x.CustomerId == json.CustomerId)
@@ -125,7 +152,6 @@ public class UrlClickCommandHandler(
 
         return Result<UrlClickDto>.Ok(new UrlClickDto()
         {
-            //Title = project.ProjectTypeTitle,
             Text = rulesText,
             Data = new
             {

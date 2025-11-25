@@ -1,10 +1,13 @@
-﻿namespace Studio.Application.Features.Schedules.Queries.GetAllSchedules;
+﻿using Studio.Shared.Extentions;
+
+namespace Studio.Application.Features.Schedules.Queries.GetAllSchedules;
 
 public class GetAllSchedulesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetAllSchedulesQuery, List<SchedulesViewModel>>
 {
-    public async Task<List<SchedulesViewModel>> Handle(GetAllSchedulesQuery request, CancellationToken cancellationToken)
+    public async Task<List<SchedulesViewModel>> Handle(GetAllSchedulesQuery request, CancellationToken ct)
     {
         var data = await uow.Schedules
+            .Include(x => x.Transactions)
             .Where(x => x.MiladiDate.Date == request.Date.Date)
             .Select(x => new SchedulesViewModel
             {
@@ -21,8 +24,9 @@ public class GetAllSchedulesQueryHandler(IStudioUnitOfWork uow) : IRequestHandle
                 TurnTitle = x.PhotoTopic.Title,
                 Time = x.Time,
                 ProjectId = x.ProjectId,
-                ProjectTitle = x.Project == null ? "" : x.Project.Title
-            }).ToListAsync(cancellationToken);
+                ProjectTitle = x.Project == null ? "" : x.Project.Title,
+                PaidPriceInfo = x.Transactions == null ? "" : x.Transactions.Sum(x => x.BesPrice).ToString("N0").ToPersianNumber()
+            }).ToListAsync(ct);
         return data;
     }
 }

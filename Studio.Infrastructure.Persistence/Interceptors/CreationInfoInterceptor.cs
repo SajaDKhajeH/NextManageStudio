@@ -17,7 +17,7 @@ public class CreationInfoInterceptor(ICurrentUserService currentUserService) : S
         {
             if (entry.Entity is CreateableEntity entity && entity.CreatedById == 0)
             {
-                entity.CreationTime = DateTime.UtcNow;
+                entity.CreationTime = DateTime.Now;
                 if (entity.CreatedById == 0)
                     entity.CreatedById = currentUserService.UserId;
                 if (entity.CreatedById == 0)

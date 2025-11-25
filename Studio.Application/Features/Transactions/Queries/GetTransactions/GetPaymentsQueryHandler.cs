@@ -38,6 +38,8 @@ public class GetPaymentsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
             Desc = x.Description,
             CreatedBy = $"{x.CreatedBy.FirstName} {x.CreatedBy.LastName}",
             CreationTime = x.CreationTime.ToShamsiWithTime(),
+            DateTime = x.MiladiDate.ToShamsiWithTime()
+
         }).ToListAsync(cancellationToken);
 
         return new PaginatedResultDto<PayDto>

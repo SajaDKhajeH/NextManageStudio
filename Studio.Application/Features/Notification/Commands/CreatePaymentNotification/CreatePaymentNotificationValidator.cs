@@ -7,8 +7,12 @@ public class CreatePaymentNotificationValidator : AbstractValidator<CreatePaymen
 {
     public CreatePaymentNotificationValidator(IStringLocalizer<SharedResource> localizer)
     {
-        RuleFor(i => i.Text)
+        RuleFor(x => x.Text)
             .NotEmpty()
             .WithMessage("لطفا متن پیام را وارد کنید");
+
+        RuleFor(x => x.Price)
+            .GreaterThan(0)
+            .WithMessage("لطفا مبلغ معتبر وارد کنید");
     }
 }

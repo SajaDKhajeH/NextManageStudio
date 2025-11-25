@@ -10,5 +10,12 @@ public class CreatePaymentCommandValidator : AbstractValidator<CreatePaymentComm
         RuleFor(p => p.Price).GreaterThan(0).WithMessage("مبلغ نمیتونه صفر باشه");
         RuleFor(p => p.TrackingCode).MaximumLength(59);
         RuleFor(p => p.Desc).MaximumLength(4000);
+        RuleFor(p => p.Date)
+            .NotEmpty()
+            .WithMessage("لطفاً تاریخ را وارد کنید");
+
+        RuleFor(p => p.Time)
+            .NotEmpty()
+            .WithMessage("لطفاً ساعت را وارد کنید");
     }
 }
