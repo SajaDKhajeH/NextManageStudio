@@ -4,7 +4,7 @@
     {
         public static bool IsValidTimeForSendNotification()
         {
-            return DateTime.Now.Hour > 8 || DateTime.Now.Hour < 22;
+            return DateTime.Now.Hour > 8 && DateTime.Now.Hour < 22;
         }
     }
 }

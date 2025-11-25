@@ -278,7 +278,7 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                 .IgnoreQueryFilters()
                                 .Where(x => x.ProjectId == project.Id &&
                                             x.ProjectExpenseType == ProjectExpenseTypes.Beneficiary)
-                                .Select(x => new { x.ItemId, x.Description })
+                                .Select(x => new { UserRoleId = x.ItemId, x.Description })
                                 .ToListAsync(ct);
 
                             var familyTitle = await _uow.Families
@@ -287,13 +287,14 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                 .Select(x => x.Title)
                                 .SingleAsync(ct);
 
-                            var beneficiariesIds = beneficiaries.Select(x => x.ItemId).ToList();
+                            var beneficiariesIds = beneficiaries.Select(x => x.UserRoleId).ToList();
 
                             var beneficiaryPersons = await _uow.UserRoles
                                 .IgnoreQueryFilters()
                                 .Where(x => beneficiariesIds.Contains(x.Id))
                                 .Select(x => new PersonForSendSMS
                                 {
+                                    UserRoleId = x.Id,
                                     Id = x.UserId,
                                     Mobile = x.User.Mobile,
                                     FamilyTitle = familyTitle,
@@ -313,7 +314,7 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                             foreach (var beneficiaryPerson in beneficiaryPersons)
                             {
                                 var beneficiary = beneficiaries
-                                    .Where(x => x.ItemId == beneficiaryPerson.Id)
+                                    .Where(x => x.UserRoleId == beneficiaryPerson.UserRoleId)
                                     .FirstOrDefault();
                                 if (beneficiary == null)
                                     continue;
