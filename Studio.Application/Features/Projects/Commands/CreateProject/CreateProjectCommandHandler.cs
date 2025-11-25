@@ -143,7 +143,7 @@ public class CreateProjectCommandHandler(
                     Description = photo.Desc,
                     Id = photo.Id ?? 0,
                     Title = photo.Code,
-                    WorkerId = photo.Worker.Id,
+                    WorkerId = photo.Worker?.Id,
                     ProjectFileType = Domain.Enums.ProjectFileTypes.Picture
                 });
             }
