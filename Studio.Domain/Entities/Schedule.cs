@@ -28,6 +28,7 @@ public class Schedule : BaseEntity
     public long? CancelCauseId { get; set; }
     public Item CancelCause { get; set; }
     public string CancelDesc { get; set; }
+    public virtual ICollection<Transaction> Transactions { get; set; }
 
 
     private readonly List<IDomainEvent> _domainEvents = new List<IDomainEvent>();

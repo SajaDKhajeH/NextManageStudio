@@ -70,7 +70,8 @@ public class CreatePaymentCommandHandler(
             CashBankId = request.CashBankId,
             ProjectId = request.ProjectId,
             BedPrice = 0,
-            BesPrice = request.Price
+            BesPrice = request.Price,
+            ScheduleId = request.ScheduleId,
         };
 
         uow.Transactions.Add(pay);

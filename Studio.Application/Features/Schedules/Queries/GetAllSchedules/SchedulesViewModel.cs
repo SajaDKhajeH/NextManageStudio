@@ -22,4 +22,5 @@ public class SchedulesViewModel
     public string TurnTitle { get; set; }
     public long? ProjectId { get; set; }
     public string ProjectTitle { get; set; }
+    public string PaidPriceInfo { get; set; }
 }
