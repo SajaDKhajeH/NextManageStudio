@@ -4,9 +4,7 @@ using Studio.Application.Features.Projects.Commands.CreateProject;
 using Studio.Application.Features.Projects.Commands.Shared;
 using Studio.Application.Features.Projects.Dtos;
 using Studio.Domain.Enums;
-using Studio.Domain.NotifyHelper;
 using Studio.Domain.Repositories;
-using Studio.Shared.Constants;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Projects.Queries.GetProject;
@@ -177,6 +175,45 @@ public class GetProjectQueryHandler(
                     {
                         project.RulesAgreedTime = acceptedRule.CreationTime.ToShamsiWithTime();
                         project.RulesAgreedBy = acceptedRule.Customer.FirstName + " " + acceptedRule.Customer.LastName;
+
+                        if (string.IsNullOrWhiteSpace(project.RulesAgreedBy))
+                        {
+                            var otherAcceptedRule = await uow.ProjectAcceptedRules
+                                .Where(x => x.ProjectId == request.Id && x.Id != acceptedRule.Id)
+                                .Select(x => new
+                                {
+                                    x.Id,
+                                    x.CreationTime,
+                                    x.Customer,
+                                }).OrderByDescending(x => x.CreationTime)
+                                .FirstOrDefaultAsync(ct);
+                            if (otherAcceptedRule != null)
+                            {
+                                project.RulesAgreedTime = otherAcceptedRule.CreationTime.ToShamsiWithTime();
+                                project.RulesAgreedBy = otherAcceptedRule.Customer.FirstName + " " + otherAcceptedRule.Customer.LastName;
+                            }
+                            if (string.IsNullOrWhiteSpace(project.RulesAgreedBy))
+                            {
+                                if (acceptedRule.Customer.Gender == Gender.Male)
+                                {
+                                    project.RulesAgreedBy = uow.Families
+                                        .Where(x => x.FatherId == acceptedRule.Customer.Id)
+                                        .Select(x => x.Title)
+                                        .FirstOrDefault();
+                                }
+                                else if (acceptedRule.Customer.Gender == Gender.Female)
+                                {
+                                    project.RulesAgreedBy = uow.Families
+                                        .Where(x => x.MotherId == acceptedRule.Customer.Id)
+                                        .Select(x => x.Title)
+                                        .FirstOrDefault();
+                                }
+                                else
+                                {
+                                    project.RulesAgreedBy = "";
+                                }
+                            }
+                        }
                     }
                 }
             }
