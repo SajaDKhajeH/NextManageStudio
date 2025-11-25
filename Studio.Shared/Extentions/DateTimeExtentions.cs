@@ -17,7 +17,7 @@ public static class DateTimeExtentions
     }
     public static string ToShamsiWithTime(this DateTime miladiDate)
     {
-        return $"{miladiDate.ToShamsi()}-{miladiDate.TimeOfDay.ToString().Substring(0, 5)}";
+        return $"{miladiDate.ToShamsi()}-{miladiDate:HH:mm}";
     }
     /// <summary>
     /// 

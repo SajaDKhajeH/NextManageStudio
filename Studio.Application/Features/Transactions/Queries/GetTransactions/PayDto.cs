@@ -11,4 +11,5 @@ public class PayDto
     public string Desc { get; set; }
     public string CreatedBy { get; set; }
     public string CreationTime { get; set; }
+    public string DateTime { get; set; }
 }

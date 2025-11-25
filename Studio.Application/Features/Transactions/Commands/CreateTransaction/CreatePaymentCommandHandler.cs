@@ -2,6 +2,7 @@
 using Studio.Application.Features.Transactions.Events;
 using Studio.Domain.Entities;
 using Studio.Domain.Events;
+using Studio.Domain.ValueObjects;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Transactions.Commands.CreatePayment;
@@ -15,6 +16,12 @@ public class CreatePaymentCommandHandler(
 {
     public async Task<Result<long>> Handle(CreatePaymentCommand request, CancellationToken ct)
     {
+        var date = new PersianDate(request.Date);
+        if (date.IsValidDate == false)
+        {
+            return Result<long>.Failed("تاریخ وارد شده معتبر نمی باشد");
+        }
+
         if (!request.FamilyId.HasValue)
         {
             if (request.ProjectId.HasValue)
@@ -36,7 +43,7 @@ public class CreatePaymentCommandHandler(
                 return Result<long>.Failed("برای دریافت هزینه باید خانواده یا پروژه مشخص باشد");
             }
         }
-        
+
         var family = await uow.Families
             .Where(x => x.Id == request.FamilyId)
             .Select(x => new
@@ -48,13 +55,15 @@ public class CreatePaymentCommandHandler(
                 MotherMobile = x.Mother == null ? "" : x.Mother.Mobile,
                 DebitPrice = x.Transactions.Sum(y => y.BedPrice - y.BesPrice)
             }).SingleAsync(ct);
-        
+
+        var miladiDate = date.MiladiDate.Value.Date + TimeOnly.Parse(request.Time).ToTimeSpan();
+
         var pay = new Transaction
         {
             FamilyId = request.FamilyId.Value,
             InvoiceId = request.InvoiceId,
-            Date = DateTime.Now.ToShamsi(),
-            MiladiDate = DateTime.Now,
+            Date = request.Date,
+            MiladiDate = miladiDate,
             PayTypeId = request.PayTypeId,
             TrackingCode = request.TrackingCode,
             Description = request.Desc,
@@ -66,7 +75,7 @@ public class CreatePaymentCommandHandler(
 
         uow.Transactions.Add(pay);
 
-        
+
         var payEvent = new CreateTransactionEvent
         {
             Date = pay.Date,
@@ -87,7 +96,7 @@ public class CreatePaymentCommandHandler(
             payEvent.Receiver = await currentUserService.GetFullNameAsync(ct);
         }
         pay.AddDomainEvent(payEvent);
-        
+
         var result = await uow.SaveChangesAsync(ct);
 
         if (!result.Success)
@@ -95,7 +104,7 @@ public class CreatePaymentCommandHandler(
             pay.ClearDomainEvents();
             return result.Failed<long>();
         }
-        
+
         await domainEventDispatcher.DispatchEventsAsync(pay.DomainEvents, ct);
         pay.ClearDomainEvents();
         return Result<long>.Ok(pay.Id);

@@ -11,4 +11,6 @@ public class CreatePaymentCommand : IRequest<Result<long>>
     public string TrackingCode { get; set; }
     public string Desc { get; set; }
     public bool? IsCustomerOnlinePayment { get; set; }
+    public string Date { get; set; }
+    public string Time { get; set; }
 }

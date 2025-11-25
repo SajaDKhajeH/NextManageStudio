@@ -2476,7 +2476,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<DateTime>("MiladiDate")
-                        .HasColumnType("date");
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<long?>("ModifiedById")
                         .HasColumnType("bigint");

@@ -26,7 +26,7 @@ public class TransactionConfig : IEntityTypeConfiguration<Transaction>
             .IsRequired();
 
         entity.Property(c => c.MiladiDate)
-            .HasColumnType("date")
+            .HasColumnType("datetime2(0)")
             .IsRequired();
 
         entity.Property(x => x.TrackingCode)
