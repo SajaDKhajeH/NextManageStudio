@@ -80,7 +80,7 @@ namespace Studio.Infrastructure.Middlewares
 
         private async Task<TenantContext?> FetchTenantFromDatabase(string tenant)
         {
-            //tenant = "stage.studiomanagement.ir";
+            //tenant = "stage.studiomanagement.ir";//TODO:: DEBUG
             using var scope = _serviceProvider.CreateScope();
             var connectionFactory = scope.ServiceProvider.GetRequiredService<ISqlConnectionFactory>();
             var db = connectionFactory.CreateOpenConnectionAsync(default).GetAwaiter().GetResult();

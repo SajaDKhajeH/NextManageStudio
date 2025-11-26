@@ -6,11 +6,11 @@ public interface ISettingRepo
     /// 
     /// </summary>
     /// <param name="key">SettingKeys</param>
-    /// <param name="cancellationToken"></param>
+    /// <param name="ct"></param>
     /// <returns></returns>
-    Task<string> GetSettingAsync(string key, CancellationToken cancellationToken);
-    Task<Dictionary<string, string>> GetSettingsAsync(string[] key, CancellationToken cancellationToken);
-    Task<string> GetBaseUrlAsync(CancellationToken cancellationToken);
-    Task<bool> HasSmsConfigAsync(CancellationToken cancellationToken);
+    Task<string> GetSettingAsync(string key, CancellationToken ct);
+    Task<Dictionary<string, string>> GetSettingsAsync(int tenantId, string[] key, CancellationToken ct);
+    Task<string> GetBaseUrlAsync(CancellationToken ct);
+    Task<bool> HasSmsConfigAsync(int tenantId, CancellationToken ct);
 
 }

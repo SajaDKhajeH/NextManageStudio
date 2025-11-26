@@ -16,12 +16,14 @@ public class SendRulesMessageCommandHandler(
     ISmsSender smsSender,
     INotificationTemplateRenderer renderer,
     IShortUrlRepo shortUrlRepo,
+    ICurrentTenantService currentTenant,
     ISettingRepo settingRepo)
     : IRequestHandler<SendRulesMessageCommand, Result<List<Result>>>
 {
     public async Task<Result<List<Result>>> Handle(SendRulesMessageCommand request, CancellationToken ct)
     {
-        var hasSmsService = await settingRepo.HasSmsConfigAsync(ct);
+        var tenantId = currentTenant.CurrentTenant.TenantId;
+        var hasSmsService = await settingRepo.HasSmsConfigAsync(tenantId, ct);
         if (!hasSmsService)
         {
             return Result<List<Result>>.Failed("سرویس پیامک برای شما فعال نیست");
@@ -135,7 +137,7 @@ public class SendRulesMessageCommandHandler(
             var notifSaveRes = await uow.SaveChangesAsync(ct);
             if (notifSaveRes.Success)
             {
-                var sendSMSRes = await smsSender.SendSmsAsync(person.Mobile, text, ct);
+                var sendSMSRes = await smsSender.SendSmsAsync(project.TenantId, person.Mobile, text, ct);
                 if (sendSMSRes.Success)
                 {
                     var data = sendSMSRes.Data;

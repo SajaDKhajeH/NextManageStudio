@@ -2,7 +2,11 @@
 
 public interface ISmsSender
 {
-    Task<Result<SendSmsResult>> SendSmsAsync(string receiver, string text,CancellationToken cancellationToken);
+    Task<Result<SendSmsResult>> SendSmsAsync(
+        int tenantId,
+        string receiver,
+        string text,
+        CancellationToken ct);
 }
 public class SendSmsResult
 {

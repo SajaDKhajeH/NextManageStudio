@@ -68,7 +68,7 @@ internal sealed class CreateTransactionEventHandler : INotificationHandler<Creat
         var notifSaveRes = await _uow.SaveChangesAsync(ct);
         if (notifSaveRes.Success)
         {
-            var sendSMSRes = await _smsSender.SendSmsAsync(mobile, text, ct);
+            var sendSMSRes = await _smsSender.SendSmsAsync(notif.TenantId, mobile, text, ct);
             if (sendSMSRes.Success)
             {
                 var data = sendSMSRes.Data;
