@@ -35,8 +35,11 @@ internal class KavenegarSmsSender : ISmsSender
         _httpClient.BaseAddress = new Uri(url);
     }
 
-    public async Task<Result<SendSmsResult>> SendSmsAsync(string receiver, string text,
-        CancellationToken cancellationToken)
+    public async Task<Result<SendSmsResult>> SendSmsAsync(
+        int tenantId,
+        string receiver,
+        string text,
+        CancellationToken ct)
     {
         try
         {
@@ -45,7 +48,7 @@ internal class KavenegarSmsSender : ISmsSender
                 SettingKeys.KavenegarApiKey,
                 SettingKeys.KavenegarSender
             ];
-            var settings = await _settingRepo.GetSettingsAsync(settingKeys, cancellationToken);
+            var settings = await _settingRepo.GetSettingsAsync(tenantId, settingKeys, ct);
 
             if (!settings.TryGetValue(SettingKeys.KavenegarApiKey, out var apiKey))
             {
@@ -91,21 +94,20 @@ internal class KavenegarSmsSender : ISmsSender
                     MessageId = result.entries.First().messageid.ToString(),
                 });
             }
-            _logger.Error(JsonConvert.SerializeObject(result),"Error on Sending message for {receiver}",receiver);
+            _logger.Error(JsonConvert.SerializeObject(result), "Error on Sending message for {receiver}", receiver);
             return Result<SendSmsResult>.Failed(result?.Return.message);
         }
         catch (Exception ex)
         {
-            _logger.Error(ex, "Error on Sending message for {receiver}",receiver);
+            _logger.Error(ex, "Error on Sending message for {receiver}", receiver);
             return Result<SendSmsResult>.Failed(ex.Message);
         }
     }
 
-
     public class RootObject
     {
-        [JsonPropertyName("return")] 
-        [JsonProperty("return")] 
+        [JsonPropertyName("return")]
+        [JsonProperty("return")]
         public Return Return { get; set; }
         public Entries[] entries { get; set; }
     }

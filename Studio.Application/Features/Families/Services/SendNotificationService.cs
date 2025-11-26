@@ -105,7 +105,7 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
             var notifSaveRes = await uow.SaveChangesAsync(ct);
             if (notifSaveRes.Success)
             {
-                var sendSMSRes = await smsSender.SendSmsAsync(person.Mobile, text, ct);
+                var sendSMSRes = await smsSender.SendSmsAsync(tenantId, person.Mobile, text, ct);
                 if (sendSMSRes.Success)
                 {
                     var data = sendSMSRes.Data;

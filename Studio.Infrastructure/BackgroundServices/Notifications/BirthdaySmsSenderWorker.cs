@@ -257,7 +257,7 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
             if (notifSaveRes.IsFailure)
                 return 0;
 
-            var sendSMSRes = await _sms.SendSmsAsync(person.Mobile, text, ct);
+            var sendSMSRes = await _sms.SendSmsAsync(person.TenantId, person.Mobile, text, ct);
             if (sendSMSRes.Success)
             {
                 var data = sendSMSRes.Data;

@@ -1,4 +1,5 @@
-﻿using Studio.Application.Features.Notification.Commands.CreatePaymentNotification;
+﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Notification.Commands.CreatePaymentNotification;
 using Studio.Domain.Repositories;
 
 namespace Studio.Application.Features.Projects.Commands.SendMessage;
@@ -6,12 +7,14 @@ namespace Studio.Application.Features.Projects.Commands.SendMessage;
 public class ProjectSendMessageCommandHandler(
     IStudioUnitOfWork uow,
     ISender mediator,
+    ICurrentTenantService currentTenant,
     ISettingRepo settingRepo)
     : IRequestHandler<ProjectSendMessageCommand, Result<List<Result>>>
 {
     public async Task<Result<List<Result>>> Handle(ProjectSendMessageCommand request, CancellationToken ct)
     {
-        var hasSmsService = await settingRepo.HasSmsConfigAsync(ct);
+        var tenantId = currentTenant.CurrentTenant.TenantId;
+        var hasSmsService = await settingRepo.HasSmsConfigAsync(tenantId, ct);
         if (!hasSmsService)
         {
             return Result<List<Result>>.Failed("سرویس پیامک برای شما فعال نیست");

@@ -7,20 +7,21 @@ using System.Net;
 
 namespace Studio.Infrastructure.Services.FileUpload;
 
-public class FtpUploader(ISettingRepo settingRepo) : IFileUploader
+public class FtpUploader(ISettingRepo settingRepo, ICurrentTenantService currentTenantService) : IFileUploader
 {
     public async Task<bool> UploadAsync(
         Stream content,
         string remoteFileName,
         CancellationToken ct)
     {
+        var tenantId = currentTenantService.CurrentTenant.TenantId;
         string[] keys =
         {
                 SettingKeys.FTPHost,
                 SettingKeys.FTPUsername,
                 SettingKeys.FTPPassword
             };
-        var settings = await settingRepo.GetSettingsAsync(keys, ct);
+        var settings = await settingRepo.GetSettingsAsync(tenantId, keys, ct);
 
         if (settings.Count != keys.Length || settings.Any(x => string.IsNullOrEmpty(x.Value)))
         {
