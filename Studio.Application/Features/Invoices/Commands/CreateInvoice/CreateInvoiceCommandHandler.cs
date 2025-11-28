@@ -122,10 +122,16 @@ public class CreateInvoiceCommandHandler(
         }
 
         var tenantId = tenantService.CurrentTenant.TenantId;
-        var taxPercent = byte.Parse(await uow.Settings
-            .Where(x => x.TenantId == tenantService.CurrentTenant.TenantId && x.Key == SettingKeys.TaxPercent)
-            .Select(x => x.Value)
-            .FirstOrDefaultAsync(ct) ?? "0");
+        byte taxPercent = 0;
+        if (request.SetTaxPercent)
+        {
+            taxPercent = byte.Parse(await uow.Settings
+                .Where(x => x.TenantId == tenantId)
+                .Where(x => x.Key == SettingKeys.TaxPercent)
+                .Select(x => x.Value)
+                .FirstOrDefaultAsync(ct) ?? "0");
+        }
+
 
         if (taxPercent > 0)
         {

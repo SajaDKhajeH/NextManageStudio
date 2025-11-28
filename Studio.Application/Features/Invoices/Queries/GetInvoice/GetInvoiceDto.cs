@@ -9,6 +9,7 @@ public class GetInvoiceDto
     public decimal DiscountPercent { get; set; }
     public decimal DiscountPrice { get; set; }
     public decimal SumDiscount { get; set; }
+    public byte TaxPercent { get; set; }
     public List<GetInvoiceDetailDto> InvoiceDetails { get; set; }
 }
 public class GetInvoiceDetailDto

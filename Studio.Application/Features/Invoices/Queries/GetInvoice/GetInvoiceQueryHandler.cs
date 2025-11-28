@@ -14,6 +14,7 @@ public class GetInvoiceQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
             DiscountPercent = x.DiscountPercent,
             DiscountPrice = x.DiscountPrice,
             SumDiscount = x.SumDiscount,
+            TaxPercent = x.TaxPercent,
             InvoiceDetails = x.InvoiceDetails.Select(d => new GetInvoiceDetailDto
             {
                 Count = d.Count,

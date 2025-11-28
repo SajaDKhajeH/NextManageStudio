@@ -29,6 +29,7 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork uow)
 
         var totalCount = await invoiceQuery.CountAsync();
         var items = await invoiceQuery
+        .OrderByDescending(x => x.CreationTime)
         .Skip(request.PageIndex * request.PageSize)
         .Take(request.PageSize)
         .Select(i => new InvoiceDto
