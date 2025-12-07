@@ -196,7 +196,7 @@ public class UpdateProjectCommandHandler(
                     Description = file.Desc,
                     Id = file.Id ?? 0,
                     Title = file.Code,
-                    WorkerId = file.Worker.Id,
+                    WorkerId = file.Worker?.Id,
                     ProjectFileType = ProjectFileTypes.Picture,
                     FileId = file.FileId
                 });
@@ -218,7 +218,7 @@ public class UpdateProjectCommandHandler(
                     Description = file.Desc,
                     Id = file.Id ?? 0,
                     Title = file.Code,
-                    WorkerId = file.Worker.Id,
+                    WorkerId = file.Worker?.Id,
                     ProjectFileType = ProjectFileTypes.Video
                 });
             }
