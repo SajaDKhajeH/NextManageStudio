@@ -2,7 +2,7 @@
 
 namespace Studio.Application.Features.Permissions.Queries.GetMenus
 {
-    public class GetMenusHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService) : 
+    public class GetMenusHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService) :
         IRequestHandler<GetMenusQuery, List<MenusDto>>
     {
         public async Task<List<MenusDto>> Handle(GetMenusQuery request, CancellationToken cancellationToken)
@@ -17,7 +17,8 @@ namespace Studio.Application.Features.Permissions.Queries.GetMenus
             return pages.Select(x => new MenusDto
             {
                 Name = x.Name,
-                Title = x.Title
+                Title = x.Title,
+                Icon = x.Icon
             }).ToList();
         }
     }

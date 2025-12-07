@@ -14,6 +14,7 @@ public class CreateInvoiceCommand : IRequest<Result<long>>
     public string Desc { get; set; }
     public bool IsArchive { get; set; }
     public long? ProjectId { get; set; }
+    public bool SetTaxPercent { get; set; }
     public List<CreateInvoiceDetailRequest> InvoiceDetails { get; set; }
     public Invoice ToDomain()
     {

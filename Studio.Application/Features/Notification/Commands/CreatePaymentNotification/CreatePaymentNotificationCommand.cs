@@ -4,7 +4,10 @@ public sealed record CreatePaymentNotificationCommand(
     long? FamilyId,
     long? InvoiceId,
     long? ProjectId,
+    long? ScheduleId,
     bool SendToFather,
     bool SendToMother,
     decimal Price,
-    string Text) : IRequest<Result>;
+    string Text,
+    bool AcceptRulesBeforePay
+    ) : IRequest<Result>;

@@ -48,10 +48,12 @@ public class ProjectSendMessageCommandHandler(
                 project.FamilyId,
                 InvoiceId: null,
                 project.Id,
+                ScheduleId: null,
                 request.SendToFather,
                 request.SendToMother,
                 project.DebitPrice,
-                request.Message
+                request.Message,
+                AcceptRulesBeforePay: false
             );
             results.Add(await mediator.Send(sms, ct));
         }

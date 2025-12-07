@@ -74,18 +74,42 @@ public class UrlClickCommandHandler(
         if (shortUrl.ShortUrlType == ShortUrlTypes.Payment)
         {
             res = await PaymentDetailsAsync(shortUrl, ct);
+            var json = JsonSerializer.Deserialize<ShortUrlPaymentInfo>(shortUrl.JsonData);
+            res.Data.Type = ShortUrlTypes.Payment.ToString();
+            if (res.Data?.Data?.AcceptRulesBeforePay ?? false)
+            {
+                var ruleRes = await RulesAcceptanceAsync(new ShortUrlProjectRuleInfo
+                {
+                    CustomerId = json.PersonId,
+                    ProjectId = json.ProjectId ?? 0
+                }, ct);
+                if (ruleRes.Success)
+                {
+                    if (ruleRes.Data.Data.Accepted ?? false)
+                    {
+                        return res;
+                    }
+                    else
+                    {
+                        ruleRes.Data.Type = ShortUrlTypes.RulesAcceptance.ToString();
+                        return ruleRes;
+                    }
+
+                }
+            }
         }
         else if (shortUrl.ShortUrlType == ShortUrlTypes.RulesAcceptance)
         {
             res = await RulesAcceptanceAsync(shortUrl, ct);
+            if (res.Success)
+                res.Data.Type = shortUrl.ShortUrlType.ToString();
         }
         else
         {
             res = Result<UrlClickDto>.Failed("unknown short url type");
         }
 
-        if (res.Success)
-            res.Data.Type = shortUrl.ShortUrlType.ToString();
+
 
         return res;
     }
@@ -94,15 +118,21 @@ public class UrlClickCommandHandler(
         CancellationToken ct)
     {
         var json = JsonSerializer.Deserialize<ShortUrlProjectRuleInfo>(shortUrl.JsonData);
+        return await RulesAcceptanceAsync(json, ct);
+    }
+
+    private async Task<Result<UrlClickDto>> RulesAcceptanceAsync(ShortUrlProjectRuleInfo json,
+       CancellationToken ct)
+    {
         var project = await uow.Projects
-            //.Include(x => x.ProjectType)
-            .Where(x => x.Id == json.ProjectId)
-            .Select(x => new
-            {
-                x.ProjectTypeId,
-                //ProjectTypeTitle = x.ProjectType.Title,
-            })
-            .SingleOrDefaultAsync(ct);
+    //.Include(x => x.ProjectType)
+    .Where(x => x.Id == json.ProjectId)
+    .Select(x => new
+    {
+        x.ProjectTypeId,
+        //ProjectTypeTitle = x.ProjectType.Title,
+    })
+    .SingleOrDefaultAsync(ct);
 
         if (project == null)
         {
@@ -121,8 +151,8 @@ public class UrlClickCommandHandler(
                 FullName = $"{x.FirstName} {x.LastName}",
                 x.Gender
             }).FirstOrDefault();
-        string customerName = "";
-        if (string.IsNullOrWhiteSpace(customer?.FullName))
+        string customerName = customer?.FullName;
+        if (string.IsNullOrWhiteSpace(customerName))
         {
             if (customer.Gender == Gender.Male)
             {
@@ -153,7 +183,7 @@ public class UrlClickCommandHandler(
         return Result<UrlClickDto>.Ok(new UrlClickDto()
         {
             Text = rulesText,
-            Data = new
+            Data = new ShortUrlClickData
             {
                 StudioName = currentTenantService.CurrentTenant.TenantName,
                 CustomerName = customerName,
@@ -161,8 +191,8 @@ public class UrlClickCommandHandler(
                 Accepted = accepted != null
             }
         });
-    }
 
+    }
     private async Task<Result<UrlClickDto>> PaymentDetailsAsync(Domain.Entities.ShortUrl shortUrl, CancellationToken ct)
     {
         var json = JsonSerializer.Deserialize<ShortUrlPaymentInfo>(shortUrl.JsonData);
@@ -201,7 +231,11 @@ public class UrlClickCommandHandler(
         {
             Price = json.Price,
             Title = family.Title,
-            PriceUnitText = json.IsToman ? "تومان" : "ریال"
+            PriceUnitText = json.IsToman ? "تومان" : "ریال",
+            Data = new ShortUrlClickData
+            {
+                AcceptRulesBeforePay = json.AcceptRulesBeforePay
+            }
         });
     }
 }

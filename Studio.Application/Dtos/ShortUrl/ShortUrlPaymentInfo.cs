@@ -8,4 +8,5 @@ public class ShortUrlPaymentInfo
     public long PersonId { get; set; }
     public decimal Price { get; set; }
     public bool IsToman { get; set; }
+    public bool AcceptRulesBeforePay { get; set; }
 }

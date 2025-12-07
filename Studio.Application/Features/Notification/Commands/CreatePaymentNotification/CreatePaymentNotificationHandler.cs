@@ -1,9 +1,11 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Application.Features.Families.Services;
+using Studio.Domain.Entities.Projects;
 using Studio.Shared.Constants;
 
 namespace Studio.Application.Features.Notification.Commands.CreatePaymentNotification;
+
 public class CreatePaymentNotificationHandler(
     ICurrentTenantService currentTenantService,
     IStudioUnitOfWork uow,
@@ -17,7 +19,7 @@ public class CreatePaymentNotificationHandler(
 
         if (familyId == 0)
         {
-            return Result<List<Result>>.Failed("اطلاعات خانواده یافت نشد!");
+            return Result<List<Result>>.Failed("شناسه خانواده ارسال نشده!");
         }
 
         var familyIds = new List<long>()
@@ -26,6 +28,40 @@ public class CreatePaymentNotificationHandler(
         };
 
         var tenantId = currentTenantService.CurrentTenant.TenantId;
+
+        if (request.AcceptRulesBeforePay)
+        {
+            if ((request.ProjectId ?? 0) == 0)
+            {
+                return Result<List<Result>>.Failed("شناسه پروژه ارسال نشده!");
+            }
+            var projectTypeId = await uow.Projects
+                .Where(x => x.Id == request.ProjectId)
+                .Select(x => x.ProjectTypeId)
+                .SingleOrDefaultAsync();
+
+            if (projectTypeId == 0)
+            {
+                return Result<List<Result>>.Failed("شناسه پروژه نامعتبر است!");
+            }
+
+            var projectTypeRule = await uow.Items
+                .Where(x => x.Id == projectTypeId)
+                .Where(x => x.Active)
+                .Select(x => new
+                {
+                    x.Id,
+                    x.NotificationTemplateId,
+                    x.Desc
+                }).SingleOrDefaultAsync(ct);
+
+            var hasRule = !string.IsNullOrEmpty(projectTypeRule?.Desc);
+
+            if (!hasRule)
+            {
+                return Result<List<Result>>.Failed("برای این نوع پروژه قوانین فعالی وجود ندارد!");
+            }
+        }
 
         bool isToman = (await uow.Settings
             .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.IsToman)
@@ -38,7 +74,8 @@ public class CreatePaymentNotificationHandler(
             FamilyId = familyId,
             InvoiceId = request.InvoiceId,
             Price = request.Price,
-            ProjectId = request.ProjectId
+            ProjectId = request.ProjectId,
+            AcceptRulesBeforePay = request.AcceptRulesBeforePay
         };
 
 
@@ -54,9 +91,13 @@ public class CreatePaymentNotificationHandler(
         if (!res.Success)
             return Result<List<Result>>.Failed(res.Message);
 
-        if (res.Data.Where(x => x.IsFailure).Any())
-            return Result<List<Result>>.Failed(string.Join(Environment.NewLine, res.Data.Where(x => x.IsFailure).Select(x => x.Message)));
+        var failures = res.Data.Where(x => x.IsFailure);
+        if (failures.Any())
+        {
+            var errorText = string.Join(Environment.NewLine, failures.Select(x => x.Message));
+            return Result<List<Result>>.Failed(errorText);
+        }
 
-        return Result<List<Result>>.Ok(res.Data.Where(x => x.IsFailure).ToList());
+        return Result<List<Result>>.Ok(failures.ToList());
     }
 }

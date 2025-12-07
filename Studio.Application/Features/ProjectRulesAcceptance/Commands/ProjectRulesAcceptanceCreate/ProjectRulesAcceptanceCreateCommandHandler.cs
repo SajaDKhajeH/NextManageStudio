@@ -43,6 +43,16 @@ public class ProjectRulesAcceptanceCreateCommandHandler(
 
         var json = JsonSerializer.Deserialize<ShortUrlProjectRuleInfo>(shortUrl.JsonData);
 
+        if (json.CustomerId == 0)
+        {
+            var payJson = JsonSerializer.Deserialize<ShortUrlPaymentInfo>(shortUrl.JsonData);
+            json = new ShortUrlProjectRuleInfo
+            {
+                CustomerId = payJson.PersonId,
+                ProjectId = payJson.ProjectId ?? 0
+            };
+        }
+
         var project = await uow.Projects
             .Where(x => x.Id == json.ProjectId)
             .Select(x => new { x.ProjectTypeId })
@@ -52,13 +62,13 @@ public class ProjectRulesAcceptanceCreateCommandHandler(
         {
             return Result.Failed("پروژه ای با این شناسه یافت نشد!");
         }
-        
+
         var accepted = await uow.ProjectAcceptedRules
             .Where(x => x.ProjectId == json.ProjectId && x.CustomerId == json.CustomerId)
             .AnyAsync(ct);
         if (accepted)
         {
-            return  Result.Failed("قوانین را قبلاً تأیید کردید!");
+            return Result.Failed("قوانین را قبلاً تأیید کردید!");
         }
 
         var rulesText = await uow.Items
