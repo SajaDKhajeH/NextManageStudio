@@ -80,9 +80,9 @@ public class ChangeProjectWorkerStepCommandHandler(
         {
             if (steps.Any(x => x.Priority < targetStep.Priority && x.Id != 0))
             {
+                bool isAdmin = currentUserService.Role == Domain.Enums.Roles.Admin;
                 if (request.Category == CheckListCategories.ProjectDesignerStep)
                 {
-                    bool isAdmin = currentUserService.Role == Domain.Enums.Roles.Admin;
                     if (project.DesignerId == currentUserService.UserId || isAdmin)
                     {
                         var firstStepRes = await StepHelper.GetFirstStepAsync(
@@ -102,9 +102,8 @@ public class ChangeProjectWorkerStepCommandHandler(
                 }
                 else if (request.Category == CheckListCategories.ProjectEditorStep)
                 {
-                    if (project.EditorId == currentUserService.UserId)
+                    if (project.EditorId == currentUserService.UserId || isAdmin)
                     {
-                        bool isAdmin = currentUserService.Role == Domain.Enums.Roles.Admin;
                         var firstStepRes = await StepHelper.GetFirstStepAsync(
                             currentUserService.UserRoleId,
                             isAdmin,
