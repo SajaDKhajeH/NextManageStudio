@@ -82,9 +82,9 @@ public class ChangeProjectWorkerStepCommandHandler(
             {
                 if (request.Category == CheckListCategories.ProjectDesignerStep)
                 {
-                    if (project.DesignerId == currentUserService.UserId)
+                    bool isAdmin = currentUserService.Role == Domain.Enums.Roles.Admin;
+                    if (project.DesignerId == currentUserService.UserId || isAdmin)
                     {
-                        bool isAdmin = currentUserService.Role == Domain.Enums.Roles.Admin;
                         var firstStepRes = await StepHelper.GetFirstStepAsync(
                             currentUserService.UserRoleId,
                             isAdmin,
