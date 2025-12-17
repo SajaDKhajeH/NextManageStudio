@@ -33,7 +33,14 @@ public class CreatePaymentNotificationHandler(
 
         if (familyId == 0)
         {
-            return Result<List<Result>>.Failed("شناسه خانواده ارسال نشده!");
+            familyId = await uow.Projects
+                .Where(x => x.Id == request.ProjectId)
+                .Select(x => x.FamilyId)
+                .SingleOrDefaultAsync(ct);
+            if (familyId == 0)
+            {
+                return Result<List<Result>>.Failed("شناسه خانواده ارسال نشده!");
+            }
         }
 
         if (request.SendRemindSms)

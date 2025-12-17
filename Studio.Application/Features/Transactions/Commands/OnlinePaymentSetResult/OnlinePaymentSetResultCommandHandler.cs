@@ -61,7 +61,12 @@ IStudioUnitOfWork uow
             return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, msg, false));
         }
 
-        var paymentGateway = paymentGatewaySelector.GetCurrentGateway();
+        var gatewayName = await uow.Settings
+            .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.PaymentGatewayName)
+            .Select(x => x.Value)
+            .SingleAsync(ct);
+
+        var paymentGateway = paymentGatewaySelector.GetGateway(gatewayName);
 
         var paymentGatewayResult = await paymentGateway.VerifyAsync(new Common.Models.Payments.PGVerifyRequest
         {

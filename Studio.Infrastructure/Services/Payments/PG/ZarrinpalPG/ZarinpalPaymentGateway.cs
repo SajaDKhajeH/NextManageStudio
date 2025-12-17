@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Models.Payments;
+using Studio.Infrastructure.Exceptions;
 using Studio.Infrastructure.Services.Payments.PG.Zarinpal.Models;
 using Studio.Shared.PG;
 using System.Net.Http.Json;
@@ -74,6 +75,10 @@ public class ZarinpalPaymentGateway : IPaymentGateway
                 ResponseContent = System.Text.Json.JsonSerializer.Serialize(data),
             });
         }
+        catch (PaymentGatewayException ex)
+        {
+            return Result<PGResponseData>.Failed(ex.Message);
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Zarinpal BeginAsync Error");
@@ -118,6 +123,10 @@ public class ZarinpalPaymentGateway : IPaymentGateway
                 RefId = d.RefId.ToString(),
                 ResponseContent = System.Text.Json.JsonSerializer.Serialize(data)
             });
+        }
+        catch (PaymentGatewayException ex)
+        {
+            return Result<PGVerifyResponseData>.Failed(ex.Message);
         }
         catch (Exception ex)
         {

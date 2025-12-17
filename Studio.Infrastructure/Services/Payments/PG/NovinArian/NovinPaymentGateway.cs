@@ -2,10 +2,11 @@
 using Microsoft.Extensions.Options;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
-using Studio.Shared.PG;
-using Studio.Infrastructure.Services.Payments.PG.NovinArian.Models;
-using System.Net.Http.Json;
 using Studio.Application.Common.Models.Payments;
+using Studio.Infrastructure.Exceptions;
+using Studio.Infrastructure.Services.Payments.PG.NovinArian.Models;
+using Studio.Shared.PG;
+using System.Net.Http.Json;
 
 namespace Studio.Infrastructure.Services.Payments.PG.NovinArian;
 
@@ -37,14 +38,13 @@ public class NovinPaymentGateway : IPaymentGateway
         {
             int tenantId = _tenantService.CurrentTenant.TenantId;
 
-            var cfg = await _configService.GetNovinConfigAsync(tenantId, ct);
+            var corporationPin = await _configService.GetNovinConfigAsync(tenantId, ct);
 
             var payload = new NovinBeginRequest
             {
-                CorporationPin = cfg.CorporationPin,
-                TerminalId = cfg.TerminalId,
+                CorporationPin = corporationPin,
                 Amount = request.Amount,
-                OrderId = request.OrderId,
+                OrderId = long.Parse(request.OrderId),
                 CallBackUrl = request.CallbackUrl,
                 AdditionalData = request.Description ?? "",
                 Originator = request.PayerMobile ?? ""
@@ -55,7 +55,11 @@ public class NovinPaymentGateway : IPaymentGateway
             var response = await _http.PostAsJsonAsync(url, payload, ct);
 
             if (!response.IsSuccessStatusCode)
-                return Result<PGResponseData>.Failed("خطا در ارتباط با درگاه");
+            {
+                var content = (await response.Content.ReadAsStringAsync(ct)) ?? "";
+                _logger.LogError(content + response.StatusCode);
+                return Result<PGResponseData>.Failed($"خطا در ارتباط با درگاه {response.StatusCode}");
+            }
 
             var data = await response.Content.ReadFromJsonAsync<NovinBeginResponse>(cancellationToken: ct);
 
@@ -68,6 +72,10 @@ public class NovinPaymentGateway : IPaymentGateway
                 Url = $"{_options.GatewayBaseUrl}/{data.Token}",
                 ResponseContent = System.Text.Json.JsonSerializer.Serialize(data)
             });
+        }
+        catch (PaymentGatewayException ex)
+        {
+            return Result<PGResponseData>.Failed(ex.Message);
         }
         catch (Exception ex)
         {
@@ -82,11 +90,11 @@ public class NovinPaymentGateway : IPaymentGateway
         {
             int tenantId = _tenantService.CurrentTenant.TenantId;
 
-            var cfg = await _configService.GetNovinConfigAsync(tenantId, ct);
+            var corporationPin = await _configService.GetNovinConfigAsync(tenantId, ct);
 
             var payload = new NovinVerifyRequest
             {
-                CorporationPin = cfg.CorporationPin,
+                CorporationPin = corporationPin,
                 Token = request.Authority
             };
 
@@ -107,6 +115,10 @@ public class NovinPaymentGateway : IPaymentGateway
                 RefId = data.RRN.ToString(),
                 ResponseContent = System.Text.Json.JsonSerializer.Serialize(data)
             });
+        }
+        catch (PaymentGatewayException ex)
+        {
+            return Result<PGVerifyResponseData>.Failed(ex.Message);
         }
         catch (Exception ex)
         {

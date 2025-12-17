@@ -11,7 +11,7 @@ public sealed record CreatePaymentNotificationCommand(
     bool SendToMother,
     decimal Price,
     string Text,
-    ShortUrlPaymentTypes ShortUrlPaymentType,
+    ShortUrlPaymentTypes ShortUrlPaymentType = ShortUrlPaymentTypes.ScheduleDeposit,
     bool AcceptRulesBeforePay = false,
     bool SendRemindSms = false,
     string RemindDate = null,

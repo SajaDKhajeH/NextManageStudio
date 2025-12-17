@@ -40,7 +40,7 @@ public static class ConfigureServices
         services.AddHttpClient<ZarinpalPaymentGateway>();
         services.AddScoped<ZarinpalPaymentGateway>();
 
-        services.AddScoped<IPaymentGatewayConfigService, NovinPaymentGatewayConfigService>();
+        services.AddScoped<IPaymentGatewayConfigService, PaymentGatewayConfigService>();
 
         services.AddScoped<IPaymentGatewaySelector, PaymentGatewaySelector>();
 

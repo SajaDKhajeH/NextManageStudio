@@ -129,7 +129,7 @@ IStudioUnitOfWork uow
 
         if (json.ProjectId.HasValue)
         {
-            var projectTitle = uow.Projects
+            var projectTitle = await uow.Projects
                 .Where(x => x.Id == json.ProjectId)
                 .Select(x => x.Title)
                 .SingleAsync(ct);
@@ -137,14 +137,21 @@ IStudioUnitOfWork uow
             sbDesc.Append($" بابت پروژه {projectTitle}");
         }
 
-        var paymentGateway = paymentGatewaySelector.GetCurrentGateway();
+        var gatewayName = await uow.Settings
+        .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.PaymentGatewayName)
+        .Select(x => x.Value)
+        .SingleAsync(ct);
+
+
+        var paymentGateway = paymentGatewaySelector.GetGateway(gatewayName);
 
         var paymentGatewayResult = await paymentGateway.BeginAsync(new Common.Models.Payments.PGBeginRequest
         {
             Amount = (long)(json.IsToman ? (json.Price * 10) : json.Price),
             CallbackUrl = callbackUrl,
             Description = sbDesc.ToString(),
-            PayerMobile = person.Mobile
+            PayerMobile = person.Mobile,
+            OrderId = tran.Id.ToString()
         },ct);
 
         tran.Code = paymentGatewayResult.Data?.Code ?? 0;

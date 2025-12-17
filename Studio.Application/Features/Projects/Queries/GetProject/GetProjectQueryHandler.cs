@@ -196,17 +196,17 @@ public class GetProjectQueryHandler(
                             {
                                 if (acceptedRule.Customer.Gender == Gender.Male)
                                 {
-                                    project.RulesAgreedBy = uow.Families
+                                    project.RulesAgreedBy = await uow.Families
                                         .Where(x => x.FatherId == acceptedRule.Customer.Id)
                                         .Select(x => x.Title)
-                                        .FirstOrDefault();
+                                        .FirstOrDefaultAsync(ct);
                                 }
                                 else if (acceptedRule.Customer.Gender == Gender.Female)
                                 {
-                                    project.RulesAgreedBy = uow.Families
+                                    project.RulesAgreedBy = await uow.Families
                                         .Where(x => x.MotherId == acceptedRule.Customer.Id)
                                         .Select(x => x.Title)
-                                        .FirstOrDefault();
+                                        .FirstOrDefaultAsync(ct);
                                 }
                                 else
                                 {

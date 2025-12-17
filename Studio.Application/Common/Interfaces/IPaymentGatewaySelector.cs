@@ -1,7 +1,6 @@
-﻿namespace Studio.Application.Common.Interfaces
+﻿namespace Studio.Application.Common.Interfaces;
+
+public interface IPaymentGatewaySelector
 {
-    public interface IPaymentGatewaySelector
-    {
-        IPaymentGateway GetCurrentGateway();
-    }
+    IPaymentGateway GetGateway(string name);
 }

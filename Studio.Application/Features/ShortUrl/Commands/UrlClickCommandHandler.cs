@@ -144,29 +144,29 @@ public class UrlClickCommandHandler(
             .Select(x => x.Desc)
             .FirstOrDefaultAsync(ct);
 
-        var customer = uow.Persons
+        var customer = await uow.Persons
             .Where(x => x.Id == json.CustomerId)
             .Select(x => new
             {
                 FullName = $"{x.FirstName} {x.LastName}",
                 x.Gender
-            }).FirstOrDefault();
+            }).FirstOrDefaultAsync(ct);
         string customerName = customer?.FullName;
         if (string.IsNullOrWhiteSpace(customerName))
         {
             if (customer.Gender == Gender.Male)
             {
-                customerName = uow.Families
+                customerName = await uow.Families
                     .Where(x => x.FatherId == json.CustomerId)
                     .Select(x => x.Title)
-                    .FirstOrDefault();
+                    .FirstOrDefaultAsync(ct);
             }
             else if (customer.Gender == Gender.Female)
             {
-                customerName = uow.Families
+                customerName = await uow.Families
                     .Where(x => x.MotherId == json.CustomerId)
                     .Select(x => x.Title)
-                    .FirstOrDefault();
+                    .FirstOrDefaultAsync(ct);
             }
             else
             {

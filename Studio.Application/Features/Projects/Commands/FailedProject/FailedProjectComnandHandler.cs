@@ -29,10 +29,10 @@ public class FailedProjectCommandHandler(
             return Result.Failed("لطفاً ابتدا علت عدم موفقیت پروژه را مشخص کنید");
         }
 
-        project.StatusId = uow.ProjectStatuses
+        project.StatusId = await uow.ProjectStatuses
             .Where(x => x.StepKey == Domain.Enums.ProjectStatuses.FailedFinished)
             .Select(x => x.Id)
-            .Single();
+            .SingleAsync(ct);
 
         project.FailedReasonId = request.FailedReasonId;
         project.FailedDesc = request.Desc;
