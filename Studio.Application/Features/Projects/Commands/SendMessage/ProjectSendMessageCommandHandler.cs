@@ -53,7 +53,7 @@ public class ProjectSendMessageCommandHandler(
                 request.SendToMother,
                 project.DebitPrice,
                 request.Message,
-                AcceptRulesBeforePay: false
+                ShortUrlPaymentType: Domain.Enums.ShortUrlPaymentTypes.ProjectDebit
             );
             results.Add(await mediator.Send(sms, ct));
         }

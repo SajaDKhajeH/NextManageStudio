@@ -885,6 +885,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(0)")
                         .HasDefaultValueSql("GETDATE()");
 
+                    b.Property<string>("CustomTemplateText")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
                     b.Property<bool>("Deleted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")

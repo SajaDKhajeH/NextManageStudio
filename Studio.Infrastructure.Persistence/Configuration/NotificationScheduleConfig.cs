@@ -24,5 +24,10 @@ public class NotificationScheduleConfig : IEntityTypeConfiguration<NotificationS
         entity.Property(e => e.EntityName)
             .HasMaxLength(64)
             .IsRequired(true);
+
+
+        entity.Property(e => e.CustomTemplateText)
+            .HasMaxLength(4000)
+            .IsRequired(false);
     }
 }

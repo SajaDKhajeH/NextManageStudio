@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Studio.Shared.Extentions;
 
@@ -37,6 +38,30 @@ public static class NumberExtentions
             resBuilder.Append(ch);
         }
         return resBuilder.ToString();
+        //if (string.IsNullOrEmpty(input))
+        //    return input;
+
+        //var result = new StringBuilder(input.Length);
+
+        //foreach (var ch in input)
+        //{
+        //    // Persian digits: ۰–۹ (U+06F0–U+06F9)
+        //    if (ch >= '\u06F0' && ch <= '\u06F9')
+        //    {
+        //        result.Append((char)('0' + (ch - '\u06F0')));
+        //    }
+        //    // Arabic digits: ٠–٩ (U+0660–U+0669)
+        //    else if (ch >= '\u0660' && ch <= '\u0669')
+        //    {
+        //        result.Append((char)('0' + (ch - '\u0660')));
+        //    }
+        //    else
+        //    {
+        //        result.Append(ch);
+        //    }
+        //}
+
+        //return result.ToString();
     }
 
     private static readonly string[] pn = { "۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹" };

@@ -6,6 +6,8 @@ public class ScheduleNotify
     public const string CancelScheduleKey = "CancelSchedule";
     public const string AfterReservScheduleKey = "AfterReservSchedule";
     public const string CancelScheduleReasonKey = "CancelScheduleReason";
+    public const string DepositPaymentReminderKey = "DepositPaymentReminder";
+    public const string DepositPaymentExpiredKey = "DepositPaymentExpired";
 
     public static string GenerateText(string text, string familyTitle, string date, string time)
     {
