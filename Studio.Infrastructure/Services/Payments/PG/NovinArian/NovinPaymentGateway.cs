@@ -1,0 +1,117 @@
+﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Studio.Application.Common;
+using Studio.Application.Common.Interfaces;
+using Studio.Shared.PG;
+using Studio.Infrastructure.Services.Payments.PG.NovinArian.Models;
+using System.Net.Http.Json;
+using Studio.Application.Common.Models.Payments;
+
+namespace Studio.Infrastructure.Services.Payments.PG.NovinArian;
+
+public class NovinPaymentGateway : IPaymentGateway
+{
+    private readonly HttpClient _http;
+    private readonly ILogger<NovinPaymentGateway> _logger;
+    private readonly IPaymentGatewayConfigService _configService;
+    private readonly ICurrentTenantService _tenantService;
+    private readonly NovinOptions _options;
+
+    public NovinPaymentGateway(
+        HttpClient http,
+        ILogger<NovinPaymentGateway> logger,
+        IPaymentGatewayConfigService configService,
+        ICurrentTenantService tenantService,
+        IOptions<NovinOptions> options)
+    {
+        _http = http;
+        _logger = logger;
+        _configService = configService;
+        _tenantService = tenantService;
+        _options = options.Value;
+    }
+
+    public async Task<Result<PGResponseData>> BeginAsync(PGBeginRequest request, CancellationToken ct)
+    {
+        try
+        {
+            int tenantId = _tenantService.CurrentTenant.TenantId;
+
+            var cfg = await _configService.GetNovinConfigAsync(tenantId, ct);
+
+            var payload = new NovinBeginRequest
+            {
+                CorporationPin = cfg.CorporationPin,
+                TerminalId = cfg.TerminalId,
+                Amount = request.Amount,
+                OrderId = request.OrderId,
+                CallBackUrl = request.CallbackUrl,
+                AdditionalData = request.Description ?? "",
+                Originator = request.PayerMobile ?? ""
+            };
+
+            var url = $"{_options.ApiBaseUrl}/mhipg/api/Payment/NormalSale";
+
+            var response = await _http.PostAsJsonAsync(url, payload, ct);
+
+            if (!response.IsSuccessStatusCode)
+                return Result<PGResponseData>.Failed("خطا در ارتباط با درگاه");
+
+            var data = await response.Content.ReadFromJsonAsync<NovinBeginResponse>(cancellationToken: ct);
+
+            if (data == null || data.Status != 0)
+                return Result<PGResponseData>.Failed(data?.Message ?? "خطای نامشخص");
+
+            return Result<PGResponseData>.Ok(new PGResponseData
+            {
+                Authority = data.Token,
+                Url = $"{_options.GatewayBaseUrl}/{data.Token}",
+                ResponseContent = System.Text.Json.JsonSerializer.Serialize(data)
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Novin BeginAsync Error");
+            return Result<PGResponseData>.Failed("خطای سیستمی");
+        }
+    }
+
+    public async Task<Result<PGVerifyResponseData>> VerifyAsync(PGVerifyRequest request, CancellationToken ct)
+    {
+        try
+        {
+            int tenantId = _tenantService.CurrentTenant.TenantId;
+
+            var cfg = await _configService.GetNovinConfigAsync(tenantId, ct);
+
+            var payload = new NovinVerifyRequest
+            {
+                CorporationPin = cfg.CorporationPin,
+                Token = request.Authority
+            };
+
+            var url = $"{_options.ApiBaseUrl}/mhipg/api/Payment/confirm";
+
+            var response = await _http.PostAsJsonAsync(url, payload, ct);
+
+            if (!response.IsSuccessStatusCode)
+                return Result<PGVerifyResponseData>.Failed("خطا در ارتباط با درگاه");
+
+            var data = await response.Content.ReadFromJsonAsync<NovinVerifyResponse>(cancellationToken: ct);
+
+            if (data == null || data.Status != 0)
+                return Result<PGVerifyResponseData>.Failed($"پرداخت ناموفق - {data?.Status}");
+
+            return Result<PGVerifyResponseData>.Ok(new PGVerifyResponseData
+            {
+                RefId = data.RRN.ToString(),
+                ResponseContent = System.Text.Json.JsonSerializer.Serialize(data)
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Novin VerifyAsync Error");
+            return Result<PGVerifyResponseData>.Failed("خطای سیستمی");
+        }
+    }
+}

@@ -1,8 +1,11 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Application.Features.Families.Services;
-using Studio.Domain.Entities.Projects;
+using Studio.Domain.Entities;
+using Studio.Domain.Enums;
+using Studio.Domain.ValueObjects;
 using Studio.Shared.Constants;
+using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Notification.Commands.CreatePaymentNotification;
 
@@ -13,13 +16,40 @@ public class CreatePaymentNotificationHandler(
 : IRequestHandler<CreatePaymentNotificationCommand, Result>
 {
 
-    public async Task<Result> Handle(CreatePaymentNotificationCommand request, CancellationToken ct)
+    public async Task<Result> Handle(
+        CreatePaymentNotificationCommand request,
+        CancellationToken ct)
     {
+        var scheduleId = request.ScheduleId ?? 0;
+        if (request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
+        {
+            if (scheduleId == 0)
+            {
+                return Result<List<Result>>.Failed("شناسه نوبت ارسال نشده!");
+            }
+
+        }
         var familyId = request.FamilyId ?? 0;
 
         if (familyId == 0)
         {
             return Result<List<Result>>.Failed("شناسه خانواده ارسال نشده!");
+        }
+
+        if (request.SendRemindSms)
+        {
+            var remindDate = new PersianDate(request.RemindDate);
+            if (!remindDate.HasDate || !remindDate.IsValidDate)
+            {
+                return Result<List<Result>>.Failed("تاریخ یادآوری معتبر نیست!");
+            }
+
+            var expireDate = new PersianDate(request.ExpireDate);
+            if (!expireDate.HasDate || !expireDate.IsValidDate)
+            {
+                return Result<List<Result>>.Failed("تاریخ یادآوری معتبر نیست!");
+            }
+
         }
 
         var familyIds = new List<long>()
@@ -68,6 +98,15 @@ public class CreatePaymentNotificationHandler(
             .Select(x => x.Value)
             .SingleOrDefaultAsync(ct)) == "1";
 
+        if (request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
+        {
+            //TODO::
+            //var oldDeposits = uow
+            //    .ShortUrls
+            //    .Where(x=>x.)
+            //uow.tra
+        }
+
         var shortUrlPaymentInfo = new ShortUrlPaymentInfo
         {
             IsToman = isToman,
@@ -75,7 +114,8 @@ public class CreatePaymentNotificationHandler(
             InvoiceId = request.InvoiceId,
             Price = request.Price,
             ProjectId = request.ProjectId,
-            AcceptRulesBeforePay = request.AcceptRulesBeforePay
+            AcceptRulesBeforePay = request.AcceptRulesBeforePay,
+            ShortUrlPaymentType = request.ShortUrlPaymentType
         };
 
 
@@ -98,6 +138,91 @@ public class CreatePaymentNotificationHandler(
             return Result<List<Result>>.Failed(errorText);
         }
 
+        if (request.SendRemindSms && request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
+        {
+            var remindDate = new PersianDate(request.RemindDate);
+
+            var reminder = await GetNotificationDepositPaymentReminderAsync(
+                scheduleId,
+                DateOnly.FromDateTime(remindDate.MiladiDate.Value),
+                request.RemindTime.ToEnglishNumber(),
+                request.RemindNotifText,
+                ct);
+
+            if (reminder != null)
+                uow.NotificationSchedules.Add(reminder);
+
+            var expireDate = new PersianDate(request.ExpireDate);
+
+            var expire = await GetNotificationDepositPaymentExpireAsync(
+                scheduleId,
+                DateOnly.FromDateTime(expireDate.MiladiDate.Value),
+                request.ExpireTime.ToEnglishNumber(),
+                request.ExpireNotifText,
+                ct);
+
+            if (expire != null)
+                uow.NotificationSchedules.Add(expire);
+        }
+
+        await uow.SaveChangesAsync(ct);
+
         return Result<List<Result>>.Ok(failures.ToList());
+    }
+    private async Task<NotificationSchedule> GetNotificationDepositPaymentReminderAsync(
+        long scheduleId,
+        DateOnly remindDate,
+        string remindTime,
+        string notifyText,
+        CancellationToken ct)
+    {
+        var notificationTemplate = await uow.NotificationTemplates
+            .Where(x => x.Key == NotificationTemplateKeys.DepositPaymentReminder && x.Active)
+            .Select(x => new { x.Id })
+            .SingleOrDefaultAsync(ct);
+
+        if (notificationTemplate == null)
+        {
+            return null;
+        }
+
+        var remindDateTime = remindDate.ToDateTime(TimeOnly.Parse(remindTime));
+
+        return new NotificationSchedule
+        (
+            nameof(Schedule),
+            scheduleId,
+            remindDateTime,
+            notificationTemplate.Id,
+            notifyText
+        );
+    }
+    private async Task<NotificationSchedule> GetNotificationDepositPaymentExpireAsync(
+    long scheduleId,
+    DateOnly expireDate,
+    string expireTime,
+    string notifyText,
+    CancellationToken ct)
+    {
+        var notificationTemplate = await uow.NotificationTemplates
+            .Where(x => x.Key == NotificationTemplateKeys.DepositPaymentExpired && x.Active)
+            .Select(x => new { x.Id })
+            .SingleOrDefaultAsync(ct);
+
+        if (notificationTemplate == null)
+        {
+            return null;
+        }
+
+        var expireDateTime = expireDate.ToDateTime(TimeOnly.Parse(expireTime));
+
+        return new NotificationSchedule
+        (
+            nameof(Schedule),
+            scheduleId,
+            expireDateTime,
+            notificationTemplate.Id,
+            notifyText
+        );
     }
 }

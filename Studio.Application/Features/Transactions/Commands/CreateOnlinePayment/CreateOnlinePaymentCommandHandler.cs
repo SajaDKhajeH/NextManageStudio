@@ -10,15 +10,15 @@ namespace Studio.Application.Features.Transactions.Commands.CreateOnlinePayment;
 
 public class CreateOnlinePaymentCommandHandler(
 ICurrentTenantService currentTenantService,
-IPaymentGateway paymentGateway,
+IPaymentGatewaySelector paymentGatewaySelector,
 IStudioUnitOfWork uow
 ) : IRequestHandler<CreateOnlinePaymentCommand, Result<string>>
 {
-    public async Task<Result<string>> Handle(CreateOnlinePaymentCommand request, CancellationToken cancellationToken)
+    public async Task<Result<string>> Handle(CreateOnlinePaymentCommand request, CancellationToken ct)
     {
         var shortUrl = await uow.ShortUrls
             .Where(x => x.Token == request.Token)
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(ct);
 
 
         if (shortUrl == null)
@@ -49,7 +49,7 @@ IStudioUnitOfWork uow
         var merchentCode = await uow.Settings
                 .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.MerchentCode)
                 .Select(x => x.Value)
-                .SingleOrDefaultAsync(cancellationToken);
+                .SingleOrDefaultAsync(ct);
 
         if (string.IsNullOrEmpty(merchentCode))
         {
@@ -61,7 +61,7 @@ IStudioUnitOfWork uow
         var family = await uow.Families
             .Where(x => x.Id == json.FamilyId)
             .Select(x => new { x.Title })
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(ct);
 
         if (family == null)
         {
@@ -72,7 +72,7 @@ IStudioUnitOfWork uow
         var person = await uow.Persons
             .Where(x => x.Id == json.PersonId)
             .Select(x => new { x.Mobile })
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(ct);
 
         if (person == null)
         {
@@ -81,7 +81,7 @@ IStudioUnitOfWork uow
 
         bool isPaid = await uow.OnlinePayments
             .Where(x => x.ShortUrlId == shortUrl.Id && x.VerifiedSuccess)
-            .AnyAsync(cancellationToken);
+            .AnyAsync(ct);
 
         if (isPaid)
         {
@@ -105,7 +105,7 @@ IStudioUnitOfWork uow
 
         uow.OnlinePayments.Add(tran);
 
-        var result = await uow.SaveChangesAsync(cancellationToken);
+        var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
         {
             return Result<string>.Failed(result.Message);
@@ -123,7 +123,7 @@ IStudioUnitOfWork uow
             var invoiceNumber = await uow.Invoices
                 .Where(x => x.Id == json.InvoiceId)
                 .Select(x => x.InvoiceNumber)
-                .SingleAsync(cancellationToken);
+                .SingleAsync(ct);
             sbDesc.Append($"بابت فاکتور شماره {invoiceNumber}");
         }
 
@@ -132,22 +132,20 @@ IStudioUnitOfWork uow
             var projectTitle = uow.Projects
                 .Where(x => x.Id == json.ProjectId)
                 .Select(x => x.Title)
-                .SingleAsync(cancellationToken);
+                .SingleAsync(ct);
 
             sbDesc.Append($" بابت پروژه {projectTitle}");
         }
 
-        var paymentGatewayResult = await paymentGateway.BeginAsync(new
+        var paymentGateway = paymentGatewaySelector.GetCurrentGateway();
+
+        var paymentGatewayResult = await paymentGateway.BeginAsync(new Common.Models.Payments.PGBeginRequest
         {
-            merchant_id = merchentCode,
-            amount = (json.IsToman ? (json.Price * 10) : json.Price).ToString(),
-            callback_url = callbackUrl,
-            description = sbDesc.ToString(),
-            metadata = new
-            {
-                mobile = person.Mobile
-            }
-        });
+            Amount = (long)(json.IsToman ? (json.Price * 10) : json.Price),
+            CallbackUrl = callbackUrl,
+            Description = sbDesc.ToString(),
+            PayerMobile = person.Mobile
+        },ct);
 
         tran.Code = paymentGatewayResult.Data?.Code ?? 0;
         tran.Message = paymentGatewayResult.Message;
@@ -158,7 +156,7 @@ IStudioUnitOfWork uow
             tran.Fee = paymentGatewayResult.Data?.Fee;
         }
 
-        result = await uow.SaveChangesAsync(cancellationToken);
+        result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
         {
             return Result<string>.Failed(result.Message);

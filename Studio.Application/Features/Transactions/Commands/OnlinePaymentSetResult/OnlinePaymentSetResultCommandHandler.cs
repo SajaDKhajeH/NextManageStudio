@@ -7,23 +7,13 @@ namespace Studio.Application.Features.Transactions.Commands.OnlinePaymentSetResu
 
 public class OnlinePaymentSetResultCommandHandler(
 ICurrentTenantService currentTenantService,
-IPaymentGateway paymentGateway,
+IPaymentGatewaySelector paymentGatewaySelector,
 IStudioUnitOfWork uow
 ) : IRequestHandler<OnlinePaymentSetResultCommand, Result<OnlinePaymentSetResultDto>>
 {
     public async Task<Result<OnlinePaymentSetResultDto>> Handle(OnlinePaymentSetResultCommand request, CancellationToken ct)
     {
         var tenantId = currentTenantService.CurrentTenant.TenantId;
-
-        var merchentCode = await uow.Settings
-                .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.MerchentCode)
-                .Select(x => x.Value)
-                .SingleOrDefaultAsync(ct);
-
-        if (string.IsNullOrEmpty(merchentCode))
-        {
-            return Result<OnlinePaymentSetResultDto>.Failed("مرچنت کد یافت نشد!!!");
-        }
 
         var onlinePaymentGuid = Guid.Parse(request.Transaction);
 
@@ -71,12 +61,13 @@ IStudioUnitOfWork uow
             return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, msg, false));
         }
 
-        var paymentGatewayResult = await paymentGateway.VerifyAsync(new
+        var paymentGateway = paymentGatewaySelector.GetCurrentGateway();
+
+        var paymentGatewayResult = await paymentGateway.VerifyAsync(new Common.Models.Payments.PGVerifyRequest
         {
-            amount = (long)onlinePayment.Price,
-            authority = onlinePayment.Authority ?? "",
-            merchant_id = merchentCode
-        });
+            Amount = (long)onlinePayment.Price,
+            Authority = onlinePayment.Authority ?? ""
+        }, ct);
         onlinePayment.VerifiedSuccess = paymentGatewayResult.Success;
         onlinePayment.VerifiedTime = DateTime.Now;
         onlinePayment.VerifiedMessage = paymentGatewayResult.Message;

@@ -22,7 +22,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Common\Models\" />
     <Folder Include="Features\NotificationSchedules\Queries\" />
   </ItemGroup>
 

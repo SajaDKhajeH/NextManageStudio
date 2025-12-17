@@ -1,4 +1,6 @@
-﻿namespace Studio.Application.Features.Notification.Commands.CreatePaymentNotification;
+﻿using Studio.Domain.Enums;
+
+namespace Studio.Application.Features.Notification.Commands.CreatePaymentNotification;
 
 public sealed record CreatePaymentNotificationCommand(
     long? FamilyId,
@@ -9,5 +11,13 @@ public sealed record CreatePaymentNotificationCommand(
     bool SendToMother,
     decimal Price,
     string Text,
-    bool AcceptRulesBeforePay
+    ShortUrlPaymentTypes ShortUrlPaymentType,
+    bool AcceptRulesBeforePay = false,
+    bool SendRemindSms = false,
+    string RemindDate = null,
+    string RemindTime = null,
+    string RemindNotifText = null,
+    string ExpireDate = null,
+    string ExpireTime = null,
+    string ExpireNotifText = null
     ) : IRequest<Result>;

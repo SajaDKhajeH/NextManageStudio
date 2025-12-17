@@ -6,20 +6,21 @@ using Studio.Shared.PG;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Studio.Infrastructure.Services.PG;
+namespace Studio.Infrastructure.Services.Payments.PG.ZarrinpalPG;
 
-public class Zarrinpal : IPaymentGateway, IDisposable
+/*
+public class OldZarrinpal : IPaymentGateway, IDisposable
 {
-    private const string ApiBaseUrl= "https://sandbox.zarinpal.com";
-    private const string GatewayBaseUrl = "https://www.sandbox.zarinpal.com/pg/StartPay";
+    private const string ApiBaseUrl = "https://zarinpal.com";
+    private const string GatewayBaseUrl = "https://www.zarinpal.com/pg/StartPay";
     private HttpClient _httpClient;
-    private ILogger<Zarrinpal> _logger;
-    public Zarrinpal(ILogger<Zarrinpal> logger)
+    private ILogger<OldZarrinpal> _logger;
+    public OldZarrinpal(ILogger<OldZarrinpal> logger)
     {
         _httpClient = new HttpClient();
         _logger = logger;
     }
-    public async Task<Result<PGResponseData>> BeginAsync(dynamic p)
+    public async Task<Result<PGResponseData>> BeginAsync(dynamic p, CancellationToken ct)
     {
         Result<PGResponseData> result = new() { Success = false };
         try
@@ -27,10 +28,10 @@ public class Zarrinpal : IPaymentGateway, IDisposable
             string req = $"{ApiBaseUrl}/pg/v4/payment/request.json";
             var json = JsonSerializer.Serialize(p);
             var sc = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
-            var response = await _httpClient.PostAsync(req, sc);
+            var response = await _httpClient.PostAsync(req, sc, ct);
             if (response.IsSuccessStatusCode)
             {
-                string content = await response.Content.ReadAsStringAsync();
+                string content = await response.Content.ReadAsStringAsync(ct);
                 return GetRequestResponse(content);
             }
             else
@@ -92,7 +93,7 @@ public class Zarrinpal : IPaymentGateway, IDisposable
 
 
 
-    public async Task<Result<PGVerifyResponseData>> VerifyAsync(dynamic p)
+    public async Task<Result<PGVerifyResponseData>> VerifyAsync(dynamic p, CancellationToken ct)
     {
         Result<PGVerifyResponseData> result = new() { Success = false };
         try
@@ -100,10 +101,10 @@ public class Zarrinpal : IPaymentGateway, IDisposable
             string req = $"{ApiBaseUrl}/pg/v4/payment/verify.json";
             var json = JsonSerializer.Serialize(p);
             var sc = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
-            var response = await _httpClient.PostAsync(req, sc);
+            var response = await _httpClient.PostAsync(req, sc, ct);
             if (response.IsSuccessStatusCode)
             {
-                string content = await response.Content.ReadAsStringAsync();
+                string content = await response.Content.ReadAsStringAsync(ct);
                 return GetVerifyResponse(content);
             }
             else
@@ -238,3 +239,4 @@ public class Zarrinpal : IPaymentGateway, IDisposable
         _httpClient.Dispose();
     }
 }
+*/

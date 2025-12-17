@@ -91,7 +91,16 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                   (x.SendToFather || x.SendToMother)
                               ) ||
                               (
-                                  x.Key == NotificationTemplateKeys.InvoiceUrl && (x.SendToFather || x.SendToMother)
+                                  x.Key == NotificationTemplateKeys.InvoiceUrl && 
+                                  (x.SendToFather || x.SendToMother)
+                              ) ||
+                              (
+                                  x.Key == NotificationTemplateKeys.DepositPaymentReminder &&
+                                  (x.SendToFather || x.SendToMother)
+                              ) ||
+                              (
+                                  x.Key == NotificationTemplateKeys.DepositPaymentExpired &&
+                                  (x.SendToFather || x.SendToMother)
                               )
                           )
                     )
@@ -109,8 +118,7 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                 {
                     foreach (var template in templates.Where(x => x.TenantId == n.TenantId))
                     {
-                        if (n.EntityName == nameof(Schedule) &&
-                            template.Key == NotificationTemplateKeys.ScheduleReminder)
+                        if (n.EntityName == nameof(Schedule))
                         {
                             var schedule = await _uow.Schedules
                                 .IgnoreQueryFilters()
@@ -122,52 +130,208 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                 continue;
                             }
 
-                            var fatherId = schedule.Family.FatherId;
-
-                            if (template.SendToFather && fatherId.HasValue)
+                            if (template.Key == NotificationTemplateKeys.ScheduleReminder)
                             {
-                                var father = await _uow.Families
-                                    .IgnoreQueryFilters()
-                                    .Where(x => x.Id == schedule.Family.Id && x.FatherId != null)
-                                    .Select(x => new PersonForSendSMS
-                                    {
-                                        Id = x.FatherId!.Value,
-                                        FamilyTitle = x.Title,
-                                        Mobile = x.Father.Mobile,
-                                        TenantId = x.TenantId
-                                    }).SingleOrDefaultAsync(ct);
+                                var fatherId = schedule.Family.FatherId;
 
-                                if (father != null)
+                                if (template.SendToFather && fatherId.HasValue)
                                 {
-                                    if (father.Mobile.IsValidMobile())
+                                    var father = await _uow.Families
+                                        .IgnoreQueryFilters()
+                                        .Where(x => x.Id == schedule.Family.Id && x.FatherId != null)
+                                        .Select(x => new PersonForSendSMS
+                                        {
+                                            Id = x.FatherId!.Value,
+                                            FamilyTitle = x.Title,
+                                            Mobile = x.Father.Mobile,
+                                            TenantId = x.TenantId
+                                        }).SingleOrDefaultAsync(ct);
+
+                                    if (father != null)
                                     {
-                                        await SendNotificationsAsync(template.Id, template.TemplateText, ct,
-                                            father);
+                                        if (father.Mobile.IsValidMobile())
+                                        {
+                                            await SendNotificationsAsync(template.Id, template.TemplateText, ct,
+                                                father);
+                                        }
+                                    }
+                                }
+
+                                var motherId = schedule.Family.MotherId;
+
+                                if (template.SendToMother && motherId.HasValue)
+                                {
+                                    var mother = await _uow.Families
+                                        .IgnoreQueryFilters()
+                                        .Where(x => x.Id == schedule.Family.Id && x.MotherId != null)
+                                        .Select(x => new PersonForSendSMS
+                                        {
+                                            Id = x.MotherId!.Value,
+                                            FamilyTitle = x.Title,
+                                            Mobile = x.Mother!.Mobile,
+                                            TenantId = x.TenantId
+                                        }).SingleOrDefaultAsync(ct);
+
+                                    if (mother != null)
+                                    {
+                                        if (mother.Mobile.IsValidMobile())
+                                        {
+                                            await SendNotificationsAsync(template.Id, template.TemplateText, ct,
+                                                mother);
+                                        }
                                     }
                                 }
                             }
-
-                            var motherId = schedule.Family.MotherId;
-
-                            if (template.SendToMother && motherId.HasValue)
+                            else if (template.Key == NotificationTemplateKeys.DepositPaymentReminder)
                             {
-                                var mother = await _uow.Families
-                                    .IgnoreQueryFilters()
-                                    .Where(x => x.Id == schedule.Family.Id && x.MotherId != null)
-                                    .Select(x => new PersonForSendSMS
-                                    {
-                                        Id = x.MotherId!.Value,
-                                        FamilyTitle = x.Title,
-                                        Mobile = x.Mother!.Mobile,
-                                        TenantId = x.TenantId
-                                    }).SingleOrDefaultAsync(ct);
-
-                                if (mother != null)
+                                bool isPaid = false;
+                                if (isPaid)
                                 {
-                                    if (mother.Mobile.IsValidMobile())
+                                    await SetSentAsync(n, ct);
+                                    continue;
+                                }
+
+                                string templateText = n.CustomTemplateText;
+                                if(string.IsNullOrEmpty(templateText))
+                                {
+                                    templateText = template.TemplateText;
+                                }
+
+                                var fatherId = schedule.Family.FatherId;
+
+                                if (template.SendToFather && fatherId.HasValue)
+                                {
+                                    var father = await _uow.Families
+                                        .IgnoreQueryFilters()
+                                        .Where(x => x.Id == schedule.Family.Id && x.FatherId != null)
+                                        .Select(x => new PersonForSendSMS
+                                        {
+                                            Id = x.FatherId!.Value,
+                                            FamilyTitle = x.Title,
+                                            Mobile = x.Father.Mobile,
+                                            TenantId = x.TenantId
+                                        }).SingleOrDefaultAsync(ct);
+
+                                    if (father != null)
                                     {
-                                        await SendNotificationsAsync(template.Id, template.TemplateText, ct,
-                                            mother);
+                                        if (father.Mobile.IsValidMobile())
+                                        {
+                                            await SendNotificationsAsync(
+                                                template.Id,
+                                                templateText, 
+                                                ct,
+                                                father);
+                                        }
+                                    }
+                                }
+
+                                var motherId = schedule.Family.MotherId;
+
+                                if (template.SendToMother && motherId.HasValue)
+                                {
+                                    var mother = await _uow.Families
+                                        .IgnoreQueryFilters()
+                                        .Where(x => x.Id == schedule.Family.Id && x.MotherId != null)
+                                        .Select(x => new PersonForSendSMS
+                                        {
+                                            Id = x.MotherId!.Value,
+                                            FamilyTitle = x.Title,
+                                            Mobile = x.Mother!.Mobile,
+                                            TenantId = x.TenantId
+                                        }).SingleOrDefaultAsync(ct);
+
+                                    if (mother != null)
+                                    {
+                                        if (mother.Mobile.IsValidMobile())
+                                        {
+
+                                            await SendNotificationsAsync(
+                                                template.Id,
+                                                templateText,
+                                                ct,
+                                                mother);
+                                        }
+                                    }
+                                }
+                            }
+                            else if (template.Key == NotificationTemplateKeys.DepositPaymentExpired)
+                            {
+                                bool isPaid = false;
+                                //_uow.OnlinePayments
+                                //    .Where(x=>x.s)
+                                if (isPaid)
+                                {
+                                    await SetSentAsync(n, ct);
+                                    continue;
+                                }
+
+                                string templateText = n.CustomTemplateText;
+                                if (string.IsNullOrEmpty(templateText))
+                                {
+                                    templateText = template.TemplateText;
+                                }
+
+                                //TODO:: Cancel schedule
+                               /* schedule.IsCanceled = true;
+                                schedule.CancelDesc = "";
+                                schedule.CancelCauseId = 1;*/
+
+                                //TODO:: Expire short url payment url
+
+                                var fatherId = schedule.Family.FatherId;
+
+                                if (template.SendToFather && fatherId.HasValue)
+                                {
+                                    var father = await _uow.Families
+                                        .IgnoreQueryFilters()
+                                        .Where(x => x.Id == schedule.Family.Id && x.FatherId != null)
+                                        .Select(x => new PersonForSendSMS
+                                        {
+                                            Id = x.FatherId!.Value,
+                                            FamilyTitle = x.Title,
+                                            Mobile = x.Father.Mobile,
+                                            TenantId = x.TenantId
+                                        }).SingleOrDefaultAsync(ct);
+
+                                    if (father != null)
+                                    {
+                                        if (father.Mobile.IsValidMobile())
+                                        {
+                                            await SendNotificationsAsync(
+                                                template.Id,
+                                                templateText,
+                                                ct,
+                                                father);
+                                        }
+                                    }
+                                }
+
+                                var motherId = schedule.Family.MotherId;
+
+                                if (template.SendToMother && motherId.HasValue)
+                                {
+                                    var mother = await _uow.Families
+                                        .IgnoreQueryFilters()
+                                        .Where(x => x.Id == schedule.Family.Id && x.MotherId != null)
+                                        .Select(x => new PersonForSendSMS
+                                        {
+                                            Id = x.MotherId!.Value,
+                                            FamilyTitle = x.Title,
+                                            Mobile = x.Mother!.Mobile,
+                                            TenantId = x.TenantId
+                                        }).SingleOrDefaultAsync(ct);
+
+                                    if (mother != null)
+                                    {
+                                        if (mother.Mobile.IsValidMobile())
+                                        {
+
+                                            await SendNotificationsAsync(
+                                                template.Id,
+                                                templateText,
+                                                ct,
+                                                mother);
+                                        }
                                     }
                                 }
                             }
