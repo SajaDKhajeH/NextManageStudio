@@ -107,11 +107,31 @@ public class CreatePaymentNotificationHandler(
 
         if (request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
         {
-            //TODO::
-            //var oldDeposits = uow
-            //    .ShortUrls
-            //    .Where(x=>x.)
-            //uow.tra
+            var now = DateTime.Now;
+            var activeShortUrls = await uow.ShortUrls
+                .Where(x => x.ShortUrlType == ShortUrlTypes.ScheduleDeposit)
+                .Where(x => x.TypeEntityId == scheduleId)
+                .Where(x => x.IsActive)
+                .Where(x => x.ExpiresAt == null || x.ExpiresAt > now)
+                .ToListAsync(ct);
+
+            if (activeShortUrls.Any())
+            {
+                //has active url
+                foreach (var activeShortUrl in activeShortUrls)
+                {
+                    activeShortUrl.IsActive = false;
+                    activeShortUrl.ExpiresAt = DateTime.Now;
+                }
+
+                var result = await uow.SaveChangesAsync(ct);
+                if(!result.Success)
+                    return Result<List<Result>>.Failed(result.Message);
+            }
+            else
+            {
+                //there is not active url
+            }
         }
 
         var shortUrlPaymentInfo = new ShortUrlPaymentInfo
@@ -132,6 +152,7 @@ public class CreatePaymentNotificationHandler(
             request.SendToFather,
             request.Text,
             request.Price,
+            request.ScheduleId,
             shortUrlPaymentInfo,
             ct);
 

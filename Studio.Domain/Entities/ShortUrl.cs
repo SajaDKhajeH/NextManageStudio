@@ -7,8 +7,13 @@ public class ShortUrl : CreateableEntity
         IsActive = true;
     }
 
-    public ShortUrl(string token, string url, string jsonData, DateTime expiresAt, int tenantId,
-        ShortUrlTypes shortUrlType) : this()
+    public ShortUrl(string token,
+        string url,
+        string jsonData,
+        DateTime expiresAt,
+        int tenantId,
+        ShortUrlTypes shortUrlType,
+        long? typeEntityId) : this()
     {
         Token = token;
         Url = url;
@@ -16,6 +21,7 @@ public class ShortUrl : CreateableEntity
         ExpiresAt = expiresAt;
         TenantId = tenantId;
         ShortUrlType = shortUrlType;
+        TypeEntityId = typeEntityId;
     }
 
     public int TenantId { get; set; }
@@ -27,4 +33,5 @@ public class ShortUrl : CreateableEntity
     public DateTime? UsedAt { get; set; }
     public bool IsActive { get; set; }
     public ShortUrlTypes ShortUrlType { get; set; }
+    public long? TypeEntityId { get; set; }
 }

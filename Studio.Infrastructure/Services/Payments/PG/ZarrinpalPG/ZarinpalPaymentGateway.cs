@@ -121,7 +121,8 @@ public class ZarinpalPaymentGateway : IPaymentGateway
             {
                 Code = d.Code.ToString(),
                 RefId = d.RefId.ToString(),
-                ResponseContent = System.Text.Json.JsonSerializer.Serialize(data)
+                ResponseContent = System.Text.Json.JsonSerializer.Serialize(data),
+                FinalSuccess = success,
             });
         }
         catch (PaymentGatewayException ex)

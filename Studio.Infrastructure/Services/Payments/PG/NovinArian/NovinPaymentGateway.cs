@@ -53,10 +53,10 @@ public class NovinPaymentGateway : IPaymentGateway
             var url = $"{_options.ApiBaseUrl}/mhipg/api/Payment/NormalSale";
 
             var response = await _http.PostAsJsonAsync(url, payload, ct);
+            var content = (await response.Content.ReadAsStringAsync(ct)) ?? "";
 
             if (!response.IsSuccessStatusCode)
             {
-                var content = (await response.Content.ReadAsStringAsync(ct)) ?? "";
                 _logger.LogError(content + response.StatusCode);
                 return Result<PGResponseData>.Failed($"خطا در ارتباط با درگاه {response.StatusCode}");
             }
@@ -64,7 +64,11 @@ public class NovinPaymentGateway : IPaymentGateway
             var data = await response.Content.ReadFromJsonAsync<NovinBeginResponse>(cancellationToken: ct);
 
             if (data == null || data.Status != 0)
+            {
+                if (!string.IsNullOrEmpty(content))
+                    _logger.LogError(content);
                 return Result<PGResponseData>.Failed(data?.Message ?? "خطای نامشخص");
+            }
 
             return Result<PGResponseData>.Ok(new PGResponseData
             {
@@ -102,18 +106,42 @@ public class NovinPaymentGateway : IPaymentGateway
 
             var response = await _http.PostAsJsonAsync(url, payload, ct);
 
+            string content = (await response.Content.ReadAsStringAsync(ct)) ?? "";
+
             if (!response.IsSuccessStatusCode)
-                return Result<PGVerifyResponseData>.Failed("خطا در ارتباط با درگاه");
+            {
+                _logger.LogError(content + response.StatusCode);
+                return Result<PGVerifyResponseData>.Ok(new PGVerifyResponseData
+                {
+                    ResponseContent = content + response.StatusCode,
+                    FinalSuccess = false,
+                    FinalMessage = "خطا در ارتباط با درگاه"
+                });
+            }
 
             var data = await response.Content.ReadFromJsonAsync<NovinVerifyResponse>(cancellationToken: ct);
 
             if (data == null || data.Status != 0)
-                return Result<PGVerifyResponseData>.Failed($"پرداخت ناموفق - {data?.Status}");
+            {
+                if (!string.IsNullOrEmpty(content))
+                    _logger.LogError(content);
+
+                return Result<PGVerifyResponseData>.Ok(new PGVerifyResponseData
+                {
+                    Code = (data?.Status ?? -1001).ToString(),
+                    RefId = (data?.RRN ?? 0).ToString(),
+                    ResponseContent = content,
+                    FinalSuccess = false,
+                    FinalMessage = $"پرداخت ناموفق - {data?.Status}"
+                });
+            }
 
             return Result<PGVerifyResponseData>.Ok(new PGVerifyResponseData
             {
+                Code = data.Token,
                 RefId = data.RRN.ToString(),
-                ResponseContent = System.Text.Json.JsonSerializer.Serialize(data)
+                ResponseContent = content,
+                FinalSuccess = true
             });
         }
         catch (PaymentGatewayException ex)

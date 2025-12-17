@@ -3,5 +3,6 @@
 public enum ShortUrlTypes : byte
 {
     Payment = 1,
-    RulesAcceptance = 2
+    RulesAcceptance = 2,
+    ScheduleDeposit = 3
 }

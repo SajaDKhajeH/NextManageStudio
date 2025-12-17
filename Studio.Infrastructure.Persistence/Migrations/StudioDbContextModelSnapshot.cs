@@ -1096,6 +1096,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("PriceUnit")
+                        .HasColumnType("char(3)");
+
                     b.Property<long?>("ProjectId")
                         .HasColumnType("bigint");
 
@@ -2345,6 +2348,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<long?>("TypeEntityId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Url")
                         .IsRequired()
                         .HasMaxLength(2048)
@@ -2506,6 +2512,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("OnlinePaymentId")
+                        .HasColumnType("bigint");
 
                     b.Property<byte>("PayRegard")
                         .HasColumnType("tinyint");

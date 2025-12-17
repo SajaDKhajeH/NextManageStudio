@@ -2,6 +2,8 @@
 
 public class PGVerifyResponseData
 {
+    public bool FinalSuccess { get; set; }
+    public string? FinalMessage { get; set; }
     public string? RefId { get; set; }
     public string? Code { get; set; }
     public string? ResponseContent { get; set; }

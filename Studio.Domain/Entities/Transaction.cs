@@ -35,9 +35,8 @@ public class Transaction : BaseEntity
     public Item CashBank { get; set; }
     public string TrackingCode { get; set; }
     public string Description { get; set; }
-    
-    
-    
+    public long? OnlinePaymentId { get; set; }
+
     private readonly List<IDomainEvent> _domainEvents = new ();
     public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
 

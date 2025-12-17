@@ -45,14 +45,14 @@ IStudioUnitOfWork uow
             }
             return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, msg, false));
         }
-        if ((onlinePayment.Authority ?? "") != (request.Authority ?? ""))
-        {
-            return Result<OnlinePaymentSetResultDto>.Failed("تراکنش یافت نشد!!!");
-        }
+        //if ((onlinePayment.Authority ?? "") != (request.Authority ?? ""))
+        //{
+        //    return Result<OnlinePaymentSetResultDto>.Failed("تراکنش یافت نشد!!!");
+        //}
 
 
         onlinePayment.VerifyTime = DateTime.Now;
-        onlinePayment.VerifySuccess = (request.Status ?? "").ToLower().Equals("ok");
+        onlinePayment.VerifySuccess = true;//(request.Status ?? "").ToLower().Equals("ok");
         var result = await uow.SaveChangesAsync(ct);
 
         if (!onlinePayment.VerifySuccess)
@@ -73,10 +73,15 @@ IStudioUnitOfWork uow
             Amount = (long)onlinePayment.Price,
             Authority = onlinePayment.Authority ?? ""
         }, ct);
-        onlinePayment.VerifiedSuccess = paymentGatewayResult.Success;
+        onlinePayment.VerifiedSuccess = paymentGatewayResult.Success && paymentGatewayResult.Data.FinalSuccess;
         onlinePayment.VerifiedTime = DateTime.Now;
         onlinePayment.VerifiedMessage = paymentGatewayResult.Message;
         onlinePayment.ResponseContent = paymentGatewayResult.Data?.ResponseContent;
+        try
+        {
+            onlinePayment.Code = int.Parse(paymentGatewayResult.Data?.Code ?? "1002");
+        }
+        catch { }
         if (paymentGatewayResult.Success)
         {
             onlinePayment.VerifiedRefId = paymentGatewayResult.Data?.RefId;
@@ -90,6 +95,34 @@ IStudioUnitOfWork uow
         {
             return Result<OnlinePaymentSetResultDto>.Failed(paymentGatewayResult.Message);
         }
+
+        var tran = new Transaction
+        {
+            FamilyId = onlinePayment.FamilyId,
+            InvoiceId = onlinePayment.InvoiceId,
+            Date = onlinePayment.VerifiedTime.Value.ToShamsi(),
+            MiladiDate = onlinePayment.VerifiedTime.Value,
+            //PayTypeId = request.PayTypeId,
+            TrackingCode = onlinePayment.VerifiedRefId,
+            Description = onlinePayment.Description,
+            //CashBankId = request.CashBankId,
+            ProjectId = onlinePayment.ProjectId,
+            BedPrice = 0,
+            BesPrice = onlinePayment.Price,
+            PriceUnit = onlinePayment.PriceUnit,
+            ScheduleId = onlinePayment.ShortUrl.ShortUrlType == Domain.Enums.ShortUrlTypes.ScheduleDeposit ?
+                         onlinePayment.ShortUrl.TypeEntityId : null,
+            OnlinePaymentId = onlinePayment.Id,
+            PayRegard = onlinePayment.ShortUrl.ShortUrlType == Domain.Enums.ShortUrlTypes.ScheduleDeposit ?
+                        Domain.Enums.PayRegards.ScheduleDeposit : Domain.Enums.PayRegards.CustomerPay
+
+        };
+        uow.Transactions.Add(tran);
+        result = await uow.SaveChangesAsync(ct);
+        if (!result.Success)
+        {
+            return Result<OnlinePaymentSetResultDto>.Failed($"{result.Message} لطفا این کد پیگیری را یادداشت کنید:{onlinePayment.Id}");
+        }
         return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, "پرداخت موفقیت آمیز"));
     }
     private OnlinePaymentSetResultDto SetData(OnlinePayment onlinePayment, string message, bool success = true)
@@ -100,7 +133,8 @@ IStudioUnitOfWork uow
             Transaction = onlinePayment.Guid.ToString(),
             Description = onlinePayment.Description,
             Price = (onlinePayment.Price + (onlinePayment.Fee ?? 0)).ToPersianPrice(),
-            RefId = (onlinePayment.VerifiedRefId?.ToPersianNumber() ?? onlinePayment.Authority?.TrimStart('A').TrimStart('0')),
+            //RefId = (onlinePayment.VerifiedRefId?.ToPersianNumber() ?? onlinePayment.Authority?.TrimStart('A').TrimStart('0')),
+            RefId = (onlinePayment.VerifiedRefId?.ToPersianNumber() ?? onlinePayment.Authority),
             IsFromWebsite = onlinePayment.ClientPlatform == Domain.Enums.ClientPlatform.PortalWeb,
             Message = message,
             Success = success

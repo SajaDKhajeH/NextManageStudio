@@ -46,14 +46,14 @@ IStudioUnitOfWork uow
             return Result<string>.Failed("درخوست عیجیبیست!!!");
         }
 
-        var merchentCode = await uow.Settings
-                .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.MerchentCode)
+        var paymentGatewayName = await uow.Settings
+                .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.PaymentGatewayName)
                 .Select(x => x.Value)
                 .SingleOrDefaultAsync(ct);
 
-        if (string.IsNullOrEmpty(merchentCode))
+        if (string.IsNullOrEmpty(paymentGatewayName))
         {
-            return Result<string>.Failed("مرچنت کد یافت نشد!!!");
+            return Result<string>.Failed("اطلاعات درگاه پرداخت برای شما موجود نیست!");
         }
 
         var json = JsonSerializer.Deserialize<ShortUrlPaymentInfo>(shortUrl.JsonData);
@@ -88,7 +88,7 @@ IStudioUnitOfWork uow
             return Result<string>.Failed("بدهی قبلا پرداخت شده");
         }
 
-        var tran = new OnlinePayment(
+        var op = new OnlinePayment(
            json.FamilyId,
            shortUrl.Id,
            json.Price,
@@ -97,13 +97,13 @@ IStudioUnitOfWork uow
            Domain.Enums.ClientPlatform.PortalWeb
        );
 
-        tran.CreatedById = json.PersonId;
+        op.CreatedById = json.PersonId;
 
-        tran.ProjectId = json.ProjectId;
+        op.ProjectId = json.ProjectId;
 
-        tran.InvoiceId = json.InvoiceId;
+        op.InvoiceId = json.InvoiceId;
 
-        uow.OnlinePayments.Add(tran);
+        uow.OnlinePayments.Add(op);
 
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
@@ -114,7 +114,7 @@ IStudioUnitOfWork uow
         var uri = new Uri(shortUrl.Url);
         var domain = uri.Host;
 
-        string callbackUrl = $"https://{domain}/PayResult?t={tran.Guid}";
+        string callbackUrl = $"https://{domain}/PayResult?t={op.Guid}";
         StringBuilder sbDesc = new StringBuilder();
         sbDesc.Append($"پرداخت {family.Title}");
 
@@ -151,16 +151,16 @@ IStudioUnitOfWork uow
             CallbackUrl = callbackUrl,
             Description = sbDesc.ToString(),
             PayerMobile = person.Mobile,
-            OrderId = tran.Id.ToString()
+            OrderId = op.Id.ToString()
         },ct);
 
-        tran.Code = paymentGatewayResult.Data?.Code ?? 0;
-        tran.Message = paymentGatewayResult.Message;
-        tran.ResponseContent = paymentGatewayResult.Data?.ResponseContent;
+        op.Code = paymentGatewayResult.Data?.Code ?? 0;
+        op.Message = paymentGatewayResult.Message;
+        op.ResponseContent = paymentGatewayResult.Data?.ResponseContent;
         if (paymentGatewayResult.Success)
         {
-            tran.Authority = paymentGatewayResult.Data?.Authority;
-            tran.Fee = paymentGatewayResult.Data?.Fee;
+            op.Authority = paymentGatewayResult.Data?.Authority;
+            op.Fee = paymentGatewayResult.Data?.Fee;
         }
 
         result = await uow.SaveChangesAsync(ct);

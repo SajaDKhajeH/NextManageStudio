@@ -15,8 +15,12 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
     INotificationTemplateRenderer renderer,
     IShortUrlRepo shortUrlRepo) : ISendNotificationService
 {
-    public async Task<Result<Result[]>> SendAllAsync(long[] familyIds, bool sendToMother, bool sendToFather,
-        string tempText, decimal price,
+    public async Task<Result<Result[]>> SendAllAsync(long[] familyIds,
+        bool sendToMother,
+        bool sendToFather,
+        string tempText,
+        decimal price,
+        long? typeEntityId,
         ShortUrlPaymentInfo shortUrlPaymentInfo,
         CancellationToken ct)
     {
@@ -79,7 +83,14 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
         {
             var res = new Result();
             shortUrlPaymentInfo.PersonId = person.Id;
-            var url = await shortUrlRepo.GenerateUrlAsync(shortUrlPaymentInfo, ShortUrlTypes.Payment, ct);
+            var shortUrlType = shortUrlPaymentInfo.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit ?
+                ShortUrlTypes.ScheduleDeposit :
+                ShortUrlTypes.Payment;
+
+            var url = await shortUrlRepo.GenerateUrlAsync(shortUrlPaymentInfo,
+                shortUrlType,
+                typeEntityId,
+                ct);
 
             var values = new Dictionary<NotificationPlaceholder, string>()
             {
