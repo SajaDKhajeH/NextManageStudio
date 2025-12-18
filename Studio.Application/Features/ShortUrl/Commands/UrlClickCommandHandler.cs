@@ -2,6 +2,7 @@
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Domain.Enums;
+using Studio.Domain.ValueObjects;
 using Studio.Shared.Constants;
 using Studio.Shared.Extentions;
 using System.Text.Json;
@@ -227,11 +228,13 @@ public class UrlClickCommandHandler(
             return Result<UrlClickDto>.Failed("بدهی قبلا پرداخت شده");
         }
 
+        var money = new IranianMoney(json.IsToman);
+
         return Result<UrlClickDto>.Ok(new UrlClickDto
         {
             Price = json.Price,
             Title = family.Title,
-            PriceUnitText = json.IsToman ? "تومان" : "ریال",
+            PriceUnitText = money.CurrencyText,
             Data = new ShortUrlClickData
             {
                 AcceptRulesBeforePay = json.AcceptRulesBeforePay
