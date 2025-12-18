@@ -48,14 +48,14 @@ public class UrlClickCommandHandler(
 
         if (shortUrl.ShortUrlType == ShortUrlTypes.Payment)
         {
-            var merchentCode = await uow.Settings
-                .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.MerchentCode)
+            var paymentGatewayName = await uow.Settings
+                .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.PaymentGatewayName)
                 .Select(x => x.Value)
                 .SingleOrDefaultAsync(ct);
 
-            if (string.IsNullOrEmpty(merchentCode))
+            if (string.IsNullOrEmpty(paymentGatewayName))
             {
-                return Result<UrlClickDto>.Failed("مرچنت کد یافت نشد!!!");
+                return Result<UrlClickDto>.Failed("اطلاعات درگاه پرداخت یافت نشد!!!");
             }
         }
 
@@ -74,7 +74,29 @@ public class UrlClickCommandHandler(
 
         if (shortUrl.ShortUrlType == ShortUrlTypes.Payment)
         {
+
+            var paidRow = await uow.OnlinePayments
+                .Where(x => x.ShortUrlId == shortUrl.Id && x.VerifiedSuccess)
+                .Select(x => new { x.Guid })
+                .FirstOrDefaultAsync(ct);
+
+            if (paidRow != null)
+            {
+                var uri = new Uri(shortUrl.Url);
+                var domain = uri.Host;
+
+                var recieptUrl = $"https://{domain}/PayResult?t={paidRow.Guid}";
+                return Result<UrlClickDto>.Ok(new UrlClickDto
+                {
+                    RedirectUrl = recieptUrl
+                });
+            }
+
             res = await PaymentDetailsAsync(shortUrl, ct);
+            if (!res.Success)
+            {
+                return res;
+            }
             var json = JsonSerializer.Deserialize<ShortUrlPaymentInfo>(shortUrl.JsonData);
             res.Data.Type = ShortUrlTypes.Payment.ToString();
             if (res.Data?.Data?.AcceptRulesBeforePay ?? false)
@@ -132,8 +154,7 @@ public class UrlClickCommandHandler(
     {
         x.ProjectTypeId,
         //ProjectTypeTitle = x.ProjectType.Title,
-    })
-    .SingleOrDefaultAsync(ct);
+    }).SingleOrDefaultAsync(ct);
 
         if (project == null)
         {
@@ -194,7 +215,9 @@ public class UrlClickCommandHandler(
         });
 
     }
-    private async Task<Result<UrlClickDto>> PaymentDetailsAsync(Domain.Entities.ShortUrl shortUrl, CancellationToken ct)
+    private async Task<Result<UrlClickDto>> PaymentDetailsAsync(
+        Domain.Entities.ShortUrl shortUrl,
+        CancellationToken ct)
     {
         var json = JsonSerializer.Deserialize<ShortUrlPaymentInfo>(shortUrl.JsonData);
 
@@ -217,15 +240,6 @@ public class UrlClickCommandHandler(
         if (person == null)
         {
             return Result<UrlClickDto>.Failed("اطلاعات شخص پرداخت کننده یافت نشد!");
-        }
-
-        bool isPaid = await uow.OnlinePayments
-            .Where(x => x.ShortUrlId == shortUrl.Id && x.VerifiedSuccess)
-            .AnyAsync(ct);
-
-        if (isPaid)
-        {
-            return Result<UrlClickDto>.Failed("بدهی قبلا پرداخت شده");
         }
 
         var money = new IranianMoney(json.IsToman);
