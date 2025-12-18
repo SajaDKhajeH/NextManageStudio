@@ -18,6 +18,7 @@ IStudioUnitOfWork uow
         var onlinePaymentGuid = Guid.Parse(request.Transaction);
 
         var onlinePayment = await uow.OnlinePayments
+            .Include(x => x.ShortUrl)
             .Where(x => x.Guid == onlinePaymentGuid)
             .SingleOrDefaultAsync(ct);
 
@@ -89,15 +90,22 @@ IStudioUnitOfWork uow
         result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
         {
-            return Result<OnlinePaymentSetResultDto>.Failed(result.Message);
+            return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, result.Message, false));
         }
         if (!paymentGatewayResult.Success)
         {
-            return Result<OnlinePaymentSetResultDto>.Failed(paymentGatewayResult.Message);
+            return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, paymentGatewayResult.Message, false));
+        }
+
+        if (!paymentGatewayResult.Data.FinalSuccess)
+        {
+            return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, paymentGatewayResult.Data.FinalMessage, false));
         }
 
         var tran = new Transaction
         {
+            TenantId = tenantId,
+            CreatedById = onlinePayment.CreatedById,
             FamilyId = onlinePayment.FamilyId,
             InvoiceId = onlinePayment.InvoiceId,
             Date = onlinePayment.VerifiedTime.Value.ToShamsi(),
@@ -115,7 +123,6 @@ IStudioUnitOfWork uow
             OnlinePaymentId = onlinePayment.Id,
             PayRegard = onlinePayment.ShortUrl.ShortUrlType == Domain.Enums.ShortUrlTypes.ScheduleDeposit ?
                         Domain.Enums.PayRegards.ScheduleDeposit : Domain.Enums.PayRegards.CustomerPay
-
         };
         uow.Transactions.Add(tran);
         result = await uow.SaveChangesAsync(ct);
@@ -127,6 +134,19 @@ IStudioUnitOfWork uow
     }
     private OnlinePaymentSetResultDto SetData(OnlinePayment onlinePayment, string message, bool success = true)
     {
+        var refId = onlinePayment.VerifiedRefId;
+        if (string.IsNullOrEmpty(refId) || refId == "0")
+        {
+            refId = onlinePayment.Authority;
+        }
+        if (string.IsNullOrEmpty(refId))
+        {
+            refId = "op-" + onlinePayment.Id.ToString();
+        }
+        if (long.TryParse(refId, out _))
+        {
+            refId = refId.ToPersianNumber();
+        }
         return new OnlinePaymentSetResultDto
         {
             DateTime = onlinePayment.VerifiedTime?.ToShamsiWithTime() ?? onlinePayment.VerifyTime?.ToShamsiWithTime(),
@@ -134,7 +154,7 @@ IStudioUnitOfWork uow
             Description = onlinePayment.Description,
             Price = (onlinePayment.Price + (onlinePayment.Fee ?? 0)).ToPersianPrice(),
             //RefId = (onlinePayment.VerifiedRefId?.ToPersianNumber() ?? onlinePayment.Authority?.TrimStart('A').TrimStart('0')),
-            RefId = (onlinePayment.VerifiedRefId?.ToPersianNumber() ?? onlinePayment.Authority),
+            RefId = refId,
             IsFromWebsite = onlinePayment.ClientPlatform == Domain.Enums.ClientPlatform.PortalWeb,
             Message = message,
             Success = success
