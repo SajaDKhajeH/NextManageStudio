@@ -147,9 +147,18 @@ IStudioUnitOfWork uow
         {
             refId = refId.ToPersianNumber();
         }
+        var dateTime =
+            onlinePayment.VerifiedTime?.ToShamsiWithTime() ??
+            onlinePayment.VerifyTime?.ToShamsiWithTime();
+
+        if (!string.IsNullOrEmpty(dateTime))
+        {
+            dateTime = dateTime.ToPersianNumber();
+        }
+
         return new OnlinePaymentSetResultDto
         {
-            DateTime = onlinePayment.VerifiedTime?.ToShamsiWithTime() ?? onlinePayment.VerifyTime?.ToShamsiWithTime(),
+            DateTime = dateTime,
             Transaction = onlinePayment.Guid.ToString(),
             Description = onlinePayment.Description,
             Price = (onlinePayment.Price + (onlinePayment.Fee ?? 0)).ToPersianPrice(),
