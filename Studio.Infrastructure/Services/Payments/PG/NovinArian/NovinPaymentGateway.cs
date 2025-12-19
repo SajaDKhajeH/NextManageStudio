@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Options;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Common.Interfaces.Config;
 using Studio.Application.Common.Models.Payments;
 using Studio.Infrastructure.Exceptions;
 using Studio.Infrastructure.Services.Payments.PG.NovinArian.Models;

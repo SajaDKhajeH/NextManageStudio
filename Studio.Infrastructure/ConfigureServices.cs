@@ -1,13 +1,13 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Common.Interfaces.Config;
 using Studio.Infrastructure.BackgroundServices.Notifications;
 using Studio.Infrastructure.Services;
 using Studio.Infrastructure.Services.FileUpload;
 using Studio.Infrastructure.Services.Payments;
 using Studio.Infrastructure.Services.Payments.PG.NovinArian;
 using Studio.Infrastructure.Services.Payments.PG.Zarinpal;
-using Studio.Infrastructure.Services.Payments.PG.ZarrinpalPG;
 using Studio.Infrastructure.Services.Sms;
 using Studio.Infrastructure.Tenancy;
 using System.Reflection;

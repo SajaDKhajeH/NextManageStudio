@@ -107,31 +107,47 @@ public class CreatePaymentNotificationHandler(
 
         if (request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
         {
+            var paidRow = await uow.Transactions
+                .Where(x => x.ScheduleId == scheduleId)
+                .Where(x => x.PayRegard == PayRegards.ScheduleDeposit)
+                .Select(x => new { x.Date })
+                .FirstOrDefaultAsync(ct);
+
+            if (paidRow != null)
+            {
+                return Result<List<Result>>.Failed($"برای این نوبت در تاریخ {paidRow.Date} بیعانه پرداخت شده");
+            }
+
             var now = DateTime.Now;
-            var activeShortUrls = await uow.ShortUrls
+            var hasActiveUrl = await uow.ShortUrls
                 .Where(x => x.ShortUrlType == ShortUrlTypes.ScheduleDeposit)
                 .Where(x => x.TypeEntityId == scheduleId)
                 .Where(x => x.IsActive)
                 .Where(x => x.ExpiresAt == null || x.ExpiresAt > now)
-                .ToListAsync(ct);
+                .AnyAsync(ct);
 
-            if (activeShortUrls.Any())
+            if (hasActiveUrl)
             {
-                //has active url
-                foreach (var activeShortUrl in activeShortUrls)
-                {
-                    activeShortUrl.IsActive = false;
-                    activeShortUrl.ExpiresAt = DateTime.Now;
-                }
+                return Result<List<Result>>.Failed("لینک پرداخت بیعانه قبلا برای این مشتری ارسال شده");
+            }
 
-                var result = await uow.SaveChangesAsync(ct);
-                if(!result.Success)
-                    return Result<List<Result>>.Failed(result.Message);
-            }
-            else
-            {
-                //there is not active url
-            }
+            //if (activeShortUrls.Any())
+            //{
+            //    //has active url
+            //    foreach (var activeShortUrl in activeShortUrls)
+            //    {
+            //        activeShortUrl.IsActive = false;
+            //        activeShortUrl.ExpiresAt = DateTime.Now;
+            //    }
+
+            //    var result = await uow.SaveChangesAsync(ct);
+            //    if(!result.Success)
+            //        return Result<List<Result>>.Failed(result.Message);
+            //}
+            //else
+            //{
+            //    //there is not active url
+            //}
         }
 
         var shortUrlPaymentInfo = new ShortUrlPaymentInfo

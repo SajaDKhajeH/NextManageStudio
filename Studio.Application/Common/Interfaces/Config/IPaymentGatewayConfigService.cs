@@ -1,4 +1,4 @@
-﻿namespace Studio.Application.Common.Interfaces;
+﻿namespace Studio.Application.Common.Interfaces.Config;
 
 public interface IPaymentGatewayConfigService
 {

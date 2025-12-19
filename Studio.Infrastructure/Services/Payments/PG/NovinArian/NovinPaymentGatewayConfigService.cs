@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Studio.Application.Common;
-using Studio.Application.Common.Interfaces;
+using Studio.Application.Common.Interfaces.Config;
 using Studio.Infrastructure.Exceptions;
 using Studio.Shared.Constants;
 
@@ -36,7 +36,7 @@ public class PaymentGatewayConfigService : IPaymentGatewayConfigService
             .SingleOrDefaultAsync(ct);
 
         if (merchantId == null)
-            throw new Exception("مرچنت زرین‌پال یافت نشد");
+            throw new PaymentGatewayException("مرچنت زرین‌پال یافت نشد");
 
         return merchantId;
     }
