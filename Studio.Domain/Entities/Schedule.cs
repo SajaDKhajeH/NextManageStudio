@@ -25,6 +25,7 @@ public class Schedule : BaseEntity
     public int Duration { get; set; }
     public decimal Cost { get; set; }
     public bool IsCanceled { get; set; }
+    public DateTime? CancelTime { get; set; }
     public long? CancelCauseId { get; set; }
     public Item CancelCause { get; set; }
     public string CancelDesc { get; set; }

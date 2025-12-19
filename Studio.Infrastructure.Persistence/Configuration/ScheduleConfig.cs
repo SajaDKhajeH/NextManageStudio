@@ -25,6 +25,10 @@ public class ScheduleConfig : IEntityTypeConfiguration<Schedule>
             .HasColumnType("datetime2(0)")
             .IsRequired();
 
+        entity.Property(e => e.CancelTime)
+            .HasColumnType("datetime2(0)")
+            .IsRequired(false);
+
         entity.Property(x => x.Description)
             .HasMaxLength(4000)
             .IsRequired();

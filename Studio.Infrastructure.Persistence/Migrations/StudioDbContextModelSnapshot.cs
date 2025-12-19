@@ -2184,6 +2184,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
+                    b.Property<DateTime?>("CancelTime")
+                        .HasColumnType("datetime2(0)");
+
                     b.Property<decimal>("Cost")
                         .HasColumnType("decimal(18,2)");
 
