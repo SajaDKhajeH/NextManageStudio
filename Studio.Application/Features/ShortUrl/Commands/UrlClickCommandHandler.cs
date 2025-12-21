@@ -1,5 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Metadata;
-using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Domain.Enums;
 using Studio.Domain.ValueObjects;

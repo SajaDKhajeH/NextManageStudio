@@ -6,8 +6,7 @@ public class GetUserQueryHandler(IStudioUnitOfWork uow,
     ICurrentUserService currentUserService)
     : IRequestHandler<GetUserQuery, Result<GetUserDto>>
 {
-    public async Task<Result<GetUserDto>> Handle(GetUserQuery request,
-                                         CancellationToken cancellationToken)
+    public async Task<Result<GetUserDto>> Handle(GetUserQuery request, CancellationToken ct)
     {
         var adminRole = (short)Domain.Enums.Roles.Admin;
         var user = await uow.Users.Include(x => x.UserRoles)
@@ -27,7 +26,7 @@ public class GetUserQueryHandler(IStudioUnitOfWork uow,
             IsAdmin = x.UserRoles.Any(y => y.RoleId == adminRole),
             UserName = x.UserName,
             Gender = x.Gender
-        }).FirstOrDefaultAsync(cancellationToken);
+        }).FirstOrDefaultAsync(ct);
 
         if (user == null)
         {

@@ -15,7 +15,6 @@ using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
 using Studio.Domain.NotifyHelper;
 using Studio.Shared.Extentions;
-using static System.Net.Mime.MediaTypeNames;
 using Notification = Studio.Domain.Entities.Notification;
 
 namespace Studio.Infrastructure.BackgroundServices.Notifications;
@@ -187,8 +186,30 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                             else if (template.Key == NotificationTemplateKeys.DepositPaymentReminder)
                             {
                                 #region Send schedule deposit pay reminder
-                                bool isPaid = false;
+                                var isPaid = await _uow.Transactions
+                                  .IgnoreQueryFilters()
+                                  .Where(x => x.TenantId == n.TenantId)
+                                  .Where(x => x.PayRegard == PayRegards.ScheduleDeposit)
+                                  .Where(x => x.ScheduleId == schedule.Id)
+                                  .Where(x => x.Deleted == false)
+                                  .AnyAsync(ct);
+
                                 if (isPaid)
+                                {
+                                    await SetSentAsync(n, ct);
+                                    continue;
+                                }
+
+                                var hasActiveScheduleDepositPayUrl = await _uow.ShortUrls
+                                            .IgnoreQueryFilters()
+                                            .Where(x => x.TenantId == n.TenantId)
+                                            .Where(x => x.ShortUrlType == ShortUrlTypes.ScheduleDeposit)
+                                            .Where(x => x.TypeEntityId == schedule.Id)
+                                            .Where(x => x.IsActive)
+                                            .Where(x => x.ExpiresAt != null && x.ExpiresAt > now)
+                                            .AnyAsync(ct);
+
+                                if (!hasActiveScheduleDepositPayUrl)
                                 {
                                     await SetSentAsync(n, ct);
                                     continue;
