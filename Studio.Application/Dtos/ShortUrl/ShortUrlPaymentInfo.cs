@@ -4,6 +4,7 @@ namespace Studio.Application.Dtos.ShortUrl;
 
 public class ShortUrlPaymentInfo
 {
+    public long? ScheduleId { get; set; }
     public long? ProjectId { get; set; }
     public long? InvoiceId { get; set; }
     public long FamilyId { get; set; }

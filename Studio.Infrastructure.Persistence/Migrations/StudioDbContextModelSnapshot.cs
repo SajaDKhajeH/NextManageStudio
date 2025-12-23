@@ -1775,10 +1775,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<long>("ProjectId")
+                    b.Property<long?>("ProjectId")
                         .HasColumnType("bigint");
 
                     b.Property<long>("ProjectTypeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ScheduleId")
                         .HasColumnType("bigint");
 
                     b.Property<int>("TenantId")
@@ -1793,6 +1796,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProjectId");
 
                     b.HasIndex("ProjectTypeId");
+
+                    b.HasIndex("ScheduleId");
 
                     b.ToTable("ProjectAcceptedRule", "base");
                 });
@@ -3221,15 +3226,17 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
                         .WithMany()
-                        .HasForeignKey("ProjectId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("ProjectId");
 
                     b.HasOne("Studio.Domain.Entities.Item", "ProjectType")
                         .WithMany()
                         .HasForeignKey("ProjectTypeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Schedule", "Schedule")
+                        .WithMany()
+                        .HasForeignKey("ScheduleId");
 
                     b.Navigation("CreatedBy");
 
@@ -3238,6 +3245,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Project");
 
                     b.Navigation("ProjectType");
+
+                    b.Navigation("Schedule");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectCheckListItem", b =>

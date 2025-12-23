@@ -65,17 +65,31 @@ public class CreatePaymentNotificationHandler(
         };
 
         var tenantId = currentTenantService.CurrentTenant.TenantId;
-
         if (request.AcceptRulesBeforePay)
         {
+            long projectTypeId;
             if ((request.ProjectId ?? 0) == 0)
             {
-                return Result<List<Result>>.Failed("شناسه پروژه ارسال نشده!");
+                if (scheduleId == 0)
+                {
+                    return Result<List<Result>>.Failed("شناسه پروژه و شناسه نوبت ارسال نشده!");
+                }
+                else
+                {
+                    projectTypeId = await uow.Schedules
+                        .Where(x => x.Id == request.ScheduleId)
+                        .Select(x => x.PhotoTopicId)
+                        .SingleOrDefaultAsync();
+                }
             }
-            var projectTypeId = await uow.Projects
-                .Where(x => x.Id == request.ProjectId)
-                .Select(x => x.ProjectTypeId)
-                .SingleOrDefaultAsync();
+            else
+            {
+                projectTypeId = await uow.Projects
+               .Where(x => x.Id == request.ProjectId)
+               .Select(x => x.ProjectTypeId)
+               .SingleOrDefaultAsync();
+            }
+
 
             if (projectTypeId == 0)
             {
@@ -158,7 +172,8 @@ public class CreatePaymentNotificationHandler(
             Price = request.Price,
             ProjectId = request.ProjectId,
             AcceptRulesBeforePay = request.AcceptRulesBeforePay,
-            ShortUrlPaymentType = request.ShortUrlPaymentType
+            ShortUrlPaymentType = request.ShortUrlPaymentType,
+            ScheduleId = scheduleId
         };
 
 

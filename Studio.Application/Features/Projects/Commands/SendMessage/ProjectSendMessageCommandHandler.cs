@@ -25,6 +25,7 @@ public class ProjectSendMessageCommandHandler(
             .Select(x => new
             {
                 x.Id,
+                x.ProjectTypeId,
                 x.FamilyId,
                 x.StatusId,
                 DebitPrice = x.Family.Transactions.Sum(y => y.BedPrice - y.BesPrice)
