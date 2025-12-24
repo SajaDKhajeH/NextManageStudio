@@ -17,15 +17,35 @@ public class GetScheduleDepositStateQueryHandler(IStudioUnitOfWork uow)
                 Amount = x.BesPrice
             }).FirstOrDefaultAsync(ct);
 
+        string reminderNotifText;
+        string cancelNotifText;
+
+        reminderNotifText = await uow.NotificationTemplates
+            .Where(x => x.Key == NotificationTemplateKeys.DepositPaymentReminder && x.Active)
+            .Select(x => x.TemplateText)
+            .SingleOrDefaultAsync(ct);
+
+        cancelNotifText = await uow.NotificationTemplates
+            .Where(x => x.Key == NotificationTemplateKeys.DepositPaymentExpired && x.Active)
+            .Select(x => x.TemplateText)
+            .SingleOrDefaultAsync(ct);
+
+        var result = new GetScheduleDepositStateDto()
+        {
+            ReminderNotifText = reminderNotifText,
+            CancelNotifText = cancelNotifText
+        };
+
         if (transaction != null)
         {
-            var sms = new GetScheduleDepositStateDto
+            result.SetTransaction
             (
                 transaction.CreationTime.ToShamsi(),
                 transaction.CreationTime.TimeOfDay.ToTime(),
                 (long)transaction.Amount
             );
-            return Result<GetScheduleDepositStateDto>.Ok(sms);
+
+            return Result<GetScheduleDepositStateDto>.Ok(result);
         }
 
         var now = DateTime.Now;
@@ -45,14 +65,15 @@ public class GetScheduleDepositStateQueryHandler(IStudioUnitOfWork uow)
 
         if (shortUrl != null)
         {
-            var sms = new GetScheduleDepositStateDto
+            result.SetSms
                 (
                     shortUrl.CreationTime.ToShamsi(),
                     shortUrl.CreationTime.TimeOfDay.ToTime(),
                     shortUrl.CreatedBy
                 );
-            return Result<GetScheduleDepositStateDto>.Ok(sms);
+
+            return Result<GetScheduleDepositStateDto>.Ok(result);
         }
-        return Result<GetScheduleDepositStateDto>.Ok(GetScheduleDepositStateDto.Empty);
+        return Result<GetScheduleDepositStateDto>.Ok(result);
     }
 }
