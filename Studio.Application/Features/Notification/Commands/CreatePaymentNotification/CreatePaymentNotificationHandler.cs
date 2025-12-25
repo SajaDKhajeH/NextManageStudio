@@ -226,7 +226,13 @@ public class CreatePaymentNotificationHandler(
 
         await uow.SaveChangesAsync(ct);
 
-        return Result<List<Result>>.Ok(failures.ToList());
+        return Result<List<Result>>.Ok(new List<Result>()
+        { 
+            new Result
+            {
+                Message = "پیام ها به صف ارسال اضافه شدند.",
+            } 
+        });
     }
     private async Task<NotificationSchedule> GetNotificationDepositPaymentReminderAsync(
         long scheduleId,
