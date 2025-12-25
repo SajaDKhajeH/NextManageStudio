@@ -187,15 +187,15 @@ public class CreatePaymentNotificationHandler(
             shortUrlPaymentInfo,
             ct);
 
-        if (!res.Success)
-            return Result<List<Result>>.Failed(res.Message);
+        //if (!res.Success)
+        //    return Result<List<Result>>.Failed(res.Message);
 
-        var failures = res.Data.Where(x => x.IsFailure);
-        if (failures.Any())
-        {
-            var errorText = string.Join(Environment.NewLine, failures.Select(x => x.Message));
-            return Result<List<Result>>.Failed(errorText);
-        }
+        //var failures = res.Data.Where(x => x.IsFailure);
+        //if (failures.Any())
+        //{
+        //    var errorText = string.Join(Environment.NewLine, failures.Select(x => x.Message));
+        //    return Result<List<Result>>.Failed(errorText);
+        //}
 
         if (request.SendRemindSms && request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
         {
