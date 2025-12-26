@@ -1,9 +1,7 @@
 ﻿using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Studio.Application.Common.Interfaces;
-using Studio.Infrastructure.Services.Payments.PG.NovinArian;
 using System.Data;
 using System.Text;
 

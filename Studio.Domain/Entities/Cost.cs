@@ -13,6 +13,5 @@ public class Cost : BaseEntity
     public User PayFrom { get; set; }
     public long? PayToId { get; set; }
     public User PayTo { get; set; }
-    public User CreatedBy { get; set; }
     public string Description { get; set; }
 }

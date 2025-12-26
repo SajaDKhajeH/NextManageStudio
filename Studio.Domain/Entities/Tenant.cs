@@ -14,6 +14,7 @@ public class Tenant
     public string DomainName { get; set; }
     public string BusinessName { get; set; }
     public DateTime CreationTime { get; set; }
+    public DateTime? LastExportDate { get; set; }
     public bool Active { get; set; }
     public string Address { get; set; }
 }

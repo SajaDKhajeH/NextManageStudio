@@ -4,6 +4,7 @@ using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Config;
 using Studio.Infrastructure.BackgroundServices.Notifications;
 using Studio.Infrastructure.Services;
+using Studio.Infrastructure.Services.Export;
 using Studio.Infrastructure.Services.FileUpload;
 using Studio.Infrastructure.Services.Payments;
 using Studio.Infrastructure.Services.Payments.PG.NovinArian;
@@ -30,6 +31,8 @@ public static class ConfigureServices
         services.AddMemoryCache();
         services.AddSingleton<ICurrentTenantService, TenantService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddScoped<IExportService, ExcelExportService>();
+        
         services.AddScoped<IFileUploader, FtpUploader>();
 
         services.Configure<NovinOptions>(config.GetSection("Novin"));
@@ -47,7 +50,9 @@ public static class ConfigureServices
 
         services.AddScoped<ISmsSender, KavenegarSmsSender>();
         services.AddScoped<IShortUrlFactory, ShortUrlFactory>();
-        
+
+
+
         services.AddHostedService<BirthdaySmsSenderWorker>();
         services.AddHostedService<MinutelySmsSenderWorker>();
 

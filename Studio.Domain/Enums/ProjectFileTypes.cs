@@ -1,8 +1,7 @@
-﻿namespace Studio.Domain.Enums
+﻿namespace Studio.Domain.Enums;
+
+public enum ProjectFileTypes : byte
 {
-    public enum ProjectFileTypes : byte
-    {
-        Picture = 1,
-        Video = 2
-    }
+    Picture = 1,
+    Video = 2
 }

@@ -2421,6 +2421,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(110)
                         .HasColumnType("nvarchar(110)");
 
+                    b.Property<DateTime?>("LastExportDate")
+                        .HasColumnType("datetime2(0)");
+
                     b.Property<string>("Mobile")
                         .IsRequired()
                         .HasMaxLength(20)
