@@ -236,13 +236,16 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                             }
 
                             #region Cancel schedule
-                            schedule.IsCanceled = true;
-                            schedule.CancelTime = DateTime.Now;
-                            schedule.CancelDesc = "لغو سیستمی به علت عدم پرداخت بیعانه";
-                            var result = await _uow.SaveChangesAsync(ct);
-                            if (!result.Success)
+                            if (!schedule.IsCanceled)
                             {
-                                continue;
+                                schedule.IsCanceled = true;
+                                schedule.CancelTime = DateTime.Now;
+                                schedule.CancelDesc = "لغو سیستمی به علت عدم پرداخت بیعانه";
+                                var result = await _uow.SaveChangesAsync(ct);
+                                if (!result.Success)
+                                {
+                                    continue;
+                                }
                             }
                             #endregion
 
@@ -263,7 +266,7 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                             }
                             if (urls.Any())
                             {
-                                result = await _uow.SaveChangesAsync(ct);
+                                var result = await _uow.SaveChangesAsync(ct);
                                 if (!result.Success)
                                 {
                                     continue;
@@ -282,7 +285,7 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                             #region Send schedule cancled to father
                             var fatherId = schedule.Family.FatherId;
 
-                            if (template.SendToFather && fatherId.HasValue)
+                            if (fatherId.HasValue && n.PersonId.HasValue && fatherId.Value == n.PersonId)
                             {
                                 var father = await GetFatherAsync(schedule.Family.Id, ct);
 
@@ -300,7 +303,7 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                             #region Send schedule cancled to mother
                             var motherId = schedule.Family.MotherId;
 
-                            if (template.SendToMother && motherId.HasValue)
+                            if (motherId.HasValue && n.PersonId.HasValue && motherId.Value == n.PersonId)
                             {
                                 var mother = await GetMotherAsync(schedule.Family.Id, ct);
 

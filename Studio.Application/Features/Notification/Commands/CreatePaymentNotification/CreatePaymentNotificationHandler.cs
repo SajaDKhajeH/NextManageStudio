@@ -10,7 +10,6 @@ using Studio.Domain.Repositories;
 using Studio.Domain.ValueObjects;
 using Studio.Shared.Constants;
 using Studio.Shared.Extentions;
-using System;
 
 namespace Studio.Application.Features.Notification.Commands.CreatePaymentNotification;
 
@@ -194,15 +193,17 @@ public class CreatePaymentNotificationHandler(
 
             var expireDate = new PersianDate(request.ExpireDate);
 
-            var expire = await GetNotificationDepositPaymentExpireAsync(
-                scheduleId,
+            var expires = await GetNotificationDepositPaymentExpireAsync(
+                request.SendToFather,
+                request.SendToMother,
+                shortUrlPaymentInfo,
                 DateOnly.FromDateTime(expireDate.MiladiDate.Value),
                 request.ExpireTime.ToEnglishNumber(),
                 request.ExpireNotifText,
                 ct);
 
-            if (expire != null)
-                uow.NotificationSchedules.Add(expire);
+            if (expires != null)
+                uow.NotificationSchedules.AddRange(expires);
         }
 
         await uow.SaveChangesAsync(ct);
@@ -320,8 +321,10 @@ public class CreatePaymentNotificationHandler(
         }
         return schedules;
     }
-    private async Task<NotificationSchedule> GetNotificationDepositPaymentExpireAsync(
-    long scheduleId,
+    private async Task<List<NotificationSchedule>> GetNotificationDepositPaymentExpireAsync(
+    bool sendToFather,
+    bool sendToMother,
+    ShortUrlPaymentInfo shortUrlPaymentInfo,
     DateOnly expireDate,
     string expireTime,
     string notifyText,
@@ -337,15 +340,70 @@ public class CreatePaymentNotificationHandler(
             return null;
         }
 
+        var family = await uow.Families
+                      .Where(x => x.Id == shortUrlPaymentInfo.FamilyId)
+                      .Select(x => new
+                      {
+                          x.Title,
+                          Father = new
+                          {
+                              Id = x.FatherId,
+                              Mobile = x.Father.Mobile
+                          },
+                          Mother = new
+                          {
+                              Id = x.MotherId,
+                              Mobile = x.Mother.Mobile
+                          }
+                      }).SingleAsync(ct);
+
+        var tenantId = currentTenantService.CurrentTenant.TenantId;
+        var persons = new List<PersonForSendSMS>();
+        var schedules = new List<NotificationSchedule>();
+        if (sendToFather)
+        {
+            if (family.Father?.Id != null && !string.IsNullOrEmpty(family.Father.Mobile))
+            {
+                persons.Add(new PersonForSendSMS
+                {
+                    Id = family.Father.Id.Value,
+                    Mobile = family.Father.Mobile,
+                    FamilyTitle = family.Title,
+                    TenantId = tenantId
+                });
+            }
+        }
+        if (sendToMother)
+        {
+            if (family.Mother?.Id != null && !string.IsNullOrEmpty(family.Mother.Mobile))
+            {
+                persons.Add(new PersonForSendSMS
+                {
+                    Id = family.Mother.Id.Value,
+                    Mobile = family.Mother.Mobile,
+                    FamilyTitle = family.Title,
+                    TenantId = tenantId
+                });
+            }
+        }
+
         var expireDateTime = expireDate.ToDateTime(TimeOnly.Parse(expireTime));
 
-        return new NotificationSchedule
+        foreach (var person in persons)
+        {
+            schedules.Add(new NotificationSchedule
         (
             nameof(Schedule),
-            scheduleId,
+            shortUrlPaymentInfo.ScheduleId.Value,
             expireDateTime,
             notificationTemplate.Id,
             notifyText
-        );
+        )
+            {
+                PersonId = person.Id
+            });
+        }
+
+        return schedules;
     }
 }
