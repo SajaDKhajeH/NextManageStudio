@@ -914,6 +914,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<long?>("PersonId")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime>("SendAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")

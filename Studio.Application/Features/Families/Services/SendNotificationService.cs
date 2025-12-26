@@ -6,7 +6,6 @@ using Studio.Application.Notifications.Rendering;
 using Studio.Domain.Enums;
 using Studio.Domain.Repositories;
 using Studio.Domain.ValueObjects;
-using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Families.Services;
 

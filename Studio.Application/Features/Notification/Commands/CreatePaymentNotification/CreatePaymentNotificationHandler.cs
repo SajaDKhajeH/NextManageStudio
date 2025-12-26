@@ -1,17 +1,24 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Dtos;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Application.Features.Families.Services;
+using Studio.Application.Notifications.Placeholders;
+using Studio.Application.Notifications.Rendering;
 using Studio.Domain.Entities;
 using Studio.Domain.Enums;
+using Studio.Domain.Repositories;
 using Studio.Domain.ValueObjects;
 using Studio.Shared.Constants;
 using Studio.Shared.Extentions;
+using System;
 
 namespace Studio.Application.Features.Notification.Commands.CreatePaymentNotification;
 
 public class CreatePaymentNotificationHandler(
     ICurrentTenantService currentTenantService,
     IStudioUnitOfWork uow,
+    INotificationTemplateRenderer renderer,
+    IShortUrlRepo shortUrlRepo,
     ISendNotificationService sendNotificationService)
 : IRequestHandler<CreatePaymentNotificationCommand, Result>
 {
@@ -144,24 +151,6 @@ public class CreatePaymentNotificationHandler(
             {
                 return Result<List<Result>>.Failed("لینک پرداخت بیعانه قبلا برای این مشتری ارسال شده");
             }
-
-            //if (activeShortUrls.Any())
-            //{
-            //    //has active url
-            //    foreach (var activeShortUrl in activeShortUrls)
-            //    {
-            //        activeShortUrl.IsActive = false;
-            //        activeShortUrl.ExpiresAt = DateTime.Now;
-            //    }
-
-            //    var result = await uow.SaveChangesAsync(ct);
-            //    if(!result.Success)
-            //        return Result<List<Result>>.Failed(result.Message);
-            //}
-            //else
-            //{
-            //    //there is not active url
-            //}
         }
 
         var shortUrlPaymentInfo = new ShortUrlPaymentInfo
@@ -187,29 +176,21 @@ public class CreatePaymentNotificationHandler(
             shortUrlPaymentInfo,
             ct);
 
-        //if (!res.Success)
-        //    return Result<List<Result>>.Failed(res.Message);
-
-        //var failures = res.Data.Where(x => x.IsFailure);
-        //if (failures.Any())
-        //{
-        //    var errorText = string.Join(Environment.NewLine, failures.Select(x => x.Message));
-        //    return Result<List<Result>>.Failed(errorText);
-        //}
-
         if (request.SendRemindSms && request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
         {
             var remindDate = new PersianDate(request.RemindDate);
 
-            var reminder = await GetNotificationDepositPaymentReminderAsync(
-                scheduleId,
+            var reminders = await GetNotificationDepositPaymentReminderAsync(
+                request.SendToFather,
+                request.SendToMother,
+                shortUrlPaymentInfo,
                 DateOnly.FromDateTime(remindDate.MiladiDate.Value),
                 request.RemindTime.ToEnglishNumber(),
                 request.RemindNotifText,
                 ct);
 
-            if (reminder != null)
-                uow.NotificationSchedules.Add(reminder);
+            if (reminders != null)
+                uow.NotificationSchedules.AddRange(reminders);
 
             var expireDate = new PersianDate(request.ExpireDate);
 
@@ -227,15 +208,17 @@ public class CreatePaymentNotificationHandler(
         await uow.SaveChangesAsync(ct);
 
         return Result<List<Result>>.Ok(new List<Result>()
-        { 
+        {
             new Result
             {
                 Message = "پیام ها به صف ارسال اضافه شدند.",
-            } 
+            }
         });
     }
-    private async Task<NotificationSchedule> GetNotificationDepositPaymentReminderAsync(
-        long scheduleId,
+    private async Task<List<NotificationSchedule>> GetNotificationDepositPaymentReminderAsync(
+        bool sendToFather,
+        bool sendToMother,
+        ShortUrlPaymentInfo shortUrlPaymentInfo,
         DateOnly remindDate,
         string remindTime,
         string notifyText,
@@ -253,14 +236,89 @@ public class CreatePaymentNotificationHandler(
 
         var remindDateTime = remindDate.ToDateTime(TimeOnly.Parse(remindTime));
 
-        return new NotificationSchedule
-        (
-            nameof(Schedule),
-            scheduleId,
-            remindDateTime,
-            notificationTemplate.Id,
-            notifyText
-        );
+        var family = await uow.Families
+                        .Where(x => x.Id == shortUrlPaymentInfo.FamilyId)
+                        .Select(x => new
+                        {
+                            x.Title,
+                            Father = new
+                            {
+                                Id = x.FatherId,
+                                Mobile = x.Father.Mobile
+                            },
+                            Mother = new
+                            {
+                                Id = x.MotherId,
+                                Mobile = x.Mother.Mobile
+                            }
+                        }).SingleAsync(ct);
+
+        var tenantId = currentTenantService.CurrentTenant.TenantId;
+        var persons = new List<PersonForSendSMS>();
+        if (sendToFather)
+        {
+            if (family.Father?.Id != null && !string.IsNullOrEmpty(family.Father.Mobile))
+            {
+                persons.Add(new PersonForSendSMS
+                {
+                    Id = family.Father.Id.Value,
+                    Mobile = family.Father.Mobile,
+                    FamilyTitle = family.Title,
+                    TenantId = tenantId
+                });
+            }
+        }
+        if (sendToMother)
+        {
+            if (family.Mother?.Id != null && !string.IsNullOrEmpty(family.Mother.Mobile))
+            {
+                persons.Add(new PersonForSendSMS
+                {
+                    Id = family.Mother.Id.Value,
+                    Mobile = family.Mother.Mobile,
+                    FamilyTitle = family.Title,
+                    TenantId = tenantId
+                });
+            }
+        }
+
+        var schedules = new List<NotificationSchedule>();
+
+        foreach (var person in persons)
+        {
+            shortUrlPaymentInfo.PersonId = person.Id;
+            var shortUrlType = shortUrlPaymentInfo.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit ?
+                ShortUrlTypes.ScheduleDeposit :
+                ShortUrlTypes.Payment;
+
+            var url = await shortUrlRepo.GenerateUrlAsync(shortUrlPaymentInfo,
+                shortUrlType,
+                shortUrlPaymentInfo.ScheduleId,
+                ct);
+
+            var money = new IranianMoney(shortUrlPaymentInfo.Price, shortUrlPaymentInfo.IsToman);
+
+            var values = new Dictionary<NotificationPlaceholder, string>()
+            {
+                [NotificationPlaceholder.Url] = url,
+                [NotificationPlaceholder.Price] = money.ToString(),
+                [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle
+            };
+            var text = renderer.Render(notifyText, values);
+
+            schedules.Add(new NotificationSchedule
+            (
+                nameof(Schedule),
+                shortUrlPaymentInfo.ScheduleId.Value,
+                remindDateTime,
+                notificationTemplate.Id,
+                text
+            )
+            {
+                PersonId = person.Id
+            });
+        }
+        return schedules;
     }
     private async Task<NotificationSchedule> GetNotificationDepositPaymentExpireAsync(
     long scheduleId,

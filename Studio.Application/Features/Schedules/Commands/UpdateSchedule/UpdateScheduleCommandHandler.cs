@@ -16,6 +16,7 @@ public class UpdateScheduleCommandHandler(IStudioUnitOfWork uow)
             var isReservedQuery = uow.Schedules
                 .Where(x =>
                     x.Id != request.Id &&
+                    !x.IsCanceled &&
                     x.Time == request.Time &&
                     x.Date == persianDate.Date);
             if (request.LocationId.HasValue)

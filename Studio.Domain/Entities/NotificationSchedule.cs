@@ -19,6 +19,7 @@ public class NotificationSchedule : BaseEntity
     public string CustomTemplateText { get; set; }
     public DateTime SendAt { get; set; }
     public DateTime? SentAt { get; set; }
+    public long? PersonId { get; set; }
 
     public bool Canceled { get; set; }
     public long? CanceledById { get; set; }

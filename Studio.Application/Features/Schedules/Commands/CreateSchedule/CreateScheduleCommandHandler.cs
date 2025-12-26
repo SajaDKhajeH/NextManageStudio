@@ -18,12 +18,14 @@ public class CreateScheduleCommandHandler(
         if (request.Time.HasValue)
         {
             var isReservedQuery = uow.Schedules
-                .Where(x => x.Time == request.Time && x.Date == persianDate.Date);
+                .Where(x => !x.IsCanceled)
+                .Where(x => x.Date == persianDate.Date)
+                .Where(x => x.Time == request.Time);
             if (request.LocationId.HasValue)
             {
                 isReservedQuery = isReservedQuery.Where(x => x.LocationId == request.LocationId);
             }
-            var isReserved = await isReservedQuery.AnyAsync();
+            var isReserved = await isReservedQuery.AnyAsync(ct);
             if (isReserved)
             {
                 return Result<long>.Failed("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
