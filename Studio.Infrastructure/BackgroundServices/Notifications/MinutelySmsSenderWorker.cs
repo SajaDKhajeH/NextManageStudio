@@ -38,7 +38,7 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-        var delay = TimeSpan.FromSeconds(6);
+        var delay = TimeSpan.FromSeconds(59);
 
         while (!ct.IsCancellationRequested)
         {
@@ -114,6 +114,12 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                         {
                             #region Send schedule reminder
                             var fatherId = schedule.Family.FatherId;
+                            var text = ScheduleNotify.GenerateText(
+                                template.TemplateText,
+                                ScheduleNotify.Keys.FamilyTitle,
+                                schedule.Date,
+                                schedule.Time.HasValue ? schedule.Time.Value.ToTime() : "نامشخص"
+                                );
 
                             if (template.SendToFather && fatherId.HasValue)
                             {
@@ -121,7 +127,7 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
 
                                 if (father != null)
                                 {
-                                    await SendNotificationsAsync(template.Id, template.TemplateText, ct,
+                                    await SendNotificationsAsync(template.Id, text, ct,
                                         father);
                                 }
                             }
@@ -134,7 +140,7 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
 
                                 if (mother != null)
                                 {
-                                    await SendNotificationsAsync(template.Id, template.TemplateText, ct,
+                                    await SendNotificationsAsync(template.Id, text, ct,
                                         mother);
                                 }
                             }
