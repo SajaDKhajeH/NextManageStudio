@@ -86,10 +86,27 @@ namespace Studio.Infrastructure.Middlewares
             var db = connectionFactory.CreateOpenConnectionAsync(default).GetAwaiter().GetResult();
 
             var sql = "SELECT Id TenantId,BusinessName TenantName FROM base.Tenant WHERE DomainName=@tenant AND Active=1";
-            var item = await db.QueryFirstOrDefaultAsync<TenantContext>(sql, new { tenant });
+            var item = await db.QueryFirstOrDefaultAsync<TenantContext>(sql, new 
+            { 
+                tenant 
+            });
+
+
 
             if (item != null)
+            {
+                sql = "select [Value] from base.setting where [key] = 'EnamadId'";
+                item.EnamadId = await db.QueryFirstOrDefaultAsync<string>(sql, new
+                {
+                    item.TenantId
+                });
+                sql = "select [Value] from base.setting where [key] = 'EnamadCode'";
+                item.EnamadCode = await db.QueryFirstOrDefaultAsync<string>(sql, new
+                {
+                    item.TenantId
+                });
                 item.Domain = $"https://{tenant}";
+            }
 
             return item;
         }
