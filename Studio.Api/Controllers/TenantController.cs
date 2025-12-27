@@ -30,7 +30,7 @@ public class TenantController(
 
 
     [HttpGet]
-    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
+    [Authorize(Roles = AuthRolesConstants.Admin)]
     public async Task<ActionResult> ExportData(CancellationToken ct)
     {
         var tenantId = tenantService.CurrentTenant.TenantId;
