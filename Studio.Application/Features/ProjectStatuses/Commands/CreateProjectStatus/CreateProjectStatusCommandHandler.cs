@@ -4,23 +4,19 @@ namespace Studio.Application.Features.ProjectStatuses.Commands.CreateProjectStat
 
 public class CreateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateProjectStatusCommand, Result<long>>
 {
-    public async Task<Result<long>> Handle(CreateProjectStatusCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(CreateProjectStatusCommand request, CancellationToken ct)
     {
         var stepKey = Domain.Enums.ProjectStatuses.Undefined;
 
         if (request.Step == ((byte)Domain.Enums.ProjectStatuses.ReadyForWorking))
         {
             stepKey = Domain.Enums.ProjectStatuses.ReadyForWorking;
-            //اگر نوع پروژه ای بود که گزینه اتمام پروژه موفق واسش فعال بود
-            //نمیتونه نوعی تعریف کنه که گزینه اماده برای طراحی و تدوین واسش فعال باشه
-            //و اولویتش بعد از نوع اتمام پروژه موفق باشه
-            //یا اتمام پروژه ناموفق باشه
 
             var successFinishedPriority = await uow.ProjectStatuses.Where
                 (x =>
                     x.StepKey == Domain.Enums.ProjectStatuses.SuccessFinished
                 ).Select(x => x.Priority)
-                .FirstOrDefaultAsync(cancellationToken);
+                .FirstOrDefaultAsync(ct);
             if (successFinishedPriority != 0 && request.Priority > successFinishedPriority)
             {
                 return Result<long>.Failed($"اولویت باید کمتر از {successFinishedPriority} باشد");
@@ -30,7 +26,7 @@ public class CreateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
                 (x =>
                     x.StepKey == Domain.Enums.ProjectStatuses.FailedFinished
                 ).Select(x => x.Priority)
-                .FirstOrDefaultAsync(cancellationToken);
+                .FirstOrDefaultAsync(ct);
             if (failedFinishedPriority != 0 && request.Priority > failedFinishedPriority)
             {
                 return Result<long>.Failed($"اولویت باید کمتر از {failedFinishedPriority} باشد");
@@ -43,7 +39,7 @@ public class CreateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
 
             var hasSuccessFinishedStatus = await uow.ProjectStatuses.
                 Where(x => x.StepKey == Domain.Enums.ProjectStatuses.SuccessFinished)
-                .AnyAsync(cancellationToken);
+                .AnyAsync(ct);
 
             if (hasSuccessFinishedStatus)
                 return Result<long>.Failed("گزینه اتمام پروژه و موفق را فقط برای یک نوع میتوانید مشخص کنید");
@@ -55,15 +51,27 @@ public class CreateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
 
             var hasFailedFinishedStatus = await uow.ProjectStatuses
                 .Where(x => x.StepKey == Domain.Enums.ProjectStatuses.FailedFinished)
-                .AnyAsync(cancellationToken);
+                .AnyAsync(ct);
 
             if (hasFailedFinishedStatus)
                 return Result<long>.Failed("گزینه اتمام پروژه و ناموفق را فقط برای یک نوع میتوانید مشخص کنید");
         }
 
+        if (request.Step == ((byte)Domain.Enums.ProjectStatuses.ReadyForWorking))
+        {
+            stepKey = Domain.Enums.ProjectStatuses.ReadyForWorking;
+
+            var hasFailedReadyForWorkingStatus = await uow.ProjectStatuses
+                .Where(x => x.StepKey == Domain.Enums.ProjectStatuses.ReadyForWorking)
+                .AnyAsync(ct);
+
+            if (hasFailedReadyForWorkingStatus)
+                return Result<long>.Failed("گزینه آماده برای طراحی یا تدوین را فقط برای یک نوع میتوانید مشخص کنید");
+        }
+
         var duplicatePriority = await uow.ProjectStatuses
                 .Where(x => x.Priority == request.Priority)
-                .AnyAsync(cancellationToken);
+                .AnyAsync(ct);
 
         if (duplicatePriority)
             return Result<long>.Failed("اولویت وارد شده تکراری است!");
@@ -81,7 +89,7 @@ public class CreateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
 
         uow.ProjectStatuses.Add(item);
 
-        var res = await uow.SaveChangesAsync(cancellationToken);
+        var res = await uow.SaveChangesAsync(ct);
 
         if (!res.Success)
             return res.Failed<long>();
