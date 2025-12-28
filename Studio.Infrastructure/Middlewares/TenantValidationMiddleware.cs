@@ -95,12 +95,12 @@ namespace Studio.Infrastructure.Middlewares
 
             if (item != null)
             {
-                sql = "select [Value] from base.setting where [Id] = @TenantId And [key] = 'EnamadId'";
+                sql = "select [Value] from base.setting where [TenantId] = @TenantId And [key] = 'EnamadId'";
                 item.EnamadId = await db.QueryFirstOrDefaultAsync<string>(sql, new
                 {
                     item.TenantId
                 });
-                sql = "select [Value] from base.setting where [Id] = @TenantId And [key] = 'EnamadCode'";
+                sql = "select [Value] from base.setting where [TenantId] = @TenantId And [key] = 'EnamadCode'";
                 item.EnamadCode = await db.QueryFirstOrDefaultAsync<string>(sql, new
                 {
                     item.TenantId
