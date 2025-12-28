@@ -1,6 +1,5 @@
 ﻿using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Studio.Application.Common.Interfaces;
 using System.Data;
@@ -10,7 +9,9 @@ namespace Studio.Api;
 
 public static class ConfigureServices
 {
-    public static IServiceCollection RegisterApiServices(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection RegisterApiServices(
+        this IServiceCollection services,
+        IConfiguration configuration)
     {
         using var scope = services.BuildServiceProvider().CreateScope();
         var connectionFactory = scope.ServiceProvider.GetRequiredService<ISqlConnectionFactory>();
@@ -80,6 +81,7 @@ public static class ConfigureServices
         });
 
         services.AddSingleton<Helpers.JwtTokenHelper>();
+
 
         return services;
     }

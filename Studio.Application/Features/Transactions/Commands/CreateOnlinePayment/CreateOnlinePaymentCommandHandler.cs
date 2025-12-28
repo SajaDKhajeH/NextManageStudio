@@ -10,15 +10,15 @@ namespace Studio.Application.Features.Transactions.Commands.CreateOnlinePayment;
 
 public class CreateOnlinePaymentCommandHandler(
 ICurrentTenantService currentTenantService,
-IPaymentGateway paymentGateway,
+IPaymentGatewaySelector paymentGatewaySelector,
 IStudioUnitOfWork uow
 ) : IRequestHandler<CreateOnlinePaymentCommand, Result<string>>
 {
-    public async Task<Result<string>> Handle(CreateOnlinePaymentCommand request, CancellationToken cancellationToken)
+    public async Task<Result<string>> Handle(CreateOnlinePaymentCommand request, CancellationToken ct)
     {
         var shortUrl = await uow.ShortUrls
             .Where(x => x.Token == request.Token)
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(ct);
 
 
         if (shortUrl == null)
@@ -46,14 +46,14 @@ IStudioUnitOfWork uow
             return Result<string>.Failed("درخوست عیجیبیست!!!");
         }
 
-        var merchentCode = await uow.Settings
-                .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.MerchentCode)
+        var paymentGatewayName = await uow.Settings
+                .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.PaymentGatewayName)
                 .Select(x => x.Value)
-                .SingleOrDefaultAsync(cancellationToken);
+                .SingleOrDefaultAsync(ct);
 
-        if (string.IsNullOrEmpty(merchentCode))
+        if (string.IsNullOrEmpty(paymentGatewayName))
         {
-            return Result<string>.Failed("مرچنت کد یافت نشد!!!");
+            return Result<string>.Failed("اطلاعات درگاه پرداخت برای شما موجود نیست!");
         }
 
         var json = JsonSerializer.Deserialize<ShortUrlPaymentInfo>(shortUrl.JsonData);
@@ -61,7 +61,7 @@ IStudioUnitOfWork uow
         var family = await uow.Families
             .Where(x => x.Id == json.FamilyId)
             .Select(x => new { x.Title })
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(ct);
 
         if (family == null)
         {
@@ -72,7 +72,7 @@ IStudioUnitOfWork uow
         var person = await uow.Persons
             .Where(x => x.Id == json.PersonId)
             .Select(x => new { x.Mobile })
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(ct);
 
         if (person == null)
         {
@@ -81,14 +81,14 @@ IStudioUnitOfWork uow
 
         bool isPaid = await uow.OnlinePayments
             .Where(x => x.ShortUrlId == shortUrl.Id && x.VerifiedSuccess)
-            .AnyAsync(cancellationToken);
+            .AnyAsync(ct);
 
         if (isPaid)
         {
             return Result<string>.Failed("بدهی قبلا پرداخت شده");
         }
 
-        var tran = new OnlinePayment(
+        var op = new OnlinePayment(
            json.FamilyId,
            shortUrl.Id,
            json.Price,
@@ -97,15 +97,15 @@ IStudioUnitOfWork uow
            Domain.Enums.ClientPlatform.PortalWeb
        );
 
-        tran.CreatedById = json.PersonId;
+        op.CreatedById = json.PersonId;
 
-        tran.ProjectId = json.ProjectId;
+        op.ProjectId = json.ProjectId;
 
-        tran.InvoiceId = json.InvoiceId;
+        op.InvoiceId = json.InvoiceId;
 
-        uow.OnlinePayments.Add(tran);
+        uow.OnlinePayments.Add(op);
 
-        var result = await uow.SaveChangesAsync(cancellationToken);
+        var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
         {
             return Result<string>.Failed(result.Message);
@@ -114,7 +114,7 @@ IStudioUnitOfWork uow
         var uri = new Uri(shortUrl.Url);
         var domain = uri.Host;
 
-        string callbackUrl = $"https://{domain}/PayResult?t={tran.Guid}";
+        string callbackUrl = $"https://{domain}/PayResult?t={op.Guid}";
         StringBuilder sbDesc = new StringBuilder();
         sbDesc.Append($"پرداخت {family.Title}");
 
@@ -123,42 +123,47 @@ IStudioUnitOfWork uow
             var invoiceNumber = await uow.Invoices
                 .Where(x => x.Id == json.InvoiceId)
                 .Select(x => x.InvoiceNumber)
-                .SingleAsync(cancellationToken);
+                .SingleAsync(ct);
             sbDesc.Append($"بابت فاکتور شماره {invoiceNumber}");
         }
 
         if (json.ProjectId.HasValue)
         {
-            var projectTitle = uow.Projects
+            var projectTitle = await uow.Projects
                 .Where(x => x.Id == json.ProjectId)
                 .Select(x => x.Title)
-                .SingleAsync(cancellationToken);
+                .SingleAsync(ct);
 
             sbDesc.Append($" بابت پروژه {projectTitle}");
         }
 
-        var paymentGatewayResult = await paymentGateway.BeginAsync(new
-        {
-            merchant_id = merchentCode,
-            amount = (json.IsToman ? (json.Price * 10) : json.Price).ToString(),
-            callback_url = callbackUrl,
-            description = sbDesc.ToString(),
-            metadata = new
-            {
-                mobile = person.Mobile
-            }
-        });
+        var gatewayName = await uow.Settings
+        .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.PaymentGatewayName)
+        .Select(x => x.Value)
+        .SingleAsync(ct);
 
-        tran.Code = paymentGatewayResult.Data?.Code ?? 0;
-        tran.Message = paymentGatewayResult.Message;
-        tran.ResponseContent = paymentGatewayResult.Data?.ResponseContent;
+
+        var paymentGateway = paymentGatewaySelector.GetGateway(gatewayName);
+
+        var paymentGatewayResult = await paymentGateway.BeginAsync(new Common.Models.Payments.PGBeginRequest
+        {
+            Amount = (long)(json.IsToman ? (json.Price * 10) : json.Price),
+            CallbackUrl = callbackUrl,
+            Description = sbDesc.ToString(),
+            PayerMobile = person.Mobile,
+            OrderId = op.Id.ToString()
+        },ct);
+
+        op.Code = paymentGatewayResult.Data?.Code ?? 0;
+        op.Message = paymentGatewayResult.Message;
+        op.ResponseContent = paymentGatewayResult.Data?.ResponseContent;
         if (paymentGatewayResult.Success)
         {
-            tran.Authority = paymentGatewayResult.Data?.Authority;
-            tran.Fee = paymentGatewayResult.Data?.Fee;
+            op.Authority = paymentGatewayResult.Data?.Authority;
+            op.Fee = paymentGatewayResult.Data?.Fee;
         }
 
-        result = await uow.SaveChangesAsync(cancellationToken);
+        result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
         {
             return Result<string>.Failed(result.Message);

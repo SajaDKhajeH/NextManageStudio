@@ -8,6 +8,7 @@ public class GetAllSchedulesQueryHandler(IStudioUnitOfWork uow) : IRequestHandle
     {
         var data = await uow.Schedules
             .Include(x => x.Transactions)
+            .Where(x => !x.IsCanceled)
             .Where(x => x.MiladiDate.Date == request.Date.Date)
             .Select(x => new SchedulesViewModel
             {

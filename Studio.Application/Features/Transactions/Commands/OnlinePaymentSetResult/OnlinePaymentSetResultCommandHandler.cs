@@ -7,7 +7,7 @@ namespace Studio.Application.Features.Transactions.Commands.OnlinePaymentSetResu
 
 public class OnlinePaymentSetResultCommandHandler(
 ICurrentTenantService currentTenantService,
-IPaymentGateway paymentGateway,
+IPaymentGatewaySelector paymentGatewaySelector,
 IStudioUnitOfWork uow
 ) : IRequestHandler<OnlinePaymentSetResultCommand, Result<OnlinePaymentSetResultDto>>
 {
@@ -15,19 +15,10 @@ IStudioUnitOfWork uow
     {
         var tenantId = currentTenantService.CurrentTenant.TenantId;
 
-        var merchentCode = await uow.Settings
-                .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.MerchentCode)
-                .Select(x => x.Value)
-                .SingleOrDefaultAsync(ct);
-
-        if (string.IsNullOrEmpty(merchentCode))
-        {
-            return Result<OnlinePaymentSetResultDto>.Failed("مرچنت کد یافت نشد!!!");
-        }
-
         var onlinePaymentGuid = Guid.Parse(request.Transaction);
 
         var onlinePayment = await uow.OnlinePayments
+            .Include(x => x.ShortUrl)
             .Where(x => x.Guid == onlinePaymentGuid)
             .SingleOrDefaultAsync(ct);
 
@@ -55,14 +46,14 @@ IStudioUnitOfWork uow
             }
             return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, msg, false));
         }
-        if ((onlinePayment.Authority ?? "") != (request.Authority ?? ""))
-        {
-            return Result<OnlinePaymentSetResultDto>.Failed("تراکنش یافت نشد!!!");
-        }
+        //if ((onlinePayment.Authority ?? "") != (request.Authority ?? ""))
+        //{
+        //    return Result<OnlinePaymentSetResultDto>.Failed("تراکنش یافت نشد!!!");
+        //}
 
 
         onlinePayment.VerifyTime = DateTime.Now;
-        onlinePayment.VerifySuccess = (request.Status ?? "").ToLower().Equals("ok");
+        onlinePayment.VerifySuccess = true;//(request.Status ?? "").ToLower().Equals("ok");
         var result = await uow.SaveChangesAsync(ct);
 
         if (!onlinePayment.VerifySuccess)
@@ -71,16 +62,27 @@ IStudioUnitOfWork uow
             return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, msg, false));
         }
 
-        var paymentGatewayResult = await paymentGateway.VerifyAsync(new
+        var gatewayName = await uow.Settings
+            .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.PaymentGatewayName)
+            .Select(x => x.Value)
+            .SingleAsync(ct);
+
+        var paymentGateway = paymentGatewaySelector.GetGateway(gatewayName);
+
+        var paymentGatewayResult = await paymentGateway.VerifyAsync(new Common.Models.Payments.PGVerifyRequest
         {
-            amount = (long)onlinePayment.Price,
-            authority = onlinePayment.Authority ?? "",
-            merchant_id = merchentCode
-        });
-        onlinePayment.VerifiedSuccess = paymentGatewayResult.Success;
+            Amount = (long)onlinePayment.Price,
+            Authority = onlinePayment.Authority ?? ""
+        }, ct);
+        onlinePayment.VerifiedSuccess = paymentGatewayResult.Success && paymentGatewayResult.Data.FinalSuccess;
         onlinePayment.VerifiedTime = DateTime.Now;
         onlinePayment.VerifiedMessage = paymentGatewayResult.Message;
         onlinePayment.ResponseContent = paymentGatewayResult.Data?.ResponseContent;
+        try
+        {
+            onlinePayment.Code = int.Parse(paymentGatewayResult.Data?.Code ?? "1002");
+        }
+        catch { }
         if (paymentGatewayResult.Success)
         {
             onlinePayment.VerifiedRefId = paymentGatewayResult.Data?.RefId;
@@ -88,23 +90,80 @@ IStudioUnitOfWork uow
         result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
         {
-            return Result<OnlinePaymentSetResultDto>.Failed(result.Message);
+            return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, result.Message, false));
         }
         if (!paymentGatewayResult.Success)
         {
-            return Result<OnlinePaymentSetResultDto>.Failed(paymentGatewayResult.Message);
+            return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, paymentGatewayResult.Message, false));
+        }
+
+        if (!paymentGatewayResult.Data.FinalSuccess)
+        {
+            return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, paymentGatewayResult.Data.FinalMessage, false));
+        }
+
+        var tran = new Transaction
+        {
+            TenantId = tenantId,
+            CreatedById = onlinePayment.CreatedById,
+            FamilyId = onlinePayment.FamilyId,
+            InvoiceId = onlinePayment.InvoiceId,
+            Date = onlinePayment.VerifiedTime.Value.ToShamsi(),
+            MiladiDate = onlinePayment.VerifiedTime.Value,
+            //PayTypeId = request.PayTypeId,
+            TrackingCode = onlinePayment.VerifiedRefId,
+            Description = onlinePayment.Description,
+            //CashBankId = request.CashBankId,
+            ProjectId = onlinePayment.ProjectId,
+            BedPrice = 0,
+            BesPrice = onlinePayment.Price,
+            PriceUnit = onlinePayment.PriceUnit,
+            ScheduleId = onlinePayment.ShortUrl.ShortUrlType == Domain.Enums.ShortUrlTypes.ScheduleDeposit ?
+                         onlinePayment.ShortUrl.TypeEntityId : null,
+            OnlinePaymentId = onlinePayment.Id,
+            PayRegard = onlinePayment.ShortUrl.ShortUrlType == Domain.Enums.ShortUrlTypes.ScheduleDeposit ?
+                        Domain.Enums.PayRegards.ScheduleDeposit : Domain.Enums.PayRegards.CustomerPay
+        };
+        uow.Transactions.Add(tran);
+        result = await uow.SaveChangesAsync(ct);
+        if (!result.Success)
+        {
+            return Result<OnlinePaymentSetResultDto>.Failed($"{result.Message} لطفا این کد پیگیری را یادداشت کنید:{onlinePayment.Id}");
         }
         return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, "پرداخت موفقیت آمیز"));
     }
     private OnlinePaymentSetResultDto SetData(OnlinePayment onlinePayment, string message, bool success = true)
     {
+        var refId = onlinePayment.VerifiedRefId;
+        if (string.IsNullOrEmpty(refId) || refId == "0")
+        {
+            refId = onlinePayment.Authority;
+        }
+        if (string.IsNullOrEmpty(refId))
+        {
+            refId = "op-" + onlinePayment.Id.ToString();
+        }
+        if (long.TryParse(refId, out _))
+        {
+            refId = refId.ToPersianNumber();
+        }
+        var dateTime =
+            onlinePayment.VerifiedTime?.ToShamsiWithTime() ??
+            onlinePayment.VerifyTime?.ToShamsiWithTime();
+
+        if (!string.IsNullOrEmpty(dateTime))
+        {
+            dateTime = dateTime.ToPersianNumber();
+        }
+
         return new OnlinePaymentSetResultDto
         {
-            DateTime = onlinePayment.VerifiedTime?.ToShamsiWithTime() ?? onlinePayment.VerifyTime?.ToShamsiWithTime(),
+            DateTime = dateTime,
             Transaction = onlinePayment.Guid.ToString(),
             Description = onlinePayment.Description,
             Price = (onlinePayment.Price + (onlinePayment.Fee ?? 0)).ToPersianPrice(),
-            RefId = (onlinePayment.VerifiedRefId?.ToPersianNumber() ?? onlinePayment.Authority?.TrimStart('A').TrimStart('0')),
+            //RefId = (onlinePayment.VerifiedRefId?.ToPersianNumber() ?? onlinePayment.Authority?.TrimStart('A').TrimStart('0')),
+            RefId = refId,
             IsFromWebsite = onlinePayment.ClientPlatform == Domain.Enums.ClientPlatform.PortalWeb,
             Message = message,
             Success = success

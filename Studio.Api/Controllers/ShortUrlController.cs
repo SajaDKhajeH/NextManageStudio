@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Studio.Api.Extentions;
 using Studio.Application.Common;
 using Studio.Application.Features.ShortUrl.Commands;
 

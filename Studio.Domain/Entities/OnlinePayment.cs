@@ -18,6 +18,7 @@ public class OnlinePayment : CreateableEntity
         Price = price;
         ClientJsonInfo = clientJsonInfo;
         ClientPlatform = clientPlatform;
+        PriceUnit = isToman ? "IRT" : "IRR";
     }
     public Guid Guid { get; set; }
     public long FamilyId { get; set; }
@@ -44,4 +45,5 @@ public class OnlinePayment : CreateableEntity
     public bool VerifiedSuccess { get; set; }
     public string VerifiedMessage { get; set; }
     public string ResponseContent { get; set; }
+    public string PriceUnit { get; private set; }
 }

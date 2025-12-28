@@ -1,7 +1,8 @@
-﻿using Microsoft.EntityFrameworkCore.Metadata;
-using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos.ShortUrl;
+using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
+using Studio.Domain.ValueObjects;
 using Studio.Shared.Constants;
 using Studio.Shared.Extentions;
 using System.Text.Json;
@@ -47,14 +48,14 @@ public class UrlClickCommandHandler(
 
         if (shortUrl.ShortUrlType == ShortUrlTypes.Payment)
         {
-            var merchentCode = await uow.Settings
-                .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.MerchentCode)
+            var paymentGatewayName = await uow.Settings
+                .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.PaymentGatewayName)
                 .Select(x => x.Value)
                 .SingleOrDefaultAsync(ct);
 
-            if (string.IsNullOrEmpty(merchentCode))
+            if (string.IsNullOrEmpty(paymentGatewayName))
             {
-                return Result<UrlClickDto>.Failed("مرچنت کد یافت نشد!!!");
+                return Result<UrlClickDto>.Failed("اطلاعات درگاه پرداخت یافت نشد!!!");
             }
         }
 
@@ -71,9 +72,31 @@ public class UrlClickCommandHandler(
 
         Result<UrlClickDto> res;
 
-        if (shortUrl.ShortUrlType == ShortUrlTypes.Payment)
+        if (shortUrl.ShortUrlType == ShortUrlTypes.Payment || shortUrl.ShortUrlType == ShortUrlTypes.ScheduleDeposit)
         {
+
+            var paidRow = await uow.OnlinePayments
+                .Where(x => x.ShortUrlId == shortUrl.Id && x.VerifiedSuccess)
+                .Select(x => new { x.Guid })
+                .FirstOrDefaultAsync(ct);
+
+            if (paidRow != null)
+            {
+                var uri = new Uri(shortUrl.Url);
+                var domain = uri.Host;
+
+                var recieptUrl = $"https://{domain}/PayResult?t={paidRow.Guid}";
+                return Result<UrlClickDto>.Ok(new UrlClickDto
+                {
+                    RedirectUrl = recieptUrl
+                });
+            }
+
             res = await PaymentDetailsAsync(shortUrl, ct);
+            if (!res.Success)
+            {
+                return res;
+            }
             var json = JsonSerializer.Deserialize<ShortUrlPaymentInfo>(shortUrl.JsonData);
             res.Data.Type = ShortUrlTypes.Payment.ToString();
             if (res.Data?.Data?.AcceptRulesBeforePay ?? false)
@@ -81,7 +104,8 @@ public class UrlClickCommandHandler(
                 var ruleRes = await RulesAcceptanceAsync(new ShortUrlProjectRuleInfo
                 {
                     CustomerId = json.PersonId,
-                    ProjectId = json.ProjectId ?? 0
+                    ProjectId = json.ProjectId,
+                    ScheduleId = json.ScheduleId
                 }, ct);
                 if (ruleRes.Success)
                 {
@@ -124,49 +148,63 @@ public class UrlClickCommandHandler(
     private async Task<Result<UrlClickDto>> RulesAcceptanceAsync(ShortUrlProjectRuleInfo json,
        CancellationToken ct)
     {
-        var project = await uow.Projects
-    //.Include(x => x.ProjectType)
-    .Where(x => x.Id == json.ProjectId)
-    .Select(x => new
-    {
-        x.ProjectTypeId,
-        //ProjectTypeTitle = x.ProjectType.Title,
-    })
-    .SingleOrDefaultAsync(ct);
+        long projectTypeId = 0;
 
-        if (project == null)
+        if ((json.ProjectId ?? 0) > 0)
         {
-            return Result<UrlClickDto>.Failed("پروژه ای با این شناسه یافت نشد!");
+            var project = await uow.Projects
+            .Where(x => x.Id == json.ProjectId)
+            .Select(x => new { x.ProjectTypeId })
+            .SingleOrDefaultAsync(ct);
+
+            if (project == null)
+            {
+                return Result<UrlClickDto>.Failed("پروژه ای با این شناسه یافت نشد!");
+            }
+            projectTypeId = project.ProjectTypeId;
+        }
+        if ((json.ScheduleId ?? 0) > 0)
+        {
+            var schedule = await uow.Schedules
+                .Where(x => x.Id == json.ScheduleId)
+                .Select(x => new { x.PhotoTopicId })
+                .SingleOrDefaultAsync(ct);
+
+            if (schedule == null)
+            {
+                return Result<UrlClickDto>.Failed("نوبتی ای با این شناسه یافت نشد!");
+            }
+            projectTypeId = schedule.PhotoTopicId;
         }
 
         var rulesText = await uow.Items
-            .Where(x => x.Id == project.ProjectTypeId)
-            .Select(x => x.Desc)
-            .FirstOrDefaultAsync(ct);
+        .Where(x => x.Id == projectTypeId)
+        .Select(x => x.Desc)
+        .FirstOrDefaultAsync(ct);
 
-        var customer = uow.Persons
+        var customer = await uow.Persons
             .Where(x => x.Id == json.CustomerId)
             .Select(x => new
             {
                 FullName = $"{x.FirstName} {x.LastName}",
                 x.Gender
-            }).FirstOrDefault();
+            }).FirstOrDefaultAsync(ct);
         string customerName = customer?.FullName;
         if (string.IsNullOrWhiteSpace(customerName))
         {
             if (customer.Gender == Gender.Male)
             {
-                customerName = uow.Families
+                customerName = await uow.Families
                     .Where(x => x.FatherId == json.CustomerId)
                     .Select(x => x.Title)
-                    .FirstOrDefault();
+                    .FirstOrDefaultAsync(ct);
             }
             else if (customer.Gender == Gender.Female)
             {
-                customerName = uow.Families
+                customerName = await uow.Families
                     .Where(x => x.MotherId == json.CustomerId)
                     .Select(x => x.Title)
-                    .FirstOrDefault();
+                    .FirstOrDefaultAsync(ct);
             }
             else
             {
@@ -174,11 +212,19 @@ public class UrlClickCommandHandler(
             }
         }
 
-
-        var accepted = await uow.ProjectAcceptedRules
-         .Where(x => x.ProjectId == json.ProjectId && x.CustomerId == json.CustomerId)
-         .Select(x => new { x.CreationTime })
-         .FirstOrDefaultAsync(ct);
+        ProjectAcceptedRule accepted = null;
+        if ((json.ProjectId ?? 0) > 0)
+        {
+            accepted = await uow.ProjectAcceptedRules
+            .Where(x => x.ProjectId == json.ProjectId && x.CustomerId == json.CustomerId)
+            .FirstOrDefaultAsync(ct);
+        }
+        if ((json.ScheduleId ?? 0) > 0)
+        {
+            accepted = await uow.ProjectAcceptedRules
+            .Where(x => x.ScheduleId == json.ScheduleId && x.CustomerId == json.CustomerId)
+            .FirstOrDefaultAsync(ct);
+        }
 
         return Result<UrlClickDto>.Ok(new UrlClickDto()
         {
@@ -193,7 +239,9 @@ public class UrlClickCommandHandler(
         });
 
     }
-    private async Task<Result<UrlClickDto>> PaymentDetailsAsync(Domain.Entities.ShortUrl shortUrl, CancellationToken ct)
+    private async Task<Result<UrlClickDto>> PaymentDetailsAsync(
+        Domain.Entities.ShortUrl shortUrl,
+        CancellationToken ct)
     {
         var json = JsonSerializer.Deserialize<ShortUrlPaymentInfo>(shortUrl.JsonData);
 
@@ -218,20 +266,13 @@ public class UrlClickCommandHandler(
             return Result<UrlClickDto>.Failed("اطلاعات شخص پرداخت کننده یافت نشد!");
         }
 
-        bool isPaid = await uow.OnlinePayments
-            .Where(x => x.ShortUrlId == shortUrl.Id && x.VerifiedSuccess)
-            .AnyAsync(ct);
-
-        if (isPaid)
-        {
-            return Result<UrlClickDto>.Failed("بدهی قبلا پرداخت شده");
-        }
+        var money = new IranianMoney(json.IsToman);
 
         return Result<UrlClickDto>.Ok(new UrlClickDto
         {
             Price = json.Price,
             Title = family.Title,
-            PriceUnitText = json.IsToman ? "تومان" : "ریال",
+            PriceUnitText = money.CurrencyText,
             Data = new ShortUrlClickData
             {
                 AcceptRulesBeforePay = json.AcceptRulesBeforePay

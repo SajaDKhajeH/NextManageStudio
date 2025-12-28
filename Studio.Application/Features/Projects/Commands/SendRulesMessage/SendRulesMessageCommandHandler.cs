@@ -110,7 +110,7 @@ public class SendRulesMessageCommandHandler(
             {
                 ProjectId = projectId,
                 CustomerId = person.Id
-            }, ShortUrlTypes.RulesAcceptance, ct);
+            }, ShortUrlTypes.RulesAcceptance, null, ct);
 
             var values = new Dictionary<NotificationPlaceholder, string>()
             {

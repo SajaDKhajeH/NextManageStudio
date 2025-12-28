@@ -25,6 +25,7 @@ public class ProjectSendMessageCommandHandler(
             .Select(x => new
             {
                 x.Id,
+                x.ProjectTypeId,
                 x.FamilyId,
                 x.StatusId,
                 DebitPrice = x.Family.Transactions.Sum(y => y.BedPrice - y.BesPrice)
@@ -53,7 +54,7 @@ public class ProjectSendMessageCommandHandler(
                 request.SendToMother,
                 project.DebitPrice,
                 request.Message,
-                AcceptRulesBeforePay: false
+                ShortUrlPaymentType: Domain.Enums.ShortUrlPaymentTypes.ProjectDebit
             );
             results.Add(await mediator.Send(sms, ct));
         }

@@ -16,4 +16,9 @@ public static class SettingKeys
     public const string FTPPassword = "FTPPassword";
     public const string FTPUrl = "FTPUrl";
     public const string FTPCapacity = "FTPCapacity";
+
+    public const string Novin_CorporationPin = "Novin_CorporationPin";
+    public const string Novin_TerminalId = "Novin_TerminalId";
+
+    public const string PaymentGatewayName = "PaymentGatewayName";
 }

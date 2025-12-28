@@ -5,7 +5,7 @@ using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
 using Studio.Domain.Enums;
 using Studio.Domain.Repositories;
-using Studio.Shared.Extentions;
+using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Families.Services;
 
@@ -15,8 +15,12 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
     INotificationTemplateRenderer renderer,
     IShortUrlRepo shortUrlRepo) : ISendNotificationService
 {
-    public async Task<Result<Result[]>> SendAllAsync(long[] familyIds, bool sendToMother, bool sendToFather,
-        string tempText, decimal price,
+    public async Task<Result<Result[]>> SendAllAsync(long[] familyIds,
+        bool sendToMother,
+        bool sendToFather,
+        string tempText,
+        decimal price,
+        long? typeEntityId,
         ShortUrlPaymentInfo shortUrlPaymentInfo,
         CancellationToken ct)
     {
@@ -79,12 +83,21 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
         {
             var res = new Result();
             shortUrlPaymentInfo.PersonId = person.Id;
-            var url = await shortUrlRepo.GenerateUrlAsync(shortUrlPaymentInfo, ShortUrlTypes.Payment, ct);
+            var shortUrlType = shortUrlPaymentInfo.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit ?
+                ShortUrlTypes.ScheduleDeposit :
+                ShortUrlTypes.Payment;
+
+            var url = await shortUrlRepo.GenerateUrlAsync(shortUrlPaymentInfo,
+                shortUrlType,
+                typeEntityId,
+                ct);
+
+            var money = new IranianMoney(price, shortUrlPaymentInfo.IsToman);
 
             var values = new Dictionary<NotificationPlaceholder, string>()
             {
                 [NotificationPlaceholder.Url] = url,
-                [NotificationPlaceholder.Price] = price.ToString("#,#").ToPersianNumber(),
+                [NotificationPlaceholder.Price] = money.ToString(),
                 [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle
             };
             var text = renderer.Render(tempText, values);

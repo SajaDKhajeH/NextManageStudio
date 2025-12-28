@@ -2,5 +2,5 @@
 
 public interface IShortUrlRepo
 {
-    Task<string> GenerateUrlAsync<T>(T data, ShortUrlTypes shortUrlTypes, CancellationToken ct);
+    Task<string> GenerateUrlAsync<T>(T data, ShortUrlTypes shortUrlTypes, long? typeEntityId, CancellationToken ct);
 }

@@ -14,7 +14,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 {
     builder.Services.RegisterApplicationServices()
-                    .RegisterInfrastructureServices()
+                    .RegisterInfrastructureServices(builder.Configuration)
                     .RegisterPersistenceServices(builder.Configuration)
                     .RegisterApiServices(builder.Configuration);
 }

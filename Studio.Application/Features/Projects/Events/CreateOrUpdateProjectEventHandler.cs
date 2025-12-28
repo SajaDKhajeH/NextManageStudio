@@ -1,5 +1,4 @@
-﻿using Studio.Application.Common.Interfaces;
-using Studio.Domain.Entities;
+﻿using Studio.Domain.Entities;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
 using Studio.Shared.Extentions;

@@ -42,6 +42,10 @@ public class OnlinePaymentConfig : IEntityTypeConfiguration<OnlinePayment>
         entity.Property(x => x.ResponseContent)
              .HasMaxLength(4000);
 
+        entity.Property(x => x.PriceUnit)
+            .HasColumnType("char(3)")
+            .IsRequired(false);
+
         entity.Property(x => x.ClientPlatform)
             .IsRequired();
 

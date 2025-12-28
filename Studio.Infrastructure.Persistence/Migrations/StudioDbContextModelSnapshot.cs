@@ -885,6 +885,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2(0)")
                         .HasDefaultValueSql("GETDATE()");
 
+                    b.Property<string>("CustomTemplateText")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
                     b.Property<bool>("Deleted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -909,6 +913,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("PersonId")
+                        .HasColumnType("bigint");
 
                     b.Property<DateTime>("SendAt")
                         .ValueGeneratedOnAdd()
@@ -1091,6 +1098,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("PriceUnit")
+                        .HasColumnType("char(3)");
 
                     b.Property<long?>("ProjectId")
                         .HasColumnType("bigint");
@@ -1768,10 +1778,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<long>("ProjectId")
+                    b.Property<long?>("ProjectId")
                         .HasColumnType("bigint");
 
                     b.Property<long>("ProjectTypeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ScheduleId")
                         .HasColumnType("bigint");
 
                     b.Property<int>("TenantId")
@@ -1786,6 +1799,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProjectId");
 
                     b.HasIndex("ProjectTypeId");
+
+                    b.HasIndex("ScheduleId");
 
                     b.ToTable("ProjectAcceptedRule", "base");
                 });
@@ -2177,6 +2192,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
+                    b.Property<DateTime?>("CancelTime")
+                        .HasColumnType("datetime2(0)");
+
                     b.Property<decimal>("Cost")
                         .HasColumnType("decimal(18,2)");
 
@@ -2341,6 +2359,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<long?>("TypeEntityId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Url")
                         .IsRequired()
                         .HasMaxLength(2048)
@@ -2399,6 +2420,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(110)
                         .HasColumnType("nvarchar(110)");
+
+                    b.Property<DateTime?>("LastExportDate")
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<string>("Mobile")
                         .IsRequired()
@@ -2502,6 +2526,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("OnlinePaymentId")
+                        .HasColumnType("bigint");
 
                     b.Property<byte>("PayRegard")
                         .HasColumnType("tinyint");
@@ -3205,15 +3232,17 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
                         .WithMany()
-                        .HasForeignKey("ProjectId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("ProjectId");
 
                     b.HasOne("Studio.Domain.Entities.Item", "ProjectType")
                         .WithMany()
                         .HasForeignKey("ProjectTypeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Schedule", "Schedule")
+                        .WithMany()
+                        .HasForeignKey("ScheduleId");
 
                     b.Navigation("CreatedBy");
 
@@ -3222,6 +3251,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Project");
 
                     b.Navigation("ProjectType");
+
+                    b.Navigation("Schedule");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectCheckListItem", b =>

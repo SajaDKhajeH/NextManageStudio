@@ -49,40 +49,78 @@ public class ProjectRulesAcceptanceCreateCommandHandler(
             json = new ShortUrlProjectRuleInfo
             {
                 CustomerId = payJson.PersonId,
-                ProjectId = payJson.ProjectId ?? 0
+                ProjectId = payJson.ProjectId,
+                ScheduleId = payJson.ScheduleId
             };
         }
 
-        var project = await uow.Projects
-            .Where(x => x.Id == json.ProjectId)
-            .Select(x => new { x.ProjectTypeId })
-            .SingleOrDefaultAsync(ct);
+        long projectTypeId = 0;
 
-        if (project == null)
+        if ((json.ProjectId ?? 0) > 0)
         {
-            return Result.Failed("پروژه ای با این شناسه یافت نشد!");
+            var project = await uow.Projects
+                .Where(x => x.Id == json.ProjectId)
+                .Select(x => new { x.ProjectTypeId })
+                .SingleOrDefaultAsync(ct);
+
+            if (project == null)
+            {
+                return Result.Failed("پروژه ای با این شناسه یافت نشد!");
+            }
+
+            var accepted = await uow.ProjectAcceptedRules
+                .Where(x => x.ProjectId == json.ProjectId && x.CustomerId == json.CustomerId)
+                .AnyAsync(ct);
+            if (accepted)
+            {
+                return Result.Failed("قوانین را قبلاً تأیید کردید!");
+            }
+
+            projectTypeId = project.ProjectTypeId;
+        }
+        if ((json.ScheduleId ?? 0) > 0)
+        {
+            var schedule = await uow.Schedules
+                .Where(x => x.Id == json.ScheduleId)
+                .Select(x => new { x.PhotoTopicId })
+                .SingleOrDefaultAsync(ct);
+
+            if (schedule == null)
+            {
+                return Result.Failed("نوبتی ای با این شناسه یافت نشد!");
+            }
+
+            var accepted = await uow.ProjectAcceptedRules
+                .Where(x => x.ScheduleId == json.ScheduleId && x.CustomerId == json.CustomerId)
+                .AnyAsync(ct);
+            if (accepted)
+            {
+                return Result.Failed("قوانین را قبلاً تأیید کردید!");
+            }
+
+            projectTypeId = schedule.PhotoTopicId;
         }
 
-        var accepted = await uow.ProjectAcceptedRules
-            .Where(x => x.ProjectId == json.ProjectId && x.CustomerId == json.CustomerId)
-            .AnyAsync(ct);
-        if (accepted)
+        if (projectTypeId == 0)
         {
-            return Result.Failed("قوانین را قبلاً تأیید کردید!");
+            return Result.Failed("نوع پروژه یافت نشد!");
         }
 
         var rulesText = await uow.Items
-            .Where(x => x.Id == project.ProjectTypeId)
+            .Where(x => x.Id == projectTypeId)
             .Select(x => x.Desc)
             .FirstOrDefaultAsync(ct);
 
         var rule = new ProjectAcceptedRule(
             json.CustomerId,
-            json.ProjectId,
-            project.ProjectTypeId,
+            projectTypeId,
             rulesText,
             createdById: json.CustomerId
         );
+
+        rule.ProjectId = json.ProjectId;
+        rule.ProjectTypeId = projectTypeId;
+        rule.ScheduleId = json.ScheduleId;
 
         uow.ProjectAcceptedRules.Add(rule);
         var res = await uow.SaveChangesAsync(ct);

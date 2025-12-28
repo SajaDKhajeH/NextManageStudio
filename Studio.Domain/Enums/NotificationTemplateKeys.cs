@@ -40,5 +40,7 @@ public static class NotificationTemplateKeys
     public const string InvoiceUrl = "InvoiceUrl";
     public const string ProjectBeneficiaryCreateProject = ProjectBeneficiaries.ProjectBeneficiaryCreateProjectKey;
     public const string ProjectBeneficiaryReminder = ProjectBeneficiaries.ProjectBeneficiaryReminderKey;
+    public const string DepositPaymentReminder = ScheduleNotify.DepositPaymentReminderKey;
+    public const string DepositPaymentExpired = ScheduleNotify.DepositPaymentExpiredKey;
 
 }
