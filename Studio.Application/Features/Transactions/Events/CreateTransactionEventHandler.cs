@@ -45,7 +45,7 @@ internal sealed class CreateTransactionEventHandler : INotificationHandler<Creat
 
                 if (createPaymentNotify.SendToMother && notification.MotherId.HasValue &&
                     notification.MotherMobile.IsValidMobile())
-                    await SendSmsAsync(notification.FatherMobile, notification.MotherId.Value, text, ct);
+                    await SendSmsAsync(notification.MotherMobile, notification.MotherId.Value, text, ct);
             }
         }
 
@@ -74,7 +74,7 @@ internal sealed class CreateTransactionEventHandler : INotificationHandler<Creat
 
                     if (scheduleFinalizedNotify.SendToMother && notification.MotherId.HasValue &&
                         notification.MotherMobile.IsValidMobile())
-                        await SendSmsAsync(notification.FatherMobile, notification.MotherId.Value, text, ct);
+                        await SendSmsAsync(notification.MotherMobile, notification.MotherId.Value, text, ct);
                 }
             }
         }
