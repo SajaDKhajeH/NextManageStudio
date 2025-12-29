@@ -1,4 +1,5 @@
-﻿using Studio.Domain.Events;
+﻿using Studio.Domain.Enums;
+using Studio.Domain.Events;
 
 namespace Studio.Application.Features.Transactions.Events;
 
@@ -13,6 +14,7 @@ internal class CreateTransactionEvent : IDomainEvent, INotification
     public string Time { get; set; }
     public string Price { get; set; }
     public string Receiver { get; set; }
+    public PayRegards PayRegard { get; set; }
     public DateTime OccurredOn { get; private set; }
 
     public CreateTransactionEvent()

@@ -1,11 +1,15 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Transactions.Events;
 using Studio.Domain.Entities;
+using Studio.Domain.Events;
 using Studio.Shared.Constants;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Transactions.Commands.OnlinePaymentSetResult;
 
 public class OnlinePaymentSetResultCommandHandler(
+        IDomainEventDispatcher domainEventDispatcher,
+    ICurrentUserService currentUserService,
 ICurrentTenantService currentTenantService,
 IPaymentGatewaySelector paymentGatewaySelector,
 IStudioUnitOfWork uow
@@ -102,7 +106,7 @@ IStudioUnitOfWork uow
             return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, paymentGatewayResult.Data.FinalMessage, false));
         }
 
-        var tran = new Transaction
+        var pay = new Transaction
         {
             TenantId = tenantId,
             CreatedById = onlinePayment.CreatedById,
@@ -124,12 +128,47 @@ IStudioUnitOfWork uow
             PayRegard = onlinePayment.ShortUrl.ShortUrlType == Domain.Enums.ShortUrlTypes.ScheduleDeposit ?
                         Domain.Enums.PayRegards.ScheduleDeposit : Domain.Enums.PayRegards.CustomerPay
         };
-        uow.Transactions.Add(tran);
+        uow.Transactions.Add(pay);
+
+        var family = await uow.Families
+            .Where(x => x.Id == onlinePayment.FamilyId)
+            .Select(x => new
+            {
+                x.FatherId,
+                x.MotherId,
+                x.Title,
+                FatherMobile = x.Father == null ? "" : x.Father.Mobile,
+                MotherMobile = x.Mother == null ? "" : x.Mother.Mobile,
+                DebitPrice = x.Transactions.Sum(y => y.BedPrice - y.BesPrice)
+            }).SingleAsync(ct);
+
+        var payEvent = new CreateTransactionEvent
+        {
+            Date = pay.Date,
+            FamilyTitle = family.Title,
+            FatherMobile = family.FatherMobile,
+            MotherMobile = family.MotherMobile,
+            MotherId = family.MotherId,
+            FatherId = family.FatherId,
+            Price = onlinePayment.Price.ToFinanPrice(),
+            Time = family.DebitPrice.ToFinanPrice(),
+            PayRegard = pay.PayRegard
+        };
+        payEvent.Receiver = currentTenantService.CurrentTenant.TenantName;
+        pay.AddDomainEvent(payEvent);
+
         result = await uow.SaveChangesAsync(ct);
+
         if (!result.Success)
         {
+            pay.ClearDomainEvents();
             return Result<OnlinePaymentSetResultDto>.Failed($"{result.Message} لطفا این کد پیگیری را یادداشت کنید:{onlinePayment.Id}");
         }
+
+        await domainEventDispatcher.DispatchEventsAsync(pay.DomainEvents, ct);
+        pay.ClearDomainEvents();
+
+
         return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, "پرداخت موفقیت آمیز"));
     }
     private OnlinePaymentSetResultDto SetData(OnlinePayment onlinePayment, string message, bool success = true)

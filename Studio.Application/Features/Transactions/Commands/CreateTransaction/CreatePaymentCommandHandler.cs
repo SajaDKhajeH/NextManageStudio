@@ -73,6 +73,10 @@ public class CreatePaymentCommandHandler(
             BesPrice = request.Price,
             ScheduleId = request.ScheduleId,
         };
+        if (request.ShortUrlPaymentType == Domain.Enums.ShortUrlPaymentTypes.ScheduleDeposit)
+            pay.PayRegard = Domain.Enums.PayRegards.ScheduleDeposit;
+        else
+            pay.PayRegard = Domain.Enums.PayRegards.CustomerPay;
 
         uow.Transactions.Add(pay);
 
@@ -86,7 +90,8 @@ public class CreatePaymentCommandHandler(
             MotherId = family.MotherId,
             FatherId = family.FatherId,
             Price = request.Price.ToFinanPrice(),
-            Time = family.DebitPrice.ToFinanPrice()
+            Time = family.DebitPrice.ToFinanPrice(),
+            PayRegard = pay.PayRegard
         };
         if (request.IsCustomerOnlinePayment ?? false)
         {
