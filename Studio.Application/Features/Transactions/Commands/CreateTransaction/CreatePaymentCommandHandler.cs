@@ -90,7 +90,8 @@ public class CreatePaymentCommandHandler(
             MotherId = family.MotherId,
             FatherId = family.FatherId,
             Price = request.Price.ToFinanPrice(),
-            Time = family.DebitPrice.ToFinanPrice(),
+            //family.DebitPrice.ToFinanPrice(),
+            Time = request.Time,
             PayRegard = pay.PayRegard
         };
         if (request.IsCustomerOnlinePayment ?? false)

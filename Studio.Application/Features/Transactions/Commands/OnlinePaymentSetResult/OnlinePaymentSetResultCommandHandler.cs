@@ -151,7 +151,8 @@ IStudioUnitOfWork uow
             MotherId = family.MotherId,
             FatherId = family.FatherId,
             Price = onlinePayment.Price.ToFinanPrice(),
-            Time = family.DebitPrice.ToFinanPrice(),
+            //family.DebitPrice.ToFinanPrice(),
+            Time = pay.MiladiDate.TimeOfDay.ToTime(),
             PayRegard = pay.PayRegard
         };
         payEvent.Receiver = currentTenantService.CurrentTenant.TenantName;
