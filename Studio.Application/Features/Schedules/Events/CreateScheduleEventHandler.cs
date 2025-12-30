@@ -12,7 +12,10 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
     private readonly IStudioUnitOfWork _uow;
     private readonly ICurrentTenantService _currentTenantService;
 
-    public CreateScheduleEventHandler(ISmsSender smsSender, IStudioUnitOfWork uow, ICurrentTenantService currentTenantService)
+    public CreateScheduleEventHandler(
+        ISmsSender smsSender,
+        IStudioUnitOfWork uow,
+        ICurrentTenantService currentTenantService)
     {
         _smsSender = smsSender;
         _uow = uow;
@@ -21,37 +24,70 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
 
     public async Task Handle(CreateScheduleEvent notification, CancellationToken ct)
     {
-        var reminder = await GetNotificationScheduleAsync(notification, ct);
-        if (reminder != null)
+        if (notification.IsTimeChangeEvent)
         {
-            _uow.NotificationSchedules.Add(reminder);
-            await _uow.SaveChangesAsync(ct);
+            #region Schedule time change
+            var timeChangedNotify = await _uow.NotificationTemplates
+                .Where(x => x.Key == ScheduleReminder.ScheduleTimeChangedKey)
+                .SingleOrDefaultAsync(ct);
+
+            if (!(timeChangedNotify?.Active ?? false))
+            {
+                string text = ScheduleNotify.GenerateText(
+                    timeChangedNotify.TemplateText,
+                    notification.FamilyTitle,
+                    notification.Date,
+                    notification.Time
+                );
+
+                if (timeChangedNotify.SendSms)
+                {
+                    if (timeChangedNotify.SendToFather && notification.FatherId.HasValue && notification.FatherMobile.IsValidMobile())
+                        await SendSmsAsync(notification.FatherMobile, notification.FatherId.Value, text, ct);
+
+                    if (timeChangedNotify.SendToMother && notification.MotherId.HasValue && notification.MotherMobile.IsValidMobile())
+                        await SendSmsAsync(notification.MotherMobile, notification.MotherId.Value, text, ct);
+                }
+            }
+            #endregion
+        }
+        else
+        {
+            #region Insert schedule
+            var reminder = await GetNotificationScheduleAsync(notification, ct);
+            if (reminder != null)
+            {
+                _uow.NotificationSchedules.Add(reminder);
+                await _uow.SaveChangesAsync(ct);
+            }
+
+            var afterReservSchedule = await _uow.NotificationTemplates
+                .Where(x => x.Key == ScheduleNotify.AfterReservScheduleKey)
+                .SingleAsync(ct);
+
+            if (!afterReservSchedule.Active)
+            {
+                return;
+            }
+
+            string text = ScheduleNotify.GenerateText(
+                afterReservSchedule.TemplateText,
+                notification.FamilyTitle,
+                notification.Date,
+                notification.Time
+            );
+
+            if (afterReservSchedule.SendSms)
+            {
+                if (afterReservSchedule.SendToFather && notification.FatherId.HasValue && notification.FatherMobile.IsValidMobile())
+                    await SendSmsAsync(notification.FatherMobile, notification.FatherId.Value, text, ct);
+
+                if (afterReservSchedule.SendToMother && notification.MotherId.HasValue && notification.MotherMobile.IsValidMobile())
+                    await SendSmsAsync(notification.MotherMobile, notification.MotherId.Value, text, ct);
+            }
+            #endregion
         }
 
-        var afterReservSchedule = await _uow.NotificationTemplates
-            .Where(x => x.Key == ScheduleNotify.AfterReservScheduleKey)
-            .SingleAsync(ct);
-
-        if (!afterReservSchedule.Active)
-        {
-            return;
-        }
-
-        string text = ScheduleNotify.GenerateText(
-            afterReservSchedule.TemplateText,
-            notification.FamilyTitle,
-            notification.Date,
-            notification.Time
-        );
-
-        if (afterReservSchedule.SendSms)
-        {
-            if (afterReservSchedule.SendToFather && notification.FatherId.HasValue && notification.FatherMobile.IsValidMobile())
-                await SendSmsAsync(notification.FatherMobile, notification.FatherId.Value, text, ct);
-
-            if (afterReservSchedule.SendToMother && notification.MotherId.HasValue && notification.MotherMobile.IsValidMobile())
-                await SendSmsAsync(notification.MotherMobile, notification.MotherId.Value, text, ct);
-        }
     }
     private async Task<NotificationSchedule> GetNotificationScheduleAsync(CreateScheduleEvent schedule, CancellationToken ct)
     {

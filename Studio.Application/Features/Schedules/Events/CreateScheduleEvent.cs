@@ -13,6 +13,7 @@ internal class CreateScheduleEvent : IDomainEvent, INotification
     public long? MotherId { get; set; }
     public string MotherMobile { get; set; }
     public DateTime OccurredOn { get; private set; }
+    public bool IsTimeChangeEvent { get; set; }
 
     public CreateScheduleEvent()
     {
