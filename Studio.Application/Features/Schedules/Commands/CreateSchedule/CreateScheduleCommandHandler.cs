@@ -74,7 +74,8 @@ public class CreateScheduleCommandHandler(
             FatherMobile = family.FatherMobile,
             MotherMobile = family.MotherMobile,
             MotherId = family.MotherId,
-            FatherId = family.FatherId
+            FatherId = family.FatherId,
+            IsTimeChangeEvent = false
         });
 
         await domainEventDispatcher.DispatchEventsAsync(schedule.DomainEvents, ct);

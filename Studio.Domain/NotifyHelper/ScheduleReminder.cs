@@ -3,8 +3,11 @@
 public class ScheduleReminder
 {
     public const string ScheduleReminderKey = "ScheduleReminder";
+    public const string ScheduleFinalizedKey = "ScheduleFinalized";
+    public const string ScheduleTimeChangedKey = "ScheduleTimeChanged";
 
-    public static string GenerateText(string text, string familyTitle,string date, string time)
+
+    public static string GenerateText(string text, string familyTitle, string date, string time)
     {
         return text
             .Replace(Keys.FamilyTitle, familyTitle)

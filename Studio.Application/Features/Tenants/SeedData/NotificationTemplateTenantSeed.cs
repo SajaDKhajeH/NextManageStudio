@@ -299,7 +299,21 @@ internal class NotificationTemplateTenantSeed(
                 Keywords = ProjectRules.Keys.GetAllKeys,
                 DescForUser = "قوانین پروژه",
                 TemplateText = "سلام {{عنوان خانواده}} عزیز\nلطفا از طریق لینک زیر قوانین مربوط به پروژه خود را بخوانید و تایید کنید\n{{لینک قوانین}}"
-            },
+            },new()
+            {
+                Key = ScheduleReminder.ScheduleFinalizedKey,
+                Title = "قطعی شدن نوبت",
+                Keywords = ScheduleReminder.Keys.GetAllKeys,
+                DescForUser = "قطعی شدن نوبت",
+                TemplateText = "سلام {{عنوان خانواده}} عزیز\r\nنوبت شما در تاریخ {{تاریخ نوبت}} و ساعت {{ساعت نوبت}} قطعی شد"
+            },new()
+            {
+                Key = ScheduleReminder.ScheduleTimeChangedKey,
+                Title = "تغییر زمان نوبت",
+                Keywords = ScheduleReminder.Keys.GetAllKeys,
+                DescForUser = "تغییر زمان نوبت",
+                TemplateText = "سلام {{عنوان خانواده}} عزیز\r\nزمان نوبت شما به تاریخ {{تاریخ نوبت}} و ساعت {{ساعت نوبت}} تغییر کرد"
+            }
         ];
         for (var i = 0; i < notificationTemplates.Length; i++)
         {

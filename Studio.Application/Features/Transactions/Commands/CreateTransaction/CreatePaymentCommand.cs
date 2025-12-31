@@ -1,4 +1,6 @@
-﻿namespace Studio.Application.Features.Transactions.Commands.CreatePayment;
+﻿using Studio.Domain.Enums;
+
+namespace Studio.Application.Features.Transactions.Commands.CreatePayment;
 
 public class CreatePaymentCommand : IRequest<Result<long>>
 {
@@ -14,4 +16,5 @@ public class CreatePaymentCommand : IRequest<Result<long>>
     public string Date { get; set; }
     public string Time { get; set; }
     public long? ScheduleId { get; set; }
+    public ShortUrlPaymentTypes ShortUrlPaymentType { get; set; } = ShortUrlPaymentTypes.ProjectDebit;
 }

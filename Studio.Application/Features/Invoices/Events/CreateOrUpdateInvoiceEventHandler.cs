@@ -44,7 +44,7 @@ internal sealed class CreateOrUpdateInvoiceEventHandler : INotificationHandler<C
                 await SendSmsAsync(notification.FatherMobile, notification.FatherId.Value, text, ct);
 
             if (invoiceChangeNotify.SendToMother && notification.MotherId.HasValue && notification.MotherMobile.IsValidMobile())
-                await SendSmsAsync(notification.FatherMobile, notification.MotherId.Value, text, ct);
+                await SendSmsAsync(notification.MotherMobile, notification.MotherId.Value, text, ct);
         }
     }
     private async Task SendSmsAsync(string mobile, long personId, string text, CancellationToken ct)

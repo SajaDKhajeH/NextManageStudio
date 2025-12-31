@@ -26,12 +26,9 @@ internal sealed class CreateTransactionEventHandler : INotificationHandler<Creat
             .Where(x => x.Key == PayUrl.PayResultKey)
             .SingleOrDefaultAsync(ct);
 
-        if (!(createPaymentNotify?.Active ?? false))
+        if (createPaymentNotify?.Active ?? false)
         {
-            return;
-        }
-
-        string text = PayUrl.GeneratePayResultText(
+            string text = PayUrl.GeneratePayResultText(
             createPaymentNotify.TemplateText,
             notification.FamilyTitle,
             notification.Receiver,
@@ -40,15 +37,46 @@ internal sealed class CreateTransactionEventHandler : INotificationHandler<Creat
             notification.Time
         );
 
-        if (createPaymentNotify.SendSms)
-        {
-            if (createPaymentNotify.SendToFather && notification.FatherId.HasValue &&
-                notification.FatherMobile.IsValidMobile())
-                await SendSmsAsync(notification.FatherMobile, notification.FatherId.Value, text, ct);
+            if (createPaymentNotify.SendSms)
+            {
+                if (createPaymentNotify.SendToFather && notification.FatherId.HasValue &&
+                    notification.FatherMobile.IsValidMobile())
+                    await SendSmsAsync(notification.FatherMobile, notification.FatherId.Value, text, ct);
 
-            if (createPaymentNotify.SendToMother && notification.MotherId.HasValue &&
-                notification.MotherMobile.IsValidMobile())
-                await SendSmsAsync(notification.FatherMobile, notification.MotherId.Value, text, ct);
+                if (createPaymentNotify.SendToMother && notification.MotherId.HasValue &&
+                    notification.MotherMobile.IsValidMobile())
+                    await SendSmsAsync(notification.MotherMobile, notification.MotherId.Value, text, ct);
+            }
+        }
+
+
+
+        if (notification.PayRegard == Domain.Enums.PayRegards.ScheduleDeposit)
+        {
+            var scheduleFinalizedNotify = await _uow.NotificationTemplates
+                .Where(x => x.Key == ScheduleReminder.ScheduleFinalizedKey)
+                .SingleOrDefaultAsync(ct);
+
+            if (scheduleFinalizedNotify?.Active ?? false)
+            {
+                string text = ScheduleReminder.GenerateText(
+                scheduleFinalizedNotify.TemplateText,
+                notification.FamilyTitle,
+                notification.Date,
+                notification.Time
+            );
+
+                if (scheduleFinalizedNotify.SendSms)
+                {
+                    if (scheduleFinalizedNotify.SendToFather && notification.FatherId.HasValue &&
+                        notification.FatherMobile.IsValidMobile())
+                        await SendSmsAsync(notification.FatherMobile, notification.FatherId.Value, text, ct);
+
+                    if (scheduleFinalizedNotify.SendToMother && notification.MotherId.HasValue &&
+                        notification.MotherMobile.IsValidMobile())
+                        await SendSmsAsync(notification.MotherMobile, notification.MotherId.Value, text, ct);
+                }
+            }
         }
     }
 
