@@ -14,5 +14,9 @@ public class CreatePaymentNotificationValidator : AbstractValidator<CreatePaymen
         RuleFor(x => x.Price)
             .GreaterThan(0)
             .WithMessage("لطفا مبلغ معتبر وارد کنید");
+
+        RuleFor(x => x)
+            .Must(x => x.SendToFather || x.SendToMother)
+            .WithMessage("شخصی برای ارسال پیام انتخاب نشده، لطفاً خانم یا آقا را انتخاب کنید");
     }
 }

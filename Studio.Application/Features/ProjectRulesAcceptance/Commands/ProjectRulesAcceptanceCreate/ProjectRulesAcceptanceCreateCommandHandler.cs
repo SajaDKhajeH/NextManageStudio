@@ -120,7 +120,10 @@ public class ProjectRulesAcceptanceCreateCommandHandler(
 
         rule.ProjectId = json.ProjectId;
         rule.ProjectTypeId = projectTypeId;
-        rule.ScheduleId = json.ScheduleId;
+        if ((json.ScheduleId ?? 0) > 0)
+        {
+            rule.ScheduleId = json.ScheduleId;
+        }
 
         uow.ProjectAcceptedRules.Add(rule);
         var res = await uow.SaveChangesAsync(ct);

@@ -35,12 +35,14 @@ public class CreatePaymentNotificationHandler(
             }
 
         }
+        var projectId = request.ProjectId ?? 0;
+
         var familyId = request.FamilyId ?? 0;
 
         if (familyId == 0)
         {
             familyId = await uow.Projects
-                .Where(x => x.Id == request.ProjectId)
+                .Where(x => x.Id == projectId)
                 .Select(x => x.FamilyId)
                 .SingleOrDefaultAsync(ct);
             if (familyId == 0)
@@ -74,7 +76,19 @@ public class CreatePaymentNotificationHandler(
         if (request.AcceptRulesBeforePay)
         {
             long projectTypeId;
-            if ((request.ProjectId ?? 0) == 0)
+            if (scheduleId == 0 && projectId == 0)
+            {
+                var invoiceId = request.InvoiceId ?? 0;
+                if (invoiceId == 0)
+                {
+                    return Result<List<Result>>.Failed("شناسه پروژه و شناسه فاکتور ارسال نشده!");
+                }
+                projectId = await uow.Invoices
+                    .Where(x => x.Id == invoiceId)
+                    .Select(x => x.ProjectId ?? 0)
+                    .SingleAsync(ct);
+            }
+            if (projectId == 0)
             {
                 if (scheduleId == 0)
                 {
@@ -91,7 +105,7 @@ public class CreatePaymentNotificationHandler(
             else
             {
                 projectTypeId = await uow.Projects
-               .Where(x => x.Id == request.ProjectId)
+               .Where(x => x.Id == projectId)
                .Select(x => x.ProjectTypeId)
                .SingleOrDefaultAsync();
             }
@@ -158,7 +172,7 @@ public class CreatePaymentNotificationHandler(
             FamilyId = familyId,
             InvoiceId = request.InvoiceId,
             Price = request.Price,
-            ProjectId = request.ProjectId,
+            ProjectId = projectId,
             AcceptRulesBeforePay = request.AcceptRulesBeforePay,
             ShortUrlPaymentType = request.ShortUrlPaymentType,
             ScheduleId = scheduleId
