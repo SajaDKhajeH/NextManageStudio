@@ -4,7 +4,7 @@ namespace Studio.Application.Features.Schedules.Queries.GetAllSchedulesOfProject
 
 public class GetAllSchedulesOfProjectQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetAllSchedulesOfProjectQuery, List<SchedulesOfProjectViewModel>>
 {
-    public async Task<List<SchedulesOfProjectViewModel>> Handle(GetAllSchedulesOfProjectQuery request, CancellationToken cancellationToken)
+    public async Task<List<SchedulesOfProjectViewModel>> Handle(GetAllSchedulesOfProjectQuery request, CancellationToken ct)
     {
         var schedulesQuery = uow.Schedules.AsQueryable();
         if (request.ProjectId.HasValue)
@@ -27,7 +27,7 @@ public class GetAllSchedulesOfProjectQueryHandler(IStudioUnitOfWork uow) : IRequ
                 IsCancel = x.S.IsCanceled,
                 CreationDateTime = x.S.CreationTime.ToShamsiWithTime(),
                 Creator = $"{x.U.FirstName} {x.U.LastName}"
-            }).ToListAsync(cancellationToken);
+            }).ToListAsync(ct);
         return data;
     }
 }

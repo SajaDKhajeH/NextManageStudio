@@ -23,4 +23,6 @@ public class SchedulesViewModel
     public long? ProjectId { get; set; }
     public string ProjectTitle { get; set; }
     public string PaidPriceInfo { get; set; }
+    public bool IsDepositPaid { get; set; }
+    public bool IsDepostNotifSent { get; set; }
 }

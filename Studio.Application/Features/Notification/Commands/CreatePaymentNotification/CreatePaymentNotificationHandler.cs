@@ -172,10 +172,10 @@ public class CreatePaymentNotificationHandler(
             FamilyId = familyId,
             InvoiceId = request.InvoiceId,
             Price = request.Price,
-            ProjectId = projectId,
+            ProjectId = projectId <= 0 ? null : projectId,
             AcceptRulesBeforePay = request.AcceptRulesBeforePay,
             ShortUrlPaymentType = request.ShortUrlPaymentType,
-            ScheduleId = scheduleId
+            ScheduleId = scheduleId <= 0 ? null : scheduleId
         };
 
 
