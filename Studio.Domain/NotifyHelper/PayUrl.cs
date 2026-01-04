@@ -2,7 +2,8 @@
 
 public class PayUrl
 {
-    public const string PayUrlKey = "PayUrl";
+    public const string SchedulePayUrlKey = "SchedulePayUrl";
+    public const string InvoicePayUrlKey = "InvoicePayUrl";
     public const string PayResultKey = "PayResult";
 
     public static string GeneratePayUrlText(string text,

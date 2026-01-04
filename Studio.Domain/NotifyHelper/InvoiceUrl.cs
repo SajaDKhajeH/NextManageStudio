@@ -4,7 +4,13 @@ public class InvoiceUrl
 {
     public const string InvoiceUrlKey = "InvoiceUrl";
 
-    public static string GenerateText(string text, string familyTitle,string invoiceUrl, string modPrice, string sumDiscount, string sumPrice)
+    public static string GenerateText(
+        string text,
+        string familyTitle,
+        string invoiceUrl,
+        string modPrice, 
+        string sumDiscount, 
+        string sumPrice)
     {
         return text
             .Replace(Keys.FamilyTitle, familyTitle)

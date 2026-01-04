@@ -223,12 +223,21 @@ internal class NotificationTemplateTenantSeed(
             },
             new NotificationTemplate
             {
-                Key = PayUrl.PayUrlKey,
-                Title = "لینک پرداخت",
+                Key = PayUrl.SchedulePayUrlKey,
+                Title = "لینک پرداخت نوبت",
                 Keywords = PayUrl.Keys.GetAllPayUrlKeys,
-                DescForUser = "لینک پرداخت",
+                DescForUser = "لینک پرداخت نوبت",
                 TemplateText =
-                    "سلام {{عنوان خانواده}} عزیز  لطفا از طریق لینک زیر مبلغ {{مبلغ}} را پرداخت کنید  {{لینک}}  با تشکر"
+                    "سلام {{عنوان خانواده}} عزیز  لطفا برای تایید نهایی نوبت از طریق لینک زیر مبلغ {{مبلغ}} را پرداخت کنید {{لینک}}  با تشکر"
+            },
+            new NotificationTemplate
+            {
+                Key = PayUrl.InvoicePayUrlKey,
+                Title = "لینک پرداخت فاکتور",
+                Keywords = PayUrl.Keys.GetAllPayUrlKeys,
+                DescForUser = "لینک پرداخت فاکتور",
+                TemplateText =
+                    "سلام {{عنوان خانواده}} عزیز لطفا از طریق لینک زیر فاکتور خود را به مبلغ {{مبلغ}} پرداخت کنید {{لینک}}  با تشکر"
             },
             new NotificationTemplate
             {

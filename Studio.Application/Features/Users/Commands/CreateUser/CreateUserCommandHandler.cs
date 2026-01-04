@@ -1,11 +1,8 @@
-﻿using Studio.Application.Common.Interfaces;
-using Studio.Domain.Entities;
+﻿using Studio.Domain.Entities;
 
 namespace Studio.Application.Features.Users.Commands.CreateUser;
 
-public class CreateUserCommandHandler(IStudioUnitOfWork uow,
-    ICurrentTenantService tenantService,
-    ICurrentUserService currentUserService)
+public class CreateUserCommandHandler(IStudioUnitOfWork uow)
     : IRequestHandler<CreateUserCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(CreateUserCommand request, CancellationToken ct)

@@ -9,7 +9,6 @@ namespace Studio.Application.Features.Transactions.Commands.OnlinePaymentSetResu
 
 public class OnlinePaymentSetResultCommandHandler(
         IDomainEventDispatcher domainEventDispatcher,
-    ICurrentUserService currentUserService,
 ICurrentTenantService currentTenantService,
 IPaymentGatewaySelector paymentGatewaySelector,
 IStudioUnitOfWork uow

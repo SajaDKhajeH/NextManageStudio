@@ -1,4 +1,5 @@
-﻿using Studio.Shared.Extentions;
+﻿using Studio.Domain.Enums;
+using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Schedules.Queries.GetAllSchedules;
 
@@ -6,28 +7,48 @@ public class GetAllSchedulesQueryHandler(IStudioUnitOfWork uow) : IRequestHandle
 {
     public async Task<List<SchedulesViewModel>> Handle(GetAllSchedulesQuery request, CancellationToken ct)
     {
-        var data = await uow.Schedules
+        var today = request.Date.Date;
+
+        var schedules = await uow.Schedules
+            .Include(x => x.Family)
+            .Include(x => x.PhotoTopic)
             .Include(x => x.Transactions)
             .Where(x => !x.IsCanceled)
-            .Where(x => x.MiladiDate.Date == request.Date.Date)
-            .Select(x => new SchedulesViewModel
-            {
-                Id = x.Id,
-                Desc = x.Description,
-                Date = x.Date,
-                BedPrice = 0,
-                Duration = x.Duration,
-                FamilyId = x.FamilyId,
-                FamilyTitle = x.Family.Title,
-                LocationId = x.LocationId,
-                LocationTitle = x.Location == null ? "" : x.Location.Title,
-                TurnId = x.PhotoTopicId,
-                TurnTitle = x.PhotoTopic.Title,
-                Time = x.Time,
-                ProjectId = x.ProjectId,
-                ProjectTitle = x.Project == null ? "" : x.Project.Title,
-                PaidPriceInfo = x.Transactions == null ? "" : x.Transactions.Sum(x => x.BesPrice).ToString("N0").ToPersianNumber()
-            }).ToListAsync(ct);
+            .Where(x => x.MiladiDate.Date == today)
+            .ToListAsync(ct);
+
+        var scheduleIds = schedules.Select(x => x.Id).ToList();
+
+        var now = DateTime.Now;
+
+        var shortUrls = await uow.ShortUrls
+            .Where(x => x.ShortUrlType == ShortUrlTypes.ScheduleDeposit)
+            .Where(x => scheduleIds.Contains(x.TypeEntityId ?? 0))
+            .Where(x => x.IsActive)
+            .Where(x => x.ExpiresAt != null && x.ExpiresAt > now)
+            .ToListAsync(ct);
+
+        var data = schedules.Select(x => new SchedulesViewModel
+        {
+            Id = x.Id,
+            Desc = x.Description,
+            Date = x.Date,
+            BedPrice = 0,
+            Duration = x.Duration,
+            FamilyId = x.FamilyId,
+            FamilyTitle = x.Family.Title,
+            LocationId = x.LocationId,
+            LocationTitle = x.Location?.Title ?? "",
+            TurnId = x.PhotoTopicId,
+            TurnTitle = x.PhotoTopic.Title,
+            Time = x.Time,
+            ProjectId = x.ProjectId,
+            ProjectTitle = x.Project?.Title ?? "",
+            PaidPriceInfo = x.Transactions.Sum(t => t.BesPrice).ToString("N0").ToPersianNumber(),
+            IsDepositPaid = x.Transactions.Any(t => t.PayRegard == PayRegards.ScheduleDeposit),
+            IsDepostNotifSent = shortUrls.Any(s => s.TypeEntityId == x.Id)
+        }).ToList();
+
         return data;
     }
 }

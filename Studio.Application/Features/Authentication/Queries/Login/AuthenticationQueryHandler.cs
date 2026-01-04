@@ -3,8 +3,7 @@ using Studio.Domain.Entities;
 
 namespace Studio.Application.Features.Authentication.Queries.Login;
 
-public class AuthenticationQueryHandler(IStudioUnitOfWork uow,
-    IStringLocalizer<SharedResource> localizer)
+public class AuthenticationQueryHandler(IStudioUnitOfWork uow)
     : IRequestHandler<LoginQuery, Result<LoginUserDto>>
 {
     public async Task<Result<LoginUserDto>> Handle(LoginQuery request,
