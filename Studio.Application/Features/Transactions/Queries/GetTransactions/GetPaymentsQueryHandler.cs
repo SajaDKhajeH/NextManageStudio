@@ -5,10 +5,15 @@ namespace Studio.Application.Features.Transactions.Queries.GetPayments;
 
 public class GetPaymentsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetPaymentsQuery, PaginatedResultDto<PayDto>>
 {
-    public async Task<PaginatedResultDto<PayDto>> Handle(GetPaymentsQuery request, CancellationToken cancellationToken)
+    public async Task<PaginatedResultDto<PayDto>> Handle(GetPaymentsQuery request, CancellationToken ct)
     {
+        Domain.Enums.PayRegards[] paymentRegards =
+        [
+            Domain.Enums.PayRegards.CustomerPay,
+            Domain.Enums.PayRegards.ScheduleDeposit
+        ];
         var paymentsQuery = uow.Transactions
-            .Where(x => x.PayRegard == Domain.Enums.PayRegards.CustomerPay)
+            .Where(x => paymentRegards.Contains(x.PayRegard))
             .AsQueryable();
 
         if (request.FamilyId.HasValue)
@@ -40,7 +45,7 @@ public class GetPaymentsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
             CreationTime = x.CreationTime.ToShamsiWithTime(),
             DateTime = x.MiladiDate.ToShamsiWithTime()
 
-        }).ToListAsync(cancellationToken);
+        }).ToListAsync(ct);
 
         return new PaginatedResultDto<PayDto>
         {
