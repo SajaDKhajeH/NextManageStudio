@@ -2,12 +2,12 @@
 
 public class GetScheduleDepositStateDto
 {
-    public void SetTransaction(string date, string time, long tranAmount)
+    public void SetTransaction(string date, string time, long amount)
     {
         Date = date;
         Time = time;
         IsPaid = true;
-        TranAmount = tranAmount;
+        Amount = amount;
     }
     public void SetSms(string date, string time, string smsCreatedBy)
     {
@@ -21,7 +21,7 @@ public class GetScheduleDepositStateDto
     public string Time { get; set; }
 
     public bool IsPaid { get; set; }
-    public long TranAmount { get; set; }
+    public long Amount { get; set; }
 
     public bool IsSmsSent { get; set; }
     public string SmsCreatedBy { get; set; }

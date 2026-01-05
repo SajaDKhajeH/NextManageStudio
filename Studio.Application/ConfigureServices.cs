@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Studio.Application.Common.Behaviours;
 using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.Costs.Commands.UpdateCost;
-using Studio.Application.Features.Families;
 using Studio.Application.Features.Families.Services;
 using Studio.Application.Notifications.Rendering;
 using Studio.Application.Services.Logging;
