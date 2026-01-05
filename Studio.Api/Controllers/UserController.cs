@@ -83,7 +83,7 @@ public class UserController : BaseController
     {
         Domain.Enums.Roles[] filters =
         {
-                Domain.Enums.Roles.Designer
+            Domain.Enums.Roles.Designer
         };
         query.Role = filters;
         return await Mediator.Send(query, ct);
