@@ -165,6 +165,36 @@ public class CreatePaymentNotificationHandler(
                 return Result<List<Result>>.Failed("لینک پرداخت بیعانه قبلا برای این مشتری ارسال شده");
             }
         }
+        DateOnly remindDateOnly = default;
+        string remindTime = default;
+        DateOnly expireDateOnly = default;
+        string expireTime = default;
+        if (request.SendRemindSms && request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
+        {
+            var remindDate = new PersianDate(request.RemindDate);
+            if (!remindDate.HasDate || !remindDate.IsValidDate)
+            {
+                return Result<List<Result>>.Failed("تاریخ یادآوری معتبر نیست!");
+            }
+            remindDateOnly = DateOnly.FromDateTime(remindDate.MiladiDate.Value);
+            remindTime = request.RemindTime.ToEnglishNumber();
+            var remindDateTime = remindDateOnly.ToDateTime(TimeOnly.Parse(remindTime));
+
+            var expireDate = new PersianDate(request.ExpireDate);
+            if (!expireDate.HasDate || !expireDate.IsValidDate)
+            {
+                return Result<List<Result>>.Failed("تاریخ لغو معتبر نیست!");
+            }
+
+            expireDateOnly = DateOnly.FromDateTime(expireDate.MiladiDate.Value);
+            expireTime = request.ExpireTime.ToEnglishNumber();
+            var expireDateTime = expireDateOnly.ToDateTime(TimeOnly.Parse(expireTime));
+
+            if (expireDateTime < remindDateTime)
+            {
+                return Result<List<Result>>.Failed("تاریخ و ساعت لغو نباید کوچکتر از تایم یادآوری باشد!");
+            }
+        }
 
         var shortUrlPaymentInfo = new ShortUrlPaymentInfo
         {
@@ -191,28 +221,24 @@ public class CreatePaymentNotificationHandler(
 
         if (request.SendRemindSms && request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
         {
-            var remindDate = new PersianDate(request.RemindDate);
-
             var reminders = await GetNotificationDepositPaymentReminderAsync(
                 request.SendToFather,
                 request.SendToMother,
                 shortUrlPaymentInfo,
-                DateOnly.FromDateTime(remindDate.MiladiDate.Value),
-                request.RemindTime.ToEnglishNumber(),
+                remindDateOnly,
+                remindTime,
                 request.RemindNotifText,
                 ct);
 
             if (reminders != null)
                 uow.NotificationSchedules.AddRange(reminders);
 
-            var expireDate = new PersianDate(request.ExpireDate);
-
             var expires = await GetNotificationDepositPaymentExpireAsync(
                 request.SendToFather,
                 request.SendToMother,
                 shortUrlPaymentInfo,
-                DateOnly.FromDateTime(expireDate.MiladiDate.Value),
-                request.ExpireTime.ToEnglishNumber(),
+                expireDateOnly,
+                expireTime,
                 request.ExpireNotifText,
                 ct);
 
