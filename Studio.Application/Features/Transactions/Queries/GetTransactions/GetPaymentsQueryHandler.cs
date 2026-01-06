@@ -1,9 +1,11 @@
-﻿using Studio.Shared.Dtos;
+﻿using Studio.Application.Common.Interfaces;
+using Studio.Shared.Dtos;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Transactions.Queries.GetPayments;
 
-public class GetPaymentsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetPaymentsQuery, PaginatedResultDto<PayDto>>
+public class GetPaymentsQueryHandler(IStudioUnitOfWork uow, ICurrentTenantService currentTenantService)
+    : IRequestHandler<GetPaymentsQuery, PaginatedResultDto<PayDto>>
 {
     public async Task<PaginatedResultDto<PayDto>> Handle(GetPaymentsQuery request, CancellationToken ct)
     {
@@ -12,9 +14,13 @@ public class GetPaymentsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
             Domain.Enums.PayRegards.CustomerPay,
             Domain.Enums.PayRegards.ScheduleDeposit
         ];
+        var tenantId = currentTenantService.CurrentTenant.TenantId;
         var paymentsQuery = uow.Transactions
-            .Where(x => paymentRegards.Contains(x.PayRegard))
-            .AsQueryable();
+.Include(x => x.Family)
+.Include(x => x.PayType)
+.Include(x => x.CashBank)
+.Where(x => paymentRegards.Contains(x.PayRegard))
+.AsQueryable();
 
         if (request.FamilyId.HasValue)
         {
@@ -26,30 +32,63 @@ public class GetPaymentsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
             paymentsQuery = paymentsQuery.Where(x => x.PayTypeId == request.PayTypeId.Value);
         }
 
+        var totalCount = await paymentsQuery.CountAsync(ct);
 
-        var totalCount = await paymentsQuery.CountAsync();
         var payments = await paymentsQuery
-        .OrderByDescending(f => f.CreationTime)
-        .Skip(request.PageIndex * request.PageSize)
-        .Take(request.PageSize)
-        .Select(x => new PayDto
-        {
-            Id = x.Id,
-            Family = x.Family.Title,
-            Price = x.BedPrice == 0 ? x.BesPrice : x.BedPrice,
-            PayType = x.PayType.Title,
-            TrackingCode = x.TrackingCode,
-            FundAndBank = x.CashBank!.Title,
-            Desc = x.Description,
-            CreatedBy = $"{x.CreatedBy.FirstName} {x.CreatedBy.LastName}",
-            CreationTime = x.CreationTime.ToShamsiWithTime(),
-            DateTime = x.MiladiDate.ToShamsiWithTime()
+            .OrderByDescending(f => f.CreationTime)
+            .Skip(request.PageIndex * request.PageSize)
+            .Take(request.PageSize)
+            .Select(x => new
+            {
+                x.Id,
+                FamilyTitle = x.Family.Title,
+                Price = x.BedPrice == 0 ? x.BesPrice : x.BedPrice,
+                PayTypeTitle = x.PayType == null ? "آنلاین" : x.PayType.Title,
+                x.TrackingCode,
+                CashBankTitle = x.CashBank == null ? "نامشخص" : x.CashBank.Title,
+                x.Description,
+                x.CreatedById,
+                x.CreationTime,
+                x.MiladiDate
+            }).ToListAsync(ct);
 
-        }).ToListAsync(ct);
+        var userIds = payments.Select(x => x.CreatedById)
+                              .Distinct()
+                              .ToList();
+
+        var users = await uow.Users
+            .Where(u => userIds.Contains(u.Id))
+            .Select(x => new
+            {
+                x.Id,
+                x.FirstName,
+                x.LastName
+            }).ToListAsync(ct);
+
+        var result = payments.Select(x =>
+        {
+            var user = users.FirstOrDefault(u => u.Id == x.CreatedById);
+
+            return new PayDto
+            {
+                Id = x.Id,
+                Family = x.FamilyTitle,
+                Price = x.Price,
+                PayType = x.PayTypeTitle,
+                TrackingCode = x.TrackingCode,
+                FundAndBank = x.CashBankTitle,
+                Desc = x.Description,
+                CreatedBy = user == null
+                    ? x.FamilyTitle
+                    : $"{user.FirstName} {user.LastName}",
+                CreationTime = x.CreationTime.ToShamsiWithTime(),
+                DateTime = x.MiladiDate.ToShamsiWithTime()
+            };
+        }).ToList();
 
         return new PaginatedResultDto<PayDto>
         {
-            Items = payments,
+            Items = result,
             PageIndex = request.PageIndex,
             PageSize = request.PageSize,
             TotalCount = totalCount
