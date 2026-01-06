@@ -1,7 +1,6 @@
 ﻿using Studio.Domain.Entities;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.NotifyHelper;
-using KeyWords = Studio.Domain.Enums.NotificationTemplateKeyWords;
 
 namespace Studio.Application.Features.Tenants.SeedData;
 
