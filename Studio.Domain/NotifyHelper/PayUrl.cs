@@ -16,6 +16,14 @@ public class PayUrl
             .Replace(Keys.Url, url)
             .Replace(Keys.Price, price);
     }
+    public static string GenerateSchedulePayUrlText(string text,
+      string scheduleDate,
+      string scheduleTime)
+    {
+        return text
+            .Replace(Keys.ScheduleDate, scheduleDate)
+            .Replace(Keys.ScheduleTime, scheduleTime);
+    }
     public static string GeneratePayResultText(string text,
         string familyTitle,
         string receiver,
@@ -38,7 +46,10 @@ public class PayUrl
         public const string Receiver = "{{دریافت کننده}}";
         public const string Date = Constants.Keys.Date;
         public const string Time = Constants.Keys.Time;
-        public static string GetAllPayUrlKeys => $"{FamilyTitle}-{Url}-{Price}";
+        public const string ScheduleDate = ScheduleReminder.Keys.Date;
+        public const string ScheduleTime = ScheduleReminder.Keys.Time;
+        public static string GetAllPayInvoiceUrlKeys => $"{FamilyTitle}-{Url}-{Price}";
+        public static string GetAllPayScheduleUrlKeys => $"{FamilyTitle}-{ScheduleDate}-{ScheduleTime}-{Url}-{Price}";
         public static string GetAllPayResultKeys => $"{FamilyTitle}-{Receiver}-{Price}-{Date}-{Time}";
     }
 }

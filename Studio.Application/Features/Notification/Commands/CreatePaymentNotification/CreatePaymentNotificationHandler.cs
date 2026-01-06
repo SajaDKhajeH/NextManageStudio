@@ -6,6 +6,7 @@ using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
 using Studio.Domain.Entities;
 using Studio.Domain.Enums;
+using Studio.Domain.NotifyHelper;
 using Studio.Domain.Repositories;
 using Studio.Domain.ValueObjects;
 using Studio.Shared.Constants;
@@ -207,13 +208,29 @@ public class CreatePaymentNotificationHandler(
             ShortUrlPaymentType = request.ShortUrlPaymentType,
             ScheduleId = scheduleId <= 0 ? null : scheduleId
         };
+        string text = request.Text;
+        if (shortUrlPaymentInfo.ScheduleId.HasValue)
+        {
+            var schedule = await uow.Schedules
+                .Where(x => x.Id == shortUrlPaymentInfo.ScheduleId)
+                .Select(x => new { x.Date, x.Time })
+                .SingleOrDefaultAsync(ct);
 
+            if (schedule != null)
+            {
+                text = PayUrl.GenerateSchedulePayUrlText(
+                    text,
+                    schedule.Date,
+                    schedule.Time?.ToTime()
+                    );
+            }
+        }
 
         var res = await sendNotificationService.SendAllAsync(
             familyIds.ToArray(),
             request.SendToMother,
             request.SendToFather,
-            request.Text,
+            text,
             request.Price,
             request.ScheduleId,
             shortUrlPaymentInfo,
