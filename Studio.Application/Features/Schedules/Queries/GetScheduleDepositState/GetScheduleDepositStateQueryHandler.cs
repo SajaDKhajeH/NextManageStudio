@@ -6,7 +6,8 @@ namespace Studio.Application.Features.Schedules.Queries.GetScheduleDepositState;
 public class GetScheduleDepositStateQueryHandler(IStudioUnitOfWork uow)
     : IRequestHandler<GetScheduleDepositStateQuery, Result<GetScheduleDepositStateDto>>
 {
-    public async Task<Result<GetScheduleDepositStateDto>> Handle(GetScheduleDepositStateQuery request, CancellationToken ct)
+    public async Task<Result<GetScheduleDepositStateDto>> Handle(GetScheduleDepositStateQuery request,
+        CancellationToken ct)
     {
         var transaction = await uow.Transactions
             .Where(x => x.PayRegard == PayRegards.ScheduleDeposit)
@@ -19,6 +20,10 @@ public class GetScheduleDepositStateQueryHandler(IStudioUnitOfWork uow)
 
         string reminderNotifText;
         string cancelNotifText;
+
+        var rulesAccepted = await uow.ProjectAcceptedRules
+            .Where(x => x.ScheduleId != null && x.ScheduleId == request.Id)
+            .AnyAsync(ct);
 
         reminderNotifText = await uow.NotificationTemplates
             .Where(x => x.Key == NotificationTemplateKeys.DepositPaymentReminder && x.Active)
@@ -42,7 +47,8 @@ public class GetScheduleDepositStateQueryHandler(IStudioUnitOfWork uow)
             (
                 transaction.CreationTime.ToShamsi(),
                 transaction.CreationTime.TimeOfDay.ToTime(),
-                (long)transaction.Amount
+                (long)transaction.Amount,
+                rulesAccepted
             );
 
             return Result<GetScheduleDepositStateDto>.Ok(result);
@@ -69,7 +75,8 @@ public class GetScheduleDepositStateQueryHandler(IStudioUnitOfWork uow)
                 (
                     shortUrl.CreationTime.ToShamsi(),
                     shortUrl.CreationTime.TimeOfDay.ToTime(),
-                    shortUrl.CreatedBy
+                    shortUrl.CreatedBy,
+                    rulesAccepted
                 );
 
             return Result<GetScheduleDepositStateDto>.Ok(result);

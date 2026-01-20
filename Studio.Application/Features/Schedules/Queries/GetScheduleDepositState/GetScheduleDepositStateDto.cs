@@ -2,20 +2,24 @@
 
 public class GetScheduleDepositStateDto
 {
-    public void SetTransaction(string date, string time, long amount)
+    public void SetTransaction(string date, string time, long amount,bool rulesAccepted)
     {
         Date = date;
         Time = time;
         IsPaid = true;
         Amount = amount;
+        RulesAccepted = rulesAccepted;
     }
-    public void SetSms(string date, string time, string smsCreatedBy)
+    public void SetSms(string date, string time, string smsCreatedBy, bool rulesAccepted)
     {
         Date = date;
         Time = time;
         IsSmsSent = true;
         SmsCreatedBy = smsCreatedBy;
+        RulesAccepted = rulesAccepted;
     }
+
+    public bool RulesAccepted { get; set; }
 
     public string Date { get; set; }
     public string Time { get; set; }
