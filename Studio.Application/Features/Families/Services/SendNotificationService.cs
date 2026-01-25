@@ -32,12 +32,14 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
             Father = new
             {
                 Id = x.FatherId,
-                Mobile = x.Father.Mobile
+                Mobile = x.Father.Mobile,
+                FullName = $"{x.Father.FirstName} {x.Father.LastName}"
             },
             Mother = new
             {
                 Id = x.MotherId,
-                Mobile = x.Mother.Mobile
+                Mobile = x.Mother.Mobile,
+                FullName = $"{x.Mother.FirstName} {x.Mother.LastName}"
             }
         }).ToListAsync(ct);
 
@@ -54,7 +56,9 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
                         Id = family.Father.Id.Value,
                         Mobile = family.Father.Mobile,
                         FamilyTitle = family.Title,
-                        TenantId = tenantId
+                        TenantId = tenantId,
+                        FatherName = family.Father.FullName,
+                        MotherName = family.Mother.FullName
                     });
                 }
             }
@@ -67,7 +71,9 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
                         Id = family.Mother.Id.Value,
                         Mobile = family.Mother.Mobile,
                         FamilyTitle = family.Title,
-                        TenantId = tenantId
+                        TenantId = tenantId,
+                        FatherName = family.Father.FullName,
+                        MotherName = family.Mother.FullName
                     });
                 }
             }
@@ -82,24 +88,38 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
         foreach (var person in persons)
         {
             var res = new Result();
-            shortUrlPaymentInfo.PersonId = person.Id;
-            var shortUrlType = shortUrlPaymentInfo.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit ?
-                ShortUrlTypes.ScheduleDeposit :
-                ShortUrlTypes.Payment;
-
-            var url = await shortUrlRepo.GenerateUrlAsync(shortUrlPaymentInfo,
-                shortUrlType,
-                typeEntityId,
-                ct);
-
-            var money = new IranianMoney(price, shortUrlPaymentInfo.IsToman);
-
-            var values = new Dictionary<NotificationPlaceholder, string>()
+            Dictionary<NotificationPlaceholder, string> values;
+            if (shortUrlPaymentInfo == null)
             {
-                [NotificationPlaceholder.Url] = url,
-                [NotificationPlaceholder.Price] = money.ToString(),
-                [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle
-            };
+                values = new Dictionary<NotificationPlaceholder, string>()
+                {
+                    [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle,
+                    [NotificationPlaceholder.FatherName] = person.FatherName,
+                    [NotificationPlaceholder.MotherName] = person.MotherName
+                };
+            }
+            else
+            {
+                shortUrlPaymentInfo.PersonId = person.Id;
+                var shortUrlType = shortUrlPaymentInfo.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit ?
+                    ShortUrlTypes.ScheduleDeposit :
+                    ShortUrlTypes.Payment;
+
+                var url = await shortUrlRepo.GenerateUrlAsync(shortUrlPaymentInfo,
+                    shortUrlType,
+                    typeEntityId,
+                    ct);
+
+                var money = new IranianMoney(price, shortUrlPaymentInfo.IsToman);
+
+                values = new Dictionary<NotificationPlaceholder, string>()
+                {
+                    [NotificationPlaceholder.Url] = url,
+                    [NotificationPlaceholder.Price] = money.ToString(),
+                    [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle
+                };
+            }
+
             var text = renderer.Render(tempText, values);
 
             var notif = new Domain.Entities.Notification
@@ -110,8 +130,8 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
                 SendAt = DateTime.Now,
                 PersonId = person.Id,
                 TenantId = tenantId,
-                ProjectId = shortUrlPaymentInfo.ProjectId,
-                InvoiceId = shortUrlPaymentInfo.InvoiceId
+                ProjectId = shortUrlPaymentInfo?.ProjectId,
+                InvoiceId = shortUrlPaymentInfo?.InvoiceId
             };
             uow.Notifications.Add(notif);
 

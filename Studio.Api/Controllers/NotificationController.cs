@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
+using Studio.Application.Features.Notification.Commands.CreateNotification;
 using Studio.Application.Features.Notification.Commands.CreatePaymentNotification;
 using Studio.Application.Features.Notification.Queries.GetNotifications;
 using Studio.Shared.Dtos;
@@ -13,6 +14,10 @@ public class NotificationController : BaseController
 {
     [HttpPost]
     public async Task<ActionResult<Result>> Create(CreatePaymentNotificationCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+
+    [HttpPost]
+    public async Task<ActionResult<Result>> CreateGeneral(CreateNotificationCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 
     [HttpGet]
