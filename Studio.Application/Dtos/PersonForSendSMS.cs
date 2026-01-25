@@ -8,4 +8,6 @@ public class PersonForSendSMS
     public string FamilyTitle { get; set; }
     public string PersonTitle { get; set; }
     public string Mobile { get; set; }
+    public string FatherName { get; set; }
+    public string MotherName { get; set; }
 }
