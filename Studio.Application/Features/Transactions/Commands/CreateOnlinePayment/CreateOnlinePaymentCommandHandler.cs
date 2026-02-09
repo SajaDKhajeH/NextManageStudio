@@ -151,7 +151,7 @@ IStudioUnitOfWork uow
             CallbackUrl = callbackUrl,
             Description = sbDesc.ToString(),
             PayerMobile = person.Mobile,
-            OrderId = op.Guid.ToString()
+            OrderId = op.Id.ToString()
         },ct);
 
         op.Code = paymentGatewayResult.Data?.Code ?? 0;
