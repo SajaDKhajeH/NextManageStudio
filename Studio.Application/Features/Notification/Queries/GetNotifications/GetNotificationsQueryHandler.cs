@@ -98,7 +98,7 @@ public class GetNotificationsQueryHandler(
                 Text = x.Text,
                 Creator = x.CreatedBy == null ? "سیستم" : $"{x.CreatedBy.FirstName} {x.CreatedBy.LastName}",
                 SendDateTime = x.SendAt.ToShamsiWithTime(),
-                Status = x.FailedTime != null ? -1 : x.SentTime == null ? (x.SendAt < now ? 1 : 2) : 3
+                Status = x.FailedTime != null ? -1 : x.SentTime != null ? 3 : (x.SendAt < now ? 1 : 2)
             }).ToListAsync(ct);
 
         return new PaginatedResultDto<GetNotificationsDto>
