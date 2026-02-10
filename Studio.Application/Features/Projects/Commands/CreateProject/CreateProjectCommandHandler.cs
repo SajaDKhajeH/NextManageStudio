@@ -183,7 +183,8 @@ public class CreateProjectCommandHandler(
             {
                 IsCreate = true,
                 ProjectId = project.Id,
-                StartDate = project.StartDate
+                StartDate = project.StartDate,
+                HasNewBeneficiaries = request.Beneficiaries?.Any() ?? false
             });
         }
         else

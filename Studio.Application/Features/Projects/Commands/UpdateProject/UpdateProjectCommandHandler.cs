@@ -135,10 +135,10 @@ public class UpdateProjectCommandHandler(
             }
         }
 
-        foreach (var expense in
-                 project.ProjectExpenses.Where(x => x.ProjectExpenseType == ProjectExpenseTypes.Location))
+        var oldLocations = project.ProjectExpenses.Where(x => x.ProjectExpenseType == ProjectExpenseTypes.Location);
+        foreach (var oldLocation in oldLocations)
         {
-            project.ProjectExpenses.Remove(expense);
+            project.ProjectExpenses.Remove(oldLocation);
         }
 
         if (request.Locations?.Any() ?? false)
@@ -157,10 +157,10 @@ public class UpdateProjectCommandHandler(
             }
         }
 
-        foreach (var expense in project.ProjectExpenses.Where(x =>
-                     x.ProjectExpenseType == ProjectExpenseTypes.Beneficiary))
+        var oldBeneficiaries = project.ProjectExpenses.Where(x => x.ProjectExpenseType == ProjectExpenseTypes.Beneficiary);
+        foreach (var oldBeneficiary in oldBeneficiaries)
         {
-            project.ProjectExpenses.Remove(expense);
+            project.ProjectExpenses.Remove(oldBeneficiary);
         }
 
         if (request.Beneficiaries?.Any() ?? false)
@@ -240,15 +240,14 @@ public class UpdateProjectCommandHandler(
             await activityLogger.LogAsync(project.Id, logMsg, LogTypes.EditProject, result.Success);
         }
 
-        if(isStartDateChanged)
+        project.AddDomainEvent(new CreateOrUpdateProjectEvent
         {
-            project.AddDomainEvent(new CreateOrUpdateProjectEvent
-            {
-                IsCreate = false,
-                ProjectId = project.Id,
-                StartDate = project.StartDate
-            });
-        }
+            IsCreate = false,
+            ProjectId = project.Id,
+            StartDate = project.StartDate,
+            IsStartDateChanged = isStartDateChanged,
+            HasNewBeneficiaries = oldBeneficiaries.Any() == false && (request.Beneficiaries?.Any() ?? false) == true
+        });
 
         if (!result.Success)
         {
