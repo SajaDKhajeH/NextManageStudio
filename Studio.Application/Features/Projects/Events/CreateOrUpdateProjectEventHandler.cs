@@ -22,26 +22,29 @@ internal sealed class CreateOrUpdateProjectEventHandler(IStudioUnitOfWork uow
             }
             else
             {
-                var ns = await uow.NotificationSchedules
-                   .Where(x => x.EntityName == reminder.EntityName)
-                   .Where(x => x.EntityId == reminder.EntityId)
-                   .FirstOrDefaultAsync(ct);
+                if (notification.IsStartDateChanged)
+                {
+                    var ns = await uow.NotificationSchedules
+                       .Where(x => x.EntityName == reminder.EntityName)
+                       .Where(x => x.EntityId == reminder.EntityId)
+                       .FirstOrDefaultAsync(ct);
 
-                if (ns == null)
-                {
-                    if (notification.StartDate.ToMiladi().Date >= DateTime.Now.Date)
-                        uow.NotificationSchedules.Add(reminder);
-                }
-                else
-                {
-                    ns.SendAt = reminder.SendAt;
+                    if (ns == null)
+                    {
+                        if (notification.StartDate.ToMiladi().Date >= DateTime.Now.Date)
+                            uow.NotificationSchedules.Add(reminder);
+                    }
+                    else
+                    {
+                        ns.SendAt = reminder.SendAt;
+                    }
                 }
             }
 
             await uow.SaveChangesAsync(ct);
         }
 
-        if (notification.IsCreate)
+        if (notification.HasNewBeneficiaries)
         {
             var createProject = await GetNotificationCreateProjectForBeneficiaryAsync(notification, ct);
             if (createProject != null)
