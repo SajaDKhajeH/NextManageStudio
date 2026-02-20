@@ -17,4 +17,5 @@ public class GetAllProjectsWithDetailQuery : IRequest<Result<List<GetAllProjects
     public bool OnlyForce { get; set; }
     public bool RulesNotAgreed { get; set; }
     public bool RulesSmsNotSent { get; set; }
+    public string FilterText { get; set; }
 }

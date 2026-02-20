@@ -11,6 +11,11 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow) : IRequ
         var projectsQuery = uow.Projects
             .AsQueryable();
 
+        if(!string.IsNullOrEmpty(request.FilterText))
+        {
+            projectsQuery = projectsQuery.Where(x => x.Family.Title.Contains(request.FilterText));
+        }
+
         var startDate = new PersianDate(request.StartDate);
         if (startDate.HasDate && startDate.IsValidDate)
         {
