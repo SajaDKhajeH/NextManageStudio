@@ -1,4 +1,5 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Domain.ValueObjects;
 using Studio.Shared.Dtos;
 using Studio.Shared.Extentions;
 
@@ -30,6 +31,23 @@ public class GetPaymentsQueryHandler(IStudioUnitOfWork uow, ICurrentTenantServic
         if (request.PayTypeId.HasValue)
         {
             paymentsQuery = paymentsQuery.Where(x => x.PayTypeId == request.PayTypeId.Value);
+        }
+
+        if (!string.IsNullOrEmpty(request.SearchText))
+        {
+            paymentsQuery = paymentsQuery.Where(x => x.Family.Title.Contains(request.SearchText) || x.Date.Contains(request.SearchText));
+        }
+
+        var fromDate = new PersianDate(request.FromDate);
+        if (fromDate.HasDate && fromDate.IsValidDate)
+        {
+            paymentsQuery = paymentsQuery.Where(x => x.Date.CompareTo(fromDate.Date) >= 0);
+        }
+
+        var toDate = new PersianDate(request.ToDate);
+        if (toDate.HasDate && toDate.IsValidDate)
+        {
+            paymentsQuery = paymentsQuery.Where(x => x.Date.CompareTo(toDate.Date) <= 0);
         }
 
         var totalCount = await paymentsQuery.CountAsync(ct);
