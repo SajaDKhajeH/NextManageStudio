@@ -13,7 +13,7 @@ public class GetAllPaymentsOfProjectQueryHandler(IStudioUnitOfWork uow) : IReque
             {
                 Bank = x.P.CashBank.Title,
                 Creator = $"{x.U.FirstName} {x.U.LastName}",
-                DateTime = x.P.CreationTime.ToShamsiWithTime(),
+                DateTime = x.P.MiladiDate.ToShamsiWithTime(),
                 PayType = x.P.PayType.Title,
                 Price = x.P.BesPrice,
                 TrackingCode = x.P.TrackingCode
