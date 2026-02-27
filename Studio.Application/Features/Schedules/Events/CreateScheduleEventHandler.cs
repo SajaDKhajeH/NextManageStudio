@@ -31,7 +31,7 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
                 .Where(x => x.Key == ScheduleReminder.ScheduleTimeChangedKey)
                 .SingleOrDefaultAsync(ct);
 
-            if (!(timeChangedNotify?.Active ?? false))
+            if (timeChangedNotify?.Active ?? false)
             {
                 string text = ScheduleNotify.GenerateText(
                     timeChangedNotify.TemplateText,

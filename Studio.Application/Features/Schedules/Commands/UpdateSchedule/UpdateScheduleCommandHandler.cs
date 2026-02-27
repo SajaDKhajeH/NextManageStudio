@@ -103,7 +103,7 @@ internal sealed class UpdateScheduleCommandHandler(
                 MotherMobile = family.MotherMobile,
                 MotherId = family.MotherId,
                 FatherId = family.FatherId,
-                IsTimeChangeEvent = false
+                IsTimeChangeEvent = isScheduleTimeChanged
             });
 
             await domainEventDispatcher.DispatchEventsAsync(schedule.DomainEvents, ct);
