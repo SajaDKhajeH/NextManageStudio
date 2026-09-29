@@ -15,10 +15,13 @@ public class GetTemplatesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<G
 
         string[] skipKeys =
             [
-                Domain.NotifyHelper.EditorStepChange.EditorStepChangeToPreKey,
-                Domain.NotifyHelper.EditorStepChange.EditorStepChangeKey,
                 Domain.NotifyHelper.DesignerStepChange.DesignerStepChangeKey,
                 Domain.NotifyHelper.DesignerStepChange.DesignerStepChangeToPreKey,
+                Domain.NotifyHelper.EditorStepChange.EditorStepChangeToPreKey,
+                Domain.NotifyHelper.EditorStepChange.EditorStepChangeKey,
+                Domain.NotifyHelper.AlbumStepChange.AlbumStepChangeKey,
+                Domain.NotifyHelper.AlbumStepChange.AlbumStepChangeToPreKey,
+
                 Domain.NotifyHelper.ProjectRules.ProjectRulesKey,
                 Domain.NotifyHelper.FailedProject.FailedProjectKey,
                 Domain.NotifyHelper.FailedProject.FailedProjectReasonKey,

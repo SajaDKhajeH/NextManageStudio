@@ -23,29 +23,34 @@ public class SubmitProjectCommandHandler(
             return Result.Failed("پروژه ای با این شناسه یافت نشد!");
         }
 
-        if (project.SubmitStatus == Domain.Enums.ProjectSubmitStatus.Submitted)
-        {
-            return Result.Ok();
-        }
+        //TODO:
+        //if (project.SubmitStatus == Domain.Enums.ProjectSubmitStatus.Submitted)
+        //{
+        //    return Result.Ok();
+        //}
 
-        project.SubmitStatus = Domain.Enums.ProjectSubmitStatus.Submitted;
+        //project.SubmitStatus = Domain.Enums.ProjectSubmitStatus.Submitted;
 
         project.AddDomainEvent(new CreateOrUpdateProjectEvent
         {
             IsCreate = true,
-            StartDate = project.StartDate,
+            ProjectStartDates = project.ProjectTimes.Select(x => new ProjectStartDateChangesEvent
+            {
+                StartDate = x.Date,
+                IsStartDateChanged = true
+            }).ToList(),
             ProjectId = project.Id
         });
-        
+
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
         {
             project.ClearDomainEvents();
         }
-        
+
         await domainEventDispatcher.DispatchEventsAsync(project.DomainEvents, ct);
         project.ClearDomainEvents();
-        
+
         return result;
     }
 }

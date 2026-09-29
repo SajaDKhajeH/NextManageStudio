@@ -223,6 +223,22 @@ internal class NotificationTemplateTenantSeed(
             },
             new NotificationTemplate
             {
+                Key = AlbumStepChange.AlbumStepChangeKey,
+                Title = AlbumStepChange.AlbumStepChangeTitle,
+                Keywords = AlbumStepChange.Keys.GetAllKeysForAlbumStepChange,
+                DescForUser = AlbumStepChange.AlbumStepChangeUserDesc,
+                TemplateText = AlbumStepChange.AlbumStepChangeText
+            },
+            new NotificationTemplate
+            {
+                Key = AlbumStepChange.AlbumStepChangeToPreKey,
+                Title = AlbumStepChange.AlbumStepChangeToPreTitle,
+                Keywords = AlbumStepChange.Keys.GetAllKeysForAlbumStepChangeToPre,
+                DescForUser = AlbumStepChange.AlbumStepChangeToPreUserDesc,
+                TemplateText = AlbumStepChange.AlbumStepChangeToPreText
+            },
+            new NotificationTemplate
+            {
                 Key = PayUrl.SchedulePayUrlKey,
                 Title = "لینک پرداخت نوبت",
                 Keywords = PayUrl.Keys.GetAllPayScheduleUrlKeys,

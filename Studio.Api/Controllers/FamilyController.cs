@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
-using Studio.Application.Dtos;
 using Studio.Application.Features.Families.Commands.CreateFamilyWithDetails;
 using Studio.Application.Features.Families.Commands.DeleteFamily;
 using Studio.Application.Features.Families.Commands.UpdateFamilyWithDetails;
@@ -32,7 +31,7 @@ public class FamilyController : BaseController
         => await Mediator.Send(command, ct);
     [HttpGet]
     [Authorize(Roles = AuthRolesConstants.AllStaffs)]
-    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllFamilies([FromQuery] GetAllFamiliesQuery query, CancellationToken ct)
+    public async Task<ActionResult<List<GetAllFamiliesDto>>> GetAllFamilies([FromQuery] GetAllFamiliesQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
     [HttpGet]
     [Authorize(Roles = AuthRolesConstants.CoreStaffs)]

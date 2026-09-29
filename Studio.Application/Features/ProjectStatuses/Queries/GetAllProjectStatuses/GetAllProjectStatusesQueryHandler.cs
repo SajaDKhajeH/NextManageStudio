@@ -5,7 +5,7 @@ namespace Studio.Application.Features.ProjectStatuses.Queries.GetAllProjectStatu
 public class GetAllProjectStatusesQueryHandler(IStudioUnitOfWork uow)
 : IRequestHandler<GetAllProjectStatusesQuery, List<GetProjectStatusesDto>>
 {
-    public async Task<List<GetProjectStatusesDto>> Handle(GetAllProjectStatusesQuery request, CancellationToken cancellationToken)
+    public async Task<List<GetProjectStatusesDto>> Handle(GetAllProjectStatusesQuery request, CancellationToken ct)
     {
         var items = await uow.ProjectStatuses
             .Where(x => x.Active)
@@ -16,8 +16,9 @@ public class GetAllProjectStatusesQueryHandler(IStudioUnitOfWork uow)
             Title = x.Title,
             Priority = x.Priority,
             Color = x.Color,
-            Failed = x.StepKey == Domain.Enums.ProjectStatuses.FailedFinished
-        }).ToListAsync(cancellationToken);
+            Failed = x.StepKey == Domain.Enums.ProjectStatuses.FailedFinished,
+            IsSuccess = x.StepKey == Domain.Enums.ProjectStatuses.SuccessFinished
+        }).ToListAsync(ct);
 
         return items;
     }

@@ -47,6 +47,7 @@ public class FailedProjectCommandHandler(
 
         project.AddDomainEvent(new FailedProjectEvent
         {
+            ProjectId = request.Id,
             FailedReasonId = request.FailedReasonId,
             FamilyTitle = familyTitle
         });

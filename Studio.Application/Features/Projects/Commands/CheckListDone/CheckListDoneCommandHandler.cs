@@ -16,7 +16,7 @@ public class CheckListDoneCommandHandler(IStudioUnitOfWork uow,ICurrentUserServi
             return Result.Failed("پروژه ای با این شناسه یافت نشد");
         }
 
-        var now = DateTime.UtcNow;
+        var now = DateTime.Now;
         foreach (var item in project.CheckLists)
         {
             var requestItem = request.Items.Single(x => x.Id == item.ItemId);

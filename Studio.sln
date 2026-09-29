@@ -48,6 +48,11 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Schedule", "Schedule", "{0C
 		CreateSchedule.md = CreateSchedule.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Project", "Project", "{FFCF5BF3-4B43-4A28-99AE-F8572510A783}"
+	ProjectSection(SolutionItems) = preProject
+		CreateProject.md = CreateProject.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -94,6 +99,7 @@ Global
 		{63260676-0130-4651-A425-05CB5754BA0B} = {20B1EDD2-918B-4E10-8992-49785AF45F97}
 		{37395C9E-A82B-450B-B975-E28F78CE35E1} = {8E5D1AC6-3A51-4675-8399-5E8AE25B8D77}
 		{0C914DD2-9857-4C20-9062-8906AD007B10} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{FFCF5BF3-4B43-4A28-99AE-F8572510A783} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {3983C8FA-FD75-405A-AFF8-5A16EB5937D9}

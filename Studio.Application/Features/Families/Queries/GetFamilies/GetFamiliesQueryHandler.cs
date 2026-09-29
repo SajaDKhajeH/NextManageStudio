@@ -8,7 +8,7 @@ public class GetFamiliesQueryHandler(IStudioUnitOfWork uow)
 : IRequestHandler<GetFamiliesQuery, PaginatedResultDto<FamilyDto>>
 {
     public async Task<PaginatedResultDto<FamilyDto>> Handle(GetFamiliesQuery request,
-                                         CancellationToken cancellationToken)
+                                         CancellationToken ct)
     {
         var familiesQuery = uow.ViewFamilies.AsQueryable();
 
@@ -36,7 +36,7 @@ public class GetFamiliesQueryHandler(IStudioUnitOfWork uow)
             (x.MotherMobile ?? "").Contains(request.SearchText));
 
 
-        var totalCount = await familiesQuery.CountAsync(cancellationToken);
+        var totalCount = await familiesQuery.CountAsync(ct);
 
         var families = await familiesQuery
                 .OrderByDescending(x => x.CreationTime)
@@ -53,7 +53,7 @@ public class GetFamiliesQueryHandler(IStudioUnitOfWork uow)
                 CreationBy = x.CreatorFullName,
                 FatherFullName = x.FatherFullName,
                 MotherFullName = x.MotherFullName
-            }).ToListAsync(cancellationToken);
+            }).ToListAsync(ct);
 
         return new PaginatedResultDto<FamilyDto>()
         {

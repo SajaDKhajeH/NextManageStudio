@@ -6,7 +6,9 @@ using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Tenants.Commands.CreateTenant;
 using Studio.Application.Features.Tenants.Queries.GetTenantInfoForReport;
+using Studio.Application.Features.Tenants.Queries.GetTenants;
 using Studio.Domain.Repositories;
+using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
 
@@ -19,8 +21,15 @@ public class TenantController(
 {
 
     [HttpPost]
+    [Authorize(Roles = AuthRolesConstants.SystemAdmin)]
     public async Task<ActionResult<Result<int>>> Create(CreateTenantCommand command, CancellationToken ct)
-    => await Mediator.Send(command, ct);
+        => await Mediator.Send(command, ct);
+
+
+    [HttpGet]
+    [Authorize(Roles = AuthRolesConstants.SystemAdmin)]
+    public async Task<ActionResult<PaginatedResultDto<TenantDto>>> GetTenants([FromQuery] GetTenantsQuery query, CancellationToken ct)
+    => await Mediator.Send(query, ct);
 
 
     [HttpGet]
@@ -28,6 +37,14 @@ public class TenantController(
     public async Task<ActionResult<Result<GetTenantInfoForReportDto>>> GetTenantInfoForReport(CancellationToken ct)
        => await Mediator.Send(new GetTenantInfoForReportQuery(), ct);
 
+    [HttpGet]
+    [Authorize]
+    public async Task<ActionResult<List<string>>> GetProjectTabs(CancellationToken ct)
+    {
+        var tenantId = tenantService.CurrentTenant.TenantId;
+        var res = await settingRepo.GetUiConfigAsync(tenantId, ct);
+        return res.ProjectTabs;
+    }
 
     [HttpGet]
     [Authorize(Roles = AuthRolesConstants.Admin)]
@@ -54,6 +71,6 @@ public class TenantController(
 
         return File(data,
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            $"Backup_{DateTime.UtcNow:yyyyMMdd}.xlsx");
+            $"Backup_{DateTime.Now:yyyyMMdd}.xlsx");
     }
 }

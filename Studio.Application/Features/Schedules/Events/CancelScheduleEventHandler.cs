@@ -1,5 +1,6 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Domain.Entities;
+using Studio.Domain.NotifyHelper;
 
 namespace Studio.Application.Features.Schedules.Events;
 
@@ -48,7 +49,7 @@ internal class CancelScheduleEventHandler : INotificationHandler<CancelScheduleE
         var date = notification.Date;
         var time = notification.Time;
         var cancelReason = scheduleCancelReasonNotif.Title;
-        var text = Domain.NotifyHelper.ScheduleNotify.GenerateText(templateText,
+        var text = ScheduleNotify.GenerateTextForCancel(templateText,
         familyTitle,
         date,
         time,
@@ -58,21 +59,33 @@ internal class CancelScheduleEventHandler : INotificationHandler<CancelScheduleE
         {
             foreach (var user in scheduleCancelReasonNotif.NotificationTemplate.Users)
             {
-                await SendSmsAsync(user.Mobile, user.Id, text, ct);
+                await SendSmsAsync(
+                    mobile: user.Mobile,
+                    personId: user.Id,
+                    scheduleId: notification.ScheduleId,
+                    templateId: scheduleCancelReasonNotif.NotificationTemplate.Id,
+                    text,
+                    ct);
             }
         }
     }
-    private async Task SendSmsAsync(string mobile, long personId, string text, CancellationToken ct)
+    private async Task SendSmsAsync(
+        string mobile,
+        long personId,
+        long scheduleId,
+        long templateId,
+        string text,
+        CancellationToken ct)
     {
-        var notif = new Domain.Entities.Notification
-        {
-            Text = text,
-            Mobile = mobile,
-            IsSms = true,
-            SendAt = DateTime.Now,
-            PersonId = personId,
-            TenantId = _currentTenantService.CurrentTenant.TenantId,
-        };
+        var notif = Domain.Entities.Notification.ForCancelSchedule
+        (
+            tenantId: _currentTenantService.CurrentTenant.TenantId,
+            mobile: mobile,
+            text: text,
+            personId: personId,
+            scheduleId: scheduleId,
+            templateId: templateId
+        );
         _uow.Notifications.Add(notif);
 
         var notifSaveRes = await _uow.SaveChangesAsync(ct);
@@ -82,14 +95,11 @@ internal class CancelScheduleEventHandler : INotificationHandler<CancelScheduleE
             if (sendSMSRes.Success)
             {
                 var data = sendSMSRes.Data;
-                notif.SentTime = DateTime.Now;
-                notif.SuccessId = data.MessageId;
-                notif.Cost = data.Cost;
+                notif.SetSuccess(data.MessageId, data.Cost);
             }
             else
             {
-                notif.FailedTime = DateTime.Now;
-                notif.FailedText = sendSMSRes.Message;
+                notif.SetFailed(sendSMSRes.Message);
             }
             await _uow.SaveChangesAsync(ct);
         }

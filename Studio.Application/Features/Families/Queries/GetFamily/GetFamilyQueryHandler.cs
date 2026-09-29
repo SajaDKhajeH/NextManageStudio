@@ -12,6 +12,7 @@ public class GetFamilyQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetF
               Address = x.Address,
               Desc = x.Description,
               MarriageDate = x.MarriageDate,
+              RequireSettlementForMediaApproval = x.RequireSettlementForMediaApproval,
               Phone = x.Tel,
               Title = x.Title,
               DiscoveryMethodId = x.DiscoveryMethodId,

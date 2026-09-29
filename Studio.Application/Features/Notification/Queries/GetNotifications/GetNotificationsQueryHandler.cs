@@ -82,7 +82,7 @@ public class GetNotificationsQueryHandler(
             notifQuery = notifQuery.Where(x => x.SentTime == null && x.FailedTime != null);
         }
 
-        var now = DateTime.UtcNow;
+        var now = DateTime.Now;
 
         var totalCount = await notifQuery.CountAsync(ct);
 

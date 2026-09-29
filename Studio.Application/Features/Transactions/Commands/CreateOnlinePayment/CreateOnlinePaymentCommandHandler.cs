@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Primitives;
-using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Domain.Entities;
 using Studio.Shared.Constants;
@@ -33,7 +32,7 @@ IStudioUnitOfWork uow
 
         if (shortUrl.ExpiresAt != null)
         {
-            if (DateTime.UtcNow > shortUrl.ExpiresAt)
+            if (DateTime.Now > shortUrl.ExpiresAt)
             {
                 return Result<string>.Failed("لینک منقضی شده است!");
             }
@@ -44,16 +43,6 @@ IStudioUnitOfWork uow
         if (shortUrl.TenantId != tenantId)
         {
             return Result<string>.Failed("درخوست عیجیبیست!!!");
-        }
-
-        var paymentGatewayName = await uow.Settings
-                .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.PaymentGatewayName)
-                .Select(x => x.Value)
-                .SingleOrDefaultAsync(ct);
-
-        if (string.IsNullOrEmpty(paymentGatewayName))
-        {
-            return Result<string>.Failed("اطلاعات درگاه پرداخت برای شما موجود نیست!");
         }
 
         var json = JsonSerializer.Deserialize<ShortUrlPaymentInfo>(shortUrl.JsonData);
@@ -77,6 +66,17 @@ IStudioUnitOfWork uow
         if (person == null)
         {
             return Result<string>.Failed("اطلاعات شخص پرداخت کننده یافت نشد!");
+        }
+
+
+        var paymentGatewayName = await uow.Settings
+                .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.PaymentGatewayName)
+                .Select(x => x.Value)
+                .SingleOrDefaultAsync(ct);
+
+        if (string.IsNullOrEmpty(paymentGatewayName))
+        {
+            return Result<string>.Failed("اطلاعات درگاه پرداخت برای شما موجود نیست!");
         }
 
         bool isPaid = await uow.OnlinePayments
@@ -114,7 +114,8 @@ IStudioUnitOfWork uow
         var uri = new Uri(shortUrl.Url);
         var domain = uri.Host;
 
-        string callbackUrl = $"https://{domain}/PayResult?t={op.Guid}";
+        var protocol = currentTenantService.CurrentTenant.Protocol;
+        string callbackUrl = $"{protocol}{domain}/PayResult?t={op.Guid}";
         StringBuilder sbDesc = new StringBuilder();
         sbDesc.Append($"پرداخت {family.Title}");
 
@@ -126,7 +127,6 @@ IStudioUnitOfWork uow
                 .SingleAsync(ct);
             sbDesc.Append($"بابت فاکتور شماره {invoiceNumber}");
         }
-
         if (json.ProjectId.HasValue)
         {
             var projectTitle = await uow.Projects
@@ -135,6 +135,10 @@ IStudioUnitOfWork uow
                 .SingleAsync(ct);
 
             sbDesc.Append($" بابت پروژه {projectTitle}");
+        }
+        if ((json.InvoiceId ?? 0) == 0 && (json.ProjectId ?? 0) == 0)
+        {
+            sbDesc.Append($"بابت بدهی");
         }
 
         var gatewayName = await uow.Settings
@@ -152,7 +156,7 @@ IStudioUnitOfWork uow
             Description = sbDesc.ToString(),
             PayerMobile = person.Mobile,
             OrderId = op.Id.ToString()
-        },ct);
+        }, ct);
 
         op.Code = paymentGatewayResult.Data?.Code ?? 0;
         op.Message = paymentGatewayResult.Message;

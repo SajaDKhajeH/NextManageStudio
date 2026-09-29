@@ -1,4 +1,5 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Constants;
 using Studio.Application.Dtos;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Application.Notifications.Placeholders;
@@ -13,7 +14,8 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
     ICurrentTenantService currentTenantService,
     ISmsSender smsSender,
     INotificationTemplateRenderer renderer,
-    IShortUrlRepo shortUrlRepo) : ISendNotificationService
+    IShortUrlRepo shortUrlRepo,
+    ICurrentUserService currentUserService) : ISendNotificationService
 {
     public async Task<Result<Result[]>> SendAllAsync(long[] familyIds,
         bool sendToMother,
@@ -122,17 +124,19 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
 
             var text = renderer.Render(tempText, values);
 
-            var notif = new Domain.Entities.Notification
-            {
-                Text = text,
-                Mobile = person.Mobile,
-                IsSms = true,
-                SendAt = DateTime.Now,
-                PersonId = person.Id,
-                TenantId = tenantId,
-                ProjectId = shortUrlPaymentInfo?.ProjectId,
-                InvoiceId = shortUrlPaymentInfo?.InvoiceId
-            };
+            var notif = Domain.Entities.Notification.Full
+            (
+                tenantId: tenantId,
+                mobile: person.Mobile,
+                text: text,
+                personId: person.Id,
+                templateId: null,
+                createdById: (currentUserService?.UserId ?? 0) > 0 ? currentUserService.UserId : SeedConstants.AdminId,
+                projectId: shortUrlPaymentInfo?.ProjectId,
+                notificationScheduleId: null,
+                invoiceId: shortUrlPaymentInfo?.InvoiceId,
+                scheduleId: shortUrlPaymentInfo?.ScheduleId
+            );
             uow.Notifications.Add(notif);
 
             var notifSaveRes = await uow.SaveChangesAsync(ct);
@@ -142,15 +146,12 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
                 if (sendSMSRes.Success)
                 {
                     var data = sendSMSRes.Data;
-                    notif.SentTime = DateTime.Now;
-                    notif.SuccessId = data.MessageId;
-                    notif.Cost = data.Cost;
+                    notif.SetSuccess(data.MessageId, data.Cost);
                     res.Success = true;
                 }
                 else
                 {
-                    notif.FailedTime = DateTime.Now;
-                    notif.FailedText = sendSMSRes.Message;
+                    notif.SetFailed(sendSMSRes.Message);
                     res = new Result() { Success = false, Message = $"عدم ارسال برای خانواده {person.FamilyTitle} به علت: {sendSMSRes.Message}" };
                 }
                 await uow.SaveChangesAsync(ct);

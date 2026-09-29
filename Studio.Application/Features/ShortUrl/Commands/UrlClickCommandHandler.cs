@@ -34,7 +34,7 @@ public class UrlClickCommandHandler(
 
         if (shortUrl.ExpiresAt != null)
         {
-            if (DateTime.UtcNow > shortUrl.ExpiresAt)
+            if (DateTime.Now > shortUrl.ExpiresAt)
             {
                 return Result<UrlClickDto>.Failed("لینک منقضی شده است!");
             }
@@ -61,7 +61,7 @@ public class UrlClickCommandHandler(
 
 
         shortUrl.LastClickJsonInfo = JsonSerializer.Serialize(request.ClickInfo);
-        shortUrl.UsedAt = DateTime.UtcNow;
+        shortUrl.UsedAt = DateTime.Now;
 
         var result = await uow.SaveChangesAsync(ct);
 
@@ -85,7 +85,8 @@ public class UrlClickCommandHandler(
                 var uri = new Uri(shortUrl.Url);
                 var domain = uri.Host;
 
-                var recieptUrl = $"https://{domain}/PayResult?t={paidRow.Guid}";
+                var protocol = currentTenantService.CurrentTenant.Protocol;
+                var recieptUrl = $"{protocol}{domain}/PayResult?t={paidRow.Guid}";
                 return Result<UrlClickDto>.Ok(new UrlClickDto
                 {
                     RedirectUrl = recieptUrl
@@ -152,16 +153,17 @@ public class UrlClickCommandHandler(
 
         if ((json.ProjectId ?? 0) > 0)
         {
-            var project = await uow.Projects
-            .Where(x => x.Id == json.ProjectId)
-            .Select(x => new { x.ProjectTypeId })
-            .SingleOrDefaultAsync(ct);
+            //TODO:
+            //var project = await uow.Projects
+            //.Where(x => x.Id == json.ProjectId)
+            //.Select(x => new { x.ProjectTypeId })
+            //.SingleOrDefaultAsync(ct);
 
-            if (project == null)
-            {
-                return Result<UrlClickDto>.Failed("پروژه ای با این شناسه یافت نشد!");
-            }
-            projectTypeId = project.ProjectTypeId;
+            //if (project == null)
+            //{
+            //    return Result<UrlClickDto>.Failed("پروژه ای با این شناسه یافت نشد!");
+            //}
+            projectTypeId = 0;// project.ProjectTypeId;
         }
         if ((json.ScheduleId ?? 0) > 0)
         {
@@ -266,17 +268,20 @@ public class UrlClickCommandHandler(
             return Result<UrlClickDto>.Failed("اطلاعات شخص پرداخت کننده یافت نشد!");
         }
 
-        var money = new IranianMoney(json.IsToman);
+        //var money = new IranianMoney(json.IsToman);
 
-        return Result<UrlClickDto>.Ok(new UrlClickDto
-        {
-            Price = json.Price,
-            Title = family.Title,
-            PriceUnitText = money.CurrencyText,
-            Data = new ShortUrlClickData
-            {
-                AcceptRulesBeforePay = json.AcceptRulesBeforePay
-            }
-        });
+        //return Result<UrlClickDto>.Ok(new UrlClickDto
+        //{
+        //    Price = json.Price,
+        //    Title = family.Title,
+        //    PriceUnitText = money.CurrencyText,
+        //    Data = new ShortUrlClickData
+        //    {
+        //        AcceptRulesBeforePay = json.AcceptRulesBeforePay
+        //    }
+        //});
+
+
+        return null;
     }
 }

@@ -8,7 +8,6 @@ public class GetInvoiceForPrintDto
     public string MotherFirstName { get; set; }
     public string MotherLastName { get; set; }
     public string MotherMobile { get; set; }
-    public string ProjectStartDate { get; set; }
     public string ProjectTypeTitle { get; set; }
     public decimal SumPrice { get; set; }
     public decimal DiscountPrice { get; set; }

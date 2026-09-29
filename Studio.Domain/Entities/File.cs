@@ -20,6 +20,6 @@ public class File : BaseEntity
     public void SetUploaded()
     {
         IsUploaded = true;
-        UploadTime = DateTime.UtcNow;
+        UploadTime = DateTime.Now;
     }
 }

@@ -2,6 +2,7 @@
 using Studio.Application.Common;
 using Studio.Application.Features.ShortUrl.Commands;
 using Studio.Application.Features.Transactions.Commands.CreateOnlinePayment;
+using Studio.Application.Features.Transactions.Commands.CustomerCreateOnlinePayment;
 using Studio.Application.Features.Transactions.Commands.OnlinePaymentSetResult;
 
 namespace Studio.Api.Controllers;
@@ -13,6 +14,20 @@ public class PaymentGatewayController : BaseController
     {
         var httpContext = HttpContext;
 
+        command.ClickInfo = new ClickInfoDto
+        {
+            UserAgent = httpContext.Request.Headers["User-Agent"].ToString(),
+            Referrer = httpContext.Request.Headers["Referer"].ToString(),
+            IPAddress = httpContext.Connection.RemoteIpAddress?.ToString()
+        };
+
+        return await Mediator.Send(command, ct);
+    }
+    [HttpPost]
+    public async Task<ActionResult<Result<string>>> CreateCustomerPayment(CancellationToken ct)
+    {
+        var httpContext = HttpContext;
+        var command = new CustomerCreateOnlinePaymentCommand();
         command.ClickInfo = new ClickInfoDto
         {
             UserAgent = httpContext.Request.Headers["User-Agent"].ToString(),

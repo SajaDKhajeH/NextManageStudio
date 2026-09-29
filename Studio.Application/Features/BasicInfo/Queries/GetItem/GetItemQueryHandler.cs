@@ -21,7 +21,11 @@ public class GetItemQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetIte
             Priority = item.Priority,
             Active = item.Active,
             Desc = item.Desc,
-            NotificationTemplateText = item.NotificationTemplate?.TemplateText
+            NotificationTemplateText = item.NotificationTemplate?.TemplateText,
+            CustomerAgreement = item.CustomerAgreement,
+            Color = item.Color,
+            ParentId = item.ParentId,
+            DefaultProjectTypeId = item.DefaultProjectTypeId
         });
     }
 }

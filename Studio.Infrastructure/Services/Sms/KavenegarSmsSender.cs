@@ -104,6 +104,11 @@ internal class KavenegarSmsSender : ISmsSender
         }
     }
 
+    public async Task<Result<SendSmsResult>> SendSmsOTPAsync(int tenantId, string receiver, string text, CancellationToken ct)
+    {
+        return await SendSmsAsync(tenantId, receiver, text, ct);
+    }
+
     public class RootObject
     {
         [JsonPropertyName("return")]

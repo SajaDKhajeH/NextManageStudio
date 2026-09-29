@@ -7,6 +7,11 @@ public interface ISmsSender
         string receiver,
         string text,
         CancellationToken ct);
+    Task<Result<SendSmsResult>> SendSmsOTPAsync(
+    int tenantId,
+    string receiver,
+    string text,
+    CancellationToken ct);
 }
 public class SendSmsResult
 {

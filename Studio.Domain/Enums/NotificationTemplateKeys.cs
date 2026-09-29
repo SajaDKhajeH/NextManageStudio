@@ -35,7 +35,7 @@ public static class NotificationTemplateKeys
     public const string FatherBirthDate = "FatherBirthDate";
     public const string MotherBirthDate = "MotherBirthDate";
     public const string PayUrlKey = PayUrl.SchedulePayUrlKey;
-    public const string ScheduleReminder = "ScheduleReminder";
+    public const string ScheduleReminder = NotifyHelper.ScheduleReminder.ScheduleReminderKey;
     public const string AfterReservSchedule = ScheduleNotify.AfterReservScheduleKey;
     public const string InvoiceUrl = "InvoiceUrl";
     public const string ProjectBeneficiaryCreateProject = ProjectBeneficiaries.ProjectBeneficiaryCreateProjectKey;

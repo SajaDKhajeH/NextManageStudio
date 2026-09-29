@@ -7,4 +7,6 @@ public interface IItemUpsert
     public bool Active { get; }
     public short Priority { get; }
     public string Color { get; }
+    public long? ParentId { get; }
+    public long? DefaultProjectTypeId { get; }
 }

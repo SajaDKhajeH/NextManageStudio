@@ -1,4 +1,5 @@
-﻿using Studio.Shared.Extentions;
+﻿using Studio.Application.Mappers;
+using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Schedules.Queries.GetAllSchedulesOfProject;
 
@@ -16,17 +17,23 @@ public class GetAllSchedulesOfProjectQueryHandler(IStudioUnitOfWork uow) : IRequ
             schedulesQuery = schedulesQuery.Where(x => x.Id == request.ScheduleId);
         }
         var data = await schedulesQuery
-            .Join(uow.Users, s => s.CreatedById, u => u.Id, (s, u) => new { S = s, U = u })
             .Select(x => new SchedulesOfProjectViewModel
             {
-                Id = x.S.Id,
-                Date = x.S.Date,
-                Time = x.S.Time,
-                CancelDesc = x.S.CancelDesc,
-                CancelCauseId = x.S.CancelCauseId,
-                IsCancel = x.S.IsCanceled,
-                CreationDateTime = x.S.CreationTime.ToShamsiWithTime(),
-                Creator = $"{x.U.FirstName} {x.U.LastName}"
+                Id = x.Id,
+                FamilyId = x.FamilyId,
+                Date = x.Date,
+                Time = x.Time,
+                CancelDesc = x.CancelDesc,
+                CancelCauseId = x.CancelCauseId,
+                IsCancel = x.IsCanceled,
+                CreationDateTime = x.CreationTime.ToShamsiWithTime(),
+                Creator = $"{x.CreatedBy.FirstName} {x.CreatedBy.LastName}",
+                DepositAmount = x.Transactions.Sum(y => y.BesPrice),
+                Desc = x.Description,
+                PhototTopic = x.PhotoTopic.ToCombo(),
+                Duration = x.Duration.ToString(),
+                Hall = x.Hall.ToCombo(),
+                Location = x.Location.ToCombo()
             }).ToListAsync(ct);
         return data;
     }

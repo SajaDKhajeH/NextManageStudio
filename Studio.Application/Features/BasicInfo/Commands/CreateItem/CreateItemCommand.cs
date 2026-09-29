@@ -7,5 +7,8 @@ public record CreateItemCommand(
     short CategoryId,
     bool Active,
     short Priority,
-    string Color
+    string Color,
+    bool CustomerAgreement,
+    long? ParentId = null,
+    long? DefaultProjectTypeId = null
 ) : IItemUpsert, IRequest<Result<long>>;

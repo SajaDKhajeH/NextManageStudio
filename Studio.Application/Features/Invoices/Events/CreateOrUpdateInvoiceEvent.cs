@@ -4,6 +4,7 @@ namespace Studio.Application.Features.Invoices.Events;
 
 internal class CreateOrUpdateInvoiceEvent : IDomainEvent, INotification
 {
+    public long InvoiceId { get; set; }
     public string FamilyTitle { get; set; }
     public long? FatherId { get; set; }
     public string FatherMobile { get; set; }
@@ -20,6 +21,6 @@ internal class CreateOrUpdateInvoiceEvent : IDomainEvent, INotification
 
     public CreateOrUpdateInvoiceEvent()
     {
-        OccurredOn = DateTime.UtcNow;
+        OccurredOn = DateTime.Now;
     }
 }

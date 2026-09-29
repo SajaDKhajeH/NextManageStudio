@@ -7,15 +7,28 @@ public class GetAllSchedulesQueryHandler(IStudioUnitOfWork uow) : IRequestHandle
 {
     public async Task<List<SchedulesViewModel>> Handle(GetAllSchedulesQuery request, CancellationToken ct)
     {
-        var today = request.Date.Date;
 
-        var schedules = await uow.Schedules
-            .Include(x => x.Family)
-            .Include(x => x.PhotoTopic)
-            .Include(x => x.Transactions)
-            .Where(x => !x.IsCanceled)
-            .Where(x => x.MiladiDate.Date == today)
-            .ToListAsync(ct);
+        List<Domain.Entities.Schedule> schedules;
+        if ((request.Id ?? 0) == 0)
+        {
+            var today = request.Date.Value.Date;
+            schedules = await uow.Schedules
+                                .Include(x => x.Family)
+                                .Include(x => x.PhotoTopic)
+                                .Include(x => x.Transactions)
+                                .Where(x => !x.IsCanceled)
+                                .Where(x => x.MiladiDate.Date == today)
+                                .ToListAsync(ct);
+        }
+        else
+        {
+            schedules = await uow.Schedules
+                                .Include(x => x.Family)
+                                .Include(x => x.PhotoTopic)
+                                .Include(x => x.Transactions)
+                                .Where(x => x.Id == request.Id)
+                                .ToListAsync(ct);
+        }
 
         var scheduleIds = schedules.Select(x => x.Id).ToList();
 
@@ -37,7 +50,7 @@ public class GetAllSchedulesQueryHandler(IStudioUnitOfWork uow) : IRequestHandle
             Duration = x.Duration,
             FamilyId = x.FamilyId,
             FamilyTitle = x.Family.Title,
-            LocationId = x.LocationId,
+            HallId = x.HallId,
             LocationTitle = x.Location?.Title ?? "",
             TurnId = x.PhotoTopicId,
             TurnTitle = x.PhotoTopic.Title,

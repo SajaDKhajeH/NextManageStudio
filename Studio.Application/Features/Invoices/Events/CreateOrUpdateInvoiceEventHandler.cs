@@ -4,7 +4,6 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Invoices.Events;
 
-
 internal sealed class CreateOrUpdateInvoiceEventHandler : INotificationHandler<CreateOrUpdateInvoiceEvent>
 {
     private readonly ISmsSender _smsSender;
@@ -41,23 +40,44 @@ internal sealed class CreateOrUpdateInvoiceEventHandler : INotificationHandler<C
         if (invoiceChangeNotify.SendSms)
         {
             if (invoiceChangeNotify.SendToFather && notification.FatherId.HasValue && notification.FatherMobile.IsValidMobile())
-                await SendSmsAsync(notification.FatherMobile, notification.FatherId.Value, text, ct);
+            {
+                await SendSmsAsync(
+                    notification.FatherMobile,
+                    notification.FatherId.Value,
+                    text,
+                    invoiceChangeNotify.Id,
+                    notification.InvoiceId,
+                    ct);
+            }
 
             if (invoiceChangeNotify.SendToMother && notification.MotherId.HasValue && notification.MotherMobile.IsValidMobile())
-                await SendSmsAsync(notification.MotherMobile, notification.MotherId.Value, text, ct);
+            {
+                await SendSmsAsync(
+                    notification.MotherMobile,
+                    notification.MotherId.Value,
+                    text,
+                    invoiceChangeNotify.Id,
+                    notification.InvoiceId,
+                    ct);
+            }
         }
     }
-    private async Task SendSmsAsync(string mobile, long personId, string text, CancellationToken ct)
+    private async Task SendSmsAsync(string mobile,
+        long personId,
+        string text,
+        long templateId,
+        long invoiceId,
+        CancellationToken ct)
     {
-        var notif = new Domain.Entities.Notification
-        {
-            Text = text,
-            Mobile = mobile,
-            IsSms = true,
-            SendAt = DateTime.Now,
-            PersonId = personId,
-            TenantId = _currentTenantService.CurrentTenant.TenantId,
-        };
+        var notif = Domain.Entities.Notification.ForInvoice
+        (
+            tenantId: _currentTenantService.CurrentTenant.TenantId,
+            mobile: mobile,
+            text: text,
+            personId: personId,
+            templateId: templateId,
+            invoiceId: invoiceId
+        );
         _uow.Notifications.Add(notif);
 
         var notifSaveRes = await _uow.SaveChangesAsync(ct);
@@ -67,14 +87,11 @@ internal sealed class CreateOrUpdateInvoiceEventHandler : INotificationHandler<C
             if (sendSMSRes.Success)
             {
                 var data = sendSMSRes.Data;
-                notif.SentTime = DateTime.Now;
-                notif.SuccessId = data.MessageId;
-                notif.Cost = data.Cost;
+                notif.SetSuccess(data.MessageId, data.Cost);
             }
             else
             {
-                notif.FailedTime = DateTime.Now;
-                notif.FailedText = sendSMSRes.Message;
+                notif.SetFailed(sendSMSRes.Message);
             }
             await _uow.SaveChangesAsync(ct);
         }

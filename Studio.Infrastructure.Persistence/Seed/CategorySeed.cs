@@ -15,6 +15,7 @@ internal static class CategorySeed
             new Category { Id = ((short)Categories.HospitalOfBirth), Title = " بیمارستان محل تولد" },
             new Category { Id = ((short)Categories.ExpenseType), Title = "نوع هزینه" },
             new Category { Id = ((short)Categories.Location), Title = "لوکیشن" },
+            new Category { Id = ((short)Categories.Hall), Title = "سالن عکاسی" },
             new Category { Id = ((short)Categories.FundAndBank), Title = "صندوق و بانک"},
             new Category { Id = ((short)Categories.ProjectType), Title = "نوع پروژه"},
             new Category { Id = ((short)Categories.ProductGroup), Title = "گروه محصول"},
@@ -23,6 +24,9 @@ internal static class CategorySeed
             new Category { Id = ((short)Categories.FailedProjectReason), Title = "علت عدم موفقیت پروژه"},
             new Category { Id = ((short)Categories.DesignerSteps), Title = "مراحل آماده سازی عکس"},
             new Category { Id = ((short)Categories.EditorSteps), Title = "مراحل آماده سازی فیلم"},
+            new Category { Id = ((short)Categories.AlbumSteps), Title = "مراحل آماده سازی آلبوم"},
+            new Category { Id = ((short)Categories.AlbumSize), Title = "سایز آلبوم"},
+            new Category { Id = ((short)Categories.AlbumType), Title = "نوع آلبوم"},
         ];
     }
 }

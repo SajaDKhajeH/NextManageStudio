@@ -7,5 +7,9 @@ public class GetItemDto
     public int Priority { get; set; }
     public bool Active { get; set; }
     public string NotificationTemplateText { get; set; }
+    public bool CustomerAgreement { get; set; }
     public string Desc { get; set; }
+    public string Color { get; set; }
+    public long? ParentId { get; set; }
+    public long? DefaultProjectTypeId { get; set; }
 }

@@ -3,10 +3,13 @@
 namespace Studio.Application.Features.BasicInfo.Commands.UpdateItem;
 
 public record UpdateItemCommand(
-    long Id, 
+    long Id,
     string Title,
     short CategoryId,
     bool Active,
     short Priority,
-    string Color
-) : CreateItemCommand(Title, CategoryId, Active, Priority, Color);
+    string Color,
+    bool CustomerAgreement,
+    long? ParentId = null,
+    long? DefaultProjectTypeId = null
+) : CreateItemCommand(Title, CategoryId, Active, Priority, Color, CustomerAgreement, ParentId, DefaultProjectTypeId);

@@ -5,25 +5,48 @@ namespace Studio.Application.Features.ProjectWorker.Queries.GetWorkerSteps;
 
 public class GetWorkerStepsQueryHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService) : IRequestHandler<GetWorkerStepsQuery, Result<List<GetWorkerStepsDto>>>
 {
-    public async Task<Result<List<GetWorkerStepsDto>>> Handle(GetWorkerStepsQuery request, CancellationToken cancellationToken)
+    public async Task<Result<List<GetWorkerStepsDto>>> Handle(GetWorkerStepsQuery request, CancellationToken ct)
     {
         var role = (Domain.Enums.Roles)await uow.UserRoles.Where(x => x.Id == currentUserService.UserRoleId)
             .Select(x => x.RoleId)
-            .SingleAsync(cancellationToken);
+            .SingleAsync(ct);
 
         short categoryId = 0;
 
         if (request.Category == CheckListCategories.ProjectDesignerStep)
         {
-            var hasAccess = role == Domain.Enums.Roles.Designer || role == Domain.Enums.Roles.DesignSupervisor || role == Domain.Enums.Roles.Admin;
+            var hasAccess = role ==
+                Domain.Enums.Roles.Designer ||
+                role == Domain.Enums.Roles.DesignSupervisor ||
+                role == Domain.Enums.Roles.Admin ||
+                role == Domain.Enums.Roles.Secretary;
+
             if (hasAccess)
                 categoryId = (short)Categories.DesignerSteps;
         }
         else if (request.Category == CheckListCategories.ProjectEditorStep)
         {
-            var hasAccess = role == Domain.Enums.Roles.Editor || role == Domain.Enums.Roles.EditorSupervisor || role == Domain.Enums.Roles.Admin;
+            var hasAccess = role ==
+                Domain.Enums.Roles.Editor ||
+                role == Domain.Enums.Roles.EditorSupervisor ||
+                role == Domain.Enums.Roles.Admin ||
+                role == Domain.Enums.Roles.Secretary;
+
             if (hasAccess)
                 categoryId = (short)Categories.EditorSteps;
+        }
+        else if (request.Category == CheckListCategories.ProjectAlbumStep)
+        {
+            var hasAccess = role ==
+                Domain.Enums.Roles.Editor ||
+                role == Domain.Enums.Roles.EditorSupervisor ||
+                role == Domain.Enums.Roles.Designer ||
+                role == Domain.Enums.Roles.DesignSupervisor ||
+                role == Domain.Enums.Roles.Admin ||
+                role == Domain.Enums.Roles.Secretary;
+
+            if (hasAccess)
+                categoryId = (short)Categories.AlbumSteps;
         }
 
         if (categoryId == 0)
@@ -40,19 +63,25 @@ public class GetWorkerStepsQueryHandler(IStudioUnitOfWork uow, ICurrentUserServi
                             x.Title,
                             x.Color,
                             x.Priority
-                        }).ToListAsync(cancellationToken);
+                        }).ToListAsync(ct);
 
         if (!items.Any())
         {
             string title =
                     request.Category == CheckListCategories.ProjectDesignerStep ? "عکس" :
-                    request.Category == CheckListCategories.ProjectEditorStep ? "فیلم" : "";
+                    request.Category == CheckListCategories.ProjectEditorStep ? "فیلم" :
+                    request.Category == CheckListCategories.ProjectAlbumStep ? "آلبوم" : "";
 
             return Result<List<GetWorkerStepsDto>>.Failed($"لطفاً ابتدا از اطلاعات پایه مراحل آماده سازی {title} را تعریف کنید");
         }
 
         bool isAdmin = role == Domain.Enums.Roles.Admin;
-        var permissionCategory = request.Category == CheckListCategories.ProjectDesignerStep ? DataPermissionCategories.DesignerSteps : DataPermissionCategories.EditorSteps;
+        var permissionCategory =
+            request.Category == CheckListCategories.ProjectDesignerStep ? DataPermissionCategories.DesignerSteps :
+            request.Category == CheckListCategories.ProjectEditorStep ? DataPermissionCategories.EditorSteps :
+            request.Category == CheckListCategories.ProjectAlbumStep ? DataPermissionCategories.AlbumSteps :
+            throw new Exception("invalid request.Category");
+
         var userPermissions = await uow.DataPermissions
                 .Where(x =>
                     (x.UserRoleId == currentUserService.UserRoleId && x.Category == permissionCategory)
@@ -65,7 +94,7 @@ public class GetWorkerStepsQueryHandler(IStudioUnitOfWork uow, ICurrentUserServi
                     CanGoNext = isAdmin ? true : x.CanGoNext,
                     CanGoPre = isAdmin ? true : x.CanGoPre,
                     CanView = isAdmin ? true : x.CanView,
-                }).ToListAsync(cancellationToken);
+                }).ToListAsync(ct);
 
 
         var data = new List<GetWorkerStepsDto>();
@@ -75,6 +104,7 @@ public class GetWorkerStepsQueryHandler(IStudioUnitOfWork uow, ICurrentUserServi
         }
         else
         {
+            //اگه طراح آلبوم نداشت
             data.Add(new GetWorkerStepsDto
             {
                 Id = 0,

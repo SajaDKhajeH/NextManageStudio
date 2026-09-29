@@ -1,4 +1,5 @@
-﻿using Studio.Application.Features.Schedules.Events;
+﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Schedules.Events;
 using Studio.Domain.Events;
 using Studio.Shared.Extentions;
 
@@ -6,7 +7,8 @@ namespace Studio.Application.Features.Schedules.Commands.CancelSchedule;
 
 public class CancelScheduleCommandHandler(
     IStudioUnitOfWork uow,
-    IDomainEventDispatcher domainEventDispatcher
+    IDomainEventDispatcher domainEventDispatcher,
+    ICurrentUserService currentUserService
 ) : IRequestHandler<CancelScheduleCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(CancelScheduleCommand request, CancellationToken ct)
@@ -33,6 +35,8 @@ public class CancelScheduleCommandHandler(
         schedule.CancelCauseId = request.CancelReasonId;
         schedule.CancelDesc = request.Desc;
         schedule.IsCanceled = request.IsCanceled;
+        schedule.CancelTime = DateTime.Now;
+        schedule.CanceledById = currentUserService.UserId;
 
         uow.Schedules.Update(schedule);
 

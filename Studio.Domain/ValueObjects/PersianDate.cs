@@ -14,6 +14,13 @@ public class PersianDate
             return Date.ToMiladi();
         }
     }
+    public DateOnly MiladiDateOnly
+    {
+        get
+        {
+            return DateOnly.FromDateTime(Date.ToMiladi());
+        }
+    }
     public bool IsValidDate
     {
         get

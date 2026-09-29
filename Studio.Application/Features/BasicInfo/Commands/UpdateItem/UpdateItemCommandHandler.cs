@@ -2,9 +2,9 @@
 
 public class UpdateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<UpdateItemCommand, Result<long>>
 {
-    public async Task<Result<long>> Handle(UpdateItemCommand request, CancellationToken cancellationToken)
+    public async Task<Result<long>> Handle(UpdateItemCommand request, CancellationToken ct)
     {
-        var item = await uow.Items.SingleOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+        var item = await uow.Items.SingleOrDefaultAsync(x => x.Id == request.Id, ct);
         if (item == null)
         {
             return Result<long>.Failed("شناسه ارسالی یافت نشد!");
@@ -14,8 +14,9 @@ public class UpdateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<U
                 (x =>
                     x.Title == request.Title &&
                     x.CategoryId == request.CategoryId &&
+                    x.ParentId == request.ParentId &&
                     x.Id != request.Id
-                ).AnyAsync(cancellationToken);
+                ).AnyAsync(ct);
         if (duplicateTitle)
         {
             return Result<long>.Failed("این نام قبلا ثبت شده است");
@@ -27,11 +28,26 @@ public class UpdateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<U
                 (x =>
                     x.Priority == request.Priority &&
                     x.CategoryId == request.CategoryId &&
+                    x.ParentId == request.ParentId &&
                     x.Id != request.Id
-                ).AnyAsync(cancellationToken);
+                ).AnyAsync(ct);
             if (duplicatePriority)
             {
                 return Result<long>.Failed("برای این نوع قبلا این اولویت را ثبت کردید");
+            }
+        }
+
+        if (request.CustomerAgreement)
+        {
+            var duplicateCustomerAgreement = await uow.Items.Where
+                    (x =>
+                        x.CustomerAgreement &&
+                        x.CategoryId == request.CategoryId &&
+                        x.Id != request.Id
+                    ).AnyAsync(ct);
+            if (duplicateCustomerAgreement)
+            {
+                return Result<long>.Failed("'تأیید مشتری' را فقط برای یک مرحله می توانید فعال کنید");
             }
         }
 
@@ -40,10 +56,13 @@ public class UpdateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<U
         item.Active = request.Active;
         item.Priority = request.Priority;
         item.Color = request.Color;
+        item.CustomerAgreement = request.CustomerAgreement;
+        item.ParentId = request.ParentId;
+        item.DefaultProjectTypeId = request.DefaultProjectTypeId;
 
         uow.Items.Update(item);
 
-        var res = await uow.SaveChangesAsync(cancellationToken);
+        var res = await uow.SaveChangesAsync(ct);
 
         if (!res.Success)
             return res.Failed<long>();

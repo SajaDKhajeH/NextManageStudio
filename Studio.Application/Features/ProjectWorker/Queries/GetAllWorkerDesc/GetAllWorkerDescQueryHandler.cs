@@ -15,25 +15,27 @@ public class GetAllWorkerDescQueryHandler(IStudioUnitOfWork uow, ICurrentUserSer
             const string UnAuthorizeText = "شما مجوز مشاهده توضیحات این پروژه را ندارید";
             if (currentUserService.Role.IsDesignTeam())
             {
-                var designerId = currentUserService.UserId;
-                bool canAddDesc = await uow.Projects
-                    .Where(x => x.Id == request.ProjectId && x.DesignerId != null && x.DesignerId == designerId)
-                    .AnyAsync(cancellationToken);
-                if (!canAddDesc)
-                {
-                    return Result<List<GetAllWorkerDescDto>>.Failed(UnAuthorizeText);
-                }
+                //TODO:
+                //var designerId = currentUserService.UserId;
+                //bool canAddDesc = await uow.Projects
+                //    .Where(x => x.Id == request.ProjectId && x.DesignerId != null && x.DesignerId == designerId)
+                //    .AnyAsync(cancellationToken);
+                //if (!canAddDesc)
+                //{
+                //    return Result<List<GetAllWorkerDescDto>>.Failed(UnAuthorizeText);
+                //}
             }
             else if (currentUserService.Role.IsEditorTeam())
             {
-                var editorId = currentUserService.UserId;
-                bool canAddDesc = await uow.Projects
-                    .Where(x => x.Id == request.ProjectId && x.EditorId != null && x.EditorId == editorId)
-                    .AnyAsync(cancellationToken);
-                if (!canAddDesc)
-                {
-                    return Result<List<GetAllWorkerDescDto>>.Failed(UnAuthorizeText);
-                }
+                //TODO:
+                //var editorId = currentUserService.UserId;
+                //bool canAddDesc = await uow.Projects
+                //    .Where(x => x.Id == request.ProjectId && x.EditorId != null && x.EditorId == editorId)
+                //    .AnyAsync(cancellationToken);
+                //if (!canAddDesc)
+                //{
+                //    return Result<List<GetAllWorkerDescDto>>.Failed(UnAuthorizeText);
+                //}
             }
             else
             {

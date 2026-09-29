@@ -20,6 +20,11 @@ public class NotificationConfig : IEntityTypeConfiguration<Notification>
             .HasColumnType("datetime2(0)")
             .IsRequired(false);
 
+
+        entity.Property(e => e.SentTime)
+            .HasColumnType("datetime2(0)")
+            .IsRequired(false);
+
         entity.Property(e => e.Text)
             .HasMaxLength(4000)
             .IsRequired();

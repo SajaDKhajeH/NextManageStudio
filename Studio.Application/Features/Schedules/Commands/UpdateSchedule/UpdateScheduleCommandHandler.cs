@@ -1,14 +1,17 @@
-﻿using Studio.Application.Features.Schedules.Events;
+﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Schedules.Events;
 using Studio.Domain.Entities;
 using Studio.Domain.Enums;
 using Studio.Domain.Events;
 using Studio.Domain.ValueObjects;
+using Studio.Shared.Constants;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Schedules.Commands.UpdateSchedule;
 
 internal sealed class UpdateScheduleCommandHandler(
     IDomainEventDispatcher domainEventDispatcher,
+    ICurrentTenantService currentTenantService,
     IStudioUnitOfWork uow)
 : IRequestHandler<UpdateScheduleCommand, Result<long>>
 {
@@ -18,20 +21,92 @@ internal sealed class UpdateScheduleCommandHandler(
         var persianDate = new PersianDate(request.Date);
         if (request.Time.HasValue)
         {
+            var requestStart = request.Time.Value;
+            var requestEnd = requestStart.Add(TimeSpan.FromMinutes(request.Duration));
+
             var isReservedQuery = uow.Schedules
-                .Where(x =>
-                    x.Id != request.Id &&
-                    !x.IsCanceled &&
-                    x.Time == request.Time &&
-                    x.Date == persianDate.Date);
-            if (request.LocationId.HasValue)
+                .Where(x => !x.IsCanceled)
+                .Where(x => x.Id != request.Id)
+                .Where(x => x.Date == persianDate.Date)
+                .Where(x => x.Time < requestEnd && x.EndTime > requestStart);
+
+            if (request.HallId.HasValue)
             {
-                isReservedQuery = isReservedQuery.Where(x => x.LocationId == request.LocationId);
+                isReservedQuery = isReservedQuery.Where(x => x.HallId == request.HallId);
             }
             var isReserved = await isReservedQuery.AnyAsync(ct);
             if (isReserved)
             {
                 return Result<long>.Failed("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
+            }
+
+            var isShiftValidated = false;
+
+            if (request.HallId.HasValue && persianDate.MiladiDate.HasValue)
+            {
+                var miladiDateOnly = persianDate.MiladiDateOnly;
+
+                var workDay = await uow.StudioWorkDays
+                    .Include(x => x.Shifts)
+                    .FirstOrDefaultAsync(x => x.HallId == request.HallId.Value && x.MiladiDate == miladiDateOnly, ct);
+
+                if (workDay != null)
+                {
+                    if (workDay.IsOff)
+                    {
+                        return Result<long>.Failed("سالن در این تاریخ تعطیل می‌باشد");
+                    }
+
+                    if (workDay.Shifts != null && workDay.Shifts.Any())
+                    {
+                        var matchedShift = workDay.Shifts.FirstOrDefault(s =>
+                            requestStart >= s.StartTime && requestEnd <= s.EndTime);
+
+                        if (matchedShift == null)
+                        {
+                            return Result<long>.Failed("ساعت انتخابی خارج از بازه شیفت‌های کاری تعریف‌شده برای این سالن است");
+                        }
+
+                        if (matchedShift.SlotDuration > 0 && request.Duration % matchedShift.SlotDuration != 0)
+                        {
+                            return Result<long>.Failed($"مدت زمان انتخابی باید مضربی از {matchedShift.SlotDuration} دقیقه باشد");
+                        }
+
+                        isShiftValidated = true;
+                    }
+                }
+            }
+            if (isShiftValidated)
+            {
+
+                var tenantId = currentTenantService.CurrentTenant.TenantId;
+
+                var settings = await uow.Settings
+                    .Where(x => x.TenantId == tenantId &&
+                        (x.Key == SettingKeys.WorkStartTime ||
+                         x.Key == SettingKeys.WorkEndTime ||
+                         x.Key == SettingKeys.SlotIntervalMinutes))
+                    .ToDictionaryAsync(x => x.Key, x => x.Value, ct);
+
+                settings.TryGetValue(SettingKeys.WorkStartTime, out var start);
+                settings.TryGetValue(SettingKeys.WorkEndTime, out var end);
+                settings.TryGetValue(SettingKeys.SlotIntervalMinutes, out var interval);
+
+                if (TimeSpan.TryParse(start, out var workStart) && TimeSpan.TryParse(end, out var workEnd))
+                {
+                    if (requestStart < workStart || requestEnd > workEnd)
+                    {
+                        return Result<long>.Failed("ساعت انتخابی خارج از بازه کاری است");
+                    }
+                }
+
+                if (int.TryParse(interval, out var slotMinutes) && slotMinutes > 0)
+                {
+                    if (request.Duration % slotMinutes != 0)
+                    {
+                        return Result<long>.Failed($"مدت زمان نوبت باید مضربی از {slotMinutes} دقیقه باشد");
+                    }
+                }
             }
         }
         bool isScheduleTimeChanged = false;
@@ -45,7 +120,8 @@ internal sealed class UpdateScheduleCommandHandler(
         schedule.Description = request.Desc;
         schedule.Duration = request.Duration;
         schedule.FamilyId = request.FamilyId;
-        schedule.LocationId = request.LocationId;
+        schedule.RequiredGetDeposit = request.RequiredGetDeposit;
+        //schedule.HallId = request.HallId;
         schedule.PhotoTopicId = request.PhotoTopicId.Value;
         if (schedule.Time?.ToTime() != request.Time?.ToTime())
         {
@@ -96,6 +172,7 @@ internal sealed class UpdateScheduleCommandHandler(
             schedule.AddDomainEvent(new CreateScheduleEvent
             {
                 ScheduleId = schedule.Id,
+                TopicTitle = schedule.PhotoTopic.Title,
                 Date = schedule.Date,
                 Time = schedule.Time?.ToTime(),
                 FamilyTitle = family.Title,

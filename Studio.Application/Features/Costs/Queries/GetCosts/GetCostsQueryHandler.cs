@@ -1,4 +1,5 @@
 ﻿using Studio.Application.Features.Costs.Queries.GetCosts;
+using Studio.Domain.ValueObjects;
 using Studio.Shared.Dtos;
 using Studio.Shared.Extentions;
 
@@ -6,7 +7,7 @@ namespace Studio.Application.Features.Costs.Queries;
 
 public class GetCostsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetCostsQuery, PaginatedResultDto<CostDto>>
 {
-    public async Task<PaginatedResultDto<CostDto>> Handle(GetCostsQuery request, CancellationToken cancellationToken)
+    public async Task<PaginatedResultDto<CostDto>> Handle(GetCostsQuery request, CancellationToken ct)
     {
         var costsQuery = uow.Costs.AsQueryable();
 
@@ -35,9 +36,22 @@ public class GetCostsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetCo
             costsQuery = costsQuery.Where(x => x.PayToId == request.PayToId.Value);
         }
 
+        var fromDate = new PersianDate(request.FromDate);
+        if (fromDate.HasDate && fromDate.IsValidDate)
+        {
+            costsQuery = costsQuery.Where(x => x.Date.CompareTo(fromDate.Date) >= 0);
+        }
+
+        var toDate = new PersianDate(request.ToDate);
+        if (toDate.HasDate && toDate.IsValidDate)
+        {
+            costsQuery = costsQuery.Where(x => x.Date.CompareTo(toDate.Date) <= 0);
+        }
+
         var totalCount = await costsQuery.CountAsync();
-        var Costs = await costsQuery
-        .OrderByDescending(f => f.CreationTime)
+        var costs = await costsQuery
+        .OrderByDescending(f => f.Date)
+        .ThenByDescending(x => x.CreationTime)
         .Skip(request.PageIndex * request.PageSize)
         .Take(request.PageSize)
         .Select(x => new CostDto
@@ -52,11 +66,11 @@ public class GetCostsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetCo
             PayType = x.PayType.Title,
             Price = x.Price,
             TrackingCode = x.TrackingCode
-        }).ToListAsync(cancellationToken);
+        }).ToListAsync(ct);
 
         return new PaginatedResultDto<CostDto>
         {
-            Items = Costs,
+            Items = costs,
             PageIndex = request.PageIndex,
             PageSize = request.PageSize,
             TotalCount = totalCount

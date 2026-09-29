@@ -1,22 +1,58 @@
 ﻿using Studio.Application.Common.Interfaces;
-using Studio.Application.Common.Interfaces.Logging;
+using Studio.Application.Features.Products.Queries.GetSetting;
+using Studio.Application.Features.Projects.Commands.Shared;
 using Studio.Application.Features.Projects.Events;
+using Studio.Domain.Entities;
 using Studio.Domain.Entities.Projects;
+using Studio.Domain.Entities.Tags;
 using Studio.Domain.Enums;
 using Studio.Domain.Events;
-using Studio.Domain.ValueObjects;
-using Studio.Shared.Extentions;
+using Studio.Shared.Constants;
 
 namespace Studio.Application.Features.Projects.Commands.CreateProject;
 
 public class CreateProjectCommandHandler(
     IStudioUnitOfWork uow,
+    ISender mediator,
     ICurrentUserService currentUserService,
-    IDomainEventDispatcher domainEventDispatcher
+    IDomainEventDispatcher domainEventDispatcher,
+    ICurrentTenantService currentTenantService
 ) : IRequestHandler<CreateProjectCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(CreateProjectCommand request, CancellationToken ct)
     {
+        var tenantId = currentTenantService.CurrentTenant.TenantId;
+
+        var duplicateCode = await uow.Projects
+            .Where(x => x.Code != null && x.Code == request.ProjectCode)
+            .Where(x => x.TenantId == tenantId)
+            .SingleOrDefaultAsync(ct);
+
+        if (duplicateCode != null)
+        {
+            return Result<long>.Failed("کد پروژه تکراری است. لطفاً کد دیگری انتخاب کنید.");
+        }
+
+        var duplicateTimes = request.ProjectTimes
+            .GroupBy(x => new
+            {
+                x.Date,
+                x.Time,
+                LocationId = x.Location?.Id,
+                HallId = x.Hall?.Id
+            })
+            .Where(g => g.Count() > 1)
+            .Select(g => g.First())
+            .ToList();
+
+        if (duplicateTimes.Any())
+        {
+            var pt = duplicateTimes.First();
+            return Result<long>.Failed(
+                $"تایم تکراری ثبت کردید.{pt.Date}-{pt.Time}-{pt.Location?.Title}-{pt.Hall?.Title}");
+        }
+
+
         // 1) پیش‌نیاز: داشتن حداقل یک وضعیت پروژه
         var projectStatusId = await uow.ProjectStatuses
             .OrderBy(x => x.Priority)
@@ -25,8 +61,6 @@ public class CreateProjectCommandHandler(
 
         if (projectStatusId == 0)
         {
-            // توجه: در این نقطه پروژه‌ای وجود ندارد که به آن FK بدهیم.
-            // اگر می‌خواهی این تلاش ناموفق هم لاگ شود، بهتر است یک جدول Activity عمومی بسازی یا ProjectId را nullable کنی.
             return Result<long>.Failed("لطفاً ابتدا وضعیت های پروژه را تعریف کنید!");
         }
 
@@ -42,126 +76,54 @@ public class CreateProjectCommandHandler(
                 .ToListAsync(ct);
 
             var projectTypeAccess = projectTypesHasAccess
-                .Where(x => x.RowId == request.ProjectTypeId)
-                .Single();
+                .Where(x => request.ProjectTypeIds.Contains(x.RowId))
+                .ToList();
 
-            if (!projectTypeAccess.CanView)
+            if (projectTypeAccess.Any(x => !x.CanView))
             {
-                return Result<long>.Failed("شما مجوز ایجاد این نوع پروژه را ندارید!");
+                return Result<long>.Failed($"شما مجوز ایجاد این نوع پروژه(ها) را ندارید!");
             }
         }
 
         #endregion
 
-        // 2) ساخت پروژه
-        var startDate = new PersianDate(request.StartDate);
-        var endDate = new PersianDate(request.EndDate);
         var project = new Project
         {
             Id = 0,
-            Title = request.ProjectTitle,
+            Code = request.ProjectCode,
+            Description = request.Description,
             FamilyId = request.FamilyId,
-            StartDate = startDate.Date,
-            StartDateMiladi = startDate.MiladiDate.Value,
-            EndDate = endDate.Date,
-            EndDateMiladi = endDate.MiladiDate,
-            PicturesDirectory = request.PhotoBaseDir,
-            VideosDirectory = request.VideoBaseDir,
             IsForce = request.IsForce,
             StatusId = projectStatusId,
-            DesignerId = request.DesignerId,
-            EditorId = request.EditorId,
-            ProjectTypeId = request.ProjectTypeId,
-            HasContract = request.HasContract,
-            ContractFileUrl = request.ContractUrl,
-            ContractDate = request.ContractDate.ToEnglishNumber(),
-            SubmitStatus = ProjectSubmitStatus.Submitted
+            ProjectTags = new List<ProjectTag>(),
+            ProjectProjectTypes = new List<ProjectProjectType>(),
+            ProjectTimes = new List<ProjectTime>()
         };
-        project.ProjectExpenses = new List<ProjectExpense>();
-        project.ProjectFiles = new List<ProjectFile>();
 
-        if (request.CheckList?.Any() ?? false)
+        var projectTypeIds = request.ProjectTypeIds ?? new List<long>();
+        foreach (var typeId in projectTypeIds)
         {
-            project.CheckLists = request.CheckList.Select(x => new ProjectCheckListItem
-            {
-                ParentId = project.Id,
-                ItemId = x.ItemId,
-                Priority = x.Priority,
-                Title = x.Title,
-                CheckListCategory = CheckListCategories.Project
-            }).ToList();
+            project.ProjectProjectTypes.Add(new ProjectProjectType { ProjectTypeId = typeId });
         }
 
-        if (request.Materials?.Any() ?? false)
+        if (request.ProjectTimes?.Any() ?? false)
         {
-            request.Materials.ForEach(x => project.ProjectExpenses.Add(new ProjectExpense
-            {
-                Description = x.Desc,
-                Id = x.Id ?? 0,
-                ItemId = x.Material.Id,
-                Title = x.Material.Title,
-                Price = x.Expense,
-                ProjectExpenseType = Domain.Enums.ProjectExpenseTypes.Material
-            }));
+            var isToman = (await mediator.Send(new GetSettingQuery(SettingKeys.IsToman), ct)) == "1";
+            var teamUserIds = ProjectTimeBuilder.CollectTeamUserIds(request.ProjectTimes);
+            var teamUserRoles = teamUserIds.Length == 0
+                ? new List<UserRole>()
+                : await uow.UserRoles.Where(x => teamUserIds.Contains(x.UserId)).ToListAsync(ct);
+            project.ProjectTimes = ProjectTimeBuilder.Build(
+                0,
+                0,
+                request.ProjectTimes,
+                teamUserRoles,
+                isToman);
         }
 
-        if (request.Locations?.Any() ?? false)
-        {
-            request.Locations.ForEach(x => project.ProjectExpenses.Add(new ProjectExpense
-            {
-                Description = x.Desc,
-                Id = x.Id ?? 0,
-                ItemId = x.Location.Id,
-                Title = x.Location.Title,
-                Price = x.Expense,
-                ProjectExpenseType = Domain.Enums.ProjectExpenseTypes.Location
-            }));
-        }
-
-        if (request.Beneficiaries?.Any() ?? false)
-        {
-            request.Beneficiaries.ForEach(x => project.ProjectExpenses.Add(new ProjectExpense
-            {
-                Description = x.Desc,
-                Id = x.Id ?? 0,
-                ItemId = x.Beneficiary.Id,
-                Title = x.Beneficiary.Title,
-                Price = x.Expense,
-                ProjectExpenseType = Domain.Enums.ProjectExpenseTypes.Beneficiary
-            }));
-        }
-
-        if (request.Photos?.Any() ?? false)
-        {
-            if (request.Photos.Any(x => x.NeedUpload))
-                project.SubmitStatus = Domain.Enums.ProjectSubmitStatus.Draft;
-
-            foreach (var photo in request.Photos.Where(x => !x.NeedUpload))
-            {
-                project.ProjectFiles.Add(new ProjectFile
-                {
-                    Description = photo.Desc,
-                    Id = photo.Id ?? 0,
-                    Title = photo.Code,
-                    WorkerId = photo.Worker?.Id,
-                    ProjectFileType = Domain.Enums.ProjectFileTypes.Picture
-                });
-            }
-        }
-
-        if (request.Videos?.Any() ?? false)
-        {
-            request.Videos.ForEach(x => project.ProjectFiles.Add(new ProjectFile
-            {
-                Description = x.Desc,
-                Id = x.Id ?? 0,
-                Title = x.Code,
-                WorkerId = x.Worker.Id,
-                ProjectFileType = Domain.Enums.ProjectFileTypes.Video
-            }));
-        }
 
         uow.Projects.Add(project);
+
 
         var saveResult = await uow.SaveChangesAsync(ct);
         if (!saveResult.Success)
@@ -175,22 +137,25 @@ public class CreateProjectCommandHandler(
                 .Where(x => x.Id == request.ScheduleId.Value)
                 .SingleAsync(ct);
             schedule.ProjectId = project.Id;
+
+            var scheduleDeposits = schedule.Transactions.Where(x => x.PayRegard == PayRegards.ScheduleDeposit && x.ProjectId == null).ToList();
+            foreach (var scheduleDeposit in scheduleDeposits)
+            {
+                scheduleDeposit.ProjectId = project.Id;
+            }
         }
 
-        if (project.SubmitStatus == ProjectSubmitStatus.Submitted)
+        project.AddDomainEvent(new CreateOrUpdateProjectEvent
         {
-            project.AddDomainEvent(new CreateOrUpdateProjectEvent
+            IsCreate = true,
+            ProjectId = project.Id,
+            ProjectStartDates = project.ProjectTimes.Select(x => new ProjectStartDateChangesEvent
             {
-                IsCreate = true,
-                ProjectId = project.Id,
-                StartDate = project.StartDate,
-                HasNewBeneficiaries = request.Beneficiaries?.Any() ?? false
-            });
-        }
-        else
-        {
-            //will handle in SubmitProjectCommandHandler
-        }
+                IsStartDateChanged = true,
+                StartDate = x.Date
+            }).ToList()
+        });
+
 
         saveResult = await uow.SaveChangesAsync(ct);
 

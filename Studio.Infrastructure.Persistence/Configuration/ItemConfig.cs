@@ -36,5 +36,28 @@ public class ItemConfig : IEntityTypeConfiguration<Item>
             .WithMany(dt => dt.Items)
             .HasForeignKey(d => d.CategoryId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Existing self-reference (checklist sub-items) maps to the convention shadow FK "ItemId".
+        // Configure it explicitly so the new Parent/DefaultProjectType relations below don't get
+        // paired with SubItems by convention.
+        entity
+            .HasMany(d => d.SubItems)
+            .WithOne()
+            .HasForeignKey("ItemId")
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Hall -> Location
+        entity
+            .HasOne(d => d.Parent)
+            .WithMany()
+            .HasForeignKey(d => d.ParentId)
+            .OnDelete(DeleteBehavior.NoAction);
+
+        // Hall -> default Project Type
+        entity
+            .HasOne(d => d.DefaultProjectType)
+            .WithMany()
+            .HasForeignKey(d => d.DefaultProjectTypeId)
+            .OnDelete(DeleteBehavior.NoAction);
     }
 }

@@ -44,7 +44,7 @@ public class DeleteScheduleCommandHandler(IStudioUnitOfWork uow) : IRequestHandl
         //    var notification = new Notification
         //    {
         //        Text = text,
-        //        SentAt = DateTime.UtcNow,
+        //        SentAt = DateTime.Now,
         //        IsSms = true,
         //        IsEmail = false
         //    };

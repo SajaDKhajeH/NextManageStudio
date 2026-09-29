@@ -44,7 +44,6 @@ public class AssignDataPermissionCommandHandler(IStudioUnitOfWork uow)
             permission.CanGoNext = requestPermission.CanGoNext;
             permission.CanGoPre = requestPermission.CanGoPre;
             permission.DiscountPercent = requestPermission.DiscountPercent;
-            uow.DataPermissions.Update(permission);
         }
 
         var res = await uow.SaveChangesAsync(ct);

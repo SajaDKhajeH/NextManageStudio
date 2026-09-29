@@ -7,8 +7,9 @@ namespace Studio.Application.Features.ProjectWorker.Command.CreateWorkerDesc;
 public class CreateWorkerDescCommandHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService) :
     IRequestHandler<CreateWorkerDescCommand, Result>
 {
-    public async Task<Result> Handle(CreateWorkerDescCommand request, CancellationToken cancellationToken)
+    public async Task<Result> Handle(CreateWorkerDescCommand request, CancellationToken ct)
     {
+        /*
         #region Authorize
         if (!currentUserService.Role.IsStaffTeam())
         {
@@ -18,7 +19,7 @@ public class CreateWorkerDescCommandHandler(IStudioUnitOfWork uow, ICurrentUserS
                 var designerId = currentUserService.UserId;
                 bool canAddDesc = await uow.Projects
                     .Where(x => x.Id == request.ProjectId && x.DesignerId != null && x.DesignerId == designerId)
-                    .AnyAsync(cancellationToken);
+                    .AnyAsync(ct);
                 if (!canAddDesc)
                 {
                     return Result.Failed(UnAuthorizeText);
@@ -29,7 +30,7 @@ public class CreateWorkerDescCommandHandler(IStudioUnitOfWork uow, ICurrentUserS
                 var editorId = currentUserService.UserId;
                 bool canAddDesc = await uow.Projects
                     .Where(x => x.Id == request.ProjectId && x.EditorId != null && x.EditorId == editorId)
-                    .AnyAsync(cancellationToken);
+                    .AnyAsync(ct);
                 if (!canAddDesc)
                 {
                     return Result.Failed(UnAuthorizeText);
@@ -46,10 +47,10 @@ public class CreateWorkerDescCommandHandler(IStudioUnitOfWork uow, ICurrentUserS
         var projectDesc = new ProjectDesc(request.ProjectId, request.Desc);
         uow.ProjectDescs.Add(projectDesc);
 
-        var result = await uow.SaveChangesAsync(cancellationToken);
+        var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
             return Result.Failed(result.Message);
-
+        */
         return Result.Ok();
     }
 }

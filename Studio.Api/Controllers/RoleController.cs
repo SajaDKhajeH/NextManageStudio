@@ -16,6 +16,7 @@ public class RoleController : BaseController
        => await Mediator.Send(assignRoleCommand, ct);
 
     [HttpGet]
-    public async Task<ActionResult<List<GetAllRolesDto>>> GetAllRoles([FromQuery] GetAllRolesQuery query, CancellationToken ct)
+    public async Task<ActionResult<List<GetAllRolesDto>>> GetAllRoles([FromQuery] GetAllRolesQuery query,
+        CancellationToken ct)
         => await Mediator.Send(query, ct);
 }

@@ -1,15 +1,4 @@
-﻿using System;
-using System.Data;
-using System.Threading.Channels;
-using Dapper;
-using MediatR;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Studio.Application.Common;
-
-namespace Studio.Infrastructure.BackgroundServices.Scheduling;
+﻿namespace Studio.Infrastructure.BackgroundServices.Scheduling;
 
 public sealed class BirthdayScheduler //: BackgroundService
 {
@@ -65,8 +54,8 @@ public sealed class BirthdayScheduler //: BackgroundService
     //        {
     //            // تاریخ محلی تِنَنت
     //            //var timeZone = TimeZoneInfo.FindSystemTimeZoneById(t.TimeZoneId);
-    //            //var nowLocal = TimeZoneInfo.ConvertTime(DateTime.UtcNow, timeZone);
-    //            var nowLocal = DateTime.UtcNow;
+    //            //var nowLocal = TimeZoneInfo.ConvertTime(DateTime.Now, timeZone);
+    //            var nowLocal = DateTime.Now;
     //            var jobDate = DateOnly.FromDateTime(nowLocal);
 
     //            var cmd = new Studio.Application.Features.Notification.Commands.QueueBirthdayGreetings.QueueBirthdayGreetingsCommand(JobDate: jobDate);

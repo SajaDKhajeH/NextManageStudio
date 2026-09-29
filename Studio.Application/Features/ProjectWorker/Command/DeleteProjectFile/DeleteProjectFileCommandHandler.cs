@@ -10,22 +10,23 @@ public class DeleteProjectFileCommandHandler(
 {
     public async Task<Result> Handle(DeleteProjectFileCommand request, CancellationToken ct)
     {
-        var projectFile = await uow.ProjectFiles.FindAsync(request.ProjectFileId, ct);
+        //TODO:
+        //var projectFile = await uow.ProjectFiles.FindAsync(request.ProjectFileId, ct);
 
-        if (projectFile == null)
-        {
-            return Result.Failed("فایل پروژه با این شناسه یافت نشد!");
-        }
+        //if (projectFile == null)
+        //{
+        //    return Result.Failed("فایل پروژه با این شناسه یافت نشد!");
+        //}
 
-        if (currentUserService.Role != Domain.Enums.Roles.Admin)
-        {
-            if (projectFile.WorkerId == currentUserService.UserId)
-            {
-                return Result.Failed("شما فقط اجازه حذف تصاویری که ثبت کننده آن خودتان هستید را دارید");
-            }
-        }
+        //if (currentUserService.Role != Domain.Enums.Roles.Admin)
+        //{
+        //    if (projectFile.WorkerId == currentUserService.UserId)
+        //    {
+        //        return Result.Failed("شما فقط اجازه حذف تصاویری که ثبت کننده آن خودتان هستید را دارید");
+        //    }
+        //}
 
-        projectFile.WorkerFileId = null;
+        //projectFile.WorkerFileId = null;
 
         var result = await uow.SaveChangesAsync(ct);
         return result;

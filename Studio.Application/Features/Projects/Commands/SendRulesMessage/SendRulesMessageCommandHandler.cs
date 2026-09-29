@@ -1,8 +1,6 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos;
 using Studio.Application.Dtos.ShortUrl;
-using Studio.Application.Features.Notification.Commands.CreatePaymentNotification;
-using Studio.Application.Features.Projects.Commands.SendMessage;
 using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
 using Studio.Domain.Enums;
@@ -29,18 +27,23 @@ public class SendRulesMessageCommandHandler(
             return Result<List<Result>>.Failed("سرویس پیامک برای شما فعال نیست");
         }
 
-        var projectId = request.ProjectIds[0];
+        var projectId = request.ProjectIds?.FirstOrDefault();
+
+        if ((projectId ?? 0) == 0)
+        {
+            return Result<List<Result>>.Failed("شناسه پروژه ارسال نشده!");
+        }
 
         var project = await uow.Projects
-            .Include(x => x.ProjectType)
+            .Include(x => x.ProjectProjectTypes)
             .Where(x => x.Id == projectId)
             .Select(x => new
             {
                 x.Id,
                 x.FamilyId,
                 x.TenantId,
-                x.StartDate,
-                ProjectTypeTitle = x.ProjectType.Title
+                //x.StartDate,//TODO:?
+                ProjectTypeTitle = string.Join(",", x.ProjectProjectTypes.Select(y => y.ProjectType.Title))
             }).SingleOrDefaultAsync(ct);
         if (project == null)
         {
@@ -118,20 +121,19 @@ public class SendRulesMessageCommandHandler(
                 [NotificationPlaceholder.PersonTitle] = person.PersonTitle,
                 [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle,
                 [NotificationPlaceholder.ProjectType] = project.ProjectTypeTitle,
-                [NotificationPlaceholder.ProjectStartDate] = project.StartDate
+                //[NotificationPlaceholder.ProjectStartDate] = project.StartDate//TODO:?
             };
             var text = renderer.Render(request.Message, values);
 
-            var notif = new Domain.Entities.Notification
-            {
-                Text = text,
-                Mobile = person.Mobile,
-                IsSms = true,
-                SendAt = DateTime.Now,
-                PersonId = person.Id,
-                TenantId = project.TenantId,
-                ProjectId = project.Id
-            };
+            var notif = Domain.Entities.Notification.ForProject
+            (
+                tenantId: project.TenantId,
+                mobile: person.Mobile,
+                text: text,
+                personId: person.Id,
+                templateId: null,
+                projectId: project.Id
+            );
             uow.Notifications.Add(notif);
 
             var notifSaveRes = await uow.SaveChangesAsync(ct);
@@ -141,15 +143,12 @@ public class SendRulesMessageCommandHandler(
                 if (sendSMSRes.Success)
                 {
                     var data = sendSMSRes.Data;
-                    notif.SentTime = DateTime.Now;
-                    notif.SuccessId = data.MessageId;
-                    notif.Cost = data.Cost;
+                    notif.SetSuccess(data.MessageId, data.Cost);
                     res.Success = true;
                 }
                 else
                 {
-                    notif.FailedTime = DateTime.Now;
-                    notif.FailedText = sendSMSRes.Message;
+                    notif.SetFailed(sendSMSRes.Message);
                     res = new Result()
                     {
                         Success = false,

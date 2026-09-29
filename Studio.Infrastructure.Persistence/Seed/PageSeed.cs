@@ -152,6 +152,16 @@ internal static class PageSeed
             <path d='M3 3v7.126l6 2.753V10h9V5h-9V3H3zm9 8.126L8 8v8.126l4 1.834v1.04c-3.753-.679-4-5.018-4-5.018zm7 8.667v-2.667H8v2.667h11zm3 0h-2v-2.667c0-.527.472-.971 1-.973 0 0 1 .002 1 .973v2.667z' fill='black'/>
         </svg>
     </span>
+</span>"},
+            new Page { Id = ((short)Pages.AlbumSteps), Title = "آماده سازی آلبوم", Name = "DesignerProcessAlbum.aspx", Priority = 29, ShowOnMenu = true ,Icon=@"<span class='menu-icon'>
+    <span class='svg-icon svg-icon-2'>
+        <!-- Icon: Album Editing -->
+<svg width='24' height='24' viewBox='0 0 24 24' fill='none'>
+  <rect x='3' y='3' width='18' height='18' rx='2' stroke='black' stroke-width='2' fill='none'/>
+  <circle cx='8.5' cy='8.5' r='2' fill='black'/>
+  <path d='M3 17 L8 12 L12 16 L16 11 L21 16 V19 C21 20.1 20.1 21 19 21 H5 C3.9 21 3 20.1 3 19 Z' fill='black'/>
+</svg>
+    </span>
 </span>"}
         ];
     }

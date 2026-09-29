@@ -10,4 +10,19 @@ public class TenantContext
     /// https://localhost:57706
     /// </summary>
     public string Domain { get; set; } = string.Empty;
+    public string Protocol => "http://";
+    public bool IsDemo
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(Domain))
+                return false;
+            if (Domain.Contains("localhost"))
+                return true;
+            if (Domain.Contains("stage.studiomanagement.ir"))
+                return true;
+
+            return false;
+        }
+    }
 }

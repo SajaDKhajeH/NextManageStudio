@@ -1,8 +1,7 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos;
-using Studio.Application.Features.Projects.Commands.CreateProject;
 using Studio.Application.Features.Projects.Commands.Shared;
-using Studio.Application.Features.Projects.Dtos;
+using Studio.Application.Mappers;
 using Studio.Domain.Enums;
 using Studio.Domain.Repositories;
 using Studio.Shared.Extentions;
@@ -13,92 +12,120 @@ public class GetProjectQueryHandler(
     IStudioUnitOfWork uow,
     ISettingRepo settingRepo,
     ICurrentUserService currentUserService
-) : IRequestHandler<GetProjectQuery, Result<CreateProjectCommand>>
+) : IRequestHandler<GetProjectQuery, Result<GetProjectVM>>
 {
-    public async Task<Result<CreateProjectCommand>> Handle(GetProjectQuery request, CancellationToken ct)
+    public async Task<Result<GetProjectVM>> Handle(GetProjectQuery request, CancellationToken ct)
     {
+        var projectId = request.Id;
         var baseUrl = await settingRepo.GetBaseUrlAsync(ct);
-        var project = await uow.Projects
-            .Where(x => x.Id == request.Id)
-            .Select(x => new CreateProjectCommand
-            {
-                FamilyId = x.FamilyId,
-                ProjectTypeId = x.ProjectTypeId,
-                ProjectTitle = x.Title,
-                StartDate = x.StartDate,
-                EndDate = x.EndDate,
-                IsForce = x.IsForce,
-                DesignerId = x.DesignerId,
-                PhotoBaseDir = x.PicturesDirectory,
-                EditorId = x.EditorId,
-                VideoBaseDir = x.VideosDirectory,
-                Locations = x.ProjectExpenses.Where(x => x.ProjectExpenseType == ProjectExpenseTypes.Location)
-                    .Select(x => new ProjectLocationModel
-                    {
-                        Id = x.Id,
-                        Desc = x.Description,
-                        Expense = x.Price,
-                        Location = new ItemComboBoxDto { Id = x.ItemId, Title = x.Title }
-                    }).ToList(),
-                Materials = x.ProjectExpenses.Where(x => x.ProjectExpenseType == ProjectExpenseTypes.Material)
-                    .Select(x => new ProjectMaterialModel
-                    {
-                        Id = x.Id,
-                        Desc = x.Description,
-                        Expense = x.Price,
-                        Material = new ItemComboBoxDto { Id = x.ItemId, Title = x.Title }
-                    }).ToList(),
-                Beneficiaries = x.ProjectExpenses.Where(x => x.ProjectExpenseType == ProjectExpenseTypes.Beneficiary)
-                    .Select(x => new ProjectBeneficiaryModel
-                    {
-                        Id = x.Id,
-                        Desc = x.Description,
-                        Expense = x.Price,
-                        Beneficiary = new ItemComboBoxDto { Id = x.ItemId, Title = x.Title }
-                    }).ToList(),
-                Photos = x.ProjectFiles.Where(x => x.ProjectFileType == ProjectFileTypes.Picture)
-                    .Select(x => new ProjectFileItemModel
-                    {
-                        Id = x.Id,
-                        Desc = x.Description,
-                        Code = x.Title,
-                        FileId = x.FileId,
-                        Url = x.File == null || string.IsNullOrEmpty(baseUrl) ? "" : $"{baseUrl}{x.File.Path}",
-                        FileTitle = x.File == null ? "" : x.File.Title,
-                        Worker = new ItemComboBoxDto
-                        {
-                            Id = x.WorkerId ?? 0,
-                            Title = $"{x.Worker.FirstName} {x.Worker.LastName}"
-                        }
-                    }).ToList(),
-                Videos = x.ProjectFiles.Where(x => x.ProjectFileType == ProjectFileTypes.Video)
-                    .Select(x => new ProjectFileItemModel
-                    {
-                        Id = x.Id,
-                        Desc = x.Description,
-                        Code = x.Title,
-                        Worker = new ItemComboBoxDto
-                        {
-                            Id = x.WorkerId ?? 0,
-                            Title = $"{x.Worker.FirstName} {x.Worker.LastName}"
-                        }
-                    }).ToList(),
-                CheckList = x.CheckLists.Select(x => new ProjectCheckListDto
-                {
-                    Title = x.Title,
-                    DoneBy = x.DoneBy == null ? "-" : $"{x.DoneBy.FirstName} {x.DoneBy.LastName}",
-                    IsDone = x.IsDone,
-                    DoneTime = x.DoneTime == null ? "-" : x.DoneTime.Value.ToShamsiWithTime(),
-                    ItemId = x.ItemId,
-                    Priority = x.Priority
-                }).ToList(),
-                ContractDate = x.ContractDate,
-                HasContract = x.HasContract,
-                ContractUrl = x.ContractFileUrl
-            }).FirstOrDefaultAsync(ct);
-        if (project == null)
+        var x = await uow.Projects
+            .Where(x => x.Id == projectId)
+            .Include(x => x.Status)
+            .Include(x => x.ProjectProjectTypes)
+            .Include(x => x.ProjectTimes).ThenInclude(t => t.Albums).ThenInclude(a => a.Designer)
+            .Include(x => x.ProjectTimes).ThenInclude(t => t.Albums).ThenInclude(a => a.Size)
+            .Include(x => x.ProjectTimes).ThenInclude(t => t.Albums).ThenInclude(a => a.Type)
+            .Include(x => x.ProjectTimes).ThenInclude(t => t.Equipments).ThenInclude(a => a.Equipment)
+            .Include(x => x.ProjectTimes).ThenInclude(t => t.Staffs).ThenInclude(a => a.StaffUserRole).ThenInclude(u => u.User)
+            .Include(x => x.ProjectTimes).ThenInclude(t => t.Photos).ThenInclude(a => a.Designer)
+            .Include(x => x.ProjectTimes).ThenInclude(t => t.Videos).ThenInclude(a => a.Editor)
+            .Include(x => x.ProjectTimes).ThenInclude(t => t.Location)
+            .Include(x => x.ProjectTimes).ThenInclude(t => t.Hall)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(ct);
+
+
+        if (x == null)
         {
-            return Result<CreateProjectCommand>.Failed("پروژه با این شناسه یافت نشد!");
+            return Result<GetProjectVM>.Failed("پروژه با این شناسه یافت نشد!");
+        }
+
+        var project = new GetProjectVM
+        {
+            Description = x.Description,
+            AlbumDesignerStepId = x.AlbumDesignerStepId,
+            DesignerStepId = x.DesignerStepId,
+            EditorStepId = x.EditorStepId,
+            StepKey = x.Status.StepKey,
+            ProjectStatusId = x.StatusId,
+            FamilyId = x.FamilyId,
+            ProjectTypeIds = x.ProjectProjectTypes.Select(pt => pt.ProjectTypeId).ToList(),
+            ProjectTitle = x.Title,
+            ProjectCode = x.Code,
+            IsForce = x.IsForce,
+            ProjectTimes = x.ProjectTimes.Select(t => new ProjectTimeModel
+            {
+                Id = t.Id,
+                Date = t.Date,
+                Time = t.Time == null ? null : t.Time.Value.ToString(@"hh\:mm"),
+                RentalCost = t.LocationRentalCost.Amount,
+                Location = t.Location.ToCombo(),
+                Hall = t.Hall.ToCombo(),
+                EquipmentsActive = t.EquipmentsActive,
+                Equipments = t.Equipments
+                    .Select(m => new ProjectEquipmentModel
+                    {
+                        Id = m.Id,
+                        Desc = m.Description,
+                        Cost = m.Cost.Amount,
+                        Equipment = m.Equipment.ToCombo()
+                    }).ToList(),
+                StaffsActive = t.StaffsActive,
+                Team = t.Staffs
+                    .Select(bn => new ProjectBeneficiaryModel
+                    {
+                        Id = bn.Id,
+                        Fee = bn.Fee.Amount,
+                        Beneficiary = new ItemComboBoxDto
+                        {
+                            Id = uow.UserRoles.FirstOrDefault(y => y.Id == bn.StaffUserRoleId).UserId,
+                            Title = $"{bn.StaffUserRole.User.FirstName} {bn.StaffUserRole.User.LastName}"
+                        },
+                        Role = new ItemComboBoxDto
+                        {
+                            Id = uow.UserRoles.FirstOrDefault(y => y.Id == bn.StaffUserRoleId).RoleId,
+                            Title = $"{bn.StaffUserRole.User.FirstName} {bn.StaffUserRole.User.LastName}"
+                        },
+                    }).ToList(),
+                PhotosActive = t.PhotosActive,
+                Photos = t.Photos.Select(p => p.ToDto()).ToList(),
+                VideosActive = t.VideosActive,
+                Videos = t.Videos.Select(v => v.ToDto()).ToList(),
+                AlbumActive = t.AlbumActive,
+                Albums = t.Albums.Select(v => v.ToDto()).ToList(),
+            }).ToList(),
+        };
+
+
+        var lastSchedule = await uow.Schedules
+            .Where(x => x.ProjectId != null && x.ProjectId == projectId)
+            .OrderByDescending(x => x.MiladiDate)
+            .Select(x => new
+            {
+                x.Date,
+                Time = x.Time == null ? "" : x.Time.Value.ToTime()
+            }).FirstOrDefaultAsync(ct);
+
+        if (lastSchedule != null)
+        {
+            project.LastScheduleDate = lastSchedule.Date;
+            project.LastScheduleTime = lastSchedule.Time;
+        }
+
+        var lastPayment = await uow.Transactions
+            .Where(x => x.ProjectId != null && x.ProjectId == projectId)
+            .Where(x => x.BesPrice > 0)
+            .OrderByDescending(x => x.MiladiDate)
+            .Select(x => new
+            {
+                DateTime = x.MiladiDate.ToShamsiWithTime(),
+                Amount = x.BesPrice
+            }).FirstOrDefaultAsync(ct);
+
+        if (lastPayment != null)
+        {
+            project.LastPayDateTime = lastPayment.DateTime;
+            project.LastPayAmount = lastPayment.Amount;
         }
 
         #region CheckPermission
@@ -117,7 +144,7 @@ public class GetProjectQueryHandler(
 
             if (!projectTypeAccess.CanView)
             {
-                return Result<CreateProjectCommand>.Failed("شما مجوز مشاهده این نوع پروژه را ندارد!");
+                return Result<GetProjectVM>.Failed("شما مجوز مشاهده این نوع پروژه را ندارد!");
             }
         }
 
@@ -221,6 +248,53 @@ public class GetProjectQueryHandler(
 
         #endregion
 
-        return Result<CreateProjectCommand>.Ok(project);
+        #region Show Steps Buttons
+        if ((project.DesignerId ?? 0) > 0)
+        {
+            //project.StatusIdForChangeWorkerStep = await uow.ProjectStatuses
+            //        .Where(x => x.StepKey == Domain.Enums.ProjectStatuses.ReadyForWorking)
+            //        .Select(x => x.Id)
+            //        .FirstOrDefaultAsync(ct);
+            if (project.StepKey == Domain.Enums.ProjectStatuses.ReadyForWorking)
+            {
+                project.ShowDesignerSteps = true;
+            }
+        }
+
+        if ((project.EditorId ?? 0) > 0)
+        {
+            //if ((project.StatusIdForChangeWorkerStep ?? 0) <= 0)
+            //{
+            //    project.StatusIdForChangeWorkerStep = await uow.ProjectStatuses
+            //            .Where(x => x.StepKey == Domain.Enums.ProjectStatuses.ReadyForWorking)
+            //            .Select(x => x.Id)
+            //            .FirstOrDefaultAsync(ct);
+            //}
+            if (project.StepKey == Domain.Enums.ProjectStatuses.ReadyForWorking)
+            {
+                project.ShowEditorSteps = true;
+            }
+        }
+
+        if ((project.AlbumDesignerId ?? 0) > 0)
+        {
+            //project.StatusIdForChangeAlbumStep = await uow.ProjectStatuses
+            //        .Where(x => x.StepKey == Domain.Enums.ProjectStatuses.ReadyForAlbum)
+            //        .Select(x => x.Id)
+            //        .FirstOrDefaultAsync(ct);
+            if (project.StepKey == Domain.Enums.ProjectStatuses.ReadyForAlbum)
+            {
+                project.ShowAlbumDesignerSteps = true;
+            }
+        }
+        #endregion
+
+        project.CustomerDebitBalance = await uow.Transactions
+            .Where(x => x.FamilyId == project.FamilyId)
+            .SumAsync(y => y.BedPrice - y.BesPrice);
+
+        return Result<GetProjectVM>.Ok(project);
+
+
     }
 }

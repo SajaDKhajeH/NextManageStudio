@@ -6,7 +6,7 @@ namespace Studio.Domain.Entities;
 public class OnlinePayment : CreateableEntity
 {
     public OnlinePayment(long familyId,
-        long shortUrlId,
+        long? shortUrlId,
         decimal price,
         bool isToman,
         string clientJsonInfo,
@@ -27,7 +27,7 @@ public class OnlinePayment : CreateableEntity
     public Project Project { get; set; }
     public long? InvoiceId { get; set; }
     public Invoice Invoice { get; set; }
-    public long ShortUrlId { get; set; }
+    public long? ShortUrlId { get; set; }
     public ShortUrl ShortUrl { get; set; }
     public decimal Price { get; set; }
     public ClientPlatform ClientPlatform { get; set; }

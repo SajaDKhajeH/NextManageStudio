@@ -2,10 +2,10 @@
 
 namespace Studio.Application.Features.Projects.Commands.Shared;
 
-public class ProjectMaterialModel
+public class ProjectEquipmentModel
 {
     public long? Id { get; set; }
-    public decimal Expense { get; set; }
+    public decimal Cost { get; set; }
     public string Desc { get; set; }
-    public ItemComboBoxDto Material { get; set; }
+    public ItemComboBoxDto Equipment { get; set; }
 }

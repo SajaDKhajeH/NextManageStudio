@@ -13,15 +13,30 @@ public static class ConfigureServices
         this IServiceCollection services,
         IConfiguration configuration)
     {
+        SetCORSOrigins(services);
+
+        services.AddHttpContextAccessor();
+
+        AddAuthorization(services, configuration);
+
+        return services;
+    }
+
+    private static void SetCORSOrigins(IServiceCollection services)
+    {
         using var scope = services.BuildServiceProvider().CreateScope();
         var connectionFactory = scope.ServiceProvider.GetRequiredService<ISqlConnectionFactory>();
         var sql = "SELECT DomainName FROM base.Tenant WHERE Active=1";
         var db = connectionFactory.CreateOpenConnectionAsync(default).GetAwaiter().GetResult();
         var origins = db.Query<string>(sql).ToArray();//never be async
-        var o = new List<string>();
-        o.AddRange(origins.Select(x => $"http://{x}").ToArray());
-        o.AddRange(origins.Select(x => $"https://{x}").ToArray());
-        o.Add("http://localhost:57706");//"http://front.studiomanagement.ir"
+        var listValidOrigins = GetValidOrigins(origins);
+
+        sql = "SELECT WebsiteUrl FROM base.Tenant WHERE Active=1";
+        origins = db.Query<string>(sql).ToArray();//never be async
+        listValidOrigins.AddRange(GetValidOrigins(origins));
+
+        listValidOrigins = listValidOrigins.Distinct().ToList();
+
         services.AddCors(options =>
         {
             options.AddPolicy("TenantCORS",
@@ -29,17 +44,46 @@ public static class ConfigureServices
                 builder =>
                 {
 
-                    builder.WithOrigins(o.ToArray())
+                    builder.WithOrigins(listValidOrigins.ToArray())
                            .AllowAnyHeader()
                            .AllowAnyMethod()
                            .AllowCredentials(); //if working with cookie
                 });
         });
+    }
 
+    private static List<string> GetValidOrigins(string[] origins)
+    {
+        origins = origins.Select(NormalizeDomain).ToArray();
+        var o = new List<string>();
 
+        o.AddRange(origins.Select(x => $"http://{x}").ToArray());
+        o.AddRange(origins.Select(x => $"https://{x}").ToArray());
 
-        services.AddHttpContextAccessor();
+        o.AddRange(origins.Select(x => $"http://www.{x}").ToArray());
+        o.AddRange(origins.Select(x => $"https://www.{x}").ToArray());
 
+        return o;
+    }
+
+    private static string NormalizeDomain(string url)
+    {
+        try
+        {
+            if (url.Contains("localhost"))
+                return url;
+
+            var uri = new Uri(url);
+            return uri.Host;
+        }
+        catch
+        {
+            return url;
+        }
+    }
+
+    private static void AddAuthorization(IServiceCollection services, IConfiguration configuration)
+    {
         var jwtSettings = configuration.GetSection("JwtSettings");
         var secretKey = jwtSettings["Secret"];
 
@@ -79,10 +123,6 @@ public static class ConfigureServices
             options.AddPolicy("Admin", policy =>
                 policy.RequireRole("Admin"));
         });
-
         services.AddSingleton<Helpers.JwtTokenHelper>();
-
-
-        return services;
     }
 }

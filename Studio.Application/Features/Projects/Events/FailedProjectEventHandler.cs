@@ -1,4 +1,5 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Domain.Entities.Invoices;
 
 namespace Studio.Application.Features.Projects.Events;
 
@@ -45,21 +46,33 @@ internal class FailedProjectEventHandler : INotificationHandler<FailedProjectEve
         {
             foreach (var user in failedProjectNotif.NotificationTemplate.Users)
             {
-                await SendSmsAsync(user.Mobile, user.Id, text, ct);
+                await SendSmsAsync(
+                    user.Mobile,
+                    user.Id,
+                    text,
+                    failedProjectNotif.NotificationTemplate.Id,
+                    notification.ProjectId,
+                    ct);
             }
         }
     }
-    private async Task SendSmsAsync(string mobile, long personId, string text, CancellationToken ct)
+    private async Task SendSmsAsync(
+        string mobile,
+        long personId,
+        string text,
+        long templateId,
+        long projectId,
+        CancellationToken ct)
     {
-        var notif = new Domain.Entities.Notification
-        {
-            Text = text,
-            Mobile = mobile,
-            IsSms = true,
-            SendAt = DateTime.Now,
-            PersonId = personId,
-            TenantId = _currentTenantService.CurrentTenant.TenantId,
-        };
+        var notif = Domain.Entities.Notification.ForProject
+        (
+            tenantId: _currentTenantService.CurrentTenant.TenantId,
+            mobile: mobile,
+            text: text,
+            personId: personId,
+            templateId: templateId,
+            projectId: projectId
+        );
         _uow.Notifications.Add(notif);
 
         var notifSaveRes = await _uow.SaveChangesAsync(ct);
@@ -69,14 +82,11 @@ internal class FailedProjectEventHandler : INotificationHandler<FailedProjectEve
             if (sendSMSRes.Success)
             {
                 var data = sendSMSRes.Data;
-                notif.SentTime = DateTime.Now;
-                notif.SuccessId = data.MessageId;
-                notif.Cost = data.Cost;
+                notif.SetSuccess(data.MessageId, data.Cost);
             }
             else
             {
-                notif.FailedTime = DateTime.Now;
-                notif.FailedText = sendSMSRes.Message;
+                notif.SetFailed(sendSMSRes.Message);
             }
             await _uow.SaveChangesAsync(ct);
         }

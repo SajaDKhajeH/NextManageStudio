@@ -30,7 +30,7 @@ public class ProjectRulesAcceptanceCreateCommandHandler(
 
         if (shortUrl.ExpiresAt != null)
         {
-            if (DateTime.UtcNow > shortUrl.ExpiresAt)
+            if (DateTime.Now > shortUrl.ExpiresAt)
             {
                 return Result.Failed("لینک منقضی شده است!");
             }
@@ -58,25 +58,28 @@ public class ProjectRulesAcceptanceCreateCommandHandler(
 
         if ((json.ProjectId ?? 0) > 0)
         {
-            var project = await uow.Projects
-                .Where(x => x.Id == json.ProjectId)
-                .Select(x => new { x.ProjectTypeId })
-                .SingleOrDefaultAsync(ct);
+            //TODO:
+            //var project = await uow.Projects
+            //    .Where(x => x.Id == json.ProjectId)
+            //    .Select(x => new { x.ProjectTypeId })
+            //    .SingleOrDefaultAsync(ct);
 
-            if (project == null)
-            {
-                return Result.Failed("پروژه ای با این شناسه یافت نشد!");
-            }
+            //if (project == null)
+            //{
+            //    return Result.Failed("پروژه ای با این شناسه یافت نشد!");
+            //}
 
-            var accepted = await uow.ProjectAcceptedRules
-                .Where(x => x.ProjectId == json.ProjectId && x.CustomerId == json.CustomerId)
-                .AnyAsync(ct);
-            if (accepted)
-            {
-                return Result.Failed("قوانین را قبلاً تأیید کردید!");
-            }
+            //var accepted = await uow.ProjectAcceptedRules
+            //    .Where(x => x.ProjectId == json.ProjectId && x.CustomerId == json.CustomerId)
+            //    .AnyAsync(ct);
+            //if (accepted)
+            //{
+            //    return Result.Failed("قوانین را قبلاً تأیید کردید!");
+            //}
 
-            projectTypeId = project.ProjectTypeId;
+            //projectTypeId = project.ProjectTypeId;
+
+            projectTypeId = 0;
         }
         if ((json.ScheduleId ?? 0) > 0)
         {

@@ -1,10 +1,15 @@
 ﻿using Studio.Domain.Entities.Invoices;
+using Studio.Domain.Entities.Tags;
 using Studio.Domain.Events;
 
 namespace Studio.Domain.Entities;
 
 public class Family : BaseEntity
 {
+    public Family()
+    {
+        Guid = Guid.NewGuid();
+    }
     public Guid Guid { get; set; }
     public long? FatherId { get; set; }
     public Person Father { get; set; }
@@ -18,10 +23,12 @@ public class Family : BaseEntity
     public string Address { get; set; }
     public string Tel { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
+    public bool RequireSettlementForMediaApproval { get; set; }
 
     public virtual ICollection<Invoice> Invoices { get; set; }
     public virtual ICollection<Child> Children { get; set; }
     public virtual ICollection<Transaction> Transactions { get; set; }
+    public virtual ICollection<FamilyTag> FamilyTags { get; set; }
 
 
 

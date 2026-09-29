@@ -170,13 +170,14 @@ public class ExcelExportService : IExportService
 
         var projects = await _uow.Projects
             .IgnoreQueryFilters()
-            .Include(x => x.ProjectType)
+            //.Include(x => x.ProjectType)//TODO:
             .Include(x => x.Family)
-            .Include(x => x.Designer)
-            .Include(x => x.Editor)
+            //.Include(x => x.Designer)//TODO:
+            //.Include(x => x.Editor)//TODO:
             .Include(x => x.Status)
-            .Include(x => x.ProjectFiles)
-            .Include(x => x.ProjectExpenses)
+            //.Include(x => x.ProjectFiles)//TODO:
+            //.Include(x => x.ProjectExpenses)//TODO:
+            .Include(x => x.ProjectTimes)
             .Where(x => x.TenantId == tenantId)
             .Where(x => !x.Deleted)
             .ToListAsync(ct);
@@ -185,9 +186,8 @@ public class ExcelExportService : IExportService
 
         foreach (var p in projects)
         {
-            var files = p.ProjectFiles.ToList();
-            var beneficiaries = p.ProjectExpenses
-                .Where(x => x.ProjectExpenseType == ProjectExpenseTypes.Beneficiary)
+            var files = p.ProjectTimes.SelectMany(x => x.Photos).ToList();
+            var beneficiaries = p.ProjectTimes.SelectMany(x => x.Staffs)
                 .ToList();
 
             int maxRows = Math.Max(files.Count, beneficiaries.Count);
@@ -197,16 +197,17 @@ public class ExcelExportService : IExportService
 
             for (int i = 0; i < maxRows; i++)
             {
+                //TODO:
                 var file = i < files.Count ? files[i] : null;
                 var ben = i < beneficiaries.Count ? beneficiaries[i] : null;
 
-                ws.Cells[row, 10].Value = file?.ProjectFileType.ToString();
-                ws.Cells[row, 11].Value = file?.Title;
-                ws.Cells[row, 12].Value = file?.Description;
+                //ws.Cells[row, 10].Value = file?.ProjectFileType.ToString();
+                //ws.Cells[row, 11].Value = file?.Title;
+                //ws.Cells[row, 12].Value = file?.Description;
 
-                ws.Cells[row, 13].Value = ben?.Title;
-                ws.Cells[row, 14].Value = ben?.Price;
-                ws.Cells[row, 15].Value = ben?.Description;
+                //ws.Cells[row, 13].Value = ben?.Title;
+                //ws.Cells[row, 14].Value = ben?.Price;
+                //ws.Cells[row, 15].Value = ben?.Description;
 
                 row++;
             }
@@ -214,18 +215,19 @@ public class ExcelExportService : IExportService
             // Fill project main info (merged)
             ws.Cells[startRow, 1].Value = p.Id;
             ws.Cells[startRow, 2].Value = p.Title;
-            ws.Cells[startRow, 3].Value = p.ProjectType?.Title;
-            ws.Cells[startRow, 4].Value = p.StartDate;
-            ws.Cells[startRow, 5].Value = p.EndDate;
+            //ws.Cells[startRow, 3].Value = p.ProjectType?.Title;//TODO:
+            ws.Cells[startRow, 4].Value = string.Join("-", p.ProjectTimes.Select(x => x.Date));//TODO: ?
+            ws.Cells[startRow, 5].Value = "-";//TODO: ?
             ws.Cells[startRow, 6].Value = p.Family?.Title;
-            if (p.Designer != null)
-            {
-                ws.Cells[startRow, 7].Value = $"{p.Designer.FirstName} {p.Designer.LastName}";
-            }
-            if (p.Editor != null)
-            {
-                ws.Cells[startRow, 8].Value = $"{p.Editor.FirstName} {p.Editor.LastName}";
-            }
+            //TODO: ?
+            //if (p.Designer != null)
+            //{
+            //    ws.Cells[startRow, 7].Value = $"{p.Designer.FirstName} {p.Designer.LastName}";
+            //}
+            //if (p.Editor != null)
+            //{
+            //    ws.Cells[startRow, 8].Value = $"{p.Editor.FirstName} {p.Editor.LastName}";
+            //}
             ws.Cells[startRow, 9].Value = p.Status?.Title;
 
             // Merge project info columns

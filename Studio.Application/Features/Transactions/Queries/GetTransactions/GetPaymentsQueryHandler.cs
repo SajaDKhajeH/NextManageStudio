@@ -53,7 +53,8 @@ public class GetPaymentsQueryHandler(IStudioUnitOfWork uow, ICurrentTenantServic
         var totalCount = await paymentsQuery.CountAsync(ct);
 
         var payments = await paymentsQuery
-            .OrderByDescending(f => f.CreationTime)
+            .OrderByDescending(f => f.Date)
+            .ThenByDescending(f => f.MiladiDate)
             .Skip(request.PageIndex * request.PageSize)
             .Take(request.PageSize)
             .Select(x => new

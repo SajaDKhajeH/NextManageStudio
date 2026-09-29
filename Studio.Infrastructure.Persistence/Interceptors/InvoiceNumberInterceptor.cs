@@ -17,9 +17,16 @@ public class InvoiceNumberInterceptor(ICurrentTenantService tenantService) : Sav
         {
             if (entry.Entity is Invoice entity && entry.State == EntityState.Added)
             {
-                var invoiceCount = await context.Set<Invoice>()
-                        .CountAsync(i => i.TenantId == tenantService.CurrentTenant.TenantId, cancellationToken);
-                entity.InvoiceNumber = invoiceCount + 1;
+                int invoiceNumber = 1;
+                var tenantId = tenantService.CurrentTenant.TenantId;
+                if (await context.Set<Invoice>().AnyAsync(i => i.TenantId == tenantId, cancellationToken))
+                {
+                    invoiceNumber = await context.Set<Invoice>()
+                            .Where(i => i.TenantId == tenantId)
+                            .MaxAsync(i => i.InvoiceNumber, cancellationToken);
+                    invoiceNumber++;
+                }
+                entity.InvoiceNumber = invoiceNumber;
             }
         }
 
