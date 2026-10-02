@@ -1,7 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Studio.Application.Common;
+using Studio.Application.Dtos.ShortUrl;
+using Studio.Domain.Entities;
+using Studio.Domain.Models;
 using Studio.Domain.Repositories;
 using Studio.Shared.Constants;
+using System.Text.Json;
 
 namespace Studio.Infrastructure.Persistence.Repositories;
 
@@ -67,5 +71,63 @@ public class SettingRepo(IStudioUnitOfWork uow) : ISettingRepo
         }
 
         return true;
+    }
+
+    public async Task<TenantUiConfig> GetUiConfigAsync(int tenantId, CancellationToken ct)
+    {
+        var json = await uow.Settings
+            .IgnoreQueryFilters()
+            .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.UiConfig)
+            .Select(x => x.Value)
+            .SingleOrDefaultAsync(ct);
+
+        if (string.IsNullOrEmpty(json))
+            return new TenantUiConfig { ProjectTabs = [.. ProjectTabs.All] };
+
+        return JsonSerializer.Deserialize<TenantUiConfig>(json)
+               ?? new TenantUiConfig { ProjectTabs = [.. ProjectTabs.All] };
+    }
+
+    public async Task SaveUiConfigAsync(int tenantId, TenantUiConfig config, CancellationToken ct)
+    {
+        var setting = await uow.Settings
+            .IgnoreQueryFilters()
+            .SingleOrDefaultAsync(x => x.TenantId == tenantId && x.Key == SettingKeys.UiConfig, ct);
+
+        var json = JsonSerializer.Serialize(config);
+
+        if (setting is null)
+        {
+            uow.Settings.Add(new Setting
+            {
+                TenantId = tenantId,
+                Key = SettingKeys.UiConfig,
+                Value = json
+            });
+        }
+        else
+        {
+            setting.Value = json;
+        }
+
+        await uow.SaveChangesAsync(ct);
+    }
+
+    public async Task<T?> GetJsonSettingAsync<T>(string key, CancellationToken ct)
+    {
+        string? json = await uow.Settings
+          .Where(x => x.Key == key)
+          .Select(x => x.Value)
+          .SingleOrDefaultAsync(ct);
+
+        if (string.IsNullOrEmpty(json))
+        {
+            return default(T);
+        }
+        JsonSerializerOptions JsonOptions = new()
+        {
+            PropertyNameCaseInsensitive = true
+        };
+        return JsonSerializer.Deserialize<T?>(json, JsonOptions);
     }
 }

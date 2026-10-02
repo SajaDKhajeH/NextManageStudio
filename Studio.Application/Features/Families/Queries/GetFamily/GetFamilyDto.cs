@@ -1,4 +1,5 @@
-﻿using Studio.Domain.Enums;
+﻿using Studio.Domain.Entities;
+using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Families.Queries.GetFamily;
 
@@ -13,6 +14,7 @@ public class GetFamilyDto
     public string Desc { get; set; }
     public string MarriageDate { get; set; }
     public long? DiscoveryMethodId { get; set; }
+    public bool RequireSettlementForMediaApproval { get; set; }
     public List<ChildForFamilyDto> Children { get; set; }
 }
 public record ChildForFamilyDto(long Id, string Name, string BirthDate, Gender Gender, long? HospitalId);

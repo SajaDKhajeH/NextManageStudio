@@ -42,10 +42,12 @@ public class FamilyConfig : IEntityTypeConfiguration<Family>
         .HasMaxLength(500)
         .HasDefaultValue(string.Empty);
 
-
-
         entity.Property(e => e.MarriageDateMiladi)
             .HasColumnType("datetime2(0)")
             .IsRequired(false);
+
+        entity.Property(f => f.RequireSettlementForMediaApproval)
+            .IsRequired(true)
+            .HasDefaultValue(true);
     }
 }

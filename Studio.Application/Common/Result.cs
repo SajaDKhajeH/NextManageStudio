@@ -12,9 +12,13 @@ public class Result
     public Result()
       => Success = true;
 
-    public Result(string message)
+    public Result(string message) : this(false, message)
     {
-        Success = false;
+    }
+
+    public Result(bool success, string message)
+    {
+        Success = success;
         Message = message;
     }
 
@@ -23,6 +27,9 @@ public class Result
 
     public static Result Ok()
         => new();
+
+    public static Result Ok(string msg)
+        => new(true, msg);
 }
 public class Result<T> : Result
 {

@@ -22,12 +22,20 @@ public class ProjectWorkerController : BaseController
         return await Mediator.Send(query, ct);
     }
     [HttpPut]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
+    public async Task<ActionResult<Result>> AlbumDesignerSetCheckListDone(WorkerCheckListDoneCommand query, CancellationToken ct)
+    {
+        query.Category = Domain.Enums.CheckListCategories.ProjectAlbumStep;
+        return await Mediator.Send(query, ct);
+    }
+    [HttpPut]
     [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam}")]
     public async Task<ActionResult<Result>> EditorSetCheckListDone(WorkerCheckListDoneCommand query, CancellationToken ct)
     {
         query.Category = Domain.Enums.CheckListCategories.ProjectEditorStep;
         return await Mediator.Send(query, ct);
     }
+
     [HttpPatch]
     [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
     public async Task<ActionResult<Result>> ChangeDesignerStep(ChangeProjectWorkerStepCommand command, CancellationToken ct)
@@ -35,6 +43,15 @@ public class ProjectWorkerController : BaseController
         command.Category = Domain.Enums.CheckListCategories.ProjectDesignerStep;
         return await Mediator.Send(command, ct);
     }
+
+    [HttpPatch]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
+    public async Task<ActionResult<Result>> ChangeAlbumStep(ChangeProjectWorkerStepCommand command, CancellationToken ct)
+    {
+        command.Category = Domain.Enums.CheckListCategories.ProjectAlbumStep;
+        return await Mediator.Send(command, ct);
+    }
+
     [HttpPatch]
     [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam}")]
     public async Task<ActionResult<Result>> ChangeEditorStep(ChangeProjectWorkerStepCommand command, CancellationToken ct)
@@ -50,6 +67,13 @@ public class ProjectWorkerController : BaseController
         return await Mediator.Send(query, ct);
     }
     [HttpGet]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
+    public async Task<ActionResult<Result<List<GetAllProjectsWithDetailForWorkerVM>>>> GetAllProjectsWithDetailForAlbumDesigner([FromQuery] GetAllProjectsWithDetailForWorkerQuery query, CancellationToken ct)
+    {
+        query.Category = Domain.Enums.CheckListCategories.ProjectAlbumStep;
+        return await Mediator.Send(query, ct);
+    }
+    [HttpGet]
     [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam}")]
     public async Task<ActionResult<Result<List<GetAllProjectsWithDetailForWorkerVM>>>> GetAllProjectsWithDetailForEditor([FromQuery] GetAllProjectsWithDetailForWorkerQuery query, CancellationToken ct)
     {
@@ -61,6 +85,13 @@ public class ProjectWorkerController : BaseController
     public async Task<ActionResult<Result<List<GetWorkerStepsDto>>>> GetDesignerStepsWithDetail([FromQuery] GetWorkerStepsQuery query, CancellationToken ct)
     {
         query.Category = Domain.Enums.CheckListCategories.ProjectDesignerStep;
+        return await Mediator.Send(query, ct);
+    }
+    [HttpGet]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
+    public async Task<ActionResult<Result<List<GetWorkerStepsDto>>>> GetAlbumDesignerStepsWithDetail([FromQuery] GetWorkerStepsQuery query, CancellationToken ct)
+    {
+        query.Category = Domain.Enums.CheckListCategories.ProjectAlbumStep;
         return await Mediator.Send(query, ct);
     }
     [HttpGet]

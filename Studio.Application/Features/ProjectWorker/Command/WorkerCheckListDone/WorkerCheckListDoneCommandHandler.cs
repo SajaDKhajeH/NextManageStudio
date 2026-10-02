@@ -17,7 +17,8 @@ public class WorkerCheckListDoneCommandHandler(
     {
         var logType = request.Category == CheckListCategories.ProjectDesignerStep
             ? LogTypes.DesignerStepChange
-            : LogTypes.EditorStepChange;
+            : request.Category == CheckListCategories.ProjectAlbumStep
+            ? LogTypes.AlbumStepChange : LogTypes.EditorStepChange;
 
         var project = await uow.Projects
             .Where(x => x.Id == request.ProjectId)
@@ -27,7 +28,7 @@ public class WorkerCheckListDoneCommandHandler(
             .Where(x => x.CheckListCategory == request.Category && x.ParentId == request.CurrentStep)
             .ToListAsync(ct);
 
-        var now = DateTime.UtcNow;
+        var now = DateTime.Now;
         foreach (var item in checkList)
         {
             var requestItem = request.Items.Single(x => x.Id == item.ItemId);
@@ -38,7 +39,12 @@ public class WorkerCheckListDoneCommandHandler(
 
         if (checkList.TrueForAll(x => x.IsDone))
         {
-            project.DesignerStepId = request.TargetStep;
+            if (request.Category == CheckListCategories.ProjectDesignerStep)
+                project.DesignerStepId = request.TargetStep;
+            else if (request.Category == CheckListCategories.ProjectAlbumStep)
+                project.AlbumDesignerStepId = request.TargetStep;
+            if (request.Category == CheckListCategories.ProjectEditorStep)
+                project.EditorStepId = request.TargetStep;
         }
 
         var stepsRes = await mediator.Send(new GetWorkerStepsQuery { Category = request.Category }, ct);
@@ -63,13 +69,13 @@ public class WorkerCheckListDoneCommandHandler(
         {
             await activityLogger.LogAsync(
                 request.ProjectId,
-                 $"ذخیره تغییر مرحله بعد و انجام چک لیست ها ناموفق: {result.Message}", 
+                 $"ذخیره تغییر مرحله بعد و انجام چک لیست ها ناموفق: {result.Message}",
                 logType,
                 false,
                 ct);
             return Result.Failed(result.Message);
         }
-        
+
         await activityLogger.LogAsync(
             request.ProjectId,
             $"چک لیست ها انجام شد و مرحله پروژه تغییر کرد به {targetStep.Title}",

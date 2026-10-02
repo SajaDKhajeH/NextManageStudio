@@ -105,10 +105,11 @@ public class CreatePaymentNotificationHandler(
             }
             else
             {
-                projectTypeId = await uow.Projects
-               .Where(x => x.Id == projectId)
-               .Select(x => x.ProjectTypeId)
-               .SingleOrDefaultAsync();
+                projectTypeId = 0;//TODO:
+               // projectTypeId = await uow.Projects
+               //.Where(x => x.Id == projectId)
+               //.Select(x => x.ProjectTypeId)
+               //.SingleOrDefaultAsync();
             }
 
 

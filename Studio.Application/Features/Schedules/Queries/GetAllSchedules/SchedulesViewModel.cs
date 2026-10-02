@@ -16,7 +16,7 @@ public class SchedulesViewModel
     public long FamilyId { get; set; }
     public string DurationText => Duration.ToTimeString();
     public int Duration { get; set; }
-    public long? LocationId { get; set; }
+    public long? HallId { get; set; }
     public string LocationTitle { get; set; }
     public long? TurnId { get; set; }
     public string TurnTitle { get; set; }

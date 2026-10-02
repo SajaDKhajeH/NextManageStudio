@@ -14,42 +14,8 @@ namespace Studio.Api.Middlewares
 
         public async Task Invoke(HttpContext context)
         {
-            if (context.User?.Identity?.IsAuthenticated == true)
-            {
-                var userId = context.User.FindFirst("UserId")?.Value;
-                if (!string.IsNullOrEmpty(userId))
-                {
-                    var db = context.RequestServices.GetRequiredService<IStudioUnitOfWork>();
-                    var user = await db.Users
-                        .Where(u => u.Id == long.Parse(userId))
-                        .Select(x => new { x.Active })
-                        .SingleOrDefaultAsync(context.RequestAborted);
-
-                    if (user is null || !user.Active)
-                    {
-                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                        await context.Response.WriteAsync("User deactivated");
-                        return;
-                    }
-                }
-                var userRoleId = context.User.FindFirst("UserRoleId")?.Value;
-                if (!string.IsNullOrEmpty(userRoleId))
-                {
-                    var db = context.RequestServices.GetRequiredService<IStudioUnitOfWork>();
-                    var userRole = await db.UserRoles
-                        .Where(u => u.Id == long.Parse(userRoleId))
-                        .Select(x => new { x.Active })
-                        .SingleOrDefaultAsync(context.RequestAborted);
-
-                    if (userRole is null || !userRole.Active)
-                    {
-                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                        await context.Response.WriteAsync("User Role deactivated");
-                        return;
-                    }
-                }
-            }
-            else
+            var isAuthenticated = context.User?.Identity?.IsAuthenticated ?? false;
+            if (!isAuthenticated)
             {
                 var endpoint = context.GetEndpoint();
                 if (endpoint != null)
@@ -64,10 +30,50 @@ namespace Studio.Api.Middlewares
                         return;
                     }
                 }
+                await _next(context);
+                return;
+            }
+
+            var userId = context.User.FindFirst("UserId")?.Value;
+            var userRoleIdStr = context.User.FindFirst("UserRoleId")?.Value;
+            if (!string.IsNullOrEmpty(userRoleIdStr) && (userRoleIdStr == "0" || (userRoleIdStr == "1" && userId == "1")))
+            {
+                await _next(context);
+                return;
+            }
+            if (!string.IsNullOrEmpty(userId))
+            {
+                long.TryParse(userRoleIdStr, out long userRoleId);
+                var db = context.RequestServices.GetRequiredService<IStudioUnitOfWork>();
+                var user = await db.Users
+                    .Where(u => u.Id == long.Parse(userId))
+                    .Select(x => new { x.Active })
+                    .SingleOrDefaultAsync(context.RequestAborted);
+
+                if (user is null || !user.Active)
+                {
+                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    await context.Response.WriteAsync("User deactivated");
+                    return;
+                }
+            }
+            if (!string.IsNullOrEmpty(userRoleIdStr))
+            {
+                var db = context.RequestServices.GetRequiredService<IStudioUnitOfWork>();
+                var userRole = await db.UserRoles
+                    .Where(u => u.Id == long.Parse(userRoleIdStr))
+                    .Select(x => new { x.Active })
+                    .SingleOrDefaultAsync(context.RequestAborted);
+
+                if (userRole is null || !userRole.Active)
+                {
+                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    await context.Response.WriteAsync("User Role deactivated");
+                    return;
+                }
             }
 
             await _next(context);
-
         }
     }
 }

@@ -37,10 +37,10 @@ public class CreateInvoiceCommandHandler(
             {
                 if (request.ProjectId != null)
                 {
-                    var projectTypeId = await uow.Projects
-                        .Where(x => x.Id == request.ProjectId)
+                    var projectTypeIds = await uow.ProjectProjectTypes
+                        .Where(x => x.ProjectId == request.ProjectId)
                         .Select(x => x.ProjectTypeId)
-                        .SingleAsync(ct);
+                        .ToListAsync(ct);
 
                     var userRoleId = currentUserService.UserRoleId;
                     var projectTypesHasAccess = await uow.DataPermissions
@@ -50,15 +50,15 @@ public class CreateInvoiceCommandHandler(
                         .ToListAsync(ct);
 
                     var projectTypeAccess = projectTypesHasAccess
-                        .Where(x => x.RowId == projectTypeId)
-                        .Single();
+                        .Where(x => projectTypeIds.Contains(x.RowId))
+                        .ToList();
 
-                    if (!projectTypeAccess.CanView)
+                    if (projectTypeAccess.Any(x => !x.CanView))
                     {
                         return Result<long>.Failed("شما مجوز ثبت فاکتور برای این نوع پروژه را ندارید!");
                     }
 
-                    var maxDiscountPercentAllowed = projectTypeAccess.DiscountPercent ?? 0;
+                    var maxDiscountPercentAllowed = 0;//TODO: projectTypeAccess.DiscountPercent ?? 0;
                     if (request.DiscountPercent > maxDiscountPercentAllowed)
                     {
                         return Result<long>.Failed(
@@ -142,7 +142,7 @@ public class CreateInvoiceCommandHandler(
             invoice.TaxPercent = taxPercent;
         }
 
-        var miladiDate = DateTime.UtcNow;
+        var miladiDate = DateTime.Now;
         var shamsiDate = miladiDate.ToShamsi();
 
         invoice.InvoiceChanges = new List<InvoiceChange>()
@@ -202,10 +202,19 @@ public class CreateInvoiceCommandHandler(
 
         uow.Invoices.Add(invoice);
 
+        var result = await uow.SaveChangesAsync(ct);
+
+        if (!result.Success)
+        {
+            invoice.ClearDomainEvents();
+            return Result<long>.Failed(result.Message);
+        }
+
         string baseUrl = tenantService.CurrentTenant.Domain;
 
         var eventChange = new CreateOrUpdateInvoiceEvent
         {
+            InvoiceId = invoice.Id,
             Date = invoice.Date,
             FamilyTitle = family.Title,
             FatherMobile = family.FatherMobile,
@@ -219,15 +228,7 @@ public class CreateInvoiceCommandHandler(
         };
         invoice.AddDomainEvent(eventChange);
 
-        eventChange.InvoiceUrl = $"{baseUrl}/r?invoice={invoice.Id}&guid={invoice.Guid}";
-
-        var result = await uow.SaveChangesAsync(ct);
-
-        if (!result.Success)
-        {
-            invoice.ClearDomainEvents();
-            return Result<long>.Failed(result.Message);
-        }
+        eventChange.InvoiceUrl = $"{baseUrl}/r?invoice={invoice.Guid}";
 
         await domainEventDispatcher.DispatchEventsAsync(invoice.DomainEvents, ct);
         invoice.ClearDomainEvents();

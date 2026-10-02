@@ -12,5 +12,11 @@ public static class Constants
         public const string Url = "{{لینک}}";
         public const string MotherName = "{{نام بانو}}";
         public const string FatherName = "{{نام مرد}}";
+        public static class Schedule
+        {
+            public const string Date = "{{تاریخ نوبت}}";
+            public const string Time = "{{ساعت نوبت}}";
+            public const string TopicTitle = "{{موضوع نوبت}}";
+        }
     }
 }

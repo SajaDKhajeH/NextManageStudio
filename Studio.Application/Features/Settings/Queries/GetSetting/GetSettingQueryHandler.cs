@@ -3,11 +3,14 @@ using Studio.Application.Features.Products.Queries.GetSetting;
 
 namespace Studio.Application.Features.Settings.Queries.GetSetting;
 
-public class GetSettingQueryHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService) : IRequestHandler<GetSettingQuery, string>
+public class GetSettingQueryHandler(
+    IStudioUnitOfWork uow,
+    ICurrentTenantService tenantService
+) : IRequestHandler<GetSettingQuery, string>
 {
-    public async Task<string> Handle(GetSettingQuery request, CancellationToken cancellationToken)
+    public async Task<string> Handle(GetSettingQuery request, CancellationToken ct)
     => await uow.Settings
         .Where(x => x.TenantId == tenantService.CurrentTenant.TenantId && x.Key == request.Key)
         .Select(x => x.Value)
-        .FirstOrDefaultAsync(cancellationToken);
+        .FirstOrDefaultAsync(ct);
 }

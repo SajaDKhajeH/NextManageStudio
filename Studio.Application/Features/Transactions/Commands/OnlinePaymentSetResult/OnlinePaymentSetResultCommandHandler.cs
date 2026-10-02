@@ -141,8 +141,19 @@ IStudioUnitOfWork uow
                 DebitPrice = x.Transactions.Sum(y => y.BedPrice - y.BesPrice)
             }).SingleAsync(ct);
 
+        var photoTopicTitle = "";
+        if ((pay.ScheduleId ?? 0) > 0)
+        {
+            photoTopicTitle = await uow.Schedules
+            .Where(x => x.Id == pay.ScheduleId)
+            .Include(x => x.PhotoTopic)
+            .Select(x => x.PhotoTopic.Title)
+            .SingleAsync(ct);
+        }
+
         var payEvent = new CreateTransactionEvent
         {
+            PhotoTopicTitle = photoTopicTitle,
             Date = pay.Date,
             FamilyTitle = family.Title,
             FatherMobile = family.FatherMobile,
@@ -152,7 +163,10 @@ IStudioUnitOfWork uow
             Price = onlinePayment.Price.ToFinanPrice(),
             //family.DebitPrice.ToFinanPrice(),
             Time = pay.MiladiDate.TimeOfDay.ToTime(),
-            PayRegard = pay.PayRegard
+            PayRegard = pay.PayRegard,
+            InvoiceId = pay.InvoiceId,
+            ProjectId = pay.ProjectId,
+            ScheduleId = pay.ScheduleId
         };
         payEvent.Receiver = currentTenantService.CurrentTenant.TenantName;
         pay.AddDomainEvent(payEvent);

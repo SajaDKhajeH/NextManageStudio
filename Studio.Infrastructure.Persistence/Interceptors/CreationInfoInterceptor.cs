@@ -1,17 +1,17 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
+﻿using Microsoft.EntityFrameworkCore.Diagnostics;
 using Studio.Application.Common.Interfaces;
 using Studio.Domain.Common;
+using Studio.Infrastructure.Persistence.Seed;
 
 namespace Studio.Infrastructure.Persistence.Interceptors;
 
 public class CreationInfoInterceptor(ICurrentUserService currentUserService) : SaveChangesInterceptor
 {
-    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken)
+    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken ct)
     {
         var context = eventData.Context;
         if (context == null)
-            return base.SavingChangesAsync(eventData, result, cancellationToken);
+            return base.SavingChangesAsync(eventData, result, ct);
 
         foreach (var entry in context.ChangeTracker.Entries())
         {
@@ -21,9 +21,9 @@ public class CreationInfoInterceptor(ICurrentUserService currentUserService) : S
                 if (entity.CreatedById == 0)
                     entity.CreatedById = currentUserService.UserId;
                 if (entity.CreatedById == 0)
-                    throw new InvalidOperationException("entity.CreatedById == 0");
+                    entity.CreatedById = SeedConstants.AdminId;
             }
         }
-        return base.SavingChangesAsync(eventData, result, cancellationToken);
+        return base.SavingChangesAsync(eventData, result, ct);
     }
 }

@@ -1,4 +1,6 @@
-﻿namespace Studio.Domain.Repositories;
+﻿using Studio.Domain.Models;
+
+namespace Studio.Domain.Repositories;
 
 public interface ISettingRepo
 {
@@ -12,5 +14,7 @@ public interface ISettingRepo
     Task<Dictionary<string, string>> GetSettingsAsync(int tenantId, string[] key, CancellationToken ct);
     Task<string> GetBaseUrlAsync(CancellationToken ct);
     Task<bool> HasSmsConfigAsync(int tenantId, CancellationToken ct);
-
+    Task<TenantUiConfig> GetUiConfigAsync(int tenantId, CancellationToken ct);
+    Task SaveUiConfigAsync(int tenantId, TenantUiConfig config, CancellationToken ct);
+    Task<T> GetJsonSettingAsync<T>(string key, CancellationToken ct);
 }

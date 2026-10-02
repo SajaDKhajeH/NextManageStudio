@@ -1,4 +1,6 @@
 ﻿using Studio.Domain.Entities;
+using Studio.Domain.Entities.Projects;
+using Studio.Domain.Entities.Tags;
 using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Families.Commands.UpdateFamilyWithDetails;
@@ -17,12 +19,12 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
             {
                 if (!string.IsNullOrEmpty(request.Father.Mobile))
                 {
-                    var duplicateFatherMobileId = await uow.Persons
-                        .Where(x => x.Mobile == request.Father.Mobile)
-                        .Select(x => x.Id)
+                    var duplicateFatherMobileId = await uow.Families
+                        .Where(x => x.Father.Mobile == request.Father.Mobile || x.Mother.Mobile == request.Father.Mobile)
+                        .Select(x => x.FatherId)
                         .FirstOrDefaultAsync(ct);
 
-                    if (duplicateFatherMobileId != 0)
+                    if (duplicateFatherMobileId != 0 && request.Father.Id.HasValue)
                     {
                         if (duplicateFatherMobileId != request.Father.Id)
                         {
@@ -83,12 +85,12 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
             {
                 if (!string.IsNullOrEmpty(request.Mother.Mobile))
                 {
-                    var duplicateMotherMobileId = await uow.Persons
-                        .Where(x => x.Mobile == request.Mother.Mobile)
-                        .Select(x => x.Id)
+                    var duplicateMotherMobileId = await uow.Families
+                        .Where(x => x.Father.Mobile == request.Mother.Mobile || x.Mother.Mobile == request.Mother.Mobile)
+                        .Select(x => x.MotherId)
                         .FirstOrDefaultAsync(ct);
 
-                    if (duplicateMotherMobileId != 0)
+                    if (duplicateMotherMobileId != 0 && request.Mother.Id.HasValue)
                     {
                         if (duplicateMotherMobileId != request.Mother.Id)
                         {
@@ -149,6 +151,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
             var marriageDate = new PersianDate(request.MarriageDate);
             var family = await uow.Families
                 .Include(x => x.Children)
+                .Include(x => x.FamilyTags).ThenInclude(x => x.Tag)
                 .Where(x => x.Id == request.Id)
                 .SingleAsync(ct);
             family.Title = request.Title;
@@ -161,6 +164,36 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
             family.Active = request.Active;
             family.FatherId = fatherId;
             family.MotherId = motherId;
+            family.RequireSettlementForMediaApproval = request.RequireSettlementForMediaApproval;
+
+            var oldTagIds = family.FamilyTags.Select(x => x.TagId).ToHashSet();
+            var newTagIds = (request.TagIds ?? new List<long>()).ToHashSet();
+
+            var removedTagTitles = family.FamilyTags
+                .Where(x => !newTagIds.Contains(x.TagId))
+                .Select(x => x.Tag.Title)
+                .ToList();
+
+            var addedTagIds = newTagIds.Where(id => !oldTagIds.Contains(id)).ToList();
+            var addedTagTitles = addedTagIds.Any()
+                ? await uow.Tags.Where(t => addedTagIds.Contains(t.Id)).Select(t => t.Title).ToListAsync(ct)
+                : new List<string>();
+
+            var tagsToRemove = family.FamilyTags.Where(x => !newTagIds.Contains(x.TagId)).ToList();
+            foreach (var pt in tagsToRemove)
+            {
+                uow.FamilyTags.Remove(pt);
+            }
+
+            foreach (var tagId in addedTagIds)
+            {
+                uow.FamilyTags.Add(new FamilyTag 
+                { 
+                    FamilyId = family.Id,
+                    TagId = tagId 
+                });
+            }
+
             uow.Families.Update(family);
 
             var oldChildren = family.Children;

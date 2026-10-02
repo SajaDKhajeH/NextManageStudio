@@ -80,9 +80,18 @@ public class CreatePaymentCommandHandler(
 
         uow.Transactions.Add(pay);
 
-
+        var photoTopicTitle = "";
+        if ((pay.ScheduleId ?? 0) > 0)
+        {
+            photoTopicTitle = await uow.Schedules
+               .Where(x => x.Id == request.ScheduleId)
+               .Include(x => x.PhotoTopic)
+               .Select(x => x.PhotoTopic.Title)
+               .SingleAsync(ct);
+        }
         var payEvent = new CreateTransactionEvent
         {
+            PhotoTopicTitle = photoTopicTitle,
             Date = pay.Date,
             FamilyTitle = family.Title,
             FatherMobile = family.FatherMobile,
@@ -92,7 +101,10 @@ public class CreatePaymentCommandHandler(
             Price = request.Price.ToFinanPrice(),
             //family.DebitPrice.ToFinanPrice(),
             Time = request.Time,
-            PayRegard = pay.PayRegard
+            PayRegard = pay.PayRegard,
+            ScheduleId = pay.ScheduleId,
+            InvoiceId = pay.InvoiceId,
+            ProjectId = pay.ProjectId,
         };
         if (request.IsCustomerOnlinePayment ?? false)
         {

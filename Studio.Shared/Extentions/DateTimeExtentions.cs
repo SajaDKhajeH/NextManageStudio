@@ -28,6 +28,13 @@ public static class DateTimeExtentions
     {
         return time.ToString().Substring(0, 5);
     }
+    public static string ToTime(this TimeSpan? time, string defaultVal = "-")
+    {
+        if (time == null)
+            return defaultVal;
+
+        return time.Value.ToTime();
+    }
     public static DateTime ToMiladi(this string shamsiDate)
     {
         var pc = new System.Globalization.PersianCalendar();

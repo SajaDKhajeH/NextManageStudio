@@ -8,9 +8,10 @@ public class CreateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
     {
         var stepKey = Domain.Enums.ProjectStatuses.Undefined;
 
-        if (request.Step == ((byte)Domain.Enums.ProjectStatuses.ReadyForWorking))
+        if (request.Step == ((byte)Domain.Enums.ProjectStatuses.ReadyForWorking) ||
+            request.Step == ((byte)Domain.Enums.ProjectStatuses.ReadyForAlbum))
         {
-            stepKey = Domain.Enums.ProjectStatuses.ReadyForWorking;
+            stepKey = (Domain.Enums.ProjectStatuses)request.Step;
 
             var successFinishedPriority = await uow.ProjectStatuses.Where
                 (x =>
@@ -33,41 +34,27 @@ public class CreateProjectStatusCommandHandler(IStudioUnitOfWork uow) : IRequest
             }
         }
 
-        if (request.Step == ((byte)Domain.Enums.ProjectStatuses.SuccessFinished))
+        if (request.Step != (byte)Domain.Enums.ProjectStatuses.Undefined)
         {
-            stepKey = Domain.Enums.ProjectStatuses.SuccessFinished;
+            stepKey = (Domain.Enums.ProjectStatuses)request.Step;
 
-            var hasSuccessFinishedStatus = await uow.ProjectStatuses.
-                Where(x => x.StepKey == Domain.Enums.ProjectStatuses.SuccessFinished)
+            var hasCurrentStep = await uow.ProjectStatuses
+                .Where(x => x.StepKey == stepKey)
                 .AnyAsync(ct);
 
-            if (hasSuccessFinishedStatus)
-                return Result<long>.Failed("گزینه اتمام پروژه و موفق را فقط برای یک نوع میتوانید مشخص کنید");
+            if (hasCurrentStep)
+            {
+                return stepKey switch
+                {
+                    Domain.Enums.ProjectStatuses.SuccessFinished => Result<long>.Failed("گزینه اتمام پروژه و موفق را فقط برای یک نوع میتوانید مشخص کنید"),
+                    Domain.Enums.ProjectStatuses.FailedFinished => Result<long>.Failed("گزینه اتمام پروژه و ناموفق را فقط برای یک نوع میتوانید مشخص کنید"),
+                    Domain.Enums.ProjectStatuses.ReadyForWorking => Result<long>.Failed("گزینه آماده برای طراحی یا تدوین را فقط برای یک نوع میتوانید مشخص کنید"),
+                    Domain.Enums.ProjectStatuses.ReadyForAlbum => Result<long>.Failed("گزینه آماده برای آلبوم را فقط برای یک نوع میتوانید مشخص کنید"),
+                    _ => throw new Exception("Invalid request.Step value")
+                };
+            }
         }
 
-        if (request.Step == ((byte)Domain.Enums.ProjectStatuses.FailedFinished))
-        {
-            stepKey = Domain.Enums.ProjectStatuses.FailedFinished;
-
-            var hasFailedFinishedStatus = await uow.ProjectStatuses
-                .Where(x => x.StepKey == Domain.Enums.ProjectStatuses.FailedFinished)
-                .AnyAsync(ct);
-
-            if (hasFailedFinishedStatus)
-                return Result<long>.Failed("گزینه اتمام پروژه و ناموفق را فقط برای یک نوع میتوانید مشخص کنید");
-        }
-
-        if (request.Step == ((byte)Domain.Enums.ProjectStatuses.ReadyForWorking))
-        {
-            stepKey = Domain.Enums.ProjectStatuses.ReadyForWorking;
-
-            var hasFailedReadyForWorkingStatus = await uow.ProjectStatuses
-                .Where(x => x.StepKey == Domain.Enums.ProjectStatuses.ReadyForWorking)
-                .AnyAsync(ct);
-
-            if (hasFailedReadyForWorkingStatus)
-                return Result<long>.Failed("گزینه آماده برای طراحی یا تدوین را فقط برای یک نوع میتوانید مشخص کنید");
-        }
 
         var duplicatePriority = await uow.ProjectStatuses
                 .Where(x => x.Priority == request.Priority)

@@ -25,4 +25,12 @@ public class NotificationSchedule : BaseEntity
     public long? CanceledById { get; set; }
     public User CanceledBy { get; set; }
     public DateTime? CanceledTime { get; set; }
+    public string CancelDesc { get; set; }
+
+    public void SetCancel(long canceledById)
+    {
+        Canceled = true;
+        CanceledById = canceledById;
+        CanceledTime = DateTime.Now;
+    }
 }

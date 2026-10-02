@@ -5,12 +5,12 @@ namespace Studio.Application.Features.Roles.Commands.AssignRole;
 public class AssignRoleCommandHandler(IStudioUnitOfWork uow)
 : IRequestHandler<AssignRoleCommand, Result>
 {
-    public async Task<Result> Handle(AssignRoleCommand request, CancellationToken cancellationToken)
+    public async Task<Result> Handle(AssignRoleCommand request, CancellationToken ct)
     {
         var user = await uow.Users
             .Include(x => x.UserRoles)
             .Where(x => x.Id == request.UserId)
-            .SingleAsync(cancellationToken);
+            .SingleAsync(ct);
 
         foreach (var role in user.UserRoles)
         {
@@ -40,7 +40,7 @@ public class AssignRoleCommandHandler(IStudioUnitOfWork uow)
             }
         }
        
-        var res = await uow.SaveChangesAsync(cancellationToken);
+        var res = await uow.SaveChangesAsync(ct);
         return res;
     }
 }

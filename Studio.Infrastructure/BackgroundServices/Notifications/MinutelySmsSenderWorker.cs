@@ -15,29 +15,25 @@ using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
 using Studio.Domain.NotifyHelper;
 using Studio.Shared.Extentions;
+using System.Text;
 using Notification = Studio.Domain.Entities.Notification;
 
 namespace Studio.Infrastructure.BackgroundServices.Notifications;
 
-public sealed class MinutelySmsSenderWorker : BackgroundService
+public sealed class MinutelySmsSenderWorker(
+    IServiceProvider _sp,
+    ILogger<BirthdaySmsSenderWorker> _logger
+    ) : BackgroundService
 {
-    private readonly IServiceProvider _sp;
-    private readonly ILogger<BirthdaySmsSenderWorker> _logger;
-    private INotificationTemplateRenderer _renderer;
-    private ISmsSender _sms;
-    private IStudioUnitOfWork _uow;
-
-
-    public MinutelySmsSenderWorker(
-        IServiceProvider sp,
-        ILogger<BirthdaySmsSenderWorker> logger)
-    {
-        _sp = sp;
-        _logger = logger;
-    }
+    private ISmsSender? _sms;
+    private IStudioUnitOfWork? _uow;
+    private INotificationTemplateRenderer? _renderer;
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
+#if DEBUG
+        return;
+#endif
         var delay = TimeSpan.FromSeconds(59);
 
         while (!ct.IsCancellationRequested)
@@ -67,6 +63,7 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                     .Where(x =>
                         x.T.Active &&
                         x.N.Deleted == false &&
+                        x.N.Canceled == false &&
                         x.N.SentAt == null &&
                         x.N.SendAt <= now)
                     .OrderBy(x => x.N.SendAt)
@@ -103,10 +100,28 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                         var schedule = await _uow.Schedules
                             .IgnoreQueryFilters()
                             .Include(x => x.Family)
+                            .Include(x => x.PhotoTopic)
                             .SingleOrDefaultAsync(x => x.Id == n.EntityId, ct);
-                        if (schedule == null || schedule.Deleted || schedule.IsCanceled)
+                        if (schedule == null)
                         {
-                            await SetSentAsync(n, ct);
+                            await SetCanceledAsync(n, "schedule == null", ct);
+                            continue;
+                        }
+                        if (schedule.Deleted)
+                        {
+                            var desc = new StringBuilder("حذف نوبت،");
+                            desc.Append($"توسط:{schedule.DeletedById}");
+                            desc.Append($"زمان حذف:{schedule.DeletedTime}");
+                            await SetCanceledAsync(n, desc.ToString(), ct);
+                            continue;
+                        }
+
+                        if (schedule.IsCanceled)
+                        {
+                            var desc = new StringBuilder("لغو نوبت،");
+                            desc.Append($"توسط:{schedule.CanceledById}");
+                            desc.Append($"زمان لغو:{schedule.CancelTime}");
+                            await SetCanceledAsync(n, desc.ToString(), ct);
                             continue;
                         }
 
@@ -114,8 +129,9 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                         {
                             #region Send schedule reminder
                             var fatherId = schedule.Family.FatherId;
-                            var text = ScheduleNotify.GenerateText(
+                            var text = ScheduleNotify.GenerateTextForReserv(
                                 template.TemplateText,
+                                schedule.PhotoTopic.Title,
                                 ScheduleNotify.Keys.FamilyTitle,
                                 schedule.Date,
                                 schedule.Time.HasValue ? schedule.Time.Value.ToTime() : "نامشخص"
@@ -127,7 +143,15 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
 
                                 if (father != null)
                                 {
-                                    await SendNotificationsAsync(template.Id, text, ct,
+                                    await SendNotificationsAsync(
+                                        template.Id,
+                                        text,
+                                        ct,
+                                        notificationScheduleId: n.Id,
+                                        createdById: n.CreatedById,
+                                        projectId: null,
+                                        invoiceId: null,
+                                        scheduleId: schedule.Id,
                                         father);
                                 }
                             }
@@ -140,7 +164,15 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
 
                                 if (mother != null)
                                 {
-                                    await SendNotificationsAsync(template.Id, text, ct,
+                                    await SendNotificationsAsync(
+                                        template.Id,
+                                        text,
+                                        ct,
+                                        notificationScheduleId: n.Id,
+                                        createdById: n.CreatedById,
+                                        projectId: null,
+                                        invoiceId: null,
+                                        scheduleId: schedule.Id,
                                         mother);
                                 }
                             }
@@ -159,7 +191,8 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
 
                             if (isPaid)
                             {
-                                await SetSentAsync(n, ct);
+                                string desc = "بیعانه برای این نوبت قبلاً پرداخت شده";
+                                await SetCanceledAsync(n, desc, ct);
                                 continue;
                             }
 
@@ -174,7 +207,8 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
 
                             if (!hasActiveScheduleDepositPayUrl)
                             {
-                                await SetSentAsync(n, ct);
+                                string desc = "لینک پرداخت معتبری برای پرداخت بیعانه نوبت وجود ندارد";
+                                await SetCanceledAsync(n, desc, ct);
                                 continue;
                             }
 
@@ -196,6 +230,11 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                         template.Id,
                                         templateText,
                                         ct,
+                                        notificationScheduleId: n.Id,
+                                        createdById: n.CreatedById,
+                                        projectId: null,
+                                        invoiceId: null,
+                                        scheduleId: schedule.Id,
                                         father);
                                 }
                             }
@@ -213,6 +252,11 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                         template.Id,
                                         templateText,
                                         ct,
+                                        notificationScheduleId: n.Id,
+                                        createdById: n.CreatedById,
+                                        projectId: null,
+                                        invoiceId: null,
+                                        scheduleId: schedule.Id,
                                         mother);
                                 }
                             }
@@ -231,7 +275,8 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
 
                             if (isPaid)
                             {
-                                await SetSentAsync(n, ct);
+                                string desc = "بیعانه قبلاً پرداخت شده!";
+                                await SetCanceledAsync(n, desc, ct);
                                 continue;
                             }
 
@@ -241,6 +286,7 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                 schedule.IsCanceled = true;
                                 schedule.CancelTime = DateTime.Now;
                                 schedule.CancelDesc = "لغو سیستمی به علت عدم پرداخت بیعانه";
+                                schedule.CanceledById = SeedConstants.AdminId;
                                 var result = await _uow.SaveChangesAsync(ct);
                                 if (!result.Success)
                                 {
@@ -295,6 +341,11 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                         template.Id,
                                         templateText,
                                         ct,
+                                        notificationScheduleId: n.Id,
+                                        createdById: n.CreatedById,
+                                        projectId: null,
+                                        invoiceId: null,
+                                        scheduleId: schedule.Id,
                                         father);
                                 }
                             }
@@ -313,6 +364,11 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                         template.Id,
                                         templateText,
                                         ct,
+                                        notificationScheduleId: n.Id,
+                                        createdById: n.CreatedById,
+                                        projectId: null,
+                                        invoiceId: null,
+                                        scheduleId: schedule.Id,
                                         mother);
                                 }
                             }
@@ -328,9 +384,16 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                             .Where(x => x.Id == n.EntityId)
                             .SingleOrDefaultAsync(ct);
 
-                        if (invoice == null || invoice.Deleted)
+                        if (invoice == null)
                         {
-                            await SetSentAsync(n, ct);
+                            await SetCanceledAsync(n, "invoice == null", ct);
+                            continue;
+                        }
+
+                        if (invoice.Deleted)
+                        {
+                            string desc = $"فاکتور توسط {invoice.DeletedById} در تاریخ {invoice.DeletedTime} حذف شده";
+                            await SetCanceledAsync(n, desc, ct);
                             continue;
                         }
 
@@ -342,7 +405,15 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
 
                             if (father != null)
                             {
-                                await SendNotificationsAsync(template.Id, template.TemplateText, ct,
+                                await SendNotificationsAsync(
+                                    template.Id,
+                                    template.TemplateText,
+                                    ct,
+                                    notificationScheduleId: n.Id,
+                                    createdById: n.CreatedById,
+                                    projectId: null,
+                                    invoiceId: invoice.Id,
+                                    scheduleId: null,
                                     father);
                             }
                         }
@@ -355,7 +426,15 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
 
                             if (mother != null)
                             {
-                                await SendNotificationsAsync(template.Id, template.TemplateText, ct,
+                                await SendNotificationsAsync(
+                                    template.Id,
+                                    template.TemplateText,
+                                    ct,
+                                    notificationScheduleId: n.Id,
+                                    createdById: n.CreatedById,
+                                    projectId: null,
+                                    invoiceId: invoice.Id,
+                                    scheduleId: null,
                                     mother);
                             }
                         }
@@ -364,7 +443,7 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                     {
                         if (!template.Active)
                         {
-                            await SetSentAsync(n, ct);
+                            await SetCanceledAsync(n, "پیام پیشفرض غیرفعال است!", ct);
                             continue;
                         }
 
@@ -374,19 +453,35 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                             var project = await _uow.Projects
                                 .IgnoreQueryFilters()
                                 .Where(x => x.Id == n.EntityId)
-                                .SingleOrDefaultAsync(ct);
+                                .Select(x => new
+                                {
+                                    x.Deleted,
+                                    x.Id,
+                                    x.FamilyId,
+                                    //x.StartDate,//TODO:?
+                                    TypeIds = x.ProjectProjectTypes.Select(y => y.ProjectTypeId).ToList(),
+                                    x.DeletedById,
+                                    x.DeletedTime
+                                }).SingleOrDefaultAsync(ct);
 
-                            if (project == null || project.Deleted)
+                            if (project == null)
                             {
-                                await SetSentAsync(n, ct);
+                                await SetCanceledAsync(n, "project == null", ct);
                                 continue;
                             }
 
-                            var beneficiaries = await _uow.ProjectExpenses
+                            if (project.Deleted)
+                            {
+                                string desc = $"پروژه توسط {project.DeletedById} در تاریخ {project.DeletedTime} حذف شده";
+                                await SetCanceledAsync(n, desc, ct);
+                                continue;
+                            }
+
+
+                            var times = await _uow.ProjectTimes
                                 .IgnoreQueryFilters()
-                                .Where(x => x.ProjectId == project.Id &&
-                                            x.ProjectExpenseType == ProjectExpenseTypes.Beneficiary)
-                                .Select(x => new { UserRoleId = x.ItemId, x.Description })
+                                .Where(x => x.ProjectId == project.Id && x.StaffsActive)
+                                .Select(x => new { x.Staffs })
                                 .ToListAsync(ct);
 
                             var familyTitle = await _uow.Families
@@ -395,49 +490,69 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
                                 .Select(x => x.Title)
                                 .SingleAsync(ct);
 
-                            var beneficiariesIds = beneficiaries.Select(x => x.UserRoleId).ToList();
-
-                            var beneficiaryPersons = await _uow.UserRoles
-                                .IgnoreQueryFilters()
-                                .Where(x => beneficiariesIds.Contains(x.Id))
-                                .Select(x => new PersonForSendSMS
-                                {
-                                    UserRoleId = x.Id,
-                                    Id = x.UserId,
-                                    Mobile = x.User.Mobile,
-                                    FamilyTitle = familyTitle,
-                                    TenantId = x.TenantId,
-                                    PersonTitle = $"{x.User.FirstName} {x.User.LastName}"
-                                }).ToArrayAsync(ct);
-                            beneficiaryPersons = beneficiaryPersons
-                                .Where(x => x.Mobile.IsValidMobile())
-                                .ToArray();
-
-                            var projectType = await _uow.Items
-                                .IgnoreQueryFilters()
-                                .Where(x => x.Id == project.ProjectTypeId)
-                                .Select(x => x.Title)
-                                .SingleAsync(ct);
-
-                            foreach (var beneficiaryPerson in beneficiaryPersons)
+                            foreach (var timeStaffs in times.Select(x => x.Staffs))
                             {
-                                var beneficiary = beneficiaries
-                                    .Where(x => x.UserRoleId == beneficiaryPerson.UserRoleId)
-                                    .FirstOrDefault();
-                                if (beneficiary == null)
-                                    continue;
+                                var beneficiariesIds = timeStaffs.Select(x => x.StaffUserRoleId).ToList();
 
-                                var text = ProjectBeneficiaries.GenerateText(
-                                    template.TemplateText,
-                                    familyTitle,
-                                    project.StartDate,
-                                    projectType,
-                                    NotificationTemplateKeyWords.PersonTitle,
-                                    beneficiary.Description
+                                var beneficiaryPersons = await _uow.UserRoles
+                                    .IgnoreQueryFilters()
+                                    .Where(x => beneficiariesIds.Contains(x.Id))
+                                    .Select(x => new PersonForSendSMS
+                                    {
+                                        UserRoleId = x.Id,
+                                        Id = x.UserId,
+                                        Mobile = x.User.Mobile,
+                                        FamilyTitle = familyTitle,
+                                        TenantId = x.TenantId,
+                                        PersonTitle = $"{x.User.FirstName} {x.User.LastName}"
+                                    }).ToArrayAsync(ct);
+                                beneficiaryPersons = beneficiaryPersons
+                                    .Where(x => x.Mobile.IsValidMobile())
+                                    .ToArray();
 
-                                );
-                                await SendNotificationsAsync(template.Id, text, ct, beneficiaryPerson);
+                                var projectType = string.Join(",", await _uow.Items
+                                    .IgnoreQueryFilters()
+                                    .Where(x => project.TypeIds.Contains(x.Id))
+                                    .Select(x => x.Title)
+                                    .ToListAsync(ct));
+
+                                foreach (var beneficiaryPerson in beneficiaryPersons)
+                                {
+                                    var beneficiary = timeStaffs
+                                        .Where(x => x.StaffUserRoleId == beneficiaryPerson.UserRoleId)
+                                        .FirstOrDefault();
+                                    if (beneficiary == null)
+                                        continue;
+
+                                    var dates = await _uow.ProjectTimes
+                                        .Where(x => x.ProjectId == project.Id)
+                                        .Select(x => x.Date)
+                                        .ToListAsync(ct);
+
+                                    foreach (var date in dates)
+                                    {
+                                        var text = ProjectBeneficiaries.GenerateText(
+                                       template.TemplateText,
+                                       familyTitle,
+                                       date,
+                                       projectType,
+                                       NotificationTemplateKeyWords.PersonTitle);
+
+                                        await SendNotificationsAsync(
+                                            template.Id,
+                                            text,
+                                            ct,
+                                            notificationScheduleId: n.Id,
+                                            createdById: n.CreatedById,
+                                            projectId: project.Id,
+                                            invoiceId: null,
+                                            scheduleId: null,
+                                            beneficiaryPerson);
+                                    }
+                                }
                             }
+
+
                         }
                     }
 
@@ -503,11 +618,27 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
         n.SentAt = DateTime.Now;
         await _uow.SaveChangesAsync(ct);
     }
+    private async Task SetCanceledAsync(
+        NotificationSchedule n,
+        string desc,
+        CancellationToken ct)
+    {
+        n.Canceled = true;
+        n.CanceledById = SeedConstants.AdminId;
+        n.CanceledTime = DateTime.Now;
+        n.CancelDesc = desc;
+        await _uow.SaveChangesAsync(ct);
+    }
 
     private async Task<int> SendNotificationsAsync(
         long templateId,
         string text,
         CancellationToken ct,
+        long notificationScheduleId,
+        long createdById,
+        long? projectId = null,
+        long? invoiceId = null,
+        long? scheduleId = null,
         params PersonForSendSMS[] persons)
     {
         int counter = 0;
@@ -521,17 +652,19 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
 
             text = _renderer.Render(text, values);
 
-            var notif = new Notification
-            {
-                Text = text,
-                Mobile = person.Mobile,
-                IsSms = true,
-                SendAt = DateTime.Now,
-                PersonId = person.Id,
-                TemplateId = templateId,
-                TenantId = person.TenantId,
-                CreatedById = SeedConstants.AdminId
-            };
+            var notif = Notification.Full
+            (
+                person.TenantId,
+                person.Mobile,
+                text,
+                person.Id,
+                templateId,
+                createdById,
+                projectId,
+                notificationScheduleId,
+                invoiceId,
+                scheduleId
+            );
             _uow.Notifications.Add(notif);
 
 
@@ -543,16 +676,12 @@ public sealed class MinutelySmsSenderWorker : BackgroundService
             if (sendSMSRes.Success)
             {
                 var data = sendSMSRes.Data;
-                notif.SentTime = DateTime.Now;
-                notif.SuccessId = data.MessageId;
-                notif.Cost = data.Cost;
+                notif.SetSuccess(data.MessageId, data.Cost);
             }
             else
             {
-                notif.FailedTime = DateTime.Now;
-                notif.FailedText = sendSMSRes.Message;
+                notif.SetFailed(sendSMSRes.Message);
             }
-
             await _uow.SaveChangesAsync(default); //not cancelable
 
             counter++;

@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
-using Studio.Application.Dtos;
 using Studio.Application.Features.Families.Commands.CreateFamilyWithDetails;
 using Studio.Application.Features.Families.Commands.DeleteFamily;
 using Studio.Application.Features.Families.Commands.UpdateFamilyWithDetails;
@@ -11,6 +10,8 @@ using Studio.Application.Features.Families.Queries.GetFamilies;
 using Studio.Application.Features.Families.Queries.GetFamily;
 using Studio.Application.Features.Families.Queries.GetFamilyEvents;
 using Studio.Application.Features.Families.Queries.GetFamilyNotification;
+using Studio.Application.Features.Families.Queries.GetFamilyInfoForTrackingModal;
+using Studio.Application.Features.Families.Queries.GetFamilyFinancialInfoForTrackingModal;
 using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
@@ -32,7 +33,7 @@ public class FamilyController : BaseController
         => await Mediator.Send(command, ct);
     [HttpGet]
     [Authorize(Roles = AuthRolesConstants.AllStaffs)]
-    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllFamilies([FromQuery] GetAllFamiliesQuery query, CancellationToken ct)
+    public async Task<ActionResult<List<GetAllFamiliesDto>>> GetAllFamilies([FromQuery] GetAllFamiliesQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
     [HttpGet]
     [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
@@ -49,5 +50,15 @@ public class FamilyController : BaseController
     [HttpGet]
     [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<Result<GetFamilyNotificationDto>>> GetFamilyNotification([FromQuery] GetFamilyNotificationQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
+
+    [HttpPost]
+    [Authorize(Roles = AuthRolesConstants.AllStaffs)]
+    public async Task<ActionResult<Result<FamilyInfoForTrackingDto>>> FamilyInfo_For_TrackingModal(GetFamilyInfoForTrackingModalQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
+
+    [HttpPost]
+    [Authorize(Roles = AuthRolesConstants.AllStaffs)]
+    public async Task<ActionResult<Result<FamilyFinancialInfoForTrackingDto>>> FamilyFinancialInfo_For_TrackingModal(GetFamilyFinancialInfoForTrackingModalQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
 }

@@ -13,6 +13,6 @@ internal class CancelScheduleEvent : IDomainEvent, INotification
 
     public CancelScheduleEvent()
     {
-        OccurredOn = DateTime.UtcNow;
+        OccurredOn = DateTime.Now;
     }
 }

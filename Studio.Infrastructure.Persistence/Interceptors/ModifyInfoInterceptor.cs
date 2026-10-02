@@ -16,8 +16,9 @@ public class ModifyInfoInterceptor(ICurrentUserService currentUserService) : Sav
         {
             if (entry.Entity is BaseEntity entity && entry.State == EntityState.Modified)
             {
-                entity.ModifiedTime = DateTime.UtcNow;
-                entity.ModifiedById = currentUserService.UserId;
+                entity.ModifiedTime = DateTime.Now;
+                if (currentUserService.UserId > 0)
+                    entity.ModifiedById = currentUserService.UserId;
             }
         }
 

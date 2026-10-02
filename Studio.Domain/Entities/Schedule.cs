@@ -13,13 +13,17 @@ public class Schedule : BaseEntity
     public string Date { get; set; }
     public DateTime MiladiDate { get; set; }
     public TimeSpan? Time { get; set; }
+    public TimeSpan? EndTime { get; set; }
     public long? SchedulerId { get; set; }
     public User Scheduler { get; set; }
     public long? InvoiceId { get; set; }
     public Invoice Invoice { get; set; }
+    public bool RequiredGetDeposit { get; set; } = false;
     public string Description { get; set; }
     public long? LocationId { get; set; }
     public Item Location { get; set; }
+    public long? HallId { get; set; }
+    public Item Hall { get; set; }
     public long PhotoTopicId { get; set; }
     public Item PhotoTopic { get; set; }
     public int Duration { get; set; }
@@ -29,6 +33,8 @@ public class Schedule : BaseEntity
     public long? CancelCauseId { get; set; }
     public Item CancelCause { get; set; }
     public string CancelDesc { get; set; }
+    public long? CanceledById { get; set; }
+    public User CanceledBy { get; set; }
     public virtual ICollection<Transaction> Transactions { get; set; }
 
 

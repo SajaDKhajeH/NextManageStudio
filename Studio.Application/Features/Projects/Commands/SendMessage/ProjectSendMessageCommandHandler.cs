@@ -25,9 +25,9 @@ public class ProjectSendMessageCommandHandler(
             .Select(x => new
             {
                 x.Id,
-                x.ProjectTypeId,
                 x.FamilyId,
                 x.StatusId,
+                FamilyTitle = x.Family.Title,
                 DebitPrice = x.Family.Transactions.Sum(y => y.BedPrice - y.BesPrice)
             }).ToListAsync(ct);
 
@@ -39,6 +39,21 @@ public class ProjectSendMessageCommandHandler(
         if (request.ProjectStatusId > 0 && !projects.TrueForAll(x => x.StatusId == request.ProjectStatusId))
         {
             return Result<List<Result>>.Failed("درخواست نامعتبر است!!!");
+        }
+
+        if (projects.Any(x => x.DebitPrice <= 0))
+        {
+            if (projects.Count == 1)
+            {
+                return Result<List<Result>>.Failed("امکان ارسال پیامک بدهی برای این خانواده وجود ندارد(به علت عدم بدهی)");
+            }
+            else//more than one
+            {
+                string message = "امکان ارسال پیامک بدهی برای این خانواده ها وجود ندارد(به علت عدم بدهی)";
+                message += Environment.NewLine;
+                message += string.Join(Environment.NewLine, projects.Where(x => x.DebitPrice <= 0).Select(x => x.FamilyTitle));
+                return Result<List<Result>>.Failed(message);
+            }
         }
 
         var results = new List<Result>();

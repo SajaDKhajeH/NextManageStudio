@@ -1,8 +1,7 @@
 ﻿namespace Studio.Domain.Entities.Projects;
 
-public class ProjectLog : CreateableEntity
+public class ProjectLog : BaseTenantEntity
 {
-    public int TenantId { get; set; }
     public long ProjectId { get; set; }
     public Project Project { get; set; }
     public LogTypes LogType { get; set; }

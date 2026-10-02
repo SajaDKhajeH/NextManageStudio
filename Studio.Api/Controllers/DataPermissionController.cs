@@ -15,6 +15,12 @@ public class DataPermissionController : BaseController
         return await Mediator.Send(assignDataPermissionCommand, ct);
     }
     [HttpPost]
+    public async Task<ActionResult<Result>> AssignAlbumSteps([FromBody] AssignDataPermissionCommand assignDataPermissionCommand, CancellationToken ct)
+    {
+        assignDataPermissionCommand.Category = Domain.Enums.DataPermissionCategories.AlbumSteps;
+        return await Mediator.Send(assignDataPermissionCommand, ct);
+    }
+    [HttpPost]
     public async Task<ActionResult<Result>> AssignEditorSteps([FromBody] AssignDataPermissionCommand assignDataPermissionCommand, CancellationToken ct)
     {
         assignDataPermissionCommand.Category = Domain.Enums.DataPermissionCategories.EditorSteps;

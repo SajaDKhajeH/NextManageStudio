@@ -1,10 +1,14 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.OpenApi.Models;
 using Serilog;
+using Serilog.Events;
 using Studio.Api;
+using Studio.Api.Extensions;
 using Studio.Api.Extentions;
 using Studio.Api.Middlewares;
 using Studio.Infrastructure.Middlewares;
+using System.Diagnostics;
 using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,25 +25,63 @@ builder.Services.AddControllers();
 // Add Localization Services
 //builder.Services.AddLocalization(options => options.ResourcesPath = "Resources"); // Resource files location
 
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-
-
 // Configure Serilog for file logging
 var appDirectory = AppContext.BaseDirectory; // Application base directory
 var logPath = Path.Combine(appDirectory, "logs");
 Log.Logger = new LoggerConfiguration()
-    .WriteTo.File($@"{logPath}\app-log-.txt", rollingInterval: RollingInterval.Day) // Writes logs to a file
-    .CreateLogger();
+    .MinimumLevel.Information()
+    .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+    .MinimumLevel.Override("Microsoft.Hosting.Lifetime", LogEventLevel.Information)
+    .MinimumLevel.Override("System", LogEventLevel.Warning)
+    .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
+    .WriteTo.File
+    (
+        $@"{logPath}\app-log-.txt",
+        rollingInterval: RollingInterval.Day,
+        fileSizeLimitBytes: 4 * 1024 * 1024,
+        rollOnFileSizeLimit: true,
+        retainedFileCountLimit: 4,
+        outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}"
+    ).CreateLogger();
 
 builder.Host.UseSerilog();
 builder.Services.AddSingleton<Serilog.ILogger>(Log.Logger);
 
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+//builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new OpenApiInfo { Title = "Studio Core API", Version = "v1" });
+    c.SwaggerDoc("public", new OpenApiInfo { Title = "Studio Public API", Version = "v1" });
+
+    c.DocInclusionPredicate((docName, apiDesc) =>
+    {
+        if (docName == "public")
+            return apiDesc.GroupName == "public";
+
+        return apiDesc.GroupName != "public";
+    });
+});
+
 builder.Services.AddHealthChecks();
+builder.Services.AddCustomRateLimiting();
 
 var app = builder.Build();
+
+//if (builder.Environment.IsDevelopment())
+//{
+//    app.Use(async (context, next) =>
+//    {
+//        // First middleware debug point
+//        var path = context.Request.Path;
+//        var method = context.Request.Method;
+
+//        Debugger.Break();
+
+//        await next();
+//    });
+//}
 
 
 // Global exception handling middleware
@@ -71,7 +113,6 @@ app.UseExceptionHandler(errorApp =>
 //should be before
 app.UseCors("TenantCORS");
 
-app.ConfigureInfrastructureMiddlewares();
 
 var supportedCultures = new[] { new CultureInfo("en"), new CultureInfo("fa") };
 app.UseRequestLocalization(new RequestLocalizationOptions
@@ -86,14 +127,26 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    //app.UseSwaggerUI();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Studio Staff APIs");
+        c.SwaggerEndpoint("/swagger/public/swagger.json", "Studio Public APIs");
+    });
 }
 
 app.UseLiveness();
 app.UseHealthCheck();
 
+
 app.UseRouting();
-app.UseHttpsRedirection();
+
+// ConfigureInfrastructureMiddlewares must use after UseRouting
+// because used context.GetEndpoint(); in TenantValidationMiddleware
+app.ConfigureInfrastructureMiddlewares();
+//must be after UseRouting
+app.UseRateLimiter();
+//app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 

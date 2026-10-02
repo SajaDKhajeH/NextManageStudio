@@ -11,7 +11,9 @@ internal class StepHelper
         IStudioUnitOfWork uow,
         CancellationToken cancellationToken)
     {
-        var categoryId = (short)(category == CheckListCategories.ProjectDesignerStep ? Categories.DesignerSteps : Categories.EditorSteps);
+        var categoryId = (short)(  category == CheckListCategories.ProjectDesignerStep ? Categories.DesignerSteps :
+                                    category == CheckListCategories.ProjectEditorStep ? Categories.EditorSteps :
+                                    Categories.AlbumSteps);
         var setps = await uow.Items
                 .Where(x => x.Active && x.CategoryId == categoryId)
                 .OrderBy(x => x.Priority)
@@ -20,14 +22,20 @@ internal class StepHelper
 
         if (!setps.Any())
         {
-            string objectTitle = category == CheckListCategories.ProjectDesignerStep ? "عکس" : "فیلم";
+            string objectTitle =
+                    category == CheckListCategories.ProjectDesignerStep ? "عکس" :
+                    category == CheckListCategories.ProjectEditorStep ? "فیلم" :
+                    category == CheckListCategories.ProjectAlbumStep ? "آلبوم" : "";
             return Result<long>.Failed($"ابتدا مراحل آماده سازی {objectTitle} را از اطلاعات پایه ثبت کنید");
         }
 
         long firstStep = 0;
         foreach (var step in setps)
         {
-            var permissionCategory = category == CheckListCategories.ProjectDesignerStep ? DataPermissionCategories.DesignerSteps : DataPermissionCategories.EditorSteps;
+            var permissionCategory = 
+                category == CheckListCategories.ProjectDesignerStep ? DataPermissionCategories.DesignerSteps :
+                category == CheckListCategories.ProjectAlbumStep ? DataPermissionCategories.AlbumSteps :
+                DataPermissionCategories.EditorSteps;
             if (uow.DataPermissions.Any(x => x.RowId == step && x.Category == permissionCategory && x.UserRoleId == userRoleId && x.CanView))
             {
                 firstStep = step;

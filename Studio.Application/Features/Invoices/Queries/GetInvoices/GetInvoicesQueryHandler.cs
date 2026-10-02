@@ -11,6 +11,8 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork uow)
         var fromDate = request.FromDate.ToEnglishNumber();
         var toDate = request.ToDate.ToEnglishNumber();
 
+        var familyId = request.FamilyId ?? 0;
+
         var invoiceQuery = uow.Invoices
         .AsQueryable();
 
@@ -25,6 +27,11 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork uow)
             invoiceQuery = invoiceQuery.Where(f =>
             f.Date.CompareTo(fromDate) >= 0 &&
             f.Date.CompareTo(toDate) <= 0);
+        }
+
+        if (familyId > 0)
+        {
+            invoiceQuery = invoiceQuery.Where(x => x.FamilyId == familyId);
         }
 
         var totalCount = await invoiceQuery.CountAsync();

@@ -45,10 +45,10 @@ public class UpdateInvoiceCommandHandler(
             {
                 if (request.ProjectId != null)
                 {
-                    var projectTypeId = await uow.Projects
-                    .Where(x => x.Id == request.ProjectId)
-                    .Select(x => x.ProjectTypeId)
-                    .SingleAsync(ct);
+                    var projectTypeIds = await uow.ProjectProjectTypes
+                       .Where(x => x.ProjectId == request.ProjectId)
+                       .Select(x => x.ProjectTypeId)
+                       .ToListAsync(ct);
 
                     var userRoleId = currentUserService.UserRoleId;
                     var projectTypesHasAccess = await uow.DataPermissions
@@ -58,14 +58,14 @@ public class UpdateInvoiceCommandHandler(
                         .ToListAsync(ct);
 
                     var projectTypeAccess = projectTypesHasAccess
-                        .Where(x => x.RowId == projectTypeId)
-                        .Single();
+                        .Where(x => projectTypeIds.Contains(x.RowId))
+                        .ToList();
 
-                    if (!projectTypeAccess.CanView)
+                    if (projectTypeAccess.Any(x => !x.CanView))
                     {
                         return Result<long>.Failed("شما مجوز ویرایش فاکتور برای این نوع پروژه را ندارید!");
                     }
-                    var maxDiscountPercentAllowed = projectTypeAccess.DiscountPercent ?? 0;
+                    var maxDiscountPercentAllowed = 0;//TODO: projectTypeAccess.DiscountPercent ?? 0;
                     if (request.DiscountPercent > maxDiscountPercentAllowed)
                     {
                         return Result<long>.Failed($"حداکثر اعمال تخفیف مجاز برای شما {maxDiscountPercentAllowed}% می باشد");
@@ -147,7 +147,7 @@ public class UpdateInvoiceCommandHandler(
             invoice.TaxPrice = 0;
             invoice.TaxPercent = 0;
         }
-        var miladiDate = DateTime.UtcNow;
+        var miladiDate = DateTime.Now;
         var shamsiDate = miladiDate.ToShamsi();
 
         invoice.InvoiceChanges.Add(new InvoiceChange
@@ -193,24 +193,25 @@ public class UpdateInvoiceCommandHandler(
                 payRegardInvoiceDiscount.PriceUnit = priceUnit;
             }
         }
-        
+
         string baseUrl = tenantService.CurrentTenant.Domain;
 
         invoice.AddDomainEvent(new CreateOrUpdateInvoiceEvent
         {
+            InvoiceId = invoice.Id,
             Date = invoice.Date,
             FamilyTitle = family.Title,
             FatherMobile = family.FatherMobile,
             MotherMobile = family.MotherMobile,
             MotherId = family.MotherId,
             FatherId = family.FatherId,
-            InvoiceUrl = $"{baseUrl}/r?invoice={invoice.Id}&guid={invoice.Guid}",
+            InvoiceUrl = $"{baseUrl}/r?invoice={invoice.Guid}",
             IsCreate = false,
             ModPrice = family.DebitPrice.ToFinanPrice(),
             SumDiscount = invoice.SumDiscount.ToFinanPrice(),
             SumPrice = invoice.SumPrice.ToFinanPrice()
         });
-        
+
         var result = await uow.SaveChangesAsync(ct);
 
         if (!result.Success)
@@ -221,7 +222,7 @@ public class UpdateInvoiceCommandHandler(
 
         await domainEventDispatcher.DispatchEventsAsync(invoice.DomainEvents, ct);
         invoice.ClearDomainEvents();
-        
+
         return Result<long>.Ok(invoice.Id);
     }
 }

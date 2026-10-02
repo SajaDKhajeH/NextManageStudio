@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Studio.Api.Constants;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
+using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.UploadFiles.Commands;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Repositories;
@@ -13,7 +14,10 @@ using Swashbuckle.AspNetCore.Annotations;
 namespace Studio.Api.Controllers;
 
 
-public class UploadController(IStudioUnitOfWork uow, ISettingRepo settingRepo) : BaseController
+public class UploadController(
+    IStudioUnitOfWork uow,
+    ICurrentTenantService currentTenantService,
+    ISettingRepo settingRepo) : BaseController
 {
     //[HttpPost]
     //[SwaggerIgnore]
@@ -30,10 +34,11 @@ public class UploadController(IStudioUnitOfWork uow, ISettingRepo settingRepo) :
     [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<Result<long>>> CreateForProject(
         [FromForm] IFormFile file,
-        [FromForm] long workerId,
+        [FromForm] long? workerId,
         [FromForm] string code,
         [FromForm] string? desc,
         [FromQuery] long projectId,
+        [FromQuery] long? projectTimeId,
         CancellationToken ct)
     {
         var canUpload = await CanUploadAsync(file.Length, ct);
@@ -42,8 +47,17 @@ public class UploadController(IStudioUnitOfWork uow, ISettingRepo settingRepo) :
             return Result<long>.Failed(canUpload.Message);
         }
 
+        var tenantId = currentTenantService.CurrentTenant.TenantId;
+        var projectCode = await uow.Projects
+            .IgnoreQueryFilters()
+            .Where(x => x.Id == projectId)
+            .Where(x => x.TenantId == tenantId)
+            .Where(x => !x.Deleted)
+            .Select(x => x.Code)
+            .SingleAsync(ct);
+
         string uniqueFileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
-        string path = $"projects/{projectId}/photos/{uniqueFileName}";
+        string path = $"projects/{projectCode}/photos/{uniqueFileName}";
         var command = new UploadFileCommand(file.FileName, path, file.OpenReadStream());
         var result = await Mediator.Send(command, ct);
 
@@ -52,17 +66,19 @@ public class UploadController(IStudioUnitOfWork uow, ISettingRepo settingRepo) :
             return result;
         }
 
-        var projectFile = new ProjectFile
-        {
-            ProjectId = projectId,
-            ProjectFileType = Domain.Enums.ProjectFileTypes.Picture,
-            Description = desc ?? "",
-            Title = code,
-            WorkerId = workerId,
-            FileId = result.Data
-        };
+        //TODO:
+        //var projectFile = new ProjectFile
+        //{
+        //    ProjectId = projectId,
+        //    ProjectTimeId = projectTimeId,
+        //    ProjectFileType = Domain.Enums.ProjectFileTypes.Picture,
+        //    Description = desc ?? "",
+        //    Title = code,
+        //    WorkerId = workerId,
+        //    FileId = result.Data
+        //};
 
-        uow.ProjectFiles.Add(projectFile);
+        //uow.ProjectFiles.Add(projectFile);
 
         var submit = await uow.SaveChangesAsync(ct);
         if (!submit.Success)
@@ -87,7 +103,7 @@ public class UploadController(IStudioUnitOfWork uow, ISettingRepo settingRepo) :
             return Result<long>.Failed(canUpload.Message);
         }
 
-        var projectFile = await uow.ProjectFiles
+        var projectFile = await uow.ProjectPhotos
             .Where(x => x.Id == projectFileId)
             .SingleOrDefaultAsync(ct);
 
@@ -96,8 +112,13 @@ public class UploadController(IStudioUnitOfWork uow, ISettingRepo settingRepo) :
             return Result<long>.Failed("شناسه معتبر نیست!");
         }
 
+        var projectCode = await uow.Projects
+            .Where(x => x.Id == projectFile.ProjectTime.ProjectId)
+            .Select(x => x.Code)
+            .SingleAsync(ct);
+
         string uniqueFileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
-        string path = $"projects/{projectFile.ProjectId}/photos/designer/{uniqueFileName}";
+        string path = $"projects/{projectCode}/photos/designer/{uniqueFileName}";
         var command = new UploadFileCommand(file.FileName, path, file.OpenReadStream());
         var result = await Mediator.Send(command, ct);
 
@@ -106,7 +127,8 @@ public class UploadController(IStudioUnitOfWork uow, ISettingRepo settingRepo) :
             return result;
         }
 
-        projectFile.WorkerFileId = result.Data;
+        //TODO:
+        //projectFile.WorkerFileId = result.Data;
 
         var submit = await uow.SaveChangesAsync(ct);
         if (!submit.Success)

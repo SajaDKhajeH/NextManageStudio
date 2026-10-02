@@ -14,6 +14,11 @@ public enum LogTypes : byte
     DesignerStepChange = 3,
 
     [Display(Name = "مراحل آماده سازی فیلم")]
-    EditorStepChange = 4
+    EditorStepChange = 4,
 
+    [Display(Name = "مراحل آماده سازی آلبوم")]
+    AlbumStepChange = 5,
+
+    [Display(Name = "ثبت دستی تغییرات")]
+    ManualLog = 6,
 }

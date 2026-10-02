@@ -1,22 +1,63 @@
 ﻿using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Primitives;
 using Serilog;
 
 namespace Studio.Infrastructure.Tenancy;
 
 public class TenantResolver
 {
-    public string ResolveTenant(HttpContext httpContext, ILogger logger)
+    public const string ApiKeyHeaderName = "x-api-key";
+
+    public TenantResolutionResult? ResolveTenant(HttpContext httpContext, ILogger logger)
     {
-        StringValues values;
-        httpContext.Request.Headers.TryGetValue("Origin", out values);
-        var origin = values.FirstOrDefault();
-        if (string.IsNullOrEmpty(origin))
+        // by api-key
+        if (httpContext.Request.Headers.TryGetValue(ApiKeyHeaderName, out var apiKeys) && !string.IsNullOrWhiteSpace(apiKeys.FirstOrDefault()))
         {
-            logger.Fatal("origin is empty");
-            return "";
+            var apiKey = apiKeys.FirstOrDefault()!.Trim();
+            return new TenantResolutionResult(TenantResolveType.ApiKey, apiKey);
         }
-        var hostName = new Uri(origin).Host;
-        return hostName;
+
+        //by origin
+        if (httpContext.Request.Headers.TryGetValue("Origin", out var origins) && !string.IsNullOrWhiteSpace(origins.FirstOrDefault()))
+        {
+            var origin = origins.FirstOrDefault()!;
+            try
+            {
+                if (origin.Contains("localhost"))
+                {
+                    if (origin.Contains(":"))
+                    {
+                        if (origin.StartsWith("http://"))
+                            origin = origin.Replace("http://", "");
+                        if (origin.StartsWith("https://"))
+                            origin = origin.Replace("https://", "");
+                        return new TenantResolutionResult(TenantResolveType.Domain, origin);
+                    }
+                    httpContext.Request.Headers.TryGetValue("Host", out var h);
+                    return new TenantResolutionResult(TenantResolveType.Domain, h);
+                }
+                var hostName = new Uri(origin).Host;
+                if (hostName.StartsWith("www.", StringComparison.OrdinalIgnoreCase))
+                    hostName = hostName[4..];
+
+                return new TenantResolutionResult(TenantResolveType.Domain, hostName);
+            }
+            catch (UriFormatException ex)
+            {
+                logger.Warning(ex, "Invalid Origin URI: {Origin}", origin);
+            }
+        }
+
+        //optional fallback
+        //var requestHost = httpContext.Request.Host.Host;
+        //if (!string.IsNullOrEmpty(requestHost))
+        //{
+        //    if (requestHost.StartsWith("www.", StringComparison.OrdinalIgnoreCase))
+        //        requestHost = requestHost[4..];
+
+        //    return new TenantResolutionResult(TenantResolveType.Domain, requestHost);
+        //}
+
+        //logger.Fatal("Tenant resolution failed: No ApiKey, Origin, or Host found in request.");
+        return null;
     }
 }

@@ -6,9 +6,9 @@
         {
             var stepKey = Domain.Enums.ProjectStatuses.Undefined;
 
-            if (request.Step == ((byte)Domain.Enums.ProjectStatuses.ReadyForWorking))
+            if (request.Step == ((byte)Domain.Enums.ProjectStatuses.ReadyForWorking)|| request.Step == ((byte)Domain.Enums.ProjectStatuses.ReadyForAlbum))
             {
-                stepKey = Domain.Enums.ProjectStatuses.ReadyForWorking;
+                stepKey = (Domain.Enums.ProjectStatuses)request.Step;
 
                 var successFinishedPriority = await uow.ProjectStatuses.Where
                     (x =>

@@ -1,0 +1,53 @@
+﻿using Studio.Domain.Dtos.Project;
+
+namespace Studio.Domain.Entities.Projects;
+
+public class ProjectPhoto : BaseEntity
+{
+    public long ProjectTimeId { get; set; }
+    public ProjectTime ProjectTime { get; set; }
+    public long? DesignerId { get; set; }
+    public User Designer { get; set; }
+    public int? Duration { get; set; }
+    public int? SelectCount { get; set; }
+    public int? ThemeCount { get; set; }
+    public int? ShotCount { get; set; }
+    public string DesignerDescription { get; set; }
+    public string SheetUrl { get; set; }
+    public string[] Codes { get; set; }
+    public static ProjectPhoto Create(CreateProjectPhotoDto photo)
+    {
+        return new ProjectPhoto
+        {
+            Id = photo.Id,
+            TenantId = photo.TenantId,
+            ProjectTimeId = photo.ProjectTimeId,
+            DesignerId = photo.DesignerId,
+            Duration = photo.Duration,
+            SelectCount = photo.SelectCount,
+            ThemeCount = photo.ThemeCount,
+            ShotCount = photo.ShotCount,
+            DesignerDescription = photo.DesignerDescription,
+            SheetUrl = photo.SheetUrl,
+            Codes = photo.Codes,
+        };
+    }
+
+
+
+    public override bool Equals(object obj)
+    {
+        if (obj is not ProjectPhoto other) return false;
+        return Id == other.Id &&
+               DesignerId == other.DesignerId &&
+               Duration == other.Duration &&
+               SelectCount == other.SelectCount &&
+               ThemeCount == other.ThemeCount &&
+               ShotCount == other.ShotCount &&
+               DesignerDescription == other.DesignerDescription &&
+               SheetUrl == other.SheetUrl &&
+               (Codes ?? []).SequenceEqual(other.Codes ?? []);
+    }
+    public override int GetHashCode() => HashCode.Combine(Id, DesignerId, Duration, SelectCount);
+
+}

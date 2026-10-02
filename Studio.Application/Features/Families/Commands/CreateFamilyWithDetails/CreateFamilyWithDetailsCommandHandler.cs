@@ -1,11 +1,16 @@
 ﻿using Studio.Application.Features.Families.Events;
 using Studio.Domain.Entities;
+using Studio.Domain.Entities.Tags;
 using Studio.Domain.Events;
+using Studio.Domain.Repositories;
 using Studio.Domain.ValueObjects;
+using Studio.Shared.Constants;
+using Studio.Shared.Dtos.SettingJsons;
 
 namespace Studio.Application.Features.Families.Commands.CreateFamilyWithDetails;
 
 public class CreateFamilyWithDetailsCommandHandler(
+    ISettingRepo settingRepo,
     IStudioUnitOfWork uow,
     IDomainEventDispatcher domainEventDispatcher
 ) : IRequestHandler<CreateFamilyWithDetailsCommand, Result<long>>
@@ -25,12 +30,15 @@ public class CreateFamilyWithDetailsCommandHandler(
                 {
                     //check from family because family delete is checking but person not checks (not delete when family delete)
                     var isDuplicateFatherMobile = await uow.Families
-                        .Where(x => x.Father.Mobile == request.Father.Mobile)
+                        .Where(x =>
+                                    x.Father.Mobile == request.Father.Mobile ||
+                                    x.Mother.Mobile == request.Father.Mobile
+                               )
                         .AnyAsync();
 
                     if (isDuplicateFatherMobile)
                     {
-                        await transaction.RollbackAsync();
+                        await transaction.RollbackAsync(ct);
                         return Result<long>.Failed("شماره موبایل پدر قبلا در سیستم ذخیره شده!");
                     }
                 }
@@ -39,8 +47,8 @@ public class CreateFamilyWithDetailsCommandHandler(
                 var father = new Person
                 {
                     Id = fatherId.Value,
-                    FirstName = request.Father.FirstName,
-                    LastName = request.Father.LastName,
+                    FirstName = request.Father.FirstName ?? "-",
+                    LastName = request.Father.LastName ?? "-",
                     Mobile = request.Father.Mobile,
                     BirthDate = fatherBirthDate.Date,
                     BirthDateMiladi = fatherBirthDate.MiladiDate,
@@ -54,7 +62,7 @@ public class CreateFamilyWithDetailsCommandHandler(
                 }
                 else
                 {
-                    await transaction.RollbackAsync();
+                    await transaction.RollbackAsync(ct);
                     return Result<long>.Failed(saveResult.Message);
                 }
             }
@@ -66,12 +74,14 @@ public class CreateFamilyWithDetailsCommandHandler(
                 {
                     //check from family because family delete is checking but person not checks (not delete when family delete)
                     var isDuplicateMotherMobile = await uow.Families
-                        .Where(x => x.Father.Mobile == request.Mother.Mobile)
+                        .Where(x =>
+                                    x.Father.Mobile == request.Mother.Mobile ||
+                                    x.Mother.Mobile == request.Mother.Mobile)
                         .AnyAsync();
 
                     if (isDuplicateMotherMobile)
                     {
-                        await transaction.RollbackAsync();
+                        await transaction.RollbackAsync(ct);
                         return Result<long>.Failed("شماره موبایل مادر قبلا در سیستم ذخیره شده!");
                     }
                 }
@@ -80,8 +90,8 @@ public class CreateFamilyWithDetailsCommandHandler(
                 var mother = new Person
                 {
                     Id = motherId.Value,
-                    FirstName = request.Mother.FirstName,
-                    LastName = request.Mother.LastName,
+                    FirstName = request.Mother.FirstName ?? "-",
+                    LastName = request.Mother.LastName ?? "-",
                     Mobile = request.Mother.Mobile,
                     BirthDate = motherBirthDate.Date,
                     BirthDateMiladi = motherBirthDate.MiladiDate,
@@ -95,30 +105,92 @@ public class CreateFamilyWithDetailsCommandHandler(
                 }
                 else
                 {
-                    await transaction.RollbackAsync();
+                    await transaction.RollbackAsync(ct);
                     return Result<long>.Failed(saveResult.Message);
+                }
+            }
+            string familyTitle = null;
+            if (request.IsFromFastRegister)
+            {
+                var key = SettingKeys.CustomerFastRegisterPriority;
+                var fastRegisterConfig = await settingRepo.GetJsonSettingAsync<FastRegisterJsonModel[]>(key, ct);
+                if (fastRegisterConfig != null && fastRegisterConfig.Any())
+                {
+                    #region Child
+                    var firstConfig = fastRegisterConfig.OrderBy(x => x.Priority).First();
+                    if (firstConfig.Name.ToLower() == SettingKeys.JsonKeys.FastRegister.Child)
+                    {
+                        var firstChild = request.Children.FirstOrDefault();
+                        familyTitle = firstChild?.FirstName;
+                        if (!string.IsNullOrEmpty(firstChild?.LastName))
+                        {
+                            if (familyTitle == null)
+                                familyTitle = firstChild.LastName;
+                            else
+                                familyTitle += $" {firstChild.LastName}";
+                        }
+                    }
+                    #endregion
+                    #region Mother
+                    else if (firstConfig.Name.ToLower() == SettingKeys.JsonKeys.FastRegister.Mother)
+                    {
+                        familyTitle = request.Mother?.FirstName;
+                        if (!string.IsNullOrEmpty(request.Mother?.LastName))
+                        {
+                            if (familyTitle == null)
+                                familyTitle = request.Mother.LastName;
+                            else
+                                familyTitle += $" {request.Mother.LastName}";
+                        }
+                    }
+                    #endregion
+                    #region Father
+                    else if (firstConfig.Name.ToLower() == SettingKeys.JsonKeys.FastRegister.Father)
+                    {
+                        familyTitle = request.Father?.FirstName;
+                        if (!string.IsNullOrEmpty(request.Father?.LastName))
+                        {
+                            if (familyTitle == null)
+                                familyTitle = request.Father.LastName;
+                            else
+                                familyTitle += $" {request.Father.LastName}";
+                        }
+                    }
+                    #endregion
                 }
             }
 
             var marriageDate = new PersianDate(request.MarriageDate);
             var family = new Family
             {
-                Title = request.Title,
+                Title = familyTitle ?? request.Title,
                 FatherId = fatherId,
                 MotherId = motherId,
-                Description = request.Desc,
+                Description = request.Desc ?? "",
                 DiscoveryMethodId = request.DiscoveryMethodId,
                 MarriageDate = marriageDate.Date,
                 MarriageDateMiladi = marriageDate.MiladiDate,
-                Tel = request.Phone,
-                Address = request.Address,
-                Active = request.Active
+                Tel = request.Phone ?? "",
+                Address = request.Address ?? "",
+                Active = request.Active,
+                RequireSettlementForMediaApproval = request.RequireSettlementForMediaApproval,
+
+                FamilyTags = new List<FamilyTag>()
             };
+
+            if (request.TagIds?.Any() ?? false)
+            {
+                foreach (var tagId in request.TagIds)
+                {
+                    family.FamilyTags.Add(new FamilyTag { TagId = tagId });
+                }
+            }
+
             uow.Families.Add(family);
             saveResult = await uow.SaveChangesAsync(ct);
             if (!saveResult.Success)
             {
-                await transaction.RollbackAsync();
+                await transaction.RollbackAsync(ct);
                 return Result<long>.Failed(saveResult.Message);
             }
 
@@ -152,12 +224,12 @@ public class CreateFamilyWithDetailsCommandHandler(
             saveResult = await uow.SaveChangesAsync(ct);
             if (!saveResult.Success)
             {
-                await transaction.RollbackAsync();
+                await transaction.RollbackAsync(ct);
                 family.ClearDomainEvents();
                 return Result<long>.Failed(saveResult.Message);
             }
 
-            await transaction.CommitAsync();
+            await transaction.CommitAsync(ct);
 
             await domainEventDispatcher.DispatchEventsAsync(family.DomainEvents, ct);
             family.ClearDomainEvents();
@@ -166,7 +238,7 @@ public class CreateFamilyWithDetailsCommandHandler(
         }
         catch (Exception ex)
         {
-            await transaction.RollbackAsync();
+            await transaction.RollbackAsync(ct);
             return Result<long>.Failed(ex.Message);
         }
     }

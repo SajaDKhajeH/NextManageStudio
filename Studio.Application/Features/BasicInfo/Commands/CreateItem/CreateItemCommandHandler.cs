@@ -11,7 +11,8 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
         var duplicateTitle = await uow.Items.Where
         (x =>
             x.Title == request.Title &&
-            x.CategoryId == request.CategoryId
+            x.CategoryId == request.CategoryId &&
+            x.ParentId == request.ParentId
         ).AnyAsync(ct);
         if (duplicateTitle)
         {
@@ -23,7 +24,8 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
             var duplicatePriority = await uow.Items.Where
             (x =>
                 x.Priority == request.Priority &&
-                x.CategoryId == request.CategoryId
+                x.CategoryId == request.CategoryId &&
+                x.ParentId == request.ParentId
             ).AnyAsync(ct);
             if (duplicatePriority)
             {
@@ -31,6 +33,18 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
             }
         }
 
+        if (request.CustomerAgreement)
+        {
+            var duplicateCustomerAgreement = await uow.Items.Where
+                    (x =>
+                        x.CustomerAgreement &&
+                        x.CategoryId == request.CategoryId
+                    ).AnyAsync(ct);
+            if (duplicateCustomerAgreement)
+            {
+                return Result<long>.Failed("'تأیید مشتری' را فقط برای یک مرحله می توانید فعال کنید");
+            }
+        }
 
         await using var transaction = await uow.BeginTransactionAsync(ct);
         try
@@ -41,7 +55,10 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
                 CategoryId = request.CategoryId,
                 Active = request.Active,
                 Priority = request.Priority,
-                Color = request.Color
+                Color = request.Color,
+                CustomerAgreement = request.CustomerAgreement,
+                ParentId = request.ParentId,
+                DefaultProjectTypeId = request.DefaultProjectTypeId
             };
 
             var templateRes = await InsertNotificationTemplateIfNeed(item, ct);
@@ -132,6 +149,17 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
         {
             var template = await uow.NotificationTemplates
                 .Where(x => x.Key == EditorStepChange.EditorStepChangeKey && x.IsBaseTemplate)
+                .SingleAsync(ct);
+
+            notification = Domain.NotifyHelper.Notification.CloneTemplate(template);
+            notification.Title += $"({item.Title})";
+
+            uow.NotificationTemplates.Add(notification);
+        }
+        else if ((Categories)item.CategoryId == Categories.AlbumSteps)
+        {
+            var template = await uow.NotificationTemplates
+                .Where(x => x.Key == AlbumStepChange.AlbumStepChangeKey && x.IsBaseTemplate)
                 .SingleAsync(ct);
 
             notification = Domain.NotifyHelper.Notification.CloneTemplate(template);

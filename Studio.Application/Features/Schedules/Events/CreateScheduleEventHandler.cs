@@ -33,8 +33,9 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
 
             if (timeChangedNotify?.Active ?? false)
             {
-                string text = ScheduleNotify.GenerateText(
+                string text = ScheduleNotify.GenerateTextForReserv(
                     timeChangedNotify.TemplateText,
+                    notification.TopicTitle,
                     notification.FamilyTitle,
                     notification.Date,
                     notification.Time
@@ -43,10 +44,26 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
                 if (timeChangedNotify.SendSms)
                 {
                     if (timeChangedNotify.SendToFather && notification.FatherId.HasValue && notification.FatherMobile.IsValidMobile())
-                        await SendSmsAsync(notification.FatherMobile, notification.FatherId.Value, text, ct);
+                    {
+                        await SendSmsAsync(
+                            notification.FatherMobile,
+                            notification.FatherId.Value,
+                            text,
+                            timeChangedNotify.Id,
+                            notification.ScheduleId,
+                            ct);
+                    }
 
                     if (timeChangedNotify.SendToMother && notification.MotherId.HasValue && notification.MotherMobile.IsValidMobile())
-                        await SendSmsAsync(notification.MotherMobile, notification.MotherId.Value, text, ct);
+                    {
+                        await SendSmsAsync(
+                            notification.MotherMobile,
+                            notification.MotherId.Value,
+                            text,
+                            timeChangedNotify.Id,
+                            notification.ScheduleId,
+                            ct);
+                    }
                 }
             }
             #endregion
@@ -54,36 +71,58 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
         else
         {
             #region Insert schedule
-            var reminder = await GetNotificationScheduleAsync(notification, ct);
-            if (reminder != null)
+            if(notification.IsReserv)
             {
-                _uow.NotificationSchedules.Add(reminder);
-                await _uow.SaveChangesAsync(ct);
-            }
-
-            var afterReservSchedule = await _uow.NotificationTemplates
+                var afterReservSchedule = await _uow.NotificationTemplates
                 .Where(x => x.Key == ScheduleNotify.AfterReservScheduleKey)
                 .SingleAsync(ct);
 
-            if (!afterReservSchedule.Active)
-            {
-                return;
+                if (!afterReservSchedule.Active)
+                {
+                    return;
+                }
+
+                string text = ScheduleNotify.GenerateTextForReserv(
+                    afterReservSchedule.TemplateText,
+                    notification.TopicTitle,
+                    notification.FamilyTitle,
+                    notification.Date,
+                    notification.Time
+                );
+
+                if (afterReservSchedule.SendSms)
+                {
+                    if (afterReservSchedule.SendToFather && notification.FatherId.HasValue && notification.FatherMobile.IsValidMobile())
+                    {
+                        await SendSmsAsync(
+                            notification.FatherMobile,
+                            notification.FatherId.Value,
+                            text,
+                            afterReservSchedule.Id,
+                            notification.ScheduleId,
+                            ct);
+                    }
+
+                    if (afterReservSchedule.SendToMother && notification.MotherId.HasValue && notification.MotherMobile.IsValidMobile())
+                    {
+                        await SendSmsAsync(
+                            notification.MotherMobile,
+                            notification.MotherId.Value,
+                            text,
+                            afterReservSchedule.Id,
+                            notification.ScheduleId,
+                            ct);
+                    }
+                }
             }
-
-            string text = ScheduleNotify.GenerateText(
-                afterReservSchedule.TemplateText,
-                notification.FamilyTitle,
-                notification.Date,
-                notification.Time
-            );
-
-            if (afterReservSchedule.SendSms)
+            else
             {
-                if (afterReservSchedule.SendToFather && notification.FatherId.HasValue && notification.FatherMobile.IsValidMobile())
-                    await SendSmsAsync(notification.FatherMobile, notification.FatherId.Value, text, ct);
-
-                if (afterReservSchedule.SendToMother && notification.MotherId.HasValue && notification.MotherMobile.IsValidMobile())
-                    await SendSmsAsync(notification.MotherMobile, notification.MotherId.Value, text, ct);
+                var reminder = await GetNotificationScheduleAsync(notification, ct);
+                if (reminder != null)
+                {
+                    _uow.NotificationSchedules.Add(reminder);
+                    await _uow.SaveChangesAsync(ct);
+                }
             }
             #endregion
         }
@@ -111,17 +150,22 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
                 notificationTemplate.Id
             );
     }
-    private async Task SendSmsAsync(string mobile, long personId, string text, CancellationToken ct)
+    private async Task SendSmsAsync(string mobile,
+        long personId,
+        string text,
+        long templateId,
+        long scheduleId,
+        CancellationToken ct)
     {
-        var notif = new Domain.Entities.Notification
-        {
-            Text = text,
-            Mobile = mobile,
-            IsSms = true,
-            SendAt = DateTime.Now,
-            PersonId = personId,
-            TenantId = _currentTenantService.CurrentTenant.TenantId,
-        };
+        var notif = Domain.Entities.Notification.ForCancelSchedule
+        (
+            tenantId: _currentTenantService.CurrentTenant.TenantId,
+            mobile: mobile,
+            text: text,
+            personId: personId,
+            scheduleId: scheduleId,
+            templateId: templateId
+        );
         _uow.Notifications.Add(notif);
 
         var notifSaveRes = await _uow.SaveChangesAsync(ct);
@@ -131,14 +175,11 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
             if (sendSMSRes.Success)
             {
                 var data = sendSMSRes.Data;
-                notif.SentTime = DateTime.Now;
-                notif.SuccessId = data.MessageId;
-                notif.Cost = data.Cost;
+                notif.SetSuccess(data.MessageId, data.Cost);
             }
             else
             {
-                notif.FailedTime = DateTime.Now;
-                notif.FailedText = sendSMSRes.Message;
+                notif.SetFailed(sendSMSRes.Message);
             }
             await _uow.SaveChangesAsync(ct);
         }

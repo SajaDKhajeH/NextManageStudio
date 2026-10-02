@@ -21,14 +21,13 @@ public class GetInvoiceForPrintQueryHandler(IStudioUnitOfWork uow) : IRequestHan
             FamilyTel = x.Family.Tel,
             FamilyAddress = x.Family.Address,
             Date = x.Project.ContractDate,
-            FatherFirstName =  x.Family.Father == null ? "" : x.Family.Father.FirstName,
+            FatherFirstName = x.Family.Father == null ? "" : x.Family.Father.FirstName,
             FatherLastName = x.Family.Father == null ? "" : x.Family.Father.LastName,
             FatherMobile = x.Family.Father == null ? "" : x.Family.Father.Mobile,
             MotherFirstName = x.Family.Mother == null ? "" : x.Family.Mother.FirstName,
             MotherLastName = x.Family.Mother == null ? "" : x.Family.Mother.LastName,
             MotherMobile = x.Family.Mother == null ? "" : x.Family.Mother.Mobile,
-            ProjectStartDate = x.Project.StartDate,
-            ProjectTypeTitle = x.Project.ProjectType.Title,
+            ProjectTypeTitle = string.Join(",", x.Project.ProjectProjectTypes.Select(x => x.ProjectType.Title)),
             Details = x.InvoiceDetails.Select(y => new InvoiceDetailForPrint
             {
                 Count = y.Count,

@@ -68,7 +68,16 @@ public class NovinPaymentGateway : IPaymentGateway
             {
                 if (!string.IsNullOrEmpty(content))
                     _logger.LogError(content);
-                return Result<PGResponseData>.Failed(data?.Message ?? "خطای نامشخص");
+
+                return new Result<PGResponseData>
+                {
+                    Success = false,
+                    Message = data?.Message ?? "خطای نامشخص",
+                    Data = new PGResponseData
+                    {
+                        ResponseContent = content
+                    }
+                };
             }
 
             return Result<PGResponseData>.Ok(new PGResponseData

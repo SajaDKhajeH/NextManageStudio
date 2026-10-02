@@ -8,5 +8,6 @@ public enum Pages : short
     AddEditInvoice = 13,
     ManageProject = 15,
     DesignerSteps = 16,
-    EditorSteps = 17
+    EditorSteps = 17,
+    AlbumSteps = 21,
 }

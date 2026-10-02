@@ -31,21 +31,22 @@ public class DeleteProjectCommandHandler(
 
         if (currentUserService.Role != Domain.Enums.Roles.Admin)
         {
-            var userRoleId = currentUserService.UserRoleId;
-            var ptojectTypesHasAccess = await uow.DataPermissions
-                .AsNoTracking()
-                .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
-                .Select(x => new { x.RowId, x.CanView })
-                .ToListAsync(ct);
+            //TODO:
+            //var userRoleId = currentUserService.UserRoleId;
+            //var ptojectTypesHasAccess = await uow.DataPermissions
+            //    .AsNoTracking()
+            //    .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
+            //    .Select(x => new { x.RowId, x.CanView })
+            //    .ToListAsync(ct);
 
-            var projectTypeAccess = ptojectTypesHasAccess
-                .Where(x => x.RowId == project.ProjectTypeId)
-                .Single();
+            //var projectTypeAccess = ptojectTypesHasAccess
+            //    .Where(x => x.RowId == project.ProjectTypeId)
+            //    .Single();
 
-            if (!projectTypeAccess.CanView)
-            {
-                return Result<long>.Failed("شما مجوز حذف این نوع پروژه را ندارید!");
-            }
+            //if (!projectTypeAccess.CanView)
+            //{
+            //    return Result<long>.Failed("شما مجوز حذف این نوع پروژه را ندارید!");
+            //}
         }
 
 

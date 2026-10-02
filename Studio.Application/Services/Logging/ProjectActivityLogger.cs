@@ -21,7 +21,7 @@ public class ProjectActivityLogger(IStudioUnitOfWork uow, ICurrentUserService cu
             Text = message,
             IsSuccess = isSuccess,
             CreatedById = currentUser.UserId,
-            CreationTime = DateTime.UtcNow,
+            CreationTime = DateTime.Now,
             LogType = logType
         });
 

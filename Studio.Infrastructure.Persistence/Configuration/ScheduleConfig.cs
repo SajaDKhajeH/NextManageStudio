@@ -37,6 +37,9 @@ public class ScheduleConfig : IEntityTypeConfiguration<Schedule>
             .HasMaxLength(4000)
             .IsRequired(false);
 
+        entity.Property(x => x.EndTime)
+               .HasComputedColumnSql("CAST(DATEADD(minute, [Duration], CAST('1900-01-01' AS datetime) + CAST([Time] AS datetime)) AS time)");
+
         entity.HasOne(x => x.Family)
             .WithMany()
             .HasForeignKey(x => x.FamilyId)

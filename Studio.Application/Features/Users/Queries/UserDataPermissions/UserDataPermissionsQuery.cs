@@ -23,7 +23,9 @@ public class UserDataPermissionsQuery : IRequest<Result<List<UserDataPermissions
                     return Categories.DesignerSteps;
                 case DataPermissionCategories.EditorSteps:
                     return Categories.EditorSteps;
-                default:
+            case DataPermissionCategories.AlbumSteps:
+                return Categories.AlbumSteps;
+            default:
                     return Categories.NoCategory;
             }
         }

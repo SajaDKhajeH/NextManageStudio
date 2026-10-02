@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Constants;
 using Studio.Application.Dtos;
 using Studio.Application.Features.Families;
 using Studio.Application.Features.Notification;
@@ -35,7 +36,10 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
     }
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var delay = TimeSpan.FromHours(1); // در عمل: دقیقه‌ای/ساعتی
+ #if DEBUG
+         return;
+ #endif
+        var delay = TimeSpan.FromHours(1);
         await Task.Delay(delay, stoppingToken);
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -240,16 +244,15 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
 
             var text = _renderer.Render(templateText, values);
 
-            var notif = new Notification
-            {
-                Text = text,
-                Mobile = person.Mobile,
-                IsSms = true,
-                SendAt = DateTime.Now,
-                PersonId = person.Id,
-                TemplateId = templateId,
-                TenantId = person.TenantId
-            };
+            var notif = Notification.Public
+            (
+                tenantId: person.TenantId,
+                mobile: person.Mobile,
+                text: text,
+                personId: person.Id,
+                templateId: templateId,
+                createdById: SeedConstants.AdminId
+            );
             _uow.Notifications.Add(notif);
 
 
@@ -261,14 +264,11 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
             if (sendSMSRes.Success)
             {
                 var data = sendSMSRes.Data;
-                notif.SentTime = DateTime.Now;
-                notif.SuccessId = data.MessageId;
-                notif.Cost = data.Cost;
+                notif.SetSuccess(data.MessageId, data.Cost);
             }
             else
             {
-                notif.FailedTime = DateTime.Now;
-                notif.FailedText = sendSMSRes.Message;
+                notif.SetFailed(sendSMSRes.Message);
             }
             await _uow.SaveChangesAsync(default);//not cancelable
 

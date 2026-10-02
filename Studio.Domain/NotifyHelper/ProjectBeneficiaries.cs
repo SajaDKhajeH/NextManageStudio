@@ -5,7 +5,7 @@ public class ProjectBeneficiaries
     public const string ProjectBeneficiaryCreateProjectKey = "ProjectBeneficiaryCreateProject";
     public const string ProjectBeneficiaryReminderKey = "ProjectBeneficiaryReminder";
 
-    public static string GenerateText(string text, string familyTitle, string doneDate, string projectType, string beneficiaryFullName, string beneficiaryDesc)
+    public static string GenerateText(string text, string familyTitle, string doneDate, string projectType, string beneficiaryFullName, string beneficiaryDesc = "")
     {
         return text
             .Replace(Keys.FamilyTitle, familyTitle)

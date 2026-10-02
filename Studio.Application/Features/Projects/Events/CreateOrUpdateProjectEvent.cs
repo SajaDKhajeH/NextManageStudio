@@ -5,14 +5,18 @@ namespace Studio.Application.Features.Projects.Events;
 internal class CreateOrUpdateProjectEvent : IDomainEvent, INotification
 {
     public long ProjectId { get; set; }
-    public string StartDate { get; set; }
-    public bool IsStartDateChanged { get; set; }
-    public bool HasNewBeneficiaries { get; set; }
+    public List<ProjectStartDateChangesEvent> ProjectStartDates { get; set; }
+    public bool IsBeneficiariesChanged { get; set; }
     public bool IsCreate { get; set; }
     public DateTime OccurredOn { get; private set; }
 
     public CreateOrUpdateProjectEvent()
     {
-        OccurredOn = DateTime.UtcNow;
+        OccurredOn = DateTime.Now;
     }
+}
+internal class ProjectStartDateChangesEvent
+{
+    public string StartDate { get; set; }
+    public bool IsStartDateChanged { get; set; }
 }

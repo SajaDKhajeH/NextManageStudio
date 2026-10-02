@@ -9,11 +9,11 @@ public partial class StudioUnitOfWork(StudioDbContext studioDbContext)
 {
     private readonly StudioDbContext _context = studioDbContext;
 
-    public async Task<Result> SaveChangesAsync(CancellationToken cancellationToken)
+    public async Task<Result> SaveChangesAsync(CancellationToken ct)
     {
         try
         {
-            await _context.SaveChangesAsync(cancellationToken);
+            await _context.SaveChangesAsync(ct);
             return Result.Ok();
         }
         catch (DbUpdateConcurrencyException e)
@@ -43,13 +43,17 @@ public partial class StudioUnitOfWork(StudioDbContext studioDbContext)
         GC.SuppressFinalize(this);
     }
 
-    public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken)
+    public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken ct)
     {
-        return _context.Database.BeginTransactionAsync(cancellationToken);
+        return _context.Database.BeginTransactionAsync(ct);
     }
 
     public void UseTenant(int tenantId)
     {
         _context.UseTenant(tenantId);
+    }
+    public void ChangeValues<T>(T oldEntry, T newEntry)
+    {
+        _context.Entry(oldEntry!).CurrentValues.SetValues(newEntry!);
     }
 }

@@ -58,6 +58,23 @@ public class BasicDataController : BaseController
     }
 
     [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> AlbumTypes([FromQuery] GetAllItemsQuery query,
+        CancellationToken ct)
+    {
+        query.CategoryId = (short)Categories.AlbumType;
+        return await Mediator.Send(query, ct);
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> AlbumSizes([FromQuery] GetAllItemsQuery query,
+        CancellationToken ct)
+    {
+        query.CategoryId = (short)Categories.AlbumSize;
+        return await Mediator.Send(query, ct);
+    }
+
+
+    [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> Locations([FromQuery] GetAllItemsQuery query,
         CancellationToken ct)
     {
@@ -66,8 +83,24 @@ public class BasicDataController : BaseController
     }
 
     [HttpGet]
+    public async Task<ActionResult<List<GetAllItemsDetailedDto>>> Halls(
+        [FromQuery] GetAllItemsDetailedQuery query, CancellationToken ct)
+    {
+        query.CategoryId = (short)Categories.Hall;
+        return await Mediator.Send(query, ct);
+    }
+
+    [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> ProjectMaterials([FromQuery] GetAllItemsQuery query,
         CancellationToken ct)
+    {
+        query.CategoryId = (short)Categories.ProjectMaterial;
+        return await Mediator.Send(query, ct);
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> ProjectEquipments([FromQuery] GetAllItemsQuery query,
+    CancellationToken ct)
     {
         query.CategoryId = (short)Categories.ProjectMaterial;
         return await Mediator.Send(query, ct);
@@ -127,6 +160,14 @@ public class BasicDataController : BaseController
     }
 
     [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> ClipTypes([FromQuery] GetAllItemsQuery query,
+        CancellationToken ct)
+    {
+        query.CategoryId = (short)Categories.ClipType;
+        return await Mediator.Send(query, ct);
+    }
+
+    [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> FailedProjectReasons([FromQuery] GetAllItemsQuery query,
         CancellationToken ct)
     {
@@ -148,6 +189,22 @@ public class BasicDataController : BaseController
         => await Mediator.Send(query, ct);
 
     [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> TrackTypes([FromQuery] GetAllItemsQuery query,
+        CancellationToken ct)
+    {
+        query.CategoryId = (short)Categories.TrackType;
+        return await Mediator.Send(query, ct);
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> TrackFailureReasons([FromQuery] GetAllItemsQuery query,
+        CancellationToken ct)
+    {
+        query.CategoryId = (short)Categories.TrackFailureReason;
+        return await Mediator.Send(query, ct);
+    }
+
+    [HttpGet]
     public async Task<ActionResult<List<GetAllItemsDetailedDto>>> GetDesignerSteps(
         [FromQuery] GetAllItemsDetailedQuery query, CancellationToken ct)
     {
@@ -160,6 +217,14 @@ public class BasicDataController : BaseController
         [FromQuery] GetAllItemsDetailedQuery query, CancellationToken ct)
     {
         query.CategoryId = (short)Categories.EditorSteps;
+        return await Mediator.Send(query, ct);
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<List<GetAllItemsDetailedDto>>> GetAlbumSteps(
+        [FromQuery] GetAllItemsDetailedQuery query, CancellationToken ct)
+    {
+        query.CategoryId = (short)Categories.AlbumSteps;
         return await Mediator.Send(query, ct);
     }
 }

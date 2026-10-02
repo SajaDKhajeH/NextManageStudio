@@ -2,5 +2,6 @@
 
 public class GetAllPaymentsOfProjectQuery : IRequest<List<PaymentsOfProjectDto>>
 {
-    public long ProjectId { get; set; }
+    public long? ProjectId { get; set; }
+    public long? ScheduleId { get; set; }
 }

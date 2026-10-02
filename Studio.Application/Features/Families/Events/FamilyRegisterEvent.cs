@@ -13,6 +13,6 @@ internal sealed class FamilyRegisterEvent : IDomainEvent, INotification
 
     public FamilyRegisterEvent()
     {
-        OccurredOn = DateTime.UtcNow;
+        OccurredOn = DateTime.Now;
     }
 }

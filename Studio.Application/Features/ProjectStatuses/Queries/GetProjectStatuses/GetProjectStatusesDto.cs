@@ -8,4 +8,5 @@ public class GetProjectStatusesDto
     public string Color { get; set; }
     public bool Active { get; set; }
     public bool Failed { get; set; }
+    public bool IsSuccess { get; set; }
 }

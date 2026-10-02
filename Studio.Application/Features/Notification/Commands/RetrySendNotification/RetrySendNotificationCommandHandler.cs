@@ -32,16 +32,13 @@ public class RetrySendNotificationCommandHandler(
             if (sendSMSRes.Success)
             {
                 var data = sendSMSRes.Data;
-                notification.SentTime = DateTime.Now;
-                notification.SuccessId = data.MessageId;
-                notification.Cost = data.Cost;
                 notification.FailedTime = null;
+                notification.SetSuccess(data.MessageId, data.Cost);
                 res.Success = true;
             }
             else
             {
-                notification.FailedTime = DateTime.Now;
-                notification.FailedText = sendSMSRes.Message;
+                notification.SetFailed(sendSMSRes.Message);
                 res = new Result() { Success = false, Message = $"عدم ارسال برای خانواده {notification.Mobile} به علت: {sendSMSRes.Message}" };
             }
             await uow.SaveChangesAsync(ct);

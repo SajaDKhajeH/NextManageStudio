@@ -5,6 +5,10 @@ namespace Studio.Application.Features.Transactions.Events;
 
 internal class CreateTransactionEvent : IDomainEvent, INotification
 {
+    public long? ProjectId { get; set; }
+    public long? ScheduleId { get; set; }
+    public long? InvoiceId { get; set; }
+    public string PhotoTopicTitle { get; set; }
     public string FamilyTitle { get; set; }
     public long? FatherId { get; set; }
     public string FatherMobile { get; set; }
@@ -19,6 +23,6 @@ internal class CreateTransactionEvent : IDomainEvent, INotification
 
     public CreateTransactionEvent()
     {
-        OccurredOn = DateTime.UtcNow;
+        OccurredOn = DateTime.Now;
     }
 }

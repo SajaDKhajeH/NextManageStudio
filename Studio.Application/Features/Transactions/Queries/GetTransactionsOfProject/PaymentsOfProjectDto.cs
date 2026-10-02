@@ -2,6 +2,7 @@
 
 public class PaymentsOfProjectDto
 {
+    public long Id { get; set; }
     public decimal Price { get; set; }
     public string Bank { get; set; }
     public string PayType { get; set; }

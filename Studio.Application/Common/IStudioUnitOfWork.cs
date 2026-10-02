@@ -3,6 +3,8 @@ using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Permissions;
 using Studio.Domain.Entities.Projects;
+using Studio.Domain.Entities.ShiftSchedules;
+using Studio.Domain.Entities.Tags;
 
 namespace Studio.Application.Common;
 
@@ -32,6 +34,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<DataPermission> DataPermissions { get; }
     public DbSet<Page> Pages { get; }
     public DbSet<Setting> Settings { get; }
+    public DbSet<Holiday> Holidays { get; }
     public DbSet<Notification> Notifications { get; }
     public DbSet<NotificationSchedule> NotificationSchedules { get; }
     public DbSet<NotificationTemplate> NotificationTemplates { get; }
@@ -42,12 +45,30 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Schedule> Schedules { get; }
     public DbSet<Domain.Entities.File> Files { get; }
     public DbSet<Project> Projects { get; }
+    public DbSet<ProjectTime> ProjectTimes { get; }
+    public DbSet<ProjectProjectType> ProjectProjectTypes { get; }
     public DbSet<ProjectLog> ProjectLogs { get; }
     public DbSet<ProjectDesc> ProjectDescs { get; }
-    public DbSet<ProjectExpense> ProjectExpenses { get; }
-    public DbSet<ProjectFile> ProjectFiles { get; }
+    //public DbSet<ProjectStaff> ProjectStaffs { get; }
+    public DbSet<ProjectPhoto> ProjectPhotos { get; }
+    //public DbSet<ProjectVideo> ProjectVideo { get; }
+    //public DbSet<ProjectEquipment> ProjectEquipments { get; }
     public DbSet<ProjectStatus> ProjectStatuses { get; }
     public DbSet<ProjectCheckListItem> ProjectCheckListItems { get; }
     public DbSet<ProjectAcceptedRule> ProjectAcceptedRules { get; }
     public DbSet<ViewFamily> ViewFamilies { get; }
+    public DbSet<TagGroup> TagGroups { get; }
+    public DbSet<Tag> Tags { get; }
+    public DbSet<FamilyTag> FamilyTags { get; }
+    public DbSet<ProjectTag> ProjectTags { get; }
+    public DbSet<AuthKey> AuthKeys { get; }
+    public DbSet<OTPRateLimit> OTPRateLimits { get; }
+    public DbSet<CustomerFileReaction> CustomerFileReactions { get; }
+    public DbSet<StudioWorkDay> StudioWorkDays { get; }
+    public DbSet<TrackDetail> TrackDetails { get; }
+    public DbSet<Track> Tracks { get; }
+
+    
+
+    public void ChangeValues<T>(T entry, T newValues);
 }

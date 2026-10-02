@@ -10,5 +10,8 @@ public class DataPermissionConfig : IEntityTypeConfiguration<DataPermission>
     public void Configure(EntityTypeBuilder<DataPermission> entity)
     {
         entity.SetBaseEntityConfig();
+
+        entity.HasIndex(e => new { e.UserRoleId, e.RowId })
+        .IsUnique();
     }
 }
