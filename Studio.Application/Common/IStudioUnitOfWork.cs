@@ -65,6 +65,10 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<OTPRateLimit> OTPRateLimits { get; }
     public DbSet<CustomerFileReaction> CustomerFileReactions { get; }
     public DbSet<StudioWorkDay> StudioWorkDays { get; }
+    public DbSet<TrackDetail> TrackDetails { get; }
+    public DbSet<Track> Tracks { get; }
+
+    
 
     public void ChangeValues<T>(T entry, T newValues);
 }

@@ -54,5 +54,7 @@ public partial class StudioUnitOfWork
     public DbSet<AuthKey> AuthKeys => _context.Set<AuthKey>();
     public DbSet<OTPRateLimit> OTPRateLimits => _context.Set<OTPRateLimit>();
     public DbSet<StudioWorkDay> StudioWorkDays => _context.Set<StudioWorkDay>();
+    public DbSet<Track> Tracks => _context.Set<Track>();
+    public DbSet<TrackDetail> TrackDetails => _context.Set<TrackDetail>();
     public DbSet<CustomerFileReaction> CustomerFileReactions => _context.Set<CustomerFileReaction>();
 }

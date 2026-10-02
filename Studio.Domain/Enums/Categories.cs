@@ -21,4 +21,5 @@ public enum Categories : short
     AlbumSteps = 140,//مراحل آماده سازی آلبوم
     AlbumSize = 150,//سایز آلبوم
     AlbumType = 160,//نوع آلبوم
+    TrackType = 170,//نوع پیگیری
 }

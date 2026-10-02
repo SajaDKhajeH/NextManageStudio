@@ -67,7 +67,10 @@ public static class ModelBuilderExtentions
         modelBuilder.Entity<ProjectTag>().HasQueryFilter(x => x.TenantId == tenantId);
 
         modelBuilder.Entity<StudioWorkDay>().HasQueryFilter(x => x.TenantId == tenantId);
-        
+
+        modelBuilder.Entity<Track>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+        modelBuilder.Entity<TrackDetail>().HasQueryFilter(x => x.TenantId == tenantId && x.Deleted == false);
+
     }
     //public static void AddGlobalFilters(this ModelBuilder modelBuilder, int tenantId)
     //{

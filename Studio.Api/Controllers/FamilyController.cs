@@ -10,6 +10,8 @@ using Studio.Application.Features.Families.Queries.GetFamilies;
 using Studio.Application.Features.Families.Queries.GetFamily;
 using Studio.Application.Features.Families.Queries.GetFamilyEvents;
 using Studio.Application.Features.Families.Queries.GetFamilyNotification;
+using Studio.Application.Features.Families.Queries.GetFamilyInfoForTrackingModal;
+using Studio.Application.Features.Families.Queries.GetFamilyFinancialInfoForTrackingModal;
 using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
@@ -48,5 +50,15 @@ public class FamilyController : BaseController
     [HttpGet]
     [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<Result<GetFamilyNotificationDto>>> GetFamilyNotification([FromQuery] GetFamilyNotificationQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
+
+    [HttpPost]
+    [Authorize(Roles = AuthRolesConstants.AllStaffs)]
+    public async Task<ActionResult<Result<FamilyInfoForTrackingDto>>> FamilyInfo_For_TrackingModal(GetFamilyInfoForTrackingModalQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
+
+    [HttpPost]
+    [Authorize(Roles = AuthRolesConstants.AllStaffs)]
+    public async Task<ActionResult<Result<FamilyFinancialInfoForTrackingDto>>> FamilyFinancialInfo_For_TrackingModal(GetFamilyFinancialInfoForTrackingModalQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
 }

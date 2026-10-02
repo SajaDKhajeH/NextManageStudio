@@ -27,6 +27,7 @@ internal static class CategorySeed
             new Category { Id = ((short)Categories.AlbumSteps), Title = "مراحل آماده سازی آلبوم"},
             new Category { Id = ((short)Categories.AlbumSize), Title = "سایز آلبوم"},
             new Category { Id = ((short)Categories.AlbumType), Title = "نوع آلبوم"},
+            new Category { Id = ((short)Categories.TrackType), Title = "نوع پیگیری"},
         ];
     }
 }
