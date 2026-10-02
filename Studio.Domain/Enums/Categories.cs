@@ -22,4 +22,5 @@ public enum Categories : short
     AlbumSize = 150,//سایز آلبوم
     AlbumType = 160,//نوع آلبوم
     TrackType = 170,//نوع پیگیری
+    TrackFailureReason = 180,//علت عدم موفقیت پرونده پیگیری
 }

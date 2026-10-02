@@ -217,6 +217,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Id = (short)170,
                             IsSystemic = false,
                             Title = "نوع پیگیری"
+                        },
+                        new
+                        {
+                            Id = (short)180,
+                            IsSystemic = false,
+                            Title = "علت عدم موفقیت پرونده پیگیری"
                         });
                 });
 

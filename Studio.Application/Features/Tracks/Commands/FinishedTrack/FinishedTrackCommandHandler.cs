@@ -22,7 +22,7 @@ public class FinishedTrackCommandHandler(IStudioUnitOfWork uow, ICurrentUserServ
         if (!request.success)
         {
             reasonId = long.Parse(request.reson);
-            var isValidReason = await uow.Items.AnyAsync(x => x.Id == reasonId && x.CategoryId == (short)Categories.FailedProjectReason, ct);
+            var isValidReason = await uow.Items.AnyAsync(x => x.Id == reasonId && x.CategoryId == (short)Categories.TrackFailureReason, ct);
             if (!isValidReason)
                 return Result.Failed("علت عدم موفقیت معتبر نیست");
         }

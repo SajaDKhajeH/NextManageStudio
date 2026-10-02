@@ -197,6 +197,14 @@ public class BasicDataController : BaseController
     }
 
     [HttpGet]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> TrackFailureReasons([FromQuery] GetAllItemsQuery query,
+        CancellationToken ct)
+    {
+        query.CategoryId = (short)Categories.TrackFailureReason;
+        return await Mediator.Send(query, ct);
+    }
+
+    [HttpGet]
     public async Task<ActionResult<List<GetAllItemsDetailedDto>>> GetDesignerSteps(
         [FromQuery] GetAllItemsDetailedQuery query, CancellationToken ct)
     {
