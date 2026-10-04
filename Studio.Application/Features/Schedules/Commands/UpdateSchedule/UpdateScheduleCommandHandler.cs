@@ -111,7 +111,9 @@ internal sealed class UpdateScheduleCommandHandler(
             }
         }
         bool isScheduleTimeChanged = false;
-        var schedule = await uow.Schedules.SingleAsync(x => x.Id == request.Id, ct);
+        var schedule = await uow.Schedules
+            .Include(x => x.PhotoTopic)
+            .SingleAsync(x => x.Id == request.Id, ct);
         if (schedule.Date != persianDate.Date)
         {
             schedule.Date = persianDate.Date;
