@@ -12,6 +12,10 @@ public class PersonDto
     public Gender Gender { get; set; }
     public bool HasData()
     {
+        if (!string.IsNullOrEmpty(FirstName))
+            return true;
+        if (!string.IsNullOrEmpty(LastName))
+            return true;
         if (!string.IsNullOrEmpty(Mobile))
             return true;
         if (!string.IsNullOrEmpty(BirthDate))

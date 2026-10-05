@@ -1,5 +1,4 @@
 ﻿using Studio.Domain.Entities;
-using Studio.Domain.Entities.Projects;
 using Studio.Domain.Entities.Tags;
 using Studio.Domain.ValueObjects;
 
