@@ -72,7 +72,7 @@ builder.Services.AddCustomRateLimiting();
 var app = builder.Build();
 
 // Apply EF Core migrations automatically on startup
-//await ApplyMigrationsAsync(app);
+await ApplyMigrationsAsync(app);
 
 //if (builder.Environment.IsDevelopment())
 //{
