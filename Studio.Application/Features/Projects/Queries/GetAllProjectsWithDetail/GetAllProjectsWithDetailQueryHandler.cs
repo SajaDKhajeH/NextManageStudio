@@ -38,7 +38,7 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
         var projects = rawList.Select(x => new GetAllProjectsWithDetailItem
         {
             Id = x.Id,
-            Title = x.Title,
+            Title = $"{x.FamilyTitle}({string.Join("-", x.Types.Select(t => t.Title))})",
             Code = x.Code,
             Types = x.Types.Select(t => t.ToCombo()).ToList(),
             Family = x.FamilyTitle,
@@ -51,6 +51,17 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
             Creator = x.Creator,
             StatusId = x.StatusId,
             EditorStep = x.EditorStepTitle ?? "---",
+            DesignerStep = x.DesignerStepTitle ?? "---",
+            Designer = x.DesignerNames != null && x.DesignerNames.Any()
+                ? string.Join("، ", x.DesignerNames)
+                : "---",
+            Editor = x.EditorNames != null && x.EditorNames.Any()
+                ? string.Join("، ", x.EditorNames)
+                : "---",
+            AlbumDesigner = x.AlbumDesignerNames != null && x.AlbumDesignerNames.Any()
+                ? string.Join("، ", x.AlbumDesignerNames)
+                : "---",
+            Date = x.FirstDate?.Date ?? "---",
             LastTime = x.LastTime == null ? null : new GetAllProjectsWithDetailProjectTimeModel
             {
                 Date = x.LastTime.Date,
@@ -138,10 +149,19 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
         public string Creator { get; init; }
         public long StatusId { get; init; }
         public string EditorStepTitle { get; init; }
+        public string DesignerStepTitle { get; init; }
+        public string AlbumDesignerStepTitle { get; init; }
         public List<Item> Types { get; init; }
+        public DbProjectTimeDto FirstDate { get; init; }
         public DbProjectTimeDto LastTime { get; init; }
         public decimal SumPayments { get; set; }
         public decimal SumInvoices { get; set; }
+        // Designer names from ProjectTimes.Photos
+        public List<string> DesignerNames { get; init; }
+        // Editor names from ProjectTimes.Videos
+        public List<string> EditorNames { get; init; }
+        // AlbumDesigner names from ProjectTimes.Albums
+        public List<string> AlbumDesignerNames { get; init; }
     }
 
     private record DbProjectTimeDto
@@ -192,7 +212,17 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
                 Creator = x.U.FirstName + " " + x.U.LastName,
                 StatusId = x.P.StatusId,
                 EditorStepTitle = x.P.EditorStep != null ? x.P.EditorStep.Title : null,
+                DesignerStepTitle = x.P.DesignerStep != null ? x.P.DesignerStep.Title : null,
+                AlbumDesignerStepTitle = x.P.AlbumDesignerStep != null ? x.P.AlbumDesignerStep.Title : null,
                 Types = x.P.ProjectProjectTypes.Select(y => y.ProjectType).ToList(),
+                FirstDate = x.P.ProjectTimes
+                    .OrderBy(pt => pt.Id)
+                    .Select(pt => new DbProjectTimeDto
+                    {
+                        Date = pt.Date,
+                        Time = pt.Time
+                    })
+                    .FirstOrDefault(),
                 LastTime = x.P.ProjectTimes
                     .OrderByDescending(pt => pt.Id)
                     .Select(pt => new DbProjectTimeDto
@@ -213,7 +243,31 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
                     })
                     .FirstOrDefault(),
                 SumInvoices = x.P.Invoices.Sum(i => i.SumPrice + i.TaxPrice - i.SumDiscount),
-                SumPayments = x.P.Payments.Where(p => p.PayRegard != Domain.Enums.PayRegards.InvoiceDiscount).Sum(p => p.BesPrice)
+                SumPayments = x.P.Payments.Where(p => p.PayRegard != Domain.Enums.PayRegards.InvoiceDiscount).Sum(p => p.BesPrice),
+                // Extract Designer names from all ProjectTimes.Photos - use GroupBy to avoid EF Core Distinct limitation
+                DesignerNames = x.P.ProjectTimes
+                    .SelectMany(pt => pt.Photos)
+                    .Where(ph => ph.DesignerId != null)
+                    .Select(ph => new { ph.DesignerId, Name = ph.Designer.FirstName + " " + ph.Designer.LastName })
+                    .GroupBy(x => x.DesignerId)
+                    .Select(g => g.First().Name)
+                    .ToList(),
+                // Extract Editor names from all ProjectTimes.Videos
+                EditorNames = x.P.ProjectTimes
+                    .SelectMany(pt => pt.Videos)
+                    .Where(v => v.EditorId != null)
+                    .Select(v => new { v.EditorId, Name = v.Editor.FirstName + " " + v.Editor.LastName })
+                    .GroupBy(x => x.EditorId)
+                    .Select(g => g.First().Name)
+                    .ToList(),
+                // Extract AlbumDesigner names from all ProjectTimes.Albums
+                AlbumDesignerNames = x.P.ProjectTimes
+                    .SelectMany(pt => pt.Albums)
+                    .Where(a => a.DesignerId != null)
+                    .Select(a => new { a.DesignerId, Name = a.Designer.FirstName + " " + a.Designer.LastName })
+                    .GroupBy(x => x.DesignerId)
+                    .Select(g => g.First().Name)
+                    .ToList()
             });
     }
 

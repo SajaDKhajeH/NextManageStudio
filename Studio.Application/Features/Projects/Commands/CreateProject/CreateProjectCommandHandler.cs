@@ -53,7 +53,6 @@ public class CreateProjectCommandHandler(
         }
 
 
-        // 1) پیش‌نیاز: داشتن حداقل یک وضعیت پروژه
         var projectStatusId = await uow.ProjectStatuses
             .OrderBy(x => x.Priority)
             .Select(x => x.Id)
@@ -134,11 +133,24 @@ public class CreateProjectCommandHandler(
         if (request.ScheduleId.HasValue)
         {
             var schedule = await uow.Schedules
+                .Include(x => x.Transactions)
                 .Where(x => x.Id == request.ScheduleId.Value)
                 .SingleAsync(ct);
+
+            if (project.ProjectTimes != null)
+            {
+                var time = project.ProjectTimes.FirstOrDefault(x => x.Date == schedule.Date && x.Time == schedule.Time);
+                if (time != null)
+                {
+                    time.ScheduleId = schedule.Id;
+                }
+            }
+
             schedule.ProjectId = project.Id;
 
-            var scheduleDeposits = schedule.Transactions.Where(x => x.PayRegard == PayRegards.ScheduleDeposit && x.ProjectId == null).ToList();
+            var scheduleDeposits = schedule.Transactions
+                .Where(x => x.PayRegard == PayRegards.ScheduleDeposit && x.ProjectId == null)
+                .ToList();
             foreach (var scheduleDeposit in scheduleDeposits)
             {
                 scheduleDeposit.ProjectId = project.Id;

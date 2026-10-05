@@ -1,6 +1,7 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Schedules.Events;
 using Studio.Domain.Entities;
+using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
 using Studio.Domain.Events;
 using Studio.Domain.ValueObjects;
@@ -110,7 +111,9 @@ internal sealed class UpdateScheduleCommandHandler(
             }
         }
         bool isScheduleTimeChanged = false;
-        var schedule = await uow.Schedules.SingleAsync(x => x.Id == request.Id, ct);
+        var schedule = await uow.Schedules
+            .Include(x => x.PhotoTopic)
+            .SingleAsync(x => x.Id == request.Id, ct);
         if (schedule.Date != persianDate.Date)
         {
             schedule.Date = persianDate.Date;
@@ -130,6 +133,116 @@ internal sealed class UpdateScheduleCommandHandler(
         }
         schedule.ProjectId = request.ProjectId;
         uow.Schedules.Update(schedule);
+
+        // Sync ProjectTime if ProjectId is provided
+        if (schedule.ProjectId.HasValue)
+        {
+            var existingProjectTime = await uow.ProjectTimes
+                .Include(x => x.Staffs)
+                .FirstOrDefaultAsync(x => x.ScheduleId == schedule.Id, ct);
+
+            if (existingProjectTime != null)
+            {
+                // Update the matching ProjectTime
+                existingProjectTime.Date = schedule.Date;
+                existingProjectTime.Time = schedule.Time;
+                existingProjectTime.LocationId = schedule.LocationId ?? 0;
+                existingProjectTime.HallId = schedule.HallId ?? 0;
+
+                // Re-sync staff if HallId/Time changed
+                if (schedule.HallId.HasValue && schedule.Time.HasValue && schedule.MiladiDate != default)
+                {
+                    // Clear existing staff and re-assign from shift
+                    existingProjectTime.Staffs.Clear();
+
+                    var miladiDateOnly = DateOnly.FromDateTime(schedule.MiladiDate);
+                    var workDay = await uow.StudioWorkDays
+                        .Include(x => x.Shifts)
+                            .ThenInclude(s => s.Staffs)
+                        .FirstOrDefaultAsync(x => x.HallId == schedule.HallId.Value && x.MiladiDate == miladiDateOnly, ct);
+
+                    if (workDay != null && !workDay.IsOff && workDay.Shifts != null)
+                    {
+                        var requestStart = schedule.Time.Value;
+                        var requestEnd = requestStart.Add(TimeSpan.FromMinutes(schedule.Duration));
+
+                        var matchedShift = workDay.Shifts.FirstOrDefault(s =>
+                            requestStart >= s.StartTime && requestEnd <= s.EndTime);
+
+                        if (matchedShift != null && matchedShift.Staffs != null && matchedShift.Staffs.Any())
+                        {
+                            foreach (var shiftStaff in matchedShift.Staffs)
+                            {
+                                var projectStaff = new ProjectStaff
+                                {
+                                    TenantId = currentTenantService.CurrentTenant.TenantId,
+                                    ProjectTimeId = existingProjectTime.Id,
+                                    StaffUserRoleId = shiftStaff.StaffUserRoleId,
+                                    Fee = new IranianMoney(0)
+                                };
+                                existingProjectTime.Staffs.Add(projectStaff);
+                            }
+                        }
+                    }
+                }
+
+                uow.ProjectTimes.Update(existingProjectTime);
+            }
+            else
+            {
+                // Create new ProjectTime if not exists
+                var projectTime = new ProjectTime
+                {
+                    TenantId = currentTenantService.CurrentTenant.TenantId,
+                    ProjectId = schedule.ProjectId.Value,
+                    ScheduleId = schedule.Id,
+                    Date = schedule.Date,
+                    Time = schedule.Time,
+                    LocationId = schedule.LocationId ?? 0,
+                    HallId = schedule.HallId ?? 0,
+                    LocationRentalCost = new IranianMoney(0),
+                    StaffsActive = true,
+                    Staffs = new List<ProjectStaff>()
+                };
+
+                // Find matching shift staff if HallId and Time are available
+                if (schedule.HallId.HasValue && schedule.Time.HasValue && schedule.MiladiDate != default)
+                {
+                    var miladiDateOnly = DateOnly.FromDateTime(schedule.MiladiDate);
+                    var workDay = await uow.StudioWorkDays
+                        .Include(x => x.Shifts)
+                            .ThenInclude(s => s.Staffs)
+                        .FirstOrDefaultAsync(x => x.HallId == schedule.HallId.Value && x.MiladiDate == miladiDateOnly, ct);
+
+                    if (workDay != null && !workDay.IsOff && workDay.Shifts != null)
+                    {
+                        var requestStart = schedule.Time.Value;
+                        var requestEnd = requestStart.Add(TimeSpan.FromMinutes(schedule.Duration));
+
+                        var matchedShift = workDay.Shifts.FirstOrDefault(s =>
+                            requestStart >= s.StartTime && requestEnd <= s.EndTime);
+
+                        if (matchedShift != null && matchedShift.Staffs != null && matchedShift.Staffs.Any())
+                        {
+                            foreach (var shiftStaff in matchedShift.Staffs)
+                            {
+                                var projectStaff = new ProjectStaff
+                                {
+                                    TenantId = currentTenantService.CurrentTenant.TenantId,
+                                    ProjectTimeId = projectTime.Id,
+                                    StaffUserRoleId = shiftStaff.StaffUserRoleId,
+                                    Fee = new IranianMoney(0)
+                                };
+                                projectTime.Staffs.Add(projectStaff);
+                            }
+                        }
+                    }
+                }
+
+                uow.ProjectTimes.Add(projectTime);
+            }
+        }
+
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
             return Result<long>.Failed(result.Message);

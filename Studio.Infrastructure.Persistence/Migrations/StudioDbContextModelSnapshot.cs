@@ -2669,6 +2669,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("ProjectId")
                         .HasColumnType("bigint");
 
+                    b.Property<long?>("ScheduleId")
+                        .HasColumnType("bigint");
+
                     b.Property<bool>("StaffsActive")
                         .HasColumnType("bit");
 
@@ -2704,6 +2707,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("LocationId");
 
                     b.HasIndex("ProjectId");
+
+                    b.HasIndex("ScheduleId");
 
                     b.HasIndex("Date", "Time", "LocationId", "HallId", "ProjectId", "TenantId")
                         .IsUnique()
@@ -4719,6 +4724,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("FK_ProjectTime_Project_ProjectId");
 
+                    b.HasOne("Studio.Domain.Entities.Schedule", "Schedule")
+                        .WithMany()
+                        .HasForeignKey("ScheduleId");
+
                     b.Navigation("CreatedBy");
 
                     b.Navigation("Hall");
@@ -4726,6 +4735,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Location");
 
                     b.Navigation("Project");
+
+                    b.Navigation("Schedule");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectVideo", b =>

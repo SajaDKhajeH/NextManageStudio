@@ -1,6 +1,7 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Schedules.Events;
 using Studio.Domain.Entities;
+using Studio.Domain.Entities.Projects;
 using Studio.Domain.Events;
 using Studio.Domain.ValueObjects;
 using Studio.Shared.Constants;
@@ -146,6 +147,60 @@ public class CreateScheduleCommandHandler(
             RequiredGetDeposit = request.RequiredGetDeposit
         };
         uow.Schedules.Add(schedule);
+
+        // Sync ProjectTime if ProjectId is provided
+        if (schedule.ProjectId.HasValue)
+        {
+            var projectTime = new ProjectTime
+            {
+                TenantId = currentTenantService.CurrentTenant.TenantId,
+                ProjectId = schedule.ProjectId.Value,
+                ScheduleId = schedule.Id,
+                Date = schedule.Date,
+                Time = schedule.Time,
+                LocationId = schedule.LocationId ?? 0,
+                HallId = schedule.HallId ?? 0,
+                LocationRentalCost = new IranianMoney(0),
+                StaffsActive = true,
+                Staffs = new List<ProjectStaff>()
+            };
+
+            // Find matching shift staff if HallId and Time are available
+            if (schedule.HallId.HasValue && schedule.Time.HasValue && schedule.MiladiDate != default)
+            {
+                var miladiDateOnly = DateOnly.FromDateTime(schedule.MiladiDate);
+                var workDay = await uow.StudioWorkDays
+                    .Include(x => x.Shifts)
+                        .ThenInclude(s => s.Staffs)
+                    .FirstOrDefaultAsync(x => x.HallId == schedule.HallId.Value && x.MiladiDate == miladiDateOnly, ct);
+
+                if (workDay != null && !workDay.IsOff && workDay.Shifts != null)
+                {
+                    var requestStart = schedule.Time.Value;
+                    var requestEnd = requestStart.Add(TimeSpan.FromMinutes(schedule.Duration));
+
+                    var matchedShift = workDay.Shifts.FirstOrDefault(s =>
+                        requestStart >= s.StartTime && requestEnd <= s.EndTime);
+
+                    if (matchedShift != null && matchedShift.Staffs != null && matchedShift.Staffs.Any())
+                    {
+                        foreach (var shiftStaff in matchedShift.Staffs)
+                        {
+                            var projectStaff = new ProjectStaff
+                            {
+                                TenantId = currentTenantService.CurrentTenant.TenantId,
+                                ProjectTimeId = projectTime.Id,
+                                StaffUserRoleId = shiftStaff.StaffUserRoleId,
+                                Fee = new IranianMoney(0)
+                            };
+                            projectTime.Staffs.Add(projectStaff);
+                        }
+                    }
+                }
+            }
+
+            uow.ProjectTimes.Add(projectTime);
+        }
 
         var family = await uow.Families
             .Where(x => x.Id == request.FamilyId)

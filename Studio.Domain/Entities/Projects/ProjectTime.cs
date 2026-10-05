@@ -4,6 +4,8 @@ public class ProjectTime : BaseEntity
 {
     public long ProjectId { get; set; }
     public Project Project { get; set; }
+    public long? ScheduleId { get; set; }
+    public Schedule Schedule { get; set; }
 
     /// <summary>
     /// تاریخ شمسی تایم پروژه، مثل 1405/04/15

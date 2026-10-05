@@ -14,6 +14,7 @@ public class GetAllProjectsWithDetailItem : GetAllProjectsWithDetailForWorkerVM
     public string DesignerStep { get; set; }
     public string Editor { get; set; }
     public string EditorStep { get; set; }
+    public string AlbumDesigner { get; set; }
     public decimal SumPayments { get; set; }
     public decimal SumInvoices { get; set; }
     public GetAllProjectsWithDetailProjectTimeModel LastTime { get; set; }

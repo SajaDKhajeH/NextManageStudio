@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using Serilog;
 using Serilog.Events;
@@ -8,6 +9,7 @@ using Studio.Api.Extensions;
 using Studio.Api.Extentions;
 using Studio.Api.Middlewares;
 using Studio.Infrastructure.Middlewares;
+using Studio.Infrastructure.Persistence;
 using System.Diagnostics;
 using System.Globalization;
 
@@ -69,6 +71,9 @@ builder.Services.AddCustomRateLimiting();
 
 var app = builder.Build();
 
+// Apply EF Core migrations automatically on startup
+await ApplyMigrationsAsync(app);
+
 //if (builder.Environment.IsDevelopment())
 //{
 //    app.Use(async (context, next) =>
@@ -76,9 +81,9 @@ var app = builder.Build();
 //        // First middleware debug point
 //        var path = context.Request.Path;
 //        var method = context.Request.Method;
-
+//
 //        Debugger.Break();
-
+//
 //        await next();
 //    });
 //}
@@ -154,3 +159,50 @@ app.UseMiddleware<UserValidationMiddleware>();
 
 app.MapControllers();
 app.Run();
+
+// ===== Automatic Migration Helper =====
+static async Task ApplyMigrationsAsync(WebApplication app)
+{
+    using var scope = app.Services.CreateScope();
+    var services = scope.ServiceProvider;
+    var logger = services.GetRequiredService<ILogger<Program>>();
+
+    try
+    {
+        // Optional: only run in Development/Staging environments
+        // Remove or modify this condition as needed
+        //if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
+        //{
+        var dbContext = services.GetRequiredService<StudioDbContext>();
+
+        logger.LogInformation("Checking for pending EF Core migrations...");
+        var pendingMigrations = await dbContext.Database.GetPendingMigrationsAsync();
+
+        if (pendingMigrations.Any())
+        {
+            logger.LogInformation("Applying {Count} pending migrations: {Migrations}",
+                pendingMigrations.Count(), string.Join(", ", pendingMigrations));
+
+            await dbContext.Database.MigrateAsync();
+
+            logger.LogInformation("Migrations applied successfully.");
+        }
+        else
+        {
+            logger.LogInformation("No pending migrations. Database is up to date.");
+        }
+        //}
+        //else
+        //{
+        //    logger.LogInformation("Skipping automatic migrations in {Environment} environment.", app.Environment.EnvironmentName);
+        //}
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "An error occurred while applying database migrations.");
+
+        // Optional: fail fast in development, or continue in production
+        // Uncomment the next line to crash the app on migration failure:
+        // throw;
+    }
+}
