@@ -29,13 +29,18 @@ public static class ConfigureServices
         var sql = "SELECT DomainName FROM base.Tenant WHERE Active=1";
         var db = connectionFactory.CreateOpenConnectionAsync(default).GetAwaiter().GetResult();
         var origins = db.Query<string>(sql).ToArray();//never be async
-        var listValidOrigins = GetValidOrigins(origins);
+        var l = origins.ToList();
+#if DEBUG
+        l.Add("localhost:57706");
+#endif
+        var listValidOrigins = GetValidOrigins(l.ToArray());
 
         sql = "SELECT WebsiteUrl FROM base.Tenant WHERE Active=1";
         origins = db.Query<string>(sql).ToArray();//never be async
-        listValidOrigins.AddRange(GetValidOrigins(origins));
+        listValidOrigins.AddRange(GetValidOrigins(l.ToArray()));
 
         listValidOrigins = listValidOrigins.Distinct().ToList();
+
 
         services.AddCors(options =>
         {
@@ -50,6 +55,8 @@ public static class ConfigureServices
                            .AllowCredentials(); //if working with cookie
                 });
         });
+
+
     }
 
     private static List<string> GetValidOrigins(string[] origins)
