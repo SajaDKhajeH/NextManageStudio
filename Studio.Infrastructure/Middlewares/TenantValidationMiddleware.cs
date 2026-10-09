@@ -68,7 +68,11 @@ namespace Studio.Infrastructure.Middlewares
 
         private async Task<TenantContext?> FetchTenantFromDatabase(TenantResolutionResult resolvedTenant)
         {
-            //tenant = "stage.studiomanagement.ir";//TODO:: DEBUG
+            //resolvedTenant = new TenantResolutionResult
+            //(
+            //    TenantResolveType.Domain,
+            //    "panel.racoonstudio.art"
+            //);//TODO:: DEBUG
             using var scope = _serviceProvider.CreateScope();
             var connectionFactory = scope.ServiceProvider.GetRequiredService<ISqlConnectionFactory>();
             var db = connectionFactory.CreateOpenConnectionAsync(default).GetAwaiter().GetResult();
