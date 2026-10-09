@@ -64,6 +64,18 @@ public static class RoleSeed
                 Name = Roles.EditorSupervisor.ToString(),
                 Title = "سرپرست تدوین"
             },
+            new Role
+            {
+                Id = ((byte)Roles.Helishot),
+                Name = Roles.Helishot.ToString(),
+                Title = "هلی شات - fpv"
+            },
+            new Role
+            {
+                Id = ((byte)Roles.Crane),
+                Name = Roles.Crane.ToString(),
+                Title = "کرین"
+            },
             GetSecretaryRole()
         ];
     }
