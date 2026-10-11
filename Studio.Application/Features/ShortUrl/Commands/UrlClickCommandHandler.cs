@@ -2,7 +2,6 @@
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
-using Studio.Domain.ValueObjects;
 using Studio.Shared.Constants;
 using Studio.Shared.Extentions;
 using System.Text.Json;
@@ -154,16 +153,16 @@ public class UrlClickCommandHandler(
         if ((json.ProjectId ?? 0) > 0)
         {
             //TODO:
-            //var project = await uow.Projects
-            //.Where(x => x.Id == json.ProjectId)
-            //.Select(x => new { x.ProjectTypeId })
-            //.SingleOrDefaultAsync(ct);
+            var project = await uow.ProjectProjectTypes
+            .Where(x => x.ProjectId == json.ProjectId)
+            .Select(x => new { x.ProjectTypeId })
+            .FirstOrDefaultAsync(ct);
 
-            //if (project == null)
-            //{
-            //    return Result<UrlClickDto>.Failed("پروژه ای با این شناسه یافت نشد!");
-            //}
-            projectTypeId = 0;// project.ProjectTypeId;
+            if (project == null)
+            {
+                return Result<UrlClickDto>.Failed("پروژه ای با این شناسه یافت نشد!");
+            }
+            projectTypeId = project.ProjectTypeId;
         }
         if ((json.ScheduleId ?? 0) > 0)
         {
@@ -268,20 +267,17 @@ public class UrlClickCommandHandler(
             return Result<UrlClickDto>.Failed("اطلاعات شخص پرداخت کننده یافت نشد!");
         }
 
-        //var money = new IranianMoney(json.IsToman);
+        var money = new IranianMoney(json.Price, json.IsToman);
 
-        //return Result<UrlClickDto>.Ok(new UrlClickDto
-        //{
-        //    Price = json.Price,
-        //    Title = family.Title,
-        //    PriceUnitText = money.CurrencyText,
-        //    Data = new ShortUrlClickData
-        //    {
-        //        AcceptRulesBeforePay = json.AcceptRulesBeforePay
-        //    }
-        //});
-
-
-        return null;
+        return Result<UrlClickDto>.Ok(new UrlClickDto
+        {
+            Price = json.Price,
+            Title = family.Title,
+            PriceUnitText = money.ToString(),
+            Data = new ShortUrlClickData
+            {
+                AcceptRulesBeforePay = json.AcceptRulesBeforePay
+            }
+        });
     }
 }

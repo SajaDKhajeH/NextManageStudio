@@ -21,6 +21,7 @@ public class GetInvoiceForPrintQueryHandler(IStudioUnitOfWork uow) : IRequestHan
             FamilyTel = x.Family.Tel,
             FamilyAddress = x.Family.Address,
             Date = x.Project.ContractDate,
+            ProjectStartDate = x.ProjectId == null ? "" : uow.ProjectTimes.Where(pt => pt.ProjectId == x.ProjectId).OrderByDescending(pt => pt.Id).Select(pt => pt.Date).FirstOrDefault(),
             FatherFirstName = x.Family.Father == null ? "" : x.Family.Father.FirstName,
             FatherLastName = x.Family.Father == null ? "" : x.Family.Father.LastName,
             FatherMobile = x.Family.Father == null ? "" : x.Family.Father.Mobile,

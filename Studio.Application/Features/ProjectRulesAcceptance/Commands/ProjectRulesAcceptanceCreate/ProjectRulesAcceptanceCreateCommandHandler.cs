@@ -59,27 +59,25 @@ public class ProjectRulesAcceptanceCreateCommandHandler(
         if ((json.ProjectId ?? 0) > 0)
         {
             //TODO:
-            //var project = await uow.Projects
-            //    .Where(x => x.Id == json.ProjectId)
-            //    .Select(x => new { x.ProjectTypeId })
-            //    .SingleOrDefaultAsync(ct);
+            var project = await uow.ProjectProjectTypes
+                .Where(x => x.ProjectId == json.ProjectId)
+                .Select(x => new { x.ProjectTypeId })
+                .FirstOrDefaultAsync(ct);
 
-            //if (project == null)
-            //{
-            //    return Result.Failed("پروژه ای با این شناسه یافت نشد!");
-            //}
+            if (project == null)
+            {
+                return Result.Failed("پروژه ای با این شناسه یافت نشد!");
+            }
 
-            //var accepted = await uow.ProjectAcceptedRules
-            //    .Where(x => x.ProjectId == json.ProjectId && x.CustomerId == json.CustomerId)
-            //    .AnyAsync(ct);
-            //if (accepted)
-            //{
-            //    return Result.Failed("قوانین را قبلاً تأیید کردید!");
-            //}
+            var accepted = await uow.ProjectAcceptedRules
+                .Where(x => x.ProjectId == json.ProjectId && x.CustomerId == json.CustomerId)
+                .AnyAsync(ct);
+            if (accepted)
+            {
+                return Result.Failed("قوانین را قبلاً تأیید کردید!");
+            }
 
-            //projectTypeId = project.ProjectTypeId;
-
-            projectTypeId = 0;
+            projectTypeId = project.ProjectTypeId;
         }
         if ((json.ScheduleId ?? 0) > 0)
         {
