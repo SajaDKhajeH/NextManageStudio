@@ -1,4 +1,6 @@
-﻿public class IranianMoney : ValueObject
+﻿using Studio.Shared.Extentions;
+
+public class IranianMoney : ValueObject
 {
     public static IranianMoney Empty = new IranianMoney(0);
     public decimal Amount { get; private set; }
@@ -36,4 +38,6 @@
     {
         return !IsToman ? this : new IranianMoney(Amount * 10, false);
     }
+
+    public override string ToString() => Amount.ToPersianPrice(IsToman ? "تومان" : "ریال");
 }

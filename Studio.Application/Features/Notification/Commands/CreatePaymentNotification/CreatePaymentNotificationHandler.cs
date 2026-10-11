@@ -100,16 +100,17 @@ public class CreatePaymentNotificationHandler(
                     projectTypeId = await uow.Schedules
                         .Where(x => x.Id == request.ScheduleId)
                         .Select(x => x.PhotoTopicId)
-                        .SingleOrDefaultAsync();
+                        .SingleOrDefaultAsync(ct);
                 }
             }
             else
             {
-                projectTypeId = 0;//TODO:
-               // projectTypeId = await uow.Projects
-               //.Where(x => x.Id == projectId)
-               //.Select(x => x.ProjectTypeId)
-               //.SingleOrDefaultAsync();
+                //TODO:
+                //projectTypeId = 0;
+                projectTypeId = await uow.ProjectProjectTypes
+               .Where(x => x.ProjectId == projectId)
+               .Select(x => x.ProjectTypeId)
+               .FirstOrDefaultAsync(ct);
             }
 
 
