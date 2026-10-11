@@ -82,6 +82,28 @@ public class UserController : BaseController
         return await Mediator.Send(query, ct);
     }
     [HttpGet]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllHelishots([FromQuery] GetAllUsersQuery query, CancellationToken ct)
+    {
+        Domain.Enums.Roles[] filters =
+        {
+                Domain.Enums.Roles.Helishot
+        };
+        query.Role = filters;
+        return await Mediator.Send(query, ct);
+    }
+    [HttpGet]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllCranes([FromQuery] GetAllUsersQuery query, CancellationToken ct)
+    {
+        Domain.Enums.Roles[] filters =
+        {
+                Domain.Enums.Roles.Crane
+        };
+        query.Role = filters;
+        return await Mediator.Send(query, ct);
+    }
+    [HttpGet]
     [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllDesigners([FromQuery] GetAllUsersQuery query, CancellationToken ct)
     {

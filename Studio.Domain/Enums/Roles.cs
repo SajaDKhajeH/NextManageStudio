@@ -12,5 +12,8 @@ public enum Roles : byte
     PhotographerInHospital = 6,
     Editor = 7,
     Videographer = 8,
-    EditorSupervisor = 9
+    EditorSupervisor = 9,
+    Helishot = 10,
+    Crane = 11,
+
 }
