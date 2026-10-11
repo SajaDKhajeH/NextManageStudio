@@ -16,6 +16,7 @@ public class GetInvoiceForPrintDto
     public string FamilyTel { get; set; }
     public string FamilyAddress { get; set; }
     public string Date { get; set; }
+    public string ProjectStartDate { get; set; }
     public List<InvoiceDetailForPrint> Details { get; set; }
     public class InvoiceDetailForPrint
     {
