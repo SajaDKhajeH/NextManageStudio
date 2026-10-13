@@ -1,4 +1,5 @@
 ﻿namespace Studio.Application.Features.Invoices.Queries.GetInvoice;
+
 public class GetInvoiceQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetInvoiceQuery, Result<GetInvoiceDto>>
 {
     public async Task<Result<GetInvoiceDto>> Handle(GetInvoiceQuery request, CancellationToken cancellationToken)
@@ -15,6 +16,7 @@ public class GetInvoiceQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Get
             DiscountPrice = x.DiscountPrice,
             SumDiscount = x.SumDiscount,
             TaxPercent = x.TaxPercent,
+            FinalPrice = x.FinalPrice,
             InvoiceDetails = x.InvoiceDetails.Select(d => new GetInvoiceDetailDto
             {
                 Count = d.Count,

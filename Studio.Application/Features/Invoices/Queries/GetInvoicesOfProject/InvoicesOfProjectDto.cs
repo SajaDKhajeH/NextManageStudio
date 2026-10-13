@@ -9,5 +9,6 @@ public class InvoicesOfProjectDto
     public string CreationDateTime { get; set; }
     public decimal Price { get; set; }
     public decimal Tax { get; set; }
+    public decimal FinalPrice { get; set; }
     public decimal Discount { get; set; }
 }
