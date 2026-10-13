@@ -18,7 +18,7 @@ public class GetProjectQueryHandler(
     {
         var projectId = request.Id;
         var baseUrl = await settingRepo.GetBaseUrlAsync(ct);
-        var x = await uow.Projects
+        var p = await uow.Projects
             .Where(x => x.Id == projectId)
             .Include(x => x.Status)
             .Include(x => x.ProjectProjectTypes)
@@ -35,25 +35,25 @@ public class GetProjectQueryHandler(
             .FirstOrDefaultAsync(ct);
 
 
-        if (x == null)
+        if (p == null)
         {
             return Result<GetProjectVM>.Failed("پروژه با این شناسه یافت نشد!");
         }
 
         var project = new GetProjectVM
         {
-            Description = x.Description,
-            AlbumDesignerStepId = x.AlbumDesignerStepId,
-            DesignerStepId = x.DesignerStepId,
-            EditorStepId = x.EditorStepId,
-            StepKey = x.Status.StepKey,
-            ProjectStatusId = x.StatusId,
-            FamilyId = x.FamilyId,
-            ProjectTypeIds = x.ProjectProjectTypes.Select(pt => pt.ProjectTypeId).ToList(),
-            ProjectTitle = x.Title,
-            ProjectCode = x.Code,
-            IsForce = x.IsForce,
-            ProjectTimes = x.ProjectTimes.Select(t => new ProjectTimeModel
+            Description = p.Description,
+            AlbumDesignerStepId = p.AlbumDesignerStepId,
+            DesignerStepId = p.DesignerStepId,
+            EditorStepId = p.EditorStepId,
+            StepKey = p.Status.StepKey,
+            ProjectStatusId = p.StatusId,
+            FamilyId = p.FamilyId,
+            ProjectTypeIds = p.ProjectProjectTypes.Select(pt => pt.ProjectTypeId).ToList(),
+            ProjectTitle = p.Title,
+            ProjectCode = p.Code,
+            IsForce = p.IsForce,
+            ProjectTimes = p.ProjectTimes.Select(t => new ProjectTimeModel
             {
                 Id = t.Id,
                 Date = t.Date,
@@ -139,8 +139,9 @@ public class GetProjectQueryHandler(
                 .Select(x => new { x.RowId, x.CanView })
                 .ToListAsync(ct);
 
+            //TODO::
             var projectTypeAccess = ptojectTypesHasAccess
-                .Single(x => x.RowId == project.ProjectTypeId);
+                .First(x => p.ProjectProjectTypes.Any(y => y.ProjectTypeId == x.RowId));
 
             if (!projectTypeAccess.CanView)
             {
