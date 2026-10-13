@@ -98,6 +98,9 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
                 x.Title.Contains(text));
         }
 
+        if (r.ProjectTypeId.HasValue)
+            q = q.Where(x => x.ProjectProjectTypes.Any(y => y.ProjectTypeId == r.ProjectTypeId.Value));
+
         if (r.FamilyId.HasValue)
             q = q.Where(x => x.FamilyId == r.FamilyId.Value);
 
