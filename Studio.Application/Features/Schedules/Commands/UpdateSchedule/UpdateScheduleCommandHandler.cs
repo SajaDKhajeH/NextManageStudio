@@ -190,6 +190,16 @@ internal sealed class UpdateScheduleCommandHandler(
             }
             else
             {
+
+                long? locationId = null;
+                if (request.HallId.HasValue)
+                {
+                    locationId = await uow.Items
+                        .Where(x => x.Id == request.HallId.Value)
+                        .Select(x => x.ParentId)
+                        .SingleAsync(ct);
+                }
+
                 // Create new ProjectTime if not exists
                 var projectTime = new ProjectTime
                 {
@@ -198,8 +208,8 @@ internal sealed class UpdateScheduleCommandHandler(
                     ScheduleId = schedule.Id,
                     Date = schedule.Date,
                     Time = schedule.Time,
-                    LocationId = schedule.LocationId ?? 0,
-                    HallId = schedule.HallId ?? 0,
+                    LocationId = locationId.Value,
+                    HallId = request.HallId.Value,
                     LocationRentalCost = new IranianMoney(0),
                     StaffsActive = true,
                     Staffs = new List<ProjectStaff>()
