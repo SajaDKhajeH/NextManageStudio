@@ -132,21 +132,22 @@ public class GetProjectQueryHandler(
 
         if (currentUserService.Role != Domain.Enums.Roles.Admin)
         {
-            var userRoleId = currentUserService.UserRoleId;
-            var ptojectTypesHasAccess = await uow.DataPermissions
-                .AsNoTracking()
-                .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
-                .Select(x => new { x.RowId, x.CanView })
-                .ToListAsync(ct);
+            //TODO:: javad goft felan dastresie monshi check nashe
+            //var userRoleId = currentUserService.UserRoleId;
+            //var ptojectTypesHasAccess = await uow.DataPermissions
+            //    .AsNoTracking()
+            //    .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
+            //    .Select(x => new { x.RowId, x.CanView })
+            //    .ToListAsync(ct);
 
-            //TODO::
-            var projectTypeAccess = ptojectTypesHasAccess
-                .First(x => p.ProjectProjectTypes.Any(y => y.ProjectTypeId == x.RowId));
 
-            if (!projectTypeAccess.CanView)
-            {
-                return Result<GetProjectVM>.Failed("شما مجوز مشاهده این نوع پروژه را ندارد!");
-            }
+            //var projectTypeAccess = ptojectTypesHasAccess
+            //    .First(x => p.ProjectProjectTypes.Any(y => y.ProjectTypeId == x.RowId));
+
+            //if (!projectTypeAccess.CanView)
+            //{
+            //    return Result<GetProjectVM>.Failed("شما مجوز مشاهده این نوع پروژه را ندارد!");
+            //}
         }
 
         #endregion
