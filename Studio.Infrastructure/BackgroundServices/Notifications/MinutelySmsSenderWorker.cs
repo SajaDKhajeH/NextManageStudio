@@ -458,7 +458,6 @@ public sealed class MinutelySmsSenderWorker(
                                     x.Deleted,
                                     x.Id,
                                     x.FamilyId,
-                                    //x.StartDate,//TODO:?
                                     TypeIds = x.ProjectProjectTypes.Select(y => y.ProjectTypeId).ToList(),
                                     x.DeletedById,
                                     x.DeletedTime
@@ -481,7 +480,7 @@ public sealed class MinutelySmsSenderWorker(
                             var times = await _uow.ProjectTimes
                                 .IgnoreQueryFilters()
                                 .Where(x => x.ProjectId == project.Id && x.StaffsActive)
-                                .Select(x => new { x.Staffs })
+                                .Select(x => new { x.Staffs, x.Date })
                                 .ToListAsync(ct);
 
                             var familyTitle = await _uow.Families
@@ -490,9 +489,9 @@ public sealed class MinutelySmsSenderWorker(
                                 .Select(x => x.Title)
                                 .SingleAsync(ct);
 
-                            foreach (var timeStaffs in times.Select(x => x.Staffs))
+                            foreach (var time in times)
                             {
-                                var beneficiariesIds = timeStaffs.Select(x => x.StaffUserRoleId).ToList();
+                                var beneficiariesIds = time.Staffs.Select(x => x.StaffUserRoleId).ToList();
 
                                 var beneficiaryPersons = await _uow.UserRoles
                                     .IgnoreQueryFilters()
@@ -518,41 +517,25 @@ public sealed class MinutelySmsSenderWorker(
 
                                 foreach (var beneficiaryPerson in beneficiaryPersons)
                                 {
-                                    var beneficiary = timeStaffs
-                                        .Where(x => x.StaffUserRoleId == beneficiaryPerson.UserRoleId)
-                                        .FirstOrDefault();
-                                    if (beneficiary == null)
-                                        continue;
+                                    var text = ProjectBeneficiaries.GenerateText(
+                                         template.TemplateText,
+                                         familyTitle,
+                                         time.Date,
+                                         projectType,
+                                         NotificationTemplateKeyWords.PersonTitle);
 
-                                    var dates = await _uow.ProjectTimes
-                                        .Where(x => x.ProjectId == project.Id)
-                                        .Select(x => x.Date)
-                                        .ToListAsync(ct);
-
-                                    foreach (var date in dates)
-                                    {
-                                        var text = ProjectBeneficiaries.GenerateText(
-                                       template.TemplateText,
-                                       familyTitle,
-                                       date,
-                                       projectType,
-                                       NotificationTemplateKeyWords.PersonTitle);
-
-                                        await SendNotificationsAsync(
-                                            template.Id,
-                                            text,
-                                            ct,
-                                            notificationScheduleId: n.Id,
-                                            createdById: n.CreatedById,
-                                            projectId: project.Id,
-                                            invoiceId: null,
-                                            scheduleId: null,
-                                            beneficiaryPerson);
-                                    }
+                                    await SendNotificationsAsync(
+                                        template.Id,
+                                        text,
+                                        ct,
+                                        notificationScheduleId: n.Id,
+                                        createdById: n.CreatedById,
+                                        projectId: project.Id,
+                                        invoiceId: null,
+                                        scheduleId: null,
+                                        beneficiaryPerson);
                                 }
                             }
-
-
                         }
                     }
 

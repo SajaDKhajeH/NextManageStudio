@@ -12,11 +12,9 @@ internal sealed class CreateOrUpdateProjectEventHandler(IStudioUnitOfWork uow
 
     public async Task Handle(CreateOrUpdateProjectEvent notification, CancellationToken ct)
     {
-
         var reminders = await GetNotificationBeneficiaryReminderAsync(notification, ct);
         foreach (var reminder in reminders)
         {
-
             if (notification.IsCreate)
             {
                 uow.NotificationSchedules.Add(reminder);
@@ -103,6 +101,7 @@ internal sealed class CreateOrUpdateProjectEventHandler(IStudioUnitOfWork uow
         CancellationToken ct)
     {
         var notificationTemplate = await uow.NotificationTemplates
+            .AsNoTracking()
             .Where(x => x.Key == NotificationTemplateKeys.ProjectBeneficiaryCreateProject && x.Active)
             .SingleOrDefaultAsync(ct);
 
