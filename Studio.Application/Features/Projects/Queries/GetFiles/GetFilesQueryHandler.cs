@@ -15,13 +15,13 @@ public class GetFilesQueryHandler(
         List<GetFilesDto> files = new List<GetFilesDto>();
 
         //TODO:
-
+        var isStaffTeam = currentUserService.IsStaffTeam;
         if (request.ProjectFileType == Domain.Enums.ProjectFileTypes.Picture)
         {
 
             files = await uow.ProjectPhotos.Where(x => x.ProjectTime.ProjectId == request.ProjectId)
                 .Where(x => x.ProjectTime.PhotosActive)
-                .Where(x => x.DesignerId == null || (x.DesignerId ?? 0) == currentUserService.UserId)
+                .Where(x => isStaffTeam || x.DesignerId == null || (x.DesignerId ?? 0) == currentUserService.UserId)
                             .Select(x => new GetFilesDto
                             {
                                 Id = x.Id,
@@ -37,7 +37,7 @@ public class GetFilesQueryHandler(
         {
             files = await uow.ProjectAlbums.Where(x => x.ProjectTime.ProjectId == request.ProjectId)
                 .Where(x => x.ProjectTime.AlbumActive)
-                .Where(x => x.DesignerId == null || (x.DesignerId ?? 0) == currentUserService.UserId)
+                .Where(x => isStaffTeam || x.DesignerId == null || (x.DesignerId ?? 0) == currentUserService.UserId)
                             .Select(x => new GetFilesDto
                             {
                                 Id = x.Id,
@@ -53,7 +53,7 @@ public class GetFilesQueryHandler(
         {
             files = await uow.ProjectVideos.Where(x => x.ProjectTime.ProjectId == request.ProjectId)
                 .Where(x => x.ProjectTime.VideosActive)
-                .Where(x => x.EditorId == null || (x.EditorId ?? 0) == currentUserService.UserId)
+                .Where(x => isStaffTeam || x.EditorId == null || (x.EditorId ?? 0) == currentUserService.UserId)
                             .Select(x => new GetFilesDto
                             {
                                 Id = x.Id,
