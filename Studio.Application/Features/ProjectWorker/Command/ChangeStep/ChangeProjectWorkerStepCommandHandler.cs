@@ -62,7 +62,7 @@ public class ChangeProjectWorkerStepCommandHandler(
         else if (request.Category == CheckListCategories.ProjectAlbumStep)
         {
             workerIds = await uow.ProjectAlbums
-               .Where(x => x.ProjectTime.PhotosActive)
+               .Where(x => x.ProjectTime.AlbumActive)
                .Where(x => x.ProjectTime.ProjectId == project.Id)
                .Where(x => x.DesignerId != null)
                .Select(x => x.DesignerId ?? 0)
@@ -71,7 +71,7 @@ public class ChangeProjectWorkerStepCommandHandler(
         else if (request.Category == CheckListCategories.ProjectEditorStep)
         {
             workerIds = await uow.ProjectVideos
-                .Where(x => x.ProjectTime.PhotosActive)
+                .Where(x => x.ProjectTime.VideosActive)
                 .Where(x => x.ProjectTime.ProjectId == project.Id)
                 .Where(x => x.EditorId != null)
                 .Select(x => x.EditorId ?? 0)
