@@ -9,7 +9,6 @@ public class CreateWorkerDescCommandHandler(IStudioUnitOfWork uow, ICurrentUserS
 {
     public async Task<Result> Handle(CreateWorkerDescCommand request, CancellationToken ct)
     {
-        /*
         #region Authorize
         if (!currentUserService.Role.IsStaffTeam())
         {
@@ -18,7 +17,8 @@ public class CreateWorkerDescCommandHandler(IStudioUnitOfWork uow, ICurrentUserS
             {
                 var designerId = currentUserService.UserId;
                 bool canAddDesc = await uow.Projects
-                    .Where(x => x.Id == request.ProjectId && x.DesignerId != null && x.DesignerId == designerId)
+                    .Where(x => x.Id == request.ProjectId)
+                    .Where(x => x.ProjectTimes.Any(pt => pt.PhotosActive && pt.Photos.Any(v => v.DesignerId != null && v.DesignerId == designerId)))
                     .AnyAsync(ct);
                 if (!canAddDesc)
                 {
@@ -29,7 +29,8 @@ public class CreateWorkerDescCommandHandler(IStudioUnitOfWork uow, ICurrentUserS
             {
                 var editorId = currentUserService.UserId;
                 bool canAddDesc = await uow.Projects
-                    .Where(x => x.Id == request.ProjectId && x.EditorId != null && x.EditorId == editorId)
+                    .Where(x => x.Id == request.ProjectId)
+                    .Where(x => x.ProjectTimes.Any(pt => pt.VideosActive && pt.Videos.Any(v => v.EditorId != null && v.EditorId == editorId)))
                     .AnyAsync(ct);
                 if (!canAddDesc)
                 {
@@ -50,7 +51,6 @@ public class CreateWorkerDescCommandHandler(IStudioUnitOfWork uow, ICurrentUserS
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
             return Result.Failed(result.Message);
-        */
         return Result.Ok();
     }
 }
