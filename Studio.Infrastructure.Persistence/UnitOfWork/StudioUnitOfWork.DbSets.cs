@@ -43,6 +43,8 @@ public partial class StudioUnitOfWork
     public DbSet<ProjectLog> ProjectLogs => _context.Set<ProjectLog>();
     public DbSet<ProjectDesc> ProjectDescs => _context.Set<ProjectDesc>();
     public DbSet<ProjectPhoto> ProjectPhotos => _context.Set<ProjectPhoto>();
+    public DbSet<ProjectVideo> ProjectVideos => _context.Set<ProjectVideo>();
+    public DbSet<ProjectAlbum> ProjectAlbums => _context.Set<ProjectAlbum>();
     public DbSet<ProjectStatus> ProjectStatuses => _context.Set<ProjectStatus>();
     public DbSet<ProjectCheckListItem> ProjectCheckListItems => _context.Set<ProjectCheckListItem>();
     public DbSet<ProjectAcceptedRule> ProjectAcceptedRules => _context.Set<ProjectAcceptedRule>();

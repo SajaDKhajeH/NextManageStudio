@@ -8,5 +8,8 @@ public interface ICurrentUserService
     long UserRoleId { get; }
     Roles Role { get; }
     Task<string> GetFullNameAsync(CancellationToken ct);
+    /// <summary>
+    /// Role is Roles.Admin or Roles.Secretary;
+    /// </summary>
     bool IsStaffTeam { get; }
 }

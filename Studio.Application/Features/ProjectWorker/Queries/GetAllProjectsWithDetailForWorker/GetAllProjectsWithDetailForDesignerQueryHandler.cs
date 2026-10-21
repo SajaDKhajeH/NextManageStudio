@@ -178,7 +178,7 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
             .Select(x => new GetAllProjectsWithDetailForWorkerVM
             {
                 Id = x.P.Id,
-                Title = x.P.Title,
+                Title = $"{x.P.Family.Title}({string.Join("-", x.P.ProjectProjectTypes.Select(t => t.ProjectType.Title))})",
                 Code = x.P.Code.ToString(),
                 Family = x.P.Family.Title,
                 Urgent = x.P.IsForce,

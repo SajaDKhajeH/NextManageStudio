@@ -51,7 +51,8 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<ProjectDesc> ProjectDescs { get; }
     //public DbSet<ProjectStaff> ProjectStaffs { get; }
     public DbSet<ProjectPhoto> ProjectPhotos { get; }
-    //public DbSet<ProjectVideo> ProjectVideo { get; }
+    public DbSet<ProjectVideo> ProjectVideos { get; }
+    public DbSet<ProjectAlbum> ProjectAlbums { get; }
     //public DbSet<ProjectEquipment> ProjectEquipments { get; }
     public DbSet<ProjectStatus> ProjectStatuses { get; }
     public DbSet<ProjectCheckListItem> ProjectCheckListItems { get; }
