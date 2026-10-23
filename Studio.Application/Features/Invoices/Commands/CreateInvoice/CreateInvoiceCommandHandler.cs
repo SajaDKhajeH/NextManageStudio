@@ -25,7 +25,6 @@ public class CreateInvoiceCommandHandler(
             .Where(x => x.Id == currentUserService.UserId)
             .Select(x => new
             {
-                //x.MaxDiscountPriceAllow,
                 FullName = $"{x.FirstName} {x.LastName}"
             }).SingleAsync(ct);
 
@@ -57,8 +56,7 @@ public class CreateInvoiceCommandHandler(
                     {
                         return Result<long>.Failed("شما مجوز ثبت فاکتور برای این نوع پروژه را ندارید!");
                     }
-
-                    var maxDiscountPercentAllowed = 0;//TODO: projectTypeAccess.DiscountPercent ?? 0;
+                    var maxDiscountPercentAllowed = projectTypeAccess.Max(x => x.DiscountPercent) ?? 0;
                     if (request.DiscountPercent > maxDiscountPercentAllowed)
                     {
                         return Result<long>.Failed(
@@ -70,13 +68,6 @@ public class CreateInvoiceCommandHandler(
             #endregion
         }
 
-        //if (request.SumDiscount > 0)
-        //{
-        //    if (request.SumDiscount > (user.MaxDiscountPriceAllow ?? 0))
-        //    {
-        //        return Result<long>.Failed("امکان ثبت تخفیف بیش از مبلغ مشخص شده برای شما وجود ندارد");
-        //    }
-        //}
         if (request.InvoiceDetails.Any(x => x.Count == 0))
         {
             return Result<long>.Failed("لطفا تعداد تمامی اقلام فاکتور را مشخص کنید");

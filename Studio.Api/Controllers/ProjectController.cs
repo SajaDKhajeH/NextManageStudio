@@ -13,7 +13,6 @@ using Studio.Application.Features.Projects.Commands.FailedProject;
 using Studio.Application.Features.Projects.Commands.SaveCustomerReactions;
 using Studio.Application.Features.Projects.Commands.SendMessage;
 using Studio.Application.Features.Projects.Commands.SendRulesMessage;
-using Studio.Application.Features.Projects.Commands.SubmitProject;
 using Studio.Application.Features.Projects.Commands.UpdateProject;
 using Studio.Application.Features.Projects.Dtos;
 using Studio.Application.Features.Projects.Queries.GetAllProjects;
@@ -43,9 +42,6 @@ public class ProjectController : BaseController
         => await Mediator.Send(command, ct);
     [HttpPatch]
     public async Task<ActionResult<Result>> ChangeStatus(ChangeProjectStatusCommand command, CancellationToken ct)
-        => await Mediator.Send(command, ct);
-    [HttpPatch]
-    public async Task<ActionResult<Result>> SetProjectSubmitStatus([FromQuery] SubmitProjectCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpPatch]
     public async Task<ActionResult<Result>> Failed(FailedProjectCommand command, CancellationToken ct)

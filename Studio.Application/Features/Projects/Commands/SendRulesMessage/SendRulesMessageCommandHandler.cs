@@ -42,6 +42,7 @@ public class SendRulesMessageCommandHandler(
                 x.Id,
                 x.FamilyId,
                 x.TenantId,
+                //TODO:row(6)
                 //x.StartDate,//TODO:?
                 ProjectTypeTitle = string.Join(",", x.ProjectProjectTypes.Select(y => y.ProjectType.Title))
             }).SingleOrDefaultAsync(ct);
@@ -121,6 +122,7 @@ public class SendRulesMessageCommandHandler(
                 [NotificationPlaceholder.PersonTitle] = person.PersonTitle,
                 [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle,
                 [NotificationPlaceholder.ProjectType] = project.ProjectTypeTitle,
+                //TODO:row(6)
                 //[NotificationPlaceholder.ProjectStartDate] = project.StartDate//TODO:?
             };
             var text = renderer.Render(request.Message, values);
