@@ -10,7 +10,10 @@ public class DeleteProjectCommandHandler(
 {
     public async Task<Result> Handle(DeleteProjectCommand request, CancellationToken ct)
     {
-        var project = await uow.Projects.FindAsync(request.Id, ct);
+        var project = await uow.Projects
+            .Include(p => p.ProjectProjectTypes)
+            .Where(p => p.Id == request.Id)
+            .SingleOrDefaultAsync(ct);
 
         if (project == null)
         {
@@ -31,22 +34,25 @@ public class DeleteProjectCommandHandler(
 
         if (currentUserService.Role != Domain.Enums.Roles.Admin)
         {
-            //TODO:
-            //var userRoleId = currentUserService.UserRoleId;
-            //var ptojectTypesHasAccess = await uow.DataPermissions
-            //    .AsNoTracking()
-            //    .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
-            //    .Select(x => new { x.RowId, x.CanView })
-            //    .ToListAsync(ct);
+            var userRoleId = currentUserService.UserRoleId;
+            var ptojectTypesHasAccess = await uow.DataPermissions
+                .AsNoTracking()
+                .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
+                .Select(x => new { x.RowId, x.CanView })
+                .ToListAsync(ct);
 
-            //var projectTypeAccess = ptojectTypesHasAccess
-            //    .Where(x => x.RowId == project.ProjectTypeId)
-            //    .Single();
+            var typeIds = project.ProjectProjectTypes
+                .Select(x => x.ProjectTypeId)
+                .ToList();
 
-            //if (!projectTypeAccess.CanView)
-            //{
-            //    return Result<long>.Failed("شما مجوز حذف این نوع پروژه را ندارید!");
-            //}
+            var projectTypeAccess = ptojectTypesHasAccess
+                .Where(x => typeIds.Contains(x.RowId))
+                .ToList();
+
+            if (projectTypeAccess.Any(x => !x.CanView))
+            {
+                return Result<long>.Failed("شما مجوز حذف این نوع پروژه را ندارید!");
+            }
         }
 
 
