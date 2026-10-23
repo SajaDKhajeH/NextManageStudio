@@ -28,7 +28,7 @@ public class UserController : BaseController
     public async Task<ActionResult<PaginatedResultDto<UserDto>>> GetUsers([FromQuery] GetUsersQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
     [HttpGet]
-    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
+    [Authorize(Roles = AuthRolesConstants.AllStaffs)]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllUsers([FromQuery] GetAllUsersQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
     [HttpGet]
