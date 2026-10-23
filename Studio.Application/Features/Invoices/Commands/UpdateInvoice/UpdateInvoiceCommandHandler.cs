@@ -65,7 +65,7 @@ public class UpdateInvoiceCommandHandler(
                     {
                         return Result<long>.Failed("شما مجوز ویرایش فاکتور برای این نوع پروژه را ندارید!");
                     }
-                    var maxDiscountPercentAllowed = 0;//TODO: projectTypeAccess.DiscountPercent ?? 0;
+                    var maxDiscountPercentAllowed = projectTypeAccess.Max(x => x.DiscountPercent) ?? 0;
                     if (request.DiscountPercent > maxDiscountPercentAllowed)
                     {
                         return Result<long>.Failed($"حداکثر اعمال تخفیف مجاز برای شما {maxDiscountPercentAllowed}% می باشد");

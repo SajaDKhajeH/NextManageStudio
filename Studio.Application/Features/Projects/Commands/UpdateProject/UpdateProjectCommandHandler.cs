@@ -91,7 +91,7 @@ public class UpdateProjectCommandHandler(
                 return Result<long>.Failed($"شما مجوز ایجاد این نوع پروژه(ها) را ندارید!");
             }
 
-            var newProjectTypeMaxDiscountPercent = 0;//TODO: projectTypeAccess.DiscountPercent ?? 0;
+            var newProjectTypeMaxDiscountPercent = projectTypeAccess.Max(x => x.DiscountPercent) ?? 0;
 
             if (await uow.Invoices
                     .Where(x => x.ProjectId == request.Id)

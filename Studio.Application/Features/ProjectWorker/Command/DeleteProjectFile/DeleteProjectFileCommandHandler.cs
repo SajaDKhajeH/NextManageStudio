@@ -28,7 +28,9 @@ public class DeleteProjectFileCommandHandler(
 
         //projectFile.WorkerFileId = null;
 
-        var result = await uow.SaveChangesAsync(ct);
-        return result;
+        //var result = await uow.SaveChangesAsync(ct);
+        //return result;
+
+        return Result.Failed("not implemented");
     }
 }
