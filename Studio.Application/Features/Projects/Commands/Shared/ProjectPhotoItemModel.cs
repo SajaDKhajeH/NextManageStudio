@@ -13,4 +13,5 @@ public class ProjectPhotoItemModel
     public string DesignerDescription { get; set; }
     public string SheetUrl { get; set; }
     public string[] Codes { get; set; }
+    public string DeliveryDate { get; set; }
 }

@@ -13,6 +13,7 @@ internal static class ProjectPhotoMappers
             Codes = photo.Codes,
             Designer = photo.Designer.ToCombo(),
             DesignerDescription = photo.DesignerDescription,
+            DeliveryDate = photo.DeliveryDate,
             Duration = photo.Duration,
             SelectCount = photo.SelectCount,
             SheetUrl = photo.SheetUrl,

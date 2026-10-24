@@ -16,6 +16,11 @@ public class ProjectAlbum : BaseEntity
     public int? ExtraPageCount { get; set; }
     public string Description { get; set; }
 
+    /// <summary>
+    /// تاریخ شمسی تحویل آلبوم، مثل 1405/04/15
+    /// </summary>
+    public string DeliveryDate { get; set; }
+
 
 
 
@@ -29,7 +34,8 @@ public class ProjectAlbum : BaseEntity
             TypeId = photo.TypeId,
             PageCount = photo.PageCount,
             ExtraPageCount = photo.ExtraPageCount,
-            Description = photo.Description
+            Description = photo.Description,
+            DeliveryDate = photo.DeliveryDate
         };
     }
 
@@ -44,7 +50,8 @@ public class ProjectAlbum : BaseEntity
                TypeId == other.TypeId &&
                PageCount == other.PageCount &&
                ExtraPageCount == other.ExtraPageCount &&
-               Description == other.Description;
+               Description == other.Description &&
+               DeliveryDate == other.DeliveryDate;
     }
     public override int GetHashCode() => HashCode.Combine(DesignerId, SizeId, TypeId, PageCount);
 

@@ -2118,6 +2118,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<string>("DeliveryDate")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("char(10)")
+                        .IsFixedLength();
+
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -2394,6 +2400,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("DeliveryDate")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("char(10)")
+                        .IsFixedLength();
 
                     b.Property<string>("DesignerDescription")
                         .HasMaxLength(4000)
@@ -2747,6 +2759,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<string>("DeliveryDate")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("char(10)")
+                        .IsFixedLength();
+
                     b.Property<string>("Description")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
@@ -2852,6 +2870,18 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Id = (byte)9,
                             Name = "EditorSupervisor",
                             Title = "سرپرست تدوین"
+                        },
+                        new
+                        {
+                            Id = (byte)10,
+                            Name = "Helishot",
+                            Title = "هلی شات - fpv"
+                        },
+                        new
+                        {
+                            Id = (byte)11,
+                            Name = "Crane",
+                            Title = "کرین"
                         },
                         new
                         {

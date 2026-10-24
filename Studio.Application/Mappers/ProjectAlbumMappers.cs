@@ -11,6 +11,7 @@ internal static class ProjectAlbumMappers
         {
             Designer = album.Designer.ToCombo(),
             DesignerDescription = album.Description,
+            DeliveryDate = album.DeliveryDate,
             ExtraSheetCount = album.ExtraPageCount,
             SheetCount = album.PageCount,
             Size = album.Size.ToCombo(),

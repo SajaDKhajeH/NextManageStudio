@@ -10,6 +10,7 @@ public class ProjectAlbumItemModel
     public int? SheetCount { get; set; }
     public int? ExtraSheetCount { get; set; }
     public string DesignerDescription { get; set; }
+    public string DeliveryDate { get; set; }
     public bool HasValue { get; internal set; }
 }
 

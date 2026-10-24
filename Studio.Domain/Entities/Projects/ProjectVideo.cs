@@ -14,6 +14,11 @@ public class ProjectVideo : BaseEntity
     public long? ClipTypeId { get; set; }
     public Item ClipItem { get; set; }
     public string Description { get; set; }
+
+    /// <summary>
+    /// تاریخ شمسی تحویل فیلم، مثل 1405/04/15
+    /// </summary>
+    public string DeliveryDate { get; set; }
     public static ProjectVideo Create(CreateProjectVideoDto video)
     {
         return new ProjectVideo
@@ -26,7 +31,8 @@ public class ProjectVideo : BaseEntity
             VideoLength = video.VideoLength,
             EditorId = video.EditorId,
             ClipTypeId = video.ClipTypeId,
-            Description = video.Description
+            Description = video.Description,
+            DeliveryDate = video.DeliveryDate
         };
     }
 
@@ -42,7 +48,8 @@ public class ProjectVideo : BaseEntity
                VideoLength == other.VideoLength &&
                EditorId == other.EditorId &&
                ClipTypeId == other.ClipTypeId &&
-               Description == other.Description;
+               Description == other.Description &&
+               DeliveryDate == other.DeliveryDate;
     }
     public override int GetHashCode() => HashCode.Combine(Id, Title, VideoDuration, ClipTypeId);
 

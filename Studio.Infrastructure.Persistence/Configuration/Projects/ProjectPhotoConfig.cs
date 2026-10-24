@@ -20,6 +20,12 @@ public class ProjectPhotoConfig : IEntityTypeConfiguration<ProjectPhoto>
             .HasMaxLength(2000)
             .IsRequired(false);
 
+        entity.Property(x => x.DeliveryDate)
+            .HasMaxLength(10)
+            .IsFixedLength()
+            .IsUnicode(false)
+            .IsRequired(false);
+
         entity.Property(x => x.Codes)
             .IsRequired(false);
 

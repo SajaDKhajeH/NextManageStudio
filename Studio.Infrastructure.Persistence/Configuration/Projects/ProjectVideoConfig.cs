@@ -19,6 +19,12 @@ public class ProjectVideoConfig : IEntityTypeConfiguration<ProjectVideo>
             .HasMaxLength(4000)
             .IsRequired(false);
 
+        entity.Property(x => x.DeliveryDate)
+            .HasMaxLength(10)
+            .IsFixedLength()
+            .IsUnicode(false)
+            .IsRequired(false);
+
 
 
         entity.HasOne(x => x.ProjectTime)
