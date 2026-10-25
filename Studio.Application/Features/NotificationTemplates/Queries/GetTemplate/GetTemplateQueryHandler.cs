@@ -1,13 +1,20 @@
-﻿namespace Studio.Application.Features.NotificationTemplates.Queries.GetTemplate;
+﻿using Studio.Application.Features.NotificationTemplates;
+
+namespace Studio.Application.Features.NotificationTemplates.Queries.GetTemplate;
 
 public class GetTemplateQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetTemplateQuery, Result<GetTemplateDto>>
 {
     public async Task<Result<GetTemplateDto>> Handle(GetTemplateQuery request, CancellationToken cancellationToken)
     {
-        var notification = await uow.NotificationTemplates
-            .Include(x => x.Users)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+        var notification = request.Id != null
+            ? await uow.NotificationTemplates
+                .Include(x => x.Users)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken)
+            : await uow.NotificationTemplates
+                .Include(x => x.Users)
+                .AsNoTracking()
+                .ResolveAsync(request.TemplateKey, [request.ProjectTypeId ?? 0], onlyActive: false, cancellationToken);
 
         if (notification == null)
         {

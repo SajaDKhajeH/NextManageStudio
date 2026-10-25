@@ -48,6 +48,18 @@ public class NotificationTemplateConfig : IEntityTypeConfiguration<NotificationT
         .HasMaxLength(31);
 
         entity
+            .HasOne(d => d.ProjectType)
+            .WithMany()
+            .HasForeignKey(d => d.ProjectTypeId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // برای هر (نوع پروژه + کلید) فقط یک قالب اختصاصی؛ قالب‌های سراسری (ProjectTypeId == null) محدود نمی شوند
+        entity
+            .HasIndex(d => new { d.ProjectTypeId, d.TenantId, d.Key })
+            .IsUnique()
+            .HasFilter("[ProjectTypeId] IS NOT NULL AND [Deleted] = 0");
+
+        entity
             .Property(d => d.TemplateText)
             .HasMaxLength(4000)
             .IsRequired();

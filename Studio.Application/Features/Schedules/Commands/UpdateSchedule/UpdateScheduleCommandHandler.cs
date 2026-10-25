@@ -1,4 +1,5 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.NotificationTemplates;
 using Studio.Application.Features.Schedules.Events;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Projects;
@@ -269,9 +270,9 @@ internal sealed class UpdateScheduleCommandHandler(
                 .SingleOrDefaultAsync(ct);
             if (reminderNotif != null)
             {
+                var projectTypeIds = await uow.GetProjectTypeIdsAsync(request.Id, null, ct);
                 var notificationTemplate = await uow.NotificationTemplates
-                    .Where(x => x.Key == NotificationTemplateKeys.ScheduleReminder && x.Active)
-                    .SingleOrDefaultAsync(ct);
+                    .ResolveAsync(NotificationTemplateKeys.ScheduleReminder, projectTypeIds, onlyActive: true, ct);
 
                 if (notificationTemplate != null)
                 {
