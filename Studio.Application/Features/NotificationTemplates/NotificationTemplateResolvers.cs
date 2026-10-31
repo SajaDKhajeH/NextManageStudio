@@ -67,31 +67,33 @@ public static class NotificationTemplateResolvers
         bool onlyActive,
         CancellationToken ct)
     {
-        var ids = projectTypeIds?
-            .Where(x => x > 0)
-            .Distinct()
-            .ToArray() ?? [];
+        return null;
+        //TODO:
+        //var ids = projectTypeIds?
+        //    .Where(x => x > 0)
+        //    .Distinct()
+        //    .ToArray() ?? [];
 
-        if (ids.Length > 0)
-        {
-            var typed = templates
-                .Where(x => x.Key == key && x.ProjectTypeId != null && ids.Contains(x.ProjectTypeId.Value));
-            if (onlyActive)
-                typed = typed.Where(x => x.Active);
+        //if (ids.Length > 0)
+        //{
+        //    var typed = templates
+        //        .Where(x => x.Key == key && x.ProjectTypeId != null && ids.Contains(x.ProjectTypeId.Value));
+        //    if (onlyActive)
+        //        typed = typed.Where(x => x.Active);
 
-            var match = await typed
-                .OrderBy(x => x.Priority)
-                .ThenBy(x => x.Id)
-                .FirstOrDefaultAsync(ct);
+        //    var match = await typed
+        //        .OrderBy(x => x.Priority)
+        //        .ThenBy(x => x.Id)
+        //        .FirstOrDefaultAsync(ct);
 
-            if (match != null)
-                return match;
-        }
+        //    if (match != null)
+        //        return match;
+        //}
 
-        var global = templates.Where(x => x.Key == key && x.ProjectTypeId == null);
-        if (onlyActive)
-            global = global.Where(x => x.Active);
+        //var global = templates.Where(x => x.Key == key && x.ProjectTypeId == null);
+        //if (onlyActive)
+        //    global = global.Where(x => x.Active);
 
-        return await global.FirstOrDefaultAsync(ct);
+        //return await global.FirstOrDefaultAsync(ct);
     }
 }
