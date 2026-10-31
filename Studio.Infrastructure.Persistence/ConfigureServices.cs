@@ -2,7 +2,6 @@
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Families;
@@ -11,7 +10,6 @@ using Studio.Infrastructure.Persistence.Context;
 using Studio.Infrastructure.Persistence.Interceptors;
 using Studio.Infrastructure.Persistence.Readers;
 using Studio.Infrastructure.Persistence.Repositories;
-using System.Data;
 using System.Diagnostics;
 
 namespace Studio.Infrastructure.Persistence;

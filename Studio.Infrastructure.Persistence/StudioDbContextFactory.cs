@@ -9,7 +9,7 @@ public class StudioDbContextFactory : IDesignTimeDbContextFactory<StudioDbContex
     public StudioDbContext CreateDbContext(string[] args)
     {
         //TODO::
-        string cs = "Server=45.156.185.230,1433;TrustServerCertificate=true;Database=StudioStage;User ID=UserStudioStage;Password=sT@geEGGhhyAAbulLf@@##@@Zl;";
+        string cs = "Server=.;TrustServerCertificate=true;Database=Studio;User ID=sa;Password=1;";
         var optionsBuilder = new DbContextOptionsBuilder<StudioDbContext>();
         optionsBuilder.UseSqlServer(cs);
         optionsBuilder.LogTo(Console.WriteLine, Microsoft.Extensions.Logging.LogLevel.Information);

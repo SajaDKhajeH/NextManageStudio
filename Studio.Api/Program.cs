@@ -3,14 +3,11 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using Serilog;
-using Serilog.Events;
 using Studio.Api;
 using Studio.Api.Extensions;
 using Studio.Api.Extentions;
 using Studio.Api.Middlewares;
 using Studio.Infrastructure.Middlewares;
-using Studio.Infrastructure.Persistence;
-using System.Diagnostics;
 using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -26,28 +23,6 @@ builder.Services.AddControllers();
 }
 // Add Localization Services
 //builder.Services.AddLocalization(options => options.ResourcesPath = "Resources"); // Resource files location
-
-// Configure Serilog for file logging
-var appDirectory = AppContext.BaseDirectory; // Application base directory
-var logPath = Path.Combine(appDirectory, "logs");
-Log.Logger = new LoggerConfiguration()
-    .MinimumLevel.Information()
-    .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
-    .MinimumLevel.Override("Microsoft.Hosting.Lifetime", LogEventLevel.Information)
-    .MinimumLevel.Override("System", LogEventLevel.Warning)
-    .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
-    .WriteTo.File
-    (
-        $@"{logPath}\app-log-.txt",
-        rollingInterval: RollingInterval.Day,
-        fileSizeLimitBytes: 4 * 1024 * 1024,
-        rollOnFileSizeLimit: true,
-        retainedFileCountLimit: 4,
-        outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}"
-    ).CreateLogger();
-
-builder.Host.UseSerilog();
-builder.Services.AddSingleton<Serilog.ILogger>(Log.Logger);
 
 
 builder.Services.AddEndpointsApiExplorer();
@@ -69,7 +44,15 @@ builder.Services.AddSwaggerGen(c =>
 builder.Services.AddHealthChecks();
 builder.Services.AddCustomRateLimiting();
 
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services)
+);
+
+
 var app = builder.Build();
+
+app.UseSerilogRequestLogging();
 
 // Apply EF Core migrations automatically on startup
 await ApplyMigrationsAsync(app);
