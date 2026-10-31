@@ -41,10 +41,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 }
                 else
                 {
-                    father = new Person()
-                    {
-                        Id = 0
-                    };
+                    father = new Person();
                 }
 
                 var fatherBirthDate = new PersianDate(request.Father.BirthDate);
@@ -62,7 +59,6 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                     var res = await uow.SaveChangesAsync(ct);
                     if (!res.Success)
                     {
-                        await transaction.RollbackAsync(ct);
                         return Result<long>.Failed(res.Message);
                     }
                 }
@@ -107,10 +103,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 }
                 else
                 {
-                    mother = new Person()
-                    {
-                        Id = 0
-                    };
+                    mother = new Person();
                 }
 
                 var motherBirthDate = new PersianDate(request.Mother.BirthDate);
@@ -130,7 +123,6 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                     var res = await uow.SaveChangesAsync(ct);
                     if (!res.Success)
                     {
-                        await transaction.RollbackAsync(ct);
                         return Result<long>.Failed(res.Message);
                     }
                 }
@@ -229,7 +221,6 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
             var saveResult = await uow.SaveChangesAsync(ct);
             if (!saveResult.Success)
             {
-                await transaction.RollbackAsync(ct);
                 return Result<long>.Failed(saveResult.Message);
             }
 
@@ -238,7 +229,6 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
         }
         catch (Exception ex)
         {
-            await transaction.RollbackAsync(ct);
             return Result<long>.Failed(ex.Message);
         }
     }
