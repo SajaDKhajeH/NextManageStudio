@@ -2,6 +2,7 @@
 using Studio.Application.Dtos;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Application.Features.Families.Services;
+using Studio.Application.Features.NotificationTemplates;
 using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
 using Studio.Domain.Entities;
@@ -284,10 +285,11 @@ public class CreatePaymentNotificationHandler(
         string notifyText,
         CancellationToken ct)
     {
+        var projectTypeIds = await uow.GetProjectTypeIdsAsync(
+            shortUrlPaymentInfo.ScheduleId, shortUrlPaymentInfo.ProjectId, ct);
+
         var notificationTemplate = await uow.NotificationTemplates
-            .Where(x => x.Key == NotificationTemplateKeys.DepositPaymentReminder && x.Active)
-            .Select(x => new { x.Id })
-            .SingleOrDefaultAsync(ct);
+            .ResolveAsync(NotificationTemplateKeys.DepositPaymentReminder, projectTypeIds, onlyActive: true, ct);
 
         if (notificationTemplate == null)
         {
@@ -389,10 +391,11 @@ public class CreatePaymentNotificationHandler(
     string notifyText,
     CancellationToken ct)
     {
+        var projectTypeIds = await uow.GetProjectTypeIdsAsync(
+            shortUrlPaymentInfo.ScheduleId, shortUrlPaymentInfo.ProjectId, ct);
+
         var notificationTemplate = await uow.NotificationTemplates
-            .Where(x => x.Key == NotificationTemplateKeys.DepositPaymentExpired && x.Active)
-            .Select(x => new { x.Id })
-            .SingleOrDefaultAsync(ct);
+            .ResolveAsync(NotificationTemplateKeys.DepositPaymentExpired, projectTypeIds, onlyActive: true, ct);
 
         if (notificationTemplate == null)
         {

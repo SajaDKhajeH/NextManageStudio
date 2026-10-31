@@ -6,7 +6,9 @@ using Studio.Application.Constants;
 using Studio.Application.Dtos;
 using Studio.Application.Features.NotificationTemplates.Commands.UpdateTemplate;
 using Studio.Application.Features.NotificationTemplates.Commands.UpdateTemplateText;
+using Studio.Application.Features.NotificationTemplates.Commands.UpsertProjectTypeTemplate;
 using Studio.Application.Features.NotificationTemplates.Queries.GetAllTemplates;
+using Studio.Application.Features.NotificationTemplates.Queries.GetProjectTypeTemplates;
 using Studio.Application.Features.NotificationTemplates.Queries.GetTemplate;
 using Studio.Application.Features.NotificationTemplates.Queries.GetTemplates;
 using Studio.Domain.Enums;
@@ -51,4 +53,20 @@ public class NotificationTemplateController : BaseController
         query = new GetAllTemplatesQuery(Keys: NotificationScheduleConstants.TemplateKeys);
         return await Mediator.Send(query, ct);
     }
+
+    /// <summary>
+    /// قالب‌های قابل شخصی‌سازی برای یک نوع پروژه (قالب سراسری + قالب اختصاصی اگر ساخته شده باشد)
+    /// </summary>
+    [HttpGet]
+    public async Task<ActionResult<Result<List<ProjectTypeTemplateDto>>>> GetProjectTypeTemplates(
+        [FromQuery] GetProjectTypeTemplatesQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
+
+    /// <summary>
+    /// ذخیره قالب اختصاصی یک نوع پروژه؛ اگر Active نباشد قالب سراسری استفاده می شود
+    /// </summary>
+    [HttpPut]
+    public async Task<ActionResult<Result<long>>> UpsertProjectTypeTemplate(
+        [FromBody] UpsertProjectTypeTemplateCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
 }

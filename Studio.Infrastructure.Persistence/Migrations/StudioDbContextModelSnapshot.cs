@@ -1193,6 +1193,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
+                    b.Property<long?>("ProjectTypeId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("TemplateText")
                         .IsRequired()
                         .HasMaxLength(4000)
@@ -1209,6 +1212,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedById");
+
+                    b.HasIndex("ProjectTypeId", "TenantId", "Key")
+                        .IsUnique()
+                        .HasFilter("[ProjectTypeId] IS NOT NULL AND [Deleted] = 0");
 
                     b.ToTable("NotificationTemplate", "base");
                 });
@@ -2118,6 +2125,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<string>("DeliveryDate")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("char(10)")
+                        .IsFixedLength();
+
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -2394,6 +2407,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("DeliveryDate")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("char(10)")
+                        .IsFixedLength();
 
                     b.Property<string>("DesignerDescription")
                         .HasMaxLength(4000)
@@ -2747,6 +2766,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<string>("DeliveryDate")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("char(10)")
+                        .IsFixedLength();
+
                     b.Property<string>("Description")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
@@ -2852,6 +2877,18 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Id = (byte)9,
                             Name = "EditorSupervisor",
                             Title = "سرپرست تدوین"
+                        },
+                        new
+                        {
+                            Id = (byte)10,
+                            Name = "Helishot",
+                            Title = "هلی شات - fpv"
+                        },
+                        new
+                        {
+                            Id = (byte)11,
+                            Name = "Crane",
+                            Title = "کرین"
                         },
                         new
                         {
@@ -4217,6 +4254,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Studio.Domain.Entities.NotificationTemplate", b =>
                 {
+                    b.HasOne("Studio.Domain.Entities.Item", "ProjectType")
+                        .WithMany()
+                        .HasForeignKey("ProjectTypeId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedById")
@@ -4224,6 +4266,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("CreatedBy");
+
+                    b.Navigation("ProjectType");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.OnlinePayment", b =>

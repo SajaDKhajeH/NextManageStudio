@@ -15,6 +15,11 @@ public class ProjectPhoto : BaseEntity
     public string DesignerDescription { get; set; }
     public string SheetUrl { get; set; }
     public string[] Codes { get; set; }
+
+    /// <summary>
+    /// تاریخ شمسی تحویل عکس، مثل 1405/04/15
+    /// </summary>
+    public string DeliveryDate { get; set; }
     public static ProjectPhoto Create(CreateProjectPhotoDto photo)
     {
         return new ProjectPhoto
@@ -30,6 +35,7 @@ public class ProjectPhoto : BaseEntity
             DesignerDescription = photo.DesignerDescription,
             SheetUrl = photo.SheetUrl,
             Codes = photo.Codes,
+            DeliveryDate = photo.DeliveryDate,
         };
     }
 
@@ -46,6 +52,7 @@ public class ProjectPhoto : BaseEntity
                ShotCount == other.ShotCount &&
                DesignerDescription == other.DesignerDescription &&
                SheetUrl == other.SheetUrl &&
+               DeliveryDate == other.DeliveryDate &&
                (Codes ?? []).SequenceEqual(other.Codes ?? []);
     }
     public override int GetHashCode() => HashCode.Combine(Id, DesignerId, Duration, SelectCount);

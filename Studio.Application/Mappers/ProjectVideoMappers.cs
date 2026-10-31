@@ -13,6 +13,7 @@ internal static class ProjectVideoMappers
             ClipType = video.ClipItem.ToCombo(),
             Title = video.Title,
             Description = video.Description,
+            DeliveryDate = video.DeliveryDate,
             Editor = video.Editor.ToCombo(),
             VideoDuration = video.VideoDuration,
             VideoLength = video.VideoLength

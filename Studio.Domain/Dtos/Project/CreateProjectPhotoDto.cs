@@ -12,5 +12,6 @@ public record CreateProjectPhotoDto
     int?    ShotCount,
     string  DesignerDescription,
     string  SheetUrl,
-    string[] Codes
+    string[] Codes,
+    string  DeliveryDate
 );

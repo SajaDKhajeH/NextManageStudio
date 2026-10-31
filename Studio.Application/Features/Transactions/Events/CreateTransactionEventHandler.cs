@@ -1,5 +1,6 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Constants;
+using Studio.Application.Features.NotificationTemplates;
 using Studio.Domain.NotifyHelper;
 using Studio.Shared.Extentions;
 
@@ -78,9 +79,9 @@ internal sealed class CreateTransactionEventHandler : INotificationHandler<Creat
 
         if (notification.PayRegard == Domain.Enums.PayRegards.ScheduleDeposit)
         {
+            var projectTypeIds = await _uow.GetProjectTypeIdsAsync(notification.ScheduleId, notification.ProjectId, ct);
             var scheduleFinalizedNotify = await _uow.NotificationTemplates
-                .Where(x => x.Key == ScheduleReminder.ScheduleFinalizedKey)
-                .SingleOrDefaultAsync(ct);
+                .ResolveAsync(ScheduleReminder.ScheduleFinalizedKey, projectTypeIds, onlyActive: false, ct);
 
             if (scheduleFinalizedNotify?.Active ?? false)
             {

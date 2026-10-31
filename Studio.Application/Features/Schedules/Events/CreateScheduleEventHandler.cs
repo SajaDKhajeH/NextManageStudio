@@ -1,4 +1,5 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.NotificationTemplates;
 using Studio.Domain.Entities;
 using Studio.Domain.Enums;
 using Studio.Domain.NotifyHelper;
@@ -24,12 +25,13 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
 
     public async Task Handle(CreateScheduleEvent notification, CancellationToken ct)
     {
+        var projectTypeIds = await _uow.GetProjectTypeIdsAsync(notification.ScheduleId, null, ct);
+
         if (notification.IsTimeChangeEvent)
         {
             #region Schedule time change
             var timeChangedNotify = await _uow.NotificationTemplates
-                .Where(x => x.Key == ScheduleReminder.ScheduleTimeChangedKey)
-                .SingleOrDefaultAsync(ct);
+                .ResolveAsync(ScheduleReminder.ScheduleTimeChangedKey, projectTypeIds, onlyActive: false, ct);
 
             if (timeChangedNotify?.Active ?? false)
             {
@@ -74,10 +76,9 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
             if(notification.IsReserv)
             {
                 var afterReservSchedule = await _uow.NotificationTemplates
-                .Where(x => x.Key == ScheduleNotify.AfterReservScheduleKey)
-                .SingleAsync(ct);
+                .ResolveAsync(ScheduleNotify.AfterReservScheduleKey, projectTypeIds, onlyActive: false, ct);
 
-                if (!afterReservSchedule.Active)
+                if (afterReservSchedule == null || !afterReservSchedule.Active)
                 {
                     return;
                 }
@@ -117,7 +118,7 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
             }
             else
             {
-                var reminder = await GetNotificationScheduleAsync(notification, ct);
+                var reminder = await GetNotificationScheduleAsync(notification, projectTypeIds, ct);
                 if (reminder != null)
                 {
                     _uow.NotificationSchedules.Add(reminder);
@@ -128,11 +129,13 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
         }
 
     }
-    private async Task<NotificationSchedule> GetNotificationScheduleAsync(CreateScheduleEvent schedule, CancellationToken ct)
+    private async Task<NotificationSchedule> GetNotificationScheduleAsync(
+        CreateScheduleEvent schedule,
+        IReadOnlyCollection<long> projectTypeIds,
+        CancellationToken ct)
     {
         var notificationTemplate = await _uow.NotificationTemplates
-              .Where(x => x.Key == NotificationTemplateKeys.ScheduleReminder && x.Active)
-              .SingleOrDefaultAsync(ct);
+              .ResolveAsync(NotificationTemplateKeys.ScheduleReminder, projectTypeIds, onlyActive: true, ct);
 
         if (notificationTemplate == null)
         {

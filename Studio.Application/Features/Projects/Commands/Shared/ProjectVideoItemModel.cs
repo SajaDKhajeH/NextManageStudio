@@ -11,4 +11,5 @@ public class ProjectVideoItemModel
     public ItemComboBoxDto Editor { get; set; }
     public ItemComboBoxDto ClipType { get; set; }
     public string Description { get; set; }
+    public string DeliveryDate { get; set; }
 }

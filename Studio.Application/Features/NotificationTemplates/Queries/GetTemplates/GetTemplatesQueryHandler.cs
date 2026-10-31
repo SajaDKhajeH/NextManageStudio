@@ -6,7 +6,9 @@ public class GetTemplatesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<G
 {
     public async Task<PaginatedResultDto<GetTemplatesDto>> Handle(GetTemplatesQuery request, CancellationToken ct)
     {
-        var query = uow.NotificationTemplates.AsNoTracking();
+        var query = uow.NotificationTemplates
+            .AsNoTracking()
+            .Where(x => x.ProjectTypeId == null);
 
         if (!string.IsNullOrEmpty(request.SearchText))
         {

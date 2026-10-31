@@ -10,5 +10,6 @@ public record CreateProjectVideoDto
     int     VideoLength,
     long?   EditorId,
     long?    ClipTypeId,
-    string  Description
+    string  Description,
+    string  DeliveryDate
 );

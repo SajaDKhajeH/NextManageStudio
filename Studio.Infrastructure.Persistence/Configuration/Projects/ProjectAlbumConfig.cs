@@ -15,6 +15,12 @@ public class ProjectAlbumConfig : IEntityTypeConfiguration<ProjectAlbum>
             .HasMaxLength(1000)
             .IsRequired(false);
 
+        entity.Property(x => x.DeliveryDate)
+            .HasMaxLength(10)
+            .IsFixedLength()
+            .IsUnicode(false)
+            .IsRequired(false);
+
 
         entity.HasOne(x => x.ProjectTime)
             .WithMany(x => x.Albums)

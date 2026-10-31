@@ -97,7 +97,8 @@ public static class ProjectTimeBuilder
                          f.ShotCount,
                          f.DesignerDescription,
                          f.SheetUrl,
-                         f.Codes
+                         f.Codes,
+                         NormalizeShamsiDate(f.DeliveryDate)
                     ));
                     pt.Photos.Add(ph);
                 }
@@ -117,7 +118,8 @@ public static class ProjectTimeBuilder
                         f.VideoLength,
                         f.Editor.Id,
                         f.ClipType?.Id,
-                        f.Description
+                        f.Description,
+                        NormalizeShamsiDate(f.DeliveryDate)
                     ));
                     pt.Videos.Add(vi);
                 }
@@ -134,7 +136,8 @@ public static class ProjectTimeBuilder
                         album.Type?.Id,
                         album.SheetCount,
                         album.ExtraSheetCount,
-                        album.DesignerDescription
+                        album.DesignerDescription,
+                        NormalizeShamsiDate(album.DeliveryDate)
                     ));
                     pt.Albums.Add(al);
                 }
@@ -144,6 +147,16 @@ public static class ProjectTimeBuilder
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// نرمال‌سازی تاریخ شمسی اختیاری (تبدیل ارقام فارسی به انگلیسی)، مثل ۱۴۰۵/۰۴/۰۳ به 1405/04/03
+    /// </summary>
+    private static string NormalizeShamsiDate(string persianDate)
+    {
+        return string.IsNullOrWhiteSpace(persianDate)
+            ? null
+            : new PersianDate(persianDate).Date;
     }
 
     /// <summary>

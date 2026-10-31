@@ -7,5 +7,6 @@ public record CreateProjectAlbumDto
     long? TypeId,
     int? PageCount,
     int? ExtraPageCount,
-    string Description
+    string Description,
+    string DeliveryDate
 );

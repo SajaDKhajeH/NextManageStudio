@@ -70,8 +70,6 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
 
             item.NotificationTemplateId = templateRes.Data;
 
-            // var secondTemplateRes = await InsertPreStepNotificationTemplateIfNeed(item, cancellationToken);
-            // item.PreStepNotificationTemplateId = secondTemplateRes;
 
             uow.Items.Add(item);
 
@@ -91,23 +89,6 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
             await transaction.RollbackAsync(ct);
             return Result<long>.Failed(ex.Message);
         }
-    }
-
-    private async Task<long?> InsertPreStepNotificationTemplateIfNeed(Item item, CancellationToken ct)
-    {
-        if ((Categories)item.CategoryId == Categories.DesignerSteps)
-        {
-            var template = await uow.NotificationTemplates
-                .Where(x => x.Key == DesignerStepChange.DesignerStepChangeToPreKey && x.IsBaseTemplate)
-                .SingleAsync(ct);
-
-            var not = Domain.NotifyHelper.Notification.CloneTemplate(template);
-
-            uow.NotificationTemplates.Add(not);
-            return not.Id;
-        }
-
-        return null;
     }
 
     private async Task<Result<long?>> InsertNotificationTemplateIfNeed(Item item, CancellationToken ct)

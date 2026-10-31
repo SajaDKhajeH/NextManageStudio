@@ -1,4 +1,5 @@
-﻿using Studio.Domain.Enums;
+﻿using Studio.Application.Features.NotificationTemplates;
+using Studio.Domain.Enums;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Schedules.Queries.GetScheduleDepositState;
@@ -25,15 +26,15 @@ public class GetScheduleDepositStateQueryHandler(IStudioUnitOfWork uow)
             .Where(x => x.ScheduleId != null && x.ScheduleId == request.Id)
             .AnyAsync(ct);
 
-        reminderNotifText = await uow.NotificationTemplates
-            .Where(x => x.Key == NotificationTemplateKeys.DepositPaymentReminder && x.Active)
-            .Select(x => x.TemplateText)
-            .SingleOrDefaultAsync(ct);
+        var projectTypeIds = await uow.GetProjectTypeIdsAsync(request.Id, null, ct);
 
-        cancelNotifText = await uow.NotificationTemplates
-            .Where(x => x.Key == NotificationTemplateKeys.DepositPaymentExpired && x.Active)
-            .Select(x => x.TemplateText)
-            .SingleOrDefaultAsync(ct);
+        reminderNotifText = (await uow.NotificationTemplates
+            .ResolveAsync(NotificationTemplateKeys.DepositPaymentReminder, projectTypeIds, onlyActive: true, ct))
+            ?.TemplateText;
+
+        cancelNotifText = (await uow.NotificationTemplates
+            .ResolveAsync(NotificationTemplateKeys.DepositPaymentExpired, projectTypeIds, onlyActive: true, ct))
+            ?.TemplateText;
 
         var result = new GetScheduleDepositStateDto()
         {

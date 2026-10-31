@@ -7,6 +7,13 @@ public class NotificationTemplate : BaseEntity
     public string DescForUser { get; set; }
     public string Keywords { get; set; }
     public string Key { get; set; }
+
+    /// <summary>
+    /// اگر مقدار داشته باشد این قالب فقط برای این نوع پروژه استفاده می شود؛
+    /// در غیر این صورت قالب سراسری (پیش‌فرض) است
+    /// </summary>
+    public long? ProjectTypeId { get; set; }
+    public Item ProjectType { get; set; }
     public bool SendToMother { get; set; }
     public bool SendToFather { get; set; }
     public int SendDaysToEvent { get; set; }
