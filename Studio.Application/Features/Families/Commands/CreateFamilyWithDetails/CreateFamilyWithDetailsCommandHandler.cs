@@ -34,11 +34,10 @@ public class CreateFamilyWithDetailsCommandHandler(
                                     x.Father.Mobile == request.Father.Mobile ||
                                     x.Mother.Mobile == request.Father.Mobile
                                )
-                        .AnyAsync();
+                        .AnyAsync(ct);
 
                     if (isDuplicateFatherMobile)
                     {
-                        await transaction.RollbackAsync(ct);
                         return Result<long>.Failed("شماره موبایل پدر قبلا در سیستم ذخیره شده!");
                     }
                 }
@@ -46,7 +45,6 @@ public class CreateFamilyWithDetailsCommandHandler(
                 fatherId = 0;
                 var father = new Person
                 {
-                    Id = fatherId.Value,
                     FirstName = request.Father.FirstName ?? "-",
                     LastName = request.Father.LastName ?? "-",
                     Mobile = request.Father.Mobile,
@@ -62,7 +60,6 @@ public class CreateFamilyWithDetailsCommandHandler(
                 }
                 else
                 {
-                    await transaction.RollbackAsync(ct);
                     return Result<long>.Failed(saveResult.Message);
                 }
             }
@@ -81,7 +78,6 @@ public class CreateFamilyWithDetailsCommandHandler(
 
                     if (isDuplicateMotherMobile)
                     {
-                        await transaction.RollbackAsync(ct);
                         return Result<long>.Failed("شماره موبایل مادر قبلا در سیستم ذخیره شده!");
                     }
                 }
@@ -89,7 +85,6 @@ public class CreateFamilyWithDetailsCommandHandler(
                 motherId = 0;
                 var mother = new Person
                 {
-                    Id = motherId.Value,
                     FirstName = request.Mother.FirstName ?? "-",
                     LastName = request.Mother.LastName ?? "-",
                     Mobile = request.Mother.Mobile,
@@ -105,7 +100,6 @@ public class CreateFamilyWithDetailsCommandHandler(
                 }
                 else
                 {
-                    await transaction.RollbackAsync(ct);
                     return Result<long>.Failed(saveResult.Message);
                 }
             }
@@ -190,7 +184,6 @@ public class CreateFamilyWithDetailsCommandHandler(
             saveResult = await uow.SaveChangesAsync(ct);
             if (!saveResult.Success)
             {
-                await transaction.RollbackAsync(ct);
                 return Result<long>.Failed(saveResult.Message);
             }
 
@@ -224,7 +217,6 @@ public class CreateFamilyWithDetailsCommandHandler(
             saveResult = await uow.SaveChangesAsync(ct);
             if (!saveResult.Success)
             {
-                await transaction.RollbackAsync(ct);
                 family.ClearDomainEvents();
                 return Result<long>.Failed(saveResult.Message);
             }
@@ -238,7 +230,6 @@ public class CreateFamilyWithDetailsCommandHandler(
         }
         catch (Exception ex)
         {
-            await transaction.RollbackAsync(ct);
             return Result<long>.Failed(ex.Message);
         }
     }
