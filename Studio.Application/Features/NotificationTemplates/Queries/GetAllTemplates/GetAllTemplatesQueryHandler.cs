@@ -9,7 +9,7 @@ public class GetAllTemplatesQueryHandler(IStudioUnitOfWork uow)
     {
         var items = await uow.NotificationTemplates
             .Where(x => x.Active)
-            .Where(x => x.ProjectTypeId == null)
+            //.Where(x => x.ProjectTypeId == null)
             .Where(x => request.Keys == null || request.Keys.Contains(x.Key))
             .OrderBy(x => x.Priority)
             .Select(x => new ItemComboBoxDto
