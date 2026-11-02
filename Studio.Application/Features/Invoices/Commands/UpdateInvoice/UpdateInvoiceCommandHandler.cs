@@ -38,15 +38,27 @@ public class UpdateInvoiceCommandHandler(
             return Result<long>.Failed("لطفا قیمت فروش تمامی اقلام فاکتور را مشخص کنید");
         }
 
+        var invoice = await uow.Invoices
+            .Include(x => x.InvoiceDetails)
+            .Include(x => x.InvoiceChanges)
+            .Include(x => x.Payments)
+            .Where(x => x.Id == request.Id)
+            .SingleAsync(ct);
+
+        if (invoice == null)
+        {
+            return Result<long>.Failed("فاکتور یافت نشد!");
+        }
+
         if (request.DiscountPercent > 0)
         {
             #region CheckPermission
             if (currentUserService.Role != Domain.Enums.Roles.Admin)
             {
-                if (request.ProjectId != null)
+                if (invoice.ProjectId != null)
                 {
                     var projectTypeIds = await uow.ProjectProjectTypes
-                       .Where(x => x.ProjectId == request.ProjectId)
+                       .Where(x => x.ProjectId == invoice.ProjectId)
                        .Select(x => x.ProjectTypeId)
                        .ToListAsync(ct);
 
@@ -87,12 +99,6 @@ public class UpdateInvoiceCommandHandler(
                 DebitPrice = x.Transactions.Sum(y => y.BedPrice - y.BesPrice)
             }).SingleAsync(ct);
 
-        var invoice = await uow.Invoices
-            .Include(x => x.InvoiceDetails)
-            .Include(x => x.InvoiceChanges)
-            .Include(x => x.Payments)
-            .Where(x => x.Id == request.Id)
-            .SingleAsync(ct);
 
         invoice.FamilyId = request.FamilyId;
         invoice.Date = new PersianDate(request.Date).Date;
