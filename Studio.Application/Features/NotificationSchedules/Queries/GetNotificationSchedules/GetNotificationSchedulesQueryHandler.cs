@@ -43,7 +43,7 @@ public class GetNotificationSchedulesQueryHandler(
         var totalCount = await notifQuery.CountAsync(ct);
 
         var data = await notifQuery
-            .OrderBy(f => f.SendAt)
+            .OrderByDescending(f => f.SendAt)
             .Skip(request.PageIndex * request.PageSize)
             .Take(request.PageSize)
             .Select(x => new
