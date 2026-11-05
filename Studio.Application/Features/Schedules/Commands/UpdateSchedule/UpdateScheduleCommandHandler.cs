@@ -278,8 +278,7 @@ internal sealed class UpdateScheduleCommandHandler(
             if (reminderNotif != null)
             {
                 var projectTypeIds = await uow.GetProjectTypeIdsAsync(request.Id, null, ct);
-                var notificationTemplate = await uow.NotificationTemplates
-                    .ResolveAsync(NotificationTemplateKeys.ScheduleReminder, projectTypeIds, onlyActive: true, ct);
+                var notificationTemplate = await uow.ResolveNotificationTemplateAsync(NotificationTemplateKeys.ScheduleReminder, projectTypeIds, onlyActive: true, ct);
 
                 if (notificationTemplate != null)
                 {

@@ -28,12 +28,10 @@ public class GetScheduleDepositStateQueryHandler(IStudioUnitOfWork uow)
 
         var projectTypeIds = await uow.GetProjectTypeIdsAsync(request.Id, null, ct);
 
-        reminderNotifText = (await uow.NotificationTemplates
-            .ResolveAsync(NotificationTemplateKeys.DepositPaymentReminder, projectTypeIds, onlyActive: true, ct))
+        reminderNotifText = (await uow.ResolveNotificationTemplateAsync(NotificationTemplateKeys.DepositPaymentReminder, projectTypeIds, onlyActive: true, ct))
             ?.TemplateText;
 
-        cancelNotifText = (await uow.NotificationTemplates
-            .ResolveAsync(NotificationTemplateKeys.DepositPaymentExpired, projectTypeIds, onlyActive: true, ct))
+        cancelNotifText = (await uow.ResolveNotificationTemplateAsync(NotificationTemplateKeys.DepositPaymentExpired, projectTypeIds, onlyActive: true, ct))
             ?.TemplateText;
 
         var result = new GetScheduleDepositStateDto()

@@ -30,8 +30,7 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
         if (notification.IsTimeChangeEvent)
         {
             #region Schedule time change
-            var timeChangedNotify = await _uow.NotificationTemplates
-                .ResolveAsync(ScheduleReminder.ScheduleTimeChangedKey, projectTypeIds, onlyActive: false, ct);
+            var timeChangedNotify = await _uow.ResolveNotificationTemplateAsync(ScheduleReminder.ScheduleTimeChangedKey, projectTypeIds, onlyActive: false, ct);
 
             if (timeChangedNotify?.Active ?? false)
             {
@@ -75,8 +74,7 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
             #region Insert schedule
             if(notification.IsReserv)
             {
-                var afterReservSchedule = await _uow.NotificationTemplates
-                .ResolveAsync(ScheduleNotify.AfterReservScheduleKey, projectTypeIds, onlyActive: false, ct);
+                var afterReservSchedule = await _uow.ResolveNotificationTemplateAsync(ScheduleNotify.AfterReservScheduleKey, projectTypeIds, onlyActive: false, ct);
 
                 if (afterReservSchedule == null || !afterReservSchedule.Active)
                 {
@@ -134,8 +132,7 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
         IReadOnlyCollection<long> projectTypeIds,
         CancellationToken ct)
     {
-        var notificationTemplate = await _uow.NotificationTemplates
-              .ResolveAsync(NotificationTemplateKeys.ScheduleReminder, projectTypeIds, onlyActive: true, ct);
+        var notificationTemplate = await _uow.ResolveNotificationTemplateAsync(NotificationTemplateKeys.ScheduleReminder, projectTypeIds, onlyActive: true, ct);
 
         if (notificationTemplate == null)
         {

@@ -80,8 +80,7 @@ internal sealed class CreateTransactionEventHandler : INotificationHandler<Creat
         if (notification.PayRegard == Domain.Enums.PayRegards.ScheduleDeposit)
         {
             var projectTypeIds = await _uow.GetProjectTypeIdsAsync(notification.ScheduleId, notification.ProjectId, ct);
-            var scheduleFinalizedNotify = await _uow.NotificationTemplates
-                .ResolveAsync(ScheduleReminder.ScheduleFinalizedKey, projectTypeIds, onlyActive: false, ct);
+            var scheduleFinalizedNotify = await _uow.ResolveNotificationTemplateAsync(ScheduleReminder.ScheduleFinalizedKey, projectTypeIds, onlyActive: false, ct);
 
             if (scheduleFinalizedNotify?.Active ?? false)
             {

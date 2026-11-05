@@ -288,8 +288,7 @@ public class CreatePaymentNotificationHandler(
         var projectTypeIds = await uow.GetProjectTypeIdsAsync(
             shortUrlPaymentInfo.ScheduleId, shortUrlPaymentInfo.ProjectId, ct);
 
-        var notificationTemplate = await uow.NotificationTemplates
-            .ResolveAsync(NotificationTemplateKeys.DepositPaymentReminder, projectTypeIds, onlyActive: true, ct);
+        var notificationTemplate = await uow.ResolveNotificationTemplateAsync(NotificationTemplateKeys.DepositPaymentReminder, projectTypeIds, onlyActive: true, ct);
 
         if (notificationTemplate == null)
         {
@@ -394,8 +393,7 @@ public class CreatePaymentNotificationHandler(
         var projectTypeIds = await uow.GetProjectTypeIdsAsync(
             shortUrlPaymentInfo.ScheduleId, shortUrlPaymentInfo.ProjectId, ct);
 
-        var notificationTemplate = await uow.NotificationTemplates
-            .ResolveAsync(NotificationTemplateKeys.DepositPaymentExpired, projectTypeIds, onlyActive: true, ct);
+        var notificationTemplate = await uow.ResolveNotificationTemplateAsync(NotificationTemplateKeys.DepositPaymentExpired, projectTypeIds, onlyActive: true, ct);
 
         if (notificationTemplate == null)
         {

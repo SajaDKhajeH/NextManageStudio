@@ -52,6 +52,7 @@ public partial class StudioDbContext
         modelBuilder.Entity<DataPermission>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
 
         modelBuilder.Entity<NotificationTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<ProjectTypeNotificationTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<NotificationSchedule>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<ViewFamily>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
 

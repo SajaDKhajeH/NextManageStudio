@@ -1,26 +1,33 @@
 namespace Studio.Application.Features.NotificationTemplates.Queries.GetProjectTypeTemplates;
 
-public class GetProjectTypeTemplatesQuery : IRequest<Result<List<ProjectTypeTemplateDto>>>
+/// <summary>All customizable appointment messages as they currently apply to one project type.</summary>
+public class GetProjectTypeTemplatesQuery : IRequest<Result<ProjectTypeTemplatesDto>>
 {
     public long ProjectTypeId { get; set; }
 }
 
+public class ProjectTypeTemplatesDto
+{
+    public long ProjectTypeId { get; set; }
+    public string ProjectTypeTitle { get; set; }
+    public List<ProjectTypeTemplateDto> Templates { get; set; } = [];
+}
+
 public class ProjectTypeTemplateDto
 {
+    /// <summary>Template key (see <c>PerProjectTypeTemplateKeys</c>).</summary>
     public string Key { get; set; }
     public string Title { get; set; }
-    public string Keywords { get; set; }
 
-    /// <summary>
-    /// متن قالب سراسری (پیش‌فرض) برای نمایش
-    /// </summary>
-    public string GlobalText { get; set; }
-    public bool GlobalActive { get; set; }
+    /// <summary>Placeholders the sender replaces for this message, e.g. <c>{{عنوان خانواده}}</c>.</summary>
+    public List<string> Keywords { get; set; } = [];
 
-    /// <summary>
-    /// شناسه قالب اختصاصی این نوع پروژه (اگر ساخته شده باشد)
-    /// </summary>
-    public long? CustomTemplateId { get; set; }
-    public string CustomText { get; set; }
-    public bool? CustomActive { get; set; }
+    /// <summary>Effective values: the project-type override if <see cref="IsCustomized"/>, otherwise the global template.</summary>
+    public bool Active { get; set; }
+    public bool SendToMother { get; set; }
+    public bool SendToFather { get; set; }
+    public string Text { get; set; }
+
+    /// <summary>True when this project type has its own override for the message.</summary>
+    public bool IsCustomized { get; set; }
 }

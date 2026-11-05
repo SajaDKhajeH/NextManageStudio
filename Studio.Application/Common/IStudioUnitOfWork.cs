@@ -53,6 +53,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Notification> Notifications { get; }
     public DbSet<NotificationSchedule> NotificationSchedules { get; }
     public DbSet<NotificationTemplate> NotificationTemplates { get; }
+    public DbSet<ProjectTypeNotificationTemplate> ProjectTypeNotificationTemplates { get; }
     public DbSet<Cost> Costs { get; }
     public DbSet<Transaction> Transactions { get; }
     public DbSet<OnlinePayment> OnlinePayments { get; }
