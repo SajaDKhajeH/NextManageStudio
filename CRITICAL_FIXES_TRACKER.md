@@ -58,3 +58,65 @@ Goal: keep today's behaviour with `ApiResponses:MapFailuresToHttpStatusCodes=fal
 - Verified: inline scripts of all edited pages pass `node --check` (edited blocks). Not exercised in a browser.
 - **Before enabling the flag**: remaining raw callers that ignore bodies on error (~30 fixed-message `.fail()` handlers, e.g. `tracking-modals.js`) will show their generic message instead of the server's — functional, but less informative. React scaffold (`react-app/`) is not production and was not changed.
 - `BasicData.aspx` (project-type SMS modal from `c86490c`): demo `SmsTemplatesAdapter` (localStorage) and offline modal-close hack replaced by an API adapter (`GetProjectTypeTemplates` / `SaveProjectTypeTemplates`). The adapter maps modal types ↔ backend keys and `{{CustomerTitle}}`-style tokens ↔ backend placeholders (`{{عنوان خانواده}}`, `{{تاریخ نوبت}}`, …), so stored texts are what the senders replace. `showProjectTypeMessages()` (was commented out → ReferenceError) now feeds the real project types to the modal. `{{Description}}` keyword removed (no backend sender supports it).
+
+---
+
+## Audit Reconciliation — `ARCHITECTURE_AND_CODE_AUDIT.md` (10 Critical / 10 Major / 8 Minor)
+
+Status per original audit item. "Done" = fully addressed in code and verified by build + tests (and runtime/integration checks where noted above).
+
+| Audit ID | Title | Status | Where / How |
+|---|---|---|---|
+| CRIT-01 | Global query filters use stale tenant id | **Done** | Instance-member filters, single model (`StudioDbContext.QueryFilters.cs`); tests |
+| CRIT-02 | Interceptors lack tenant validation | **Done** | `TenantIntegrityInterceptor`; tests |
+| CRIT-03 | Tenant resolution null / leaky errors | **Done** | Generic 403 ProblemDetails, audit logging, negative cache, tenant-bound tokens |
+| CRIT-04 | JWT expiry hardcoded 1 year | **Done** | `JwtOptions.ExpiryMinutes`, UTC, `TimeProvider` (refresh tokens: not in scope) |
+| CRIT-05 | Hardcoded backdoor credentials | **Done** | Removed; backdoor-shaped tokens now rejected (SEC-NEW-03) |
+| CRIT-06 | Schedule creation race (double booking) | **Done** | `sp_getapplock` booking lock in create / reschedule / online booking; integration test |
+| CRIT-07 | Multiple SaveChanges without transaction | **Done** | `ExecuteInTransactionAsync`; explicit transactions in booking handlers |
+| CRIT-08 | Connection lifecycle / sync-over-async | **Done** | `DbConnection` + `await using`, async middleware, no blocking calls left |
+| CRIT-09 | CurrentUserService creates DbContext scope | **Done** | Claims only + Dapper fallback; one-query session validation |
+| CRIT-10 | No password hashing | **Done** | PBKDF2 (`IPasswordHasher`), rehash-on-login, column widened; tests |
+| MAJ-01 | UoW exposes DbSets (no repositories) | **Pending** (partial) | First slice: booking rules centralized (`ScheduleAvailability`); full repository-per-aggregate migration deferred |
+| MAJ-02 | Domain events before commit | **Pending** (partial) | Events now dispatched after commit in all remediated handlers; transactional outbox not implemented |
+| MAJ-03 | SetTenantIdInterceptor overwrites TenantId | **Done** | Replaced by `TenantIntegrityInterceptor` |
+| MAJ-04 | Per-tenant model cache | **Done** | `TenantModelCacheKeyFactory` removed |
+| MAJ-05 | GetAllProjectsWithDetail N+1 / projection | **Done** | Verified the projection and `lastactivity` sort are single server-side queries (correlated subquery, not per-row round-trips); added covering index `IX_ProjectLog_ProjectId_CreationTime` (migration `ProjectLogLastActivityIndex`). The `GroupBy(...).First()` name projections translate on EF Core 8 and were left as-is |
+| MAJ-06 | ProjectTimeBuilder zero ids | **Done** | Real tenant id passed (guarded); `projectId: 0` on create documented as EF relationship fix-up through navigations (children likewise) |
+| MAJ-07 | CreateProject missing transaction | **Done** | `ExecuteInTransactionAsync` |
+| MAJ-08 | `DateTime.Now` in interceptors | **Pending** (deferred by owner) | Needs a data-migration decision (existing rows are local time) |
+| MAJ-09 | Inconsistent error handling | **Done** | `ErrorType` + single HTTP mapping + global `IExceptionHandler`; frontend ready for the status flag |
+| MAJ-10 | Tenant resolution trusts spoofable headers | **Done** | `TenantId` claim bound to the resolved tenant; random API keys for new tenants |
+| MIN-01 | Commented-out / dead code | **Done** | Audited spots removed (`AddGlobalFilters` overload, Program.cs, `Skip` in project list) + obsolete `ProjectTypeId` remnants on `NotificationTemplate` |
+| MIN-02 | Hardcoded "---" placeholders | **Pending** (deferred) | The frontend uses the value in logic (`item.designer != "---"`, `item.date.split('/')`, `localeCompare`) on 4 pages; switching to `null` needs a coordinated, browser-tested frontend change |
+| MIN-03 | `Console.WriteLine` logging | **Done** | `ILogger` in `StudioUnitOfWork`; no raw EF/SQL messages to clients |
+| MIN-04 | Duplicate reservation-check logic | **Done** | `Features/Schedules/ScheduleAvailability` used by create / reschedule / online booking; reschedule now also enforces the family-overlap rule it was missing; tests |
+| MIN-05 | Repeated `PersianDate` construction | **Pending** (won't fix for now) | Constructed once per request in each handler — no measurable cost; a static cache would add shared mutable state for no gain |
+| MIN-06 | Missing CancellationToken propagation | **Done** | Audited spots fixed; all EF async calls now pass the token; remaining synchronous EF calls in async handlers made async (`CreateTenant`, `UpdateFamilyWithDetails`, `StepHelper`, `CreateSubItems`, notification-schedule list) |
+| MIN-07 | Magic AdminId / role checks | **Done** | No authorization decision uses `SeedConstants.AdminId` any more (backdoor + middleware bypass removed); remaining uses are seed data / audit fallback. Permission denial now `Result.Forbidden` |
+| MIN-08 | Inconsistent navigation naming | **Pending** (deferred) | Renaming navigations touches many queries and can change shadow FK names (migration risk) for cosmetic gain |
+
+Additional fixes made during reconciliation (not separate audit items): `CreateSubItems` modified `item.SubItems` while enumerating it (would throw "Collection was modified"); `StepHelper` issued one blocking permission query per step (now one query).
+
+---
+
+## Final Summary Report
+
+### Fixed (22 of 28)
+- **Critical (10/10):** CRIT-01, CRIT-02, CRIT-03, CRIT-04, CRIT-05, CRIT-06, CRIT-07, CRIT-08, CRIT-09, CRIT-10
+- **Major (7/10):** MAJ-03, MAJ-04, MAJ-05, MAJ-06, MAJ-07, MAJ-09, MAJ-10
+- **Minor (5/8):** MIN-01, MIN-03, MIN-04, MIN-06, MIN-07
+- Plus findings outside the audit: ARCH-01…04 (error handling, startup/CORS/security headers, typed options, .NET 8 LTS package alignment), SEC-NEW-01…03 (derivable tenant API keys, plaintext passwords returned by `GetUser`, backdoor-token bypass), BUG-NEW-01/02 (OTP validator 500, appointment SMS never sent), plus the two reconciliation bugs above.
+
+### Pending (6 of 28)
+- **MAJ-01** — repositories per aggregate (partial: booking rules centralized). Incremental refactor; next slice `IScheduleRepository`.
+- **MAJ-02** — transactional outbox (partial: events dispatched after commit).
+- **MAJ-08** — UTC timestamps (deferred by owner decision; needs data migration plan).
+- **MIN-02** — `"---"` → `null` (needs coordinated frontend change on 4 pages).
+- **MIN-05** — `PersianDate` caching (declined: no measurable benefit).
+- **MIN-08** — navigation property renames (deferred: migration risk, cosmetic).
+
+### Still required from the owner before deploying
+OPS-NEW-01 (upload excluded DLLs once), OPS-NEW-02 (enable migrations on the server — 3 new from this work: `WidenUserPasswordForHashing`, `ProjectTypeNotificationTemplate`, `ProjectLogLastActivityIndex`, plus any older ones not yet applied there), OPS-NEW-03 (`SystemAdmin` provisioning decision), rotate the production JWT secret and existing tenant API keys.
+
+Verification at end of session: `dotnet build` 0 warnings / 0 errors · `dotnet test` 72/72 · `has-pending-model-changes`: none · `dotnet list package --vulnerable`: clean.

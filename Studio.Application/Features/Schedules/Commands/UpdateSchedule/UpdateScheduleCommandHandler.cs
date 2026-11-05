@@ -32,20 +32,19 @@ internal sealed class UpdateScheduleCommandHandler(
             var requestStart = request.Time.Value;
             var requestEnd = requestStart.Add(TimeSpan.FromMinutes(request.Duration));
 
-            var isReservedQuery = uow.Schedules
-                .Where(x => !x.IsCanceled)
-                .Where(x => x.Id != request.Id)
-                .Where(x => x.Date == persianDate.Date)
-                .Where(x => x.Time < requestEnd && x.EndTime > requestStart);
-
-            if (request.HallId.HasValue)
-            {
-                isReservedQuery = isReservedQuery.Where(x => x.HallId == request.HallId);
-            }
-            var isReserved = await isReservedQuery.AnyAsync(ct);
+            var isReserved = await uow.Schedules.IsSlotTakenAsync(
+                persianDate.Date, requestStart, requestEnd, request.HallId, ct, excludeScheduleId: request.Id);
             if (isReserved)
             {
                 return Result<long>.Conflict("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
+            }
+
+            // Same family rule as booking (was missing on reschedule).
+            var familyHasOverlap = await uow.Schedules.FamilyHasOverlapAsync(
+                persianDate.Date, requestStart, requestEnd, request.FamilyId, ct, excludeScheduleId: request.Id);
+            if (familyHasOverlap)
+            {
+                return Result<long>.Conflict("برای این خانواده در این بازه زمانی، نوبت دیگری ثبت شده!");
             }
 
             var isShiftValidated = false;

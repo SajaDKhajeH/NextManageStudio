@@ -29,19 +29,20 @@ internal class StepHelper
             return Result<long>.Failed($"ابتدا مراحل آماده سازی {objectTitle} را از اطلاعات پایه ثبت کنید");
         }
 
-        long firstStep = 0;
-        foreach (var step in setps)
-        {
-            var permissionCategory = 
-                category == CheckListCategories.ProjectDesignerStep ? DataPermissionCategories.DesignerSteps :
-                category == CheckListCategories.ProjectAlbumStep ? DataPermissionCategories.AlbumSteps :
-                DataPermissionCategories.EditorSteps;
-            if (uow.DataPermissions.Any(x => x.RowId == step && x.Category == permissionCategory && x.UserRoleId == userRoleId && x.CanView))
-            {
-                firstStep = step;
-                break;
-            }
-        }
+        var permissionCategory =
+            category == CheckListCategories.ProjectDesignerStep ? DataPermissionCategories.DesignerSteps :
+            category == CheckListCategories.ProjectAlbumStep ? DataPermissionCategories.AlbumSteps :
+            DataPermissionCategories.EditorSteps;
+
+        // One query for all permitted steps (was one blocking query per step).
+        var permittedSteps = (await uow.DataPermissions
+                .Where(x => setps.Contains(x.RowId) && x.Category == permissionCategory && x.UserRoleId == userRoleId && x.CanView)
+                .Select(x => x.RowId)
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
+
+        // First permitted step in priority order.
+        long firstStep = setps.FirstOrDefault(permittedSteps.Contains);
         if (firstStep == 0)
         {
             if (isAdmin)

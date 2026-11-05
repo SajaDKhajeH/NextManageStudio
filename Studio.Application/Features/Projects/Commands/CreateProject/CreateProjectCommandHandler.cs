@@ -80,7 +80,7 @@ public class CreateProjectCommandHandler(
 
             if (projectTypeAccess.Any(x => !x.CanView))
             {
-                return Result<long>.Failed($"شما مجوز ایجاد این نوع پروژه(ها) را ندارید!");
+                return Result<long>.Forbidden("شما مجوز ایجاد این نوع پروژه(ها) را ندارید!");
             }
         }
 
@@ -113,8 +113,8 @@ public class CreateProjectCommandHandler(
                 ? new List<UserRole>()
                 : await uow.UserRoles.Where(x => teamUserIds.Contains(x.UserId)).ToListAsync(ct);
             project.ProjectTimes = ProjectTimeBuilder.Build(
-                0,
-                0,
+                projectId: 0, // new project: EF fixes ProjectId up through the ProjectTimes navigation on save
+                tenantId: currentTenantService.CurrentTenant.TenantId,
                 request.ProjectTimes,
                 teamUserRoles,
                 isToman);

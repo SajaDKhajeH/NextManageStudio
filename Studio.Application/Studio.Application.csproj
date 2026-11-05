@@ -26,4 +26,8 @@
     <Folder Include="Features\NotificationSchedules\Queries\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Studio.UnitTests" />
+  </ItemGroup>
+
 </Project>

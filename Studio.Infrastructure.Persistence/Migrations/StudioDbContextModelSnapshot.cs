@@ -2444,7 +2444,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CreatedById");
 
-                    b.HasIndex("ProjectId");
+                    b.HasIndex("ProjectId", "CreationTime");
 
                     b.ToTable("ProjectLog", "base");
                 });

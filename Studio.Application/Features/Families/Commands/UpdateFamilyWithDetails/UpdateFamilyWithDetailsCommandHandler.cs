@@ -70,7 +70,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
             {
                 if (request.Father.Id.HasValue)
                 {
-                    uow.Persons.Remove(uow.Persons.Single(x => x.Id == request.Father.Id));
+                    uow.Persons.Remove(await uow.Persons.SingleAsync(x => x.Id == request.Father.Id, ct));
                     fatherId = null;
                 }
             }
@@ -133,7 +133,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
             {
                 if (request.Mother.Id.HasValue)
                 {
-                    uow.Persons.Remove(uow.Persons.Single(x => x.Id == request.Mother.Id));
+                    uow.Persons.Remove(await uow.Persons.SingleAsync(x => x.Id == request.Mother.Id, ct));
                     motherId = null;
                 }
             }

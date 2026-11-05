@@ -32,27 +32,13 @@ public class CreateScheduleCommandHandler(
             var requestStart = request.Time.Value;
             var requestEnd = requestStart.Add(TimeSpan.FromMinutes(request.Duration));
 
-            var isReservedQuery = uow.Schedules
-                .Where(x => x.IsCanceled == false)
-                .Where(x => x.Date == persianDate.Date)
-                .Where(x => x.Time < requestEnd && x.EndTime > requestStart);
-
-            if (request.HallId.HasValue)
-            {
-                isReservedQuery = isReservedQuery.Where(x => x.HallId == request.HallId);
-            }
-            var isReserved = await isReservedQuery.AnyAsync(ct);
+            var isReserved = await uow.Schedules.IsSlotTakenAsync(persianDate.Date, requestStart, requestEnd, request.HallId, ct);
             if (isReserved)
             {
                 return Result<long>.Conflict("این تاریخ و ساعت برای خانواده دیگری رزرو شده است");
             }
 
-            var hasScheduleInThisTime = await uow.Schedules
-                .Where(x => x.IsCanceled == false)
-                .Where(x => x.Date == persianDate.Date)
-                .Where(x => x.Time < requestEnd && x.EndTime > requestStart)
-                .Where(x => x.FamilyId == request.FamilyId)
-                .AnyAsync(ct);
+            var hasScheduleInThisTime = await uow.Schedules.FamilyHasOverlapAsync(persianDate.Date, requestStart, requestEnd, request.FamilyId, ct);
 
             if (hasScheduleInThisTime)
             {

@@ -122,24 +122,14 @@ public class CreateApointmentHandler(
                 var requestStart = request.Time.Value;
                 var requestEnd = requestStart.Add(TimeSpan.FromMinutes(request.Duration));
 
-                var isReservedQuery = uow.Schedules
-                  .Where(x => x.IsCanceled == false)
-                  .Where(x => x.Date == persianDate.Date)
-                  .Where(x => x.Time < requestEnd && x.EndTime > requestStart);
-
-                var isReserved = await isReservedQuery.AnyAsync(ct);
+                var isReserved = await uow.Schedules.IsSlotTakenAsync(persianDate.Date, requestStart, requestEnd, hallId: null, ct);
                 if (isReserved)
                 {
                     await transaction.RollbackAsync(ct);
                     return Result<long>.Conflict("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
                 }
 
-                var hasScheduleInThisTime = await uow.Schedules
-                    .Where(x => x.IsCanceled == false)
-                    .Where(x => x.Date == persianDate.Date)
-                    .Where(x => x.Time < requestEnd && x.EndTime > requestStart)
-                    .Where(x => x.FamilyId == family.Id)
-                    .AnyAsync(ct);
+                var hasScheduleInThisTime = await uow.Schedules.FamilyHasOverlapAsync(persianDate.Date, requestStart, requestEnd, family.Id, ct);
 
                 if (hasScheduleInThisTime)
                 {

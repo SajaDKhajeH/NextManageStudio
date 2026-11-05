@@ -8,7 +8,7 @@ public class CreateTenantCommandHandler(IStudioUnitOfWork uow, IPasswordHasher p
 {
     public async Task<Result<int>> Handle(CreateTenantCommand request, CancellationToken cancellationToken)
     {
-        if (uow.Tenants.Any(x => x.DomainName == request.DomainName))
+        if (await uow.Tenants.AnyAsync(x => x.DomainName == request.DomainName, cancellationToken))
         {
             return Result<int>.Failed("Duplicate DomainName");
         }

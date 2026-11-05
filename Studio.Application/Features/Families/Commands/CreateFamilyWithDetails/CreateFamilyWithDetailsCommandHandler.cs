@@ -74,7 +74,7 @@ public class CreateFamilyWithDetailsCommandHandler(
                         .Where(x =>
                                     x.Father.Mobile == request.Mother.Mobile ||
                                     x.Mother.Mobile == request.Mother.Mobile)
-                        .AnyAsync();
+                        .AnyAsync(ct);
 
                     if (isDuplicateMotherMobile)
                     {

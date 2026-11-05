@@ -48,7 +48,7 @@ public class GetCostsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetCo
             costsQuery = costsQuery.Where(x => x.Date.CompareTo(toDate.Date) <= 0);
         }
 
-        var totalCount = await costsQuery.CountAsync();
+        var totalCount = await costsQuery.CountAsync(ct);
         var costs = await costsQuery
         .OrderByDescending(f => f.Date)
         .ThenByDescending(x => x.CreationTime)

@@ -20,7 +20,7 @@ public class GetProductsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
                     x.Group.Title.Contains(request.SearchText)
                 );
         }
-        var totalCount = await productsQuery.CountAsync();
+        var totalCount = await productsQuery.CountAsync(cancellationToken);
         var products = await productsQuery
         .OrderByDescending(f => f.CreationTime)
         .Skip(request.PageIndex * request.PageSize)

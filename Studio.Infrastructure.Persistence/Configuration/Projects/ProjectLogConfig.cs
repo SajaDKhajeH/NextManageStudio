@@ -22,5 +22,9 @@ public class ProjectLogConfig : IEntityTypeConfiguration<ProjectLog>
         entity.Property(p => p.LogType)
             .HasConversion<byte>()
             .IsRequired();
+
+        // Serves the FK and makes "last activity per project" (MAX(CreationTime) per ProjectId, used for
+        // sorting the project list) a single index seek instead of key lookups over the whole log (MAJ-05).
+        entity.HasIndex(x => new { x.ProjectId, x.CreationTime });
     }
 }

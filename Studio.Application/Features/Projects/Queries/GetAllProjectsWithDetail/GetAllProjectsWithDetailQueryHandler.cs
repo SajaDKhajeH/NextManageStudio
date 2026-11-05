@@ -26,10 +26,6 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
 
         var dbQuery = BuildDbProjection(baseQuery);
         dbQuery = ApplySort(dbQuery, request.SortBy);
-
-        //if (request.Skip is > 0)
-        //    dbQuery = dbQuery.Skip(request.Skip.Value);
-
         if (request.Take is > 0)
             dbQuery = dbQuery.Take(request.Take.Value);
 
