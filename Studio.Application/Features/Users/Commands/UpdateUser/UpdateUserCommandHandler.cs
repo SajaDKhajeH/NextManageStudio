@@ -1,6 +1,8 @@
-﻿namespace Studio.Application.Features.Users.Commands.UpdateUser;
+using Studio.Application.Common.Interfaces;
 
-public class UpdateUserCommandHandler(IStudioUnitOfWork uow)
+namespace Studio.Application.Features.Users.Commands.UpdateUser;
+
+public class UpdateUserCommandHandler(IStudioUnitOfWork uow, IPasswordHasher passwordHasher)
 : IRequestHandler<UpdateUserCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
@@ -34,7 +36,9 @@ public class UpdateUserCommandHandler(IStudioUnitOfWork uow)
         user.LastName = request.LastName;
         user.Gender = request.Gender;
         user.UserName = request.UserName;
-        user.Password = request.Password;
+        // Empty password = keep the current one (passwords are never sent to clients, so forms cannot echo them back).
+        if (!string.IsNullOrEmpty(request.Password))
+            user.Password = passwordHasher.Hash(request.Password);
         user.Active = request.Active;
         user.Address = request.Address;
         user.Description = request.Desc;

@@ -12,6 +12,21 @@ public interface IUnitOfWork : IDisposable, IAsyncDisposable
 {
     public Task<Result> SaveChangesAsync(CancellationToken cancellationToken);
     public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Runs <paramref name="operation"/> in one database transaction: committed when it returns a successful
+    /// <see cref="Result"/>, rolled back when it returns a failure or throws. Nested calls join the outer transaction.
+    /// Dispatch domain events only after this method returns successfully.
+    /// </summary>
+    public Task<TResult> ExecuteInTransactionAsync<TResult>(
+        Func<CancellationToken, Task<TResult>> operation, CancellationToken cancellationToken) where TResult : Result;
+
+    /// <summary>
+    /// Acquires an exclusive, named application lock held until the current transaction ends. Serializes
+    /// check-then-act sequences (e.g. "is this time slot free? then book it") across concurrent requests.
+    /// Requires an active transaction (<see cref="ExecuteInTransactionAsync{TResult}"/> / <see cref="BeginTransactionAsync"/>).
+    /// </summary>
+    public Task AcquireExclusiveLockAsync(string resource, CancellationToken cancellationToken);
 }
 
 public interface IStudioUnitOfWork : IUnitOfWork

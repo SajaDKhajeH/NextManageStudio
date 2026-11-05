@@ -1,13 +1,13 @@
 ﻿using Microsoft.AspNetCore.Http;
-using Serilog;
+using Microsoft.Extensions.Logging;
 
 namespace Studio.Infrastructure.Tenancy;
 
-public class TenantResolver
+public static class TenantResolver
 {
     public const string ApiKeyHeaderName = "x-api-key";
 
-    public TenantResolutionResult? ResolveTenant(HttpContext httpContext, ILogger logger)
+    public static TenantResolutionResult? ResolveTenant(HttpContext httpContext, ILogger logger)
     {
         // by api-key
         if (httpContext.Request.Headers.TryGetValue(ApiKeyHeaderName, out var apiKeys) && !string.IsNullOrWhiteSpace(apiKeys.FirstOrDefault()))
@@ -43,7 +43,7 @@ public class TenantResolver
             }
             catch (UriFormatException ex)
             {
-                logger.Warning(ex, "Invalid Origin URI: {Origin}", origin);
+                logger.LogWarning(ex, "Invalid Origin URI: {Origin}", origin);
             }
         }
 

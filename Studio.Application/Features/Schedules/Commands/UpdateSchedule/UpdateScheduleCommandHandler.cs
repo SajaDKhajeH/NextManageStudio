@@ -21,6 +21,12 @@ internal sealed class UpdateScheduleCommandHandler(
     public async Task<Result<long>> Handle(UpdateScheduleCommand request, CancellationToken ct)
     {
         var persianDate = new PersianDate(request.Date);
+
+        // CRIT-06 / CRIT-07: same booking lock as CreateSchedule for the target day; early returns roll back.
+        await using var transaction = await uow.BeginTransactionAsync(ct);
+        await uow.AcquireExclusiveLockAsync(
+            ScheduleBookingLock.For(currentTenantService.CurrentTenant.TenantId, persianDate.Date), ct);
+
         if (request.Time.HasValue)
         {
             var requestStart = request.Time.Value;
@@ -39,7 +45,7 @@ internal sealed class UpdateScheduleCommandHandler(
             var isReserved = await isReservedQuery.AnyAsync(ct);
             if (isReserved)
             {
-                return Result<long>.Failed("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
+                return Result<long>.Conflict("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
             }
 
             var isShiftValidated = false;
@@ -256,8 +262,9 @@ internal sealed class UpdateScheduleCommandHandler(
 
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
-            return Result<long>.Failed(result.Message);
+            return result.Failed<long>();
 
+        await transaction.CommitAsync(ct);
 
 
         if (isScheduleTimeChanged)

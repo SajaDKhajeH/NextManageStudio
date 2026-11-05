@@ -1,79 +1,75 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.EntityFrameworkCore;
-using Studio.Application.Common;
+﻿using MediatR;
+using Microsoft.AspNetCore.Mvc;
+using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Authentication.Queries.ValidateSession;
+using Studio.Shared.Constants;
 
-namespace Studio.Api.Middlewares
+namespace Studio.Api.Middlewares;
+
+/// <summary>
+/// Rejects otherwise-valid staff tokens whose user or user-role has been deactivated/deleted since login.
+/// Runs after authentication/authorization (unauthenticated access to protected endpoints is already rejected there).
+/// Customer tokens (<c>UserRoleId = 0</c>, issued by OTP login) are not staff users and are not checked here.
+/// </summary>
+public sealed class UserValidationMiddleware(RequestDelegate next, ILogger<UserValidationMiddleware> logger)
 {
-    public class UserValidationMiddleware
+    private const string CustomerUserRoleId = "0";
+
+    public async Task InvokeAsync(
+        HttpContext context, ISender sender, ICurrentTenantService tenantService, IProblemDetailsService problemDetailsService)
     {
-        private readonly RequestDelegate _next;
-        public UserValidationMiddleware(RequestDelegate next)
+        if (context.User.Identity?.IsAuthenticated != true)
         {
-            _next = next;
+            await next(context);
+            return;
         }
 
-        public async Task Invoke(HttpContext context)
+        // MAJ-10: the tenant is resolved from client-controlled headers; a token may only be used with the tenant it
+        // was issued for (tokens issued before this claim existed are still validated by the tenant-filtered query below).
+        var tokenTenantClaim = context.User.FindFirst(StudioClaimTypes.TenantId)?.Value;
+        var requestTenantId = tenantService.CurrentTenant?.TenantId ?? 0;
+        if (tokenTenantClaim is not null
+            && (!int.TryParse(tokenTenantClaim, out var tokenTenantId) || tokenTenantId != requestTenantId))
         {
-            var isAuthenticated = context.User?.Identity?.IsAuthenticated ?? false;
-            if (!isAuthenticated)
-            {
-                var endpoint = context.GetEndpoint();
-                if (endpoint != null)
-                {
-                    var allowAnon = endpoint.Metadata.GetMetadata<AllowAnonymousAttribute>() != null;
-                    var authorize = endpoint.Metadata.GetMetadata<AuthorizeAttribute>() != null;
-
-                    if (authorize && !allowAnon)
-                    {
-                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                        await context.Response.WriteAsync("need login!");
-                        return;
-                    }
-                }
-                await _next(context);
-                return;
-            }
-
-            var userId = context.User.FindFirst("UserId")?.Value;
-            var userRoleIdStr = context.User.FindFirst("UserRoleId")?.Value;
-            if (!string.IsNullOrEmpty(userRoleIdStr) && (userRoleIdStr == "0" || (userRoleIdStr == "1" && userId == "1")))
-            {
-                await _next(context);
-                return;
-            }
-            if (!string.IsNullOrEmpty(userId))
-            {
-                long.TryParse(userRoleIdStr, out long userRoleId);
-                var db = context.RequestServices.GetRequiredService<IStudioUnitOfWork>();
-                var user = await db.Users
-                    .Where(u => u.Id == long.Parse(userId))
-                    .Select(x => new { x.Active })
-                    .SingleOrDefaultAsync(context.RequestAborted);
-
-                if (user is null || !user.Active)
-                {
-                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                    await context.Response.WriteAsync("User deactivated");
-                    return;
-                }
-            }
-            if (!string.IsNullOrEmpty(userRoleIdStr))
-            {
-                var db = context.RequestServices.GetRequiredService<IStudioUnitOfWork>();
-                var userRole = await db.UserRoles
-                    .Where(u => u.Id == long.Parse(userRoleIdStr))
-                    .Select(x => new { x.Active })
-                    .SingleOrDefaultAsync(context.RequestAborted);
-
-                if (userRole is null || !userRole.Active)
-                {
-                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                    await context.Response.WriteAsync("User Role deactivated");
-                    return;
-                }
-            }
-
-            await _next(context);
+            logger.LogWarning("Rejected token issued for tenant {TokenTenant} on a request resolved to tenant {RequestTenant}.",
+                tokenTenantClaim, requestTenantId);
+            await WriteUnauthorizedAsync(context, problemDetailsService);
+            return;
         }
+
+        var userIdClaim = context.User.FindFirst(StudioClaimTypes.UserId)?.Value;
+        var userRoleIdClaim = context.User.FindFirst(StudioClaimTypes.UserRoleId)?.Value;
+
+        if (userRoleIdClaim == CustomerUserRoleId)
+        {
+            await next(context);
+            return;
+        }
+
+        long.TryParse(userIdClaim, out var userId);
+        long.TryParse(userRoleIdClaim, out var userRoleId);
+
+        if (!await sender.Send(new ValidateUserSessionQuery(userId, userRoleId), context.RequestAborted))
+        {
+            logger.LogWarning("Rejected token for inactive/unknown user {UserId} (user-role {UserRoleId}).", userId, userRoleId);
+            await WriteUnauthorizedAsync(context, problemDetailsService);
+            return;
+        }
+
+        await next(context);
+    }
+
+    private static async Task WriteUnauthorizedAsync(HttpContext context, IProblemDetailsService problemDetailsService)
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        await problemDetailsService.WriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = context,
+            ProblemDetails = new ProblemDetails
+            {
+                Status = StatusCodes.Status401Unauthorized,
+                Title = "Unauthorized"
+            }
+        });
     }
 }

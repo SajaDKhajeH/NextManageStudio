@@ -9,6 +9,7 @@ using Studio.Infrastructure.Services.FileUpload;
 using Studio.Infrastructure.Services.Payments;
 using Studio.Infrastructure.Services.Payments.PG.NovinArian;
 using Studio.Infrastructure.Services.Payments.PG.Zarinpal;
+using Studio.Infrastructure.Services.Security;
 using Studio.Infrastructure.Services.Sms;
 using Studio.Infrastructure.Tenancy;
 using System.Reflection;
@@ -49,6 +50,7 @@ public static class ConfigureServices
 
 
         services.AddScoped<ISmsSender, KavenegarSmsSender>();
+        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddScoped<IShortUrlFactory, ShortUrlFactory>();
 
 

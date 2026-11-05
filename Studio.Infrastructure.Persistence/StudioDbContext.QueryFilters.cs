@@ -1,0 +1,68 @@
+using Microsoft.EntityFrameworkCore;
+using Studio.Domain.Entities;
+using Studio.Domain.Entities.Invoices;
+using Studio.Domain.Entities.Permissions;
+using Studio.Domain.Entities.Projects;
+using Studio.Domain.Entities.ShiftSchedules;
+using Studio.Domain.Entities.Tags;
+
+namespace Studio.Infrastructure.Persistence;
+
+public partial class StudioDbContext
+{
+    /// <summary>
+    /// Tenant + soft-delete global query filters.
+    /// <para>
+    /// Every filter references the <see cref="CurrentTenantId"/> <b>instance member</b> of this context. EF Core turns that
+    /// into a query parameter evaluated against the context executing the query, so a single shared model serves all
+    /// tenants and each query always uses the tenant of its own context (CRIT-01 / MAJ-04). Do not replace
+    /// <see cref="CurrentTenantId"/> with a local variable or a method argument: that would be captured as a constant at
+    /// model-build time and leak data across tenants.
+    /// </para>
+    /// </summary>
+    private void ApplyGlobalQueryFilters(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Person>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<UserRole>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Family>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Child>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Invoice>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<InvoiceDetail>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Product>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Item>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Cost>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Transaction>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Schedule>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Domain.Entities.File>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+
+        modelBuilder.Entity<Project>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<ProjectTime>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<ProjectStatus>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<ProjectLog>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<ProjectAcceptedRule>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<ProjectStaff>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<ProjectAlbum>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<ProjectPhoto>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<ProjectVideo>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<ProjectEquipment>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+
+        modelBuilder.Entity<Holiday>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Setting>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+
+        modelBuilder.Entity<DataPermission>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+
+        modelBuilder.Entity<NotificationTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<NotificationSchedule>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<ViewFamily>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+
+        modelBuilder.Entity<TagGroup>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Tag>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<FamilyTag>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<ProjectTag>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+
+        modelBuilder.Entity<StudioWorkDay>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+
+        modelBuilder.Entity<Track>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<TrackDetail>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+    }
+}

@@ -14,19 +14,31 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
     ICurrentTenantService tenantService)
     : DbContext(options)
 {
-    public int CurrentTenantId { get; set; }
+    private static readonly TenantIntegrityInterceptor TenantIntegrity = new();
+
+    /// <summary>Tenant scope of this unit of work, used by query filters and write integrity checks. 0 = system scope.</summary>
+    public int CurrentTenantId { get; private set; }
+
+    private bool _tenantExplicitlySet;
+
+    /// <summary>
+    /// Switches the tenant scope (e.g. background jobs, tenant provisioning). Takes effect for subsequent queries and
+    /// saves, and is not overridden by the request tenant.
+    /// </summary>
     public void UseTenant(int tenantId)
     {
         CurrentTenantId = tenantId;
+        _tenantExplicitlySet = true;
     }
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
+        // Tenant integrity first: it must see the original Added/Modified/Deleted states.
+        optionsBuilder.AddInterceptors(TenantIntegrity);
         optionsBuilder.AddInterceptors(new SoftDeleteInterceptor(currentUserService));
         optionsBuilder.AddInterceptors(new CreationInfoInterceptor(currentUserService));
         optionsBuilder.AddInterceptors(new ModifyInfoInterceptor(currentUserService));
-        optionsBuilder.AddInterceptors(new SetTenantIdInterceptor(tenantService));
-        optionsBuilder.AddInterceptors(new InvoiceNumberInterceptor(tenantService));
-        if (tenantService.CurrentTenant != null)
+        optionsBuilder.AddInterceptors(new InvoiceNumberInterceptor());
+        if (!_tenantExplicitlySet && tenantService.CurrentTenant != null)
             CurrentTenantId = tenantService.CurrentTenant.TenantId;
     }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -38,7 +50,7 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
             .ToView("Vi_Family")
             .HasKey(v => v.Id);
 
-        modelBuilder.AddGlobalFilters(CurrentTenantId);
+        ApplyGlobalQueryFilters(modelBuilder);
 
         modelBuilder.HasDefaultSchema("base");
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());

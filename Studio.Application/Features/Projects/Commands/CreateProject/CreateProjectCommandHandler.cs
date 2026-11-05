@@ -121,42 +121,15 @@ public class CreateProjectCommandHandler(
         }
 
 
-        uow.Projects.Add(project);
-
-
-        var saveResult = await uow.SaveChangesAsync(ct);
-        if (!saveResult.Success)
+        // CRIT-07 / MAJ-07: project + schedule/deposit linkage are committed together or not at all.
+        var persisted = await uow.ExecuteInTransactionAsync(txCt => PersistAsync(project, request.ScheduleId, txCt), ct);
+        if (!persisted.Success)
         {
-            return saveResult.Failed<long>();
+            project.ClearDomainEvents();
+            return persisted;
         }
 
-        if (request.ScheduleId.HasValue)
-        {
-            var schedule = await uow.Schedules
-                .Include(x => x.Transactions)
-                .Where(x => x.Id == request.ScheduleId.Value)
-                .SingleAsync(ct);
-
-            if (project.ProjectTimes != null)
-            {
-                var time = project.ProjectTimes.FirstOrDefault(x => x.Date == schedule.Date && x.Time == schedule.Time);
-                if (time != null)
-                {
-                    time.ScheduleId = schedule.Id;
-                }
-            }
-
-            schedule.ProjectId = project.Id;
-
-            var scheduleDeposits = schedule.Transactions
-                .Where(x => x.PayRegard == PayRegards.ScheduleDeposit && x.ProjectId == null)
-                .ToList();
-            foreach (var scheduleDeposit in scheduleDeposits)
-            {
-                scheduleDeposit.ProjectId = project.Id;
-            }
-        }
-
+        // MAJ-02: events only after a successful commit.
         project.AddDomainEvent(new CreateOrUpdateProjectEvent
         {
             IsCreate = true,
@@ -167,19 +140,44 @@ public class CreateProjectCommandHandler(
                 StartDate = x.Date
             }).ToList()
         });
-
-
-        saveResult = await uow.SaveChangesAsync(ct);
-
-        if (!saveResult.Success)
-        {
-            project.ClearDomainEvents();
-            return saveResult.Failed<long>();
-        }
-
         await domainEventDispatcher.DispatchEventsAsync(project.DomainEvents, ct);
         project.ClearDomainEvents();
 
         return Result<long>.Ok(project.Id);
+    }
+
+    private async Task<Result<long>> PersistAsync(Project project, long? scheduleId, CancellationToken ct)
+    {
+        uow.Projects.Add(project);
+
+        // First save generates project.Id (needed by the schedule/deposit links below).
+        var saveResult = await uow.SaveChangesAsync(ct);
+        if (!saveResult.Success)
+            return saveResult.Failed<long>();
+
+        if (!scheduleId.HasValue)
+            return Result<long>.Ok(project.Id);
+
+        var schedule = await uow.Schedules
+            .Include(x => x.Transactions)
+            .Where(x => x.Id == scheduleId.Value)
+            .SingleOrDefaultAsync(ct);
+        if (schedule is null)
+            return Result<long>.NotFound("نوبت انتخاب‌شده یافت نشد!");
+
+        var time = project.ProjectTimes?.FirstOrDefault(x => x.Date == schedule.Date && x.Time == schedule.Time);
+        if (time != null)
+            time.ScheduleId = schedule.Id;
+
+        schedule.ProjectId = project.Id;
+
+        foreach (var scheduleDeposit in schedule.Transactions
+                     .Where(x => x.PayRegard == PayRegards.ScheduleDeposit && x.ProjectId == null))
+        {
+            scheduleDeposit.ProjectId = project.Id;
+        }
+
+        saveResult = await uow.SaveChangesAsync(ct);
+        return saveResult.Success ? Result<long>.Ok(project.Id) : saveResult.Failed<long>();
     }
 }

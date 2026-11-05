@@ -5,7 +5,7 @@ using Studio.Domain.Entities.Invoices;
 
 namespace Studio.Infrastructure.Persistence.Interceptors;
 
-public class InvoiceNumberInterceptor(ICurrentTenantService tenantService) : SaveChangesInterceptor
+public class InvoiceNumberInterceptor : SaveChangesInterceptor
 {
     public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken)
     {
@@ -18,7 +18,8 @@ public class InvoiceNumberInterceptor(ICurrentTenantService tenantService) : Sav
             if (entry.Entity is Invoice entity && entry.State == EntityState.Added)
             {
                 int invoiceNumber = 1;
-                var tenantId = tenantService.CurrentTenant.TenantId;
+                // Same tenant scope as query filters / TenantIntegrityInterceptor (works outside HTTP requests too).
+                var tenantId = entity.TenantId != 0 ? entity.TenantId : ((StudioDbContext)context).CurrentTenantId;
                 if (await context.Set<Invoice>().AnyAsync(i => i.TenantId == tenantId, cancellationToken))
                 {
                     invoiceNumber = await context.Set<Invoice>()

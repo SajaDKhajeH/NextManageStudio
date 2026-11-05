@@ -4,8 +4,11 @@ using Studio.Domain.NotifyHelper;
 
 namespace Studio.Application.Features.Tenants.SeedData;
 
-public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
+public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPasswordHasher _passwordHasher, int tenantId)
 {
+    /// <summary>Initial password for seeded tenant accounts (stored hashed). Must be changed after first login.</summary>
+    private const string InitialPassword = "1";
+
     private readonly DateTime _creationTime = DateTime.Now;
     private readonly long _creationBy = Constants.SeedConstants.AdminId;
 
@@ -210,7 +213,7 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             LastName = "سیستم",
             Active = true,
             UserName = "admin",
-            Password = "1",
+            Password = _passwordHasher.Hash(InitialPassword),
             Gender = Domain.Enums.Gender.Male,
             CreatedById = _creationBy,
             TenantId = tenantId,
@@ -238,7 +241,7 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             LastName = "سیستم",
             Active = true,
             UserName = "m",
-            Password = "1",
+            Password = _passwordHasher.Hash(InitialPassword),
             Gender = Domain.Enums.Gender.Female,
             CreatedById = _creationBy,
             TenantId = tenantId,

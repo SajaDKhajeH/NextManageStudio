@@ -1,82 +1,45 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Studio.Application.Common.Interfaces;
 using Studio.Domain.Enums;
+using Studio.Shared.Constants;
 using System.Security.Claims;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Studio.Application.Common;
 
 namespace Studio.Infrastructure.Services;
 
-public class CurrentUserService : ICurrentUserService
+/// <summary>
+/// Reads the authenticated user from the validated JWT. Performs no database access, except a lightweight
+/// display-name fallback for tokens issued before the <see cref="StudioClaimTypes.FullName"/> claim existed.
+/// </summary>
+public sealed class CurrentUserService(
+    IHttpContextAccessor httpContextAccessor,
+    ICurrentTenantService tenantService,
+    IUserDisplayNameReader displayNameReader) : ICurrentUserService
 {
-    private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly IServiceProvider _sp;
+    private ClaimsPrincipal? User => httpContextAccessor.HttpContext?.User;
 
-    public CurrentUserService(
-        IHttpContextAccessor httpContextAccessor,
-        IServiceProvider sp)
-    {
-        _httpContextAccessor = httpContextAccessor;
-        _sp = sp;
-    }
+    public long UserId => ReadLong(StudioClaimTypes.UserId);
 
-    public long UserId
-    {
-        get
-        {
-            var user = _httpContextAccessor.HttpContext?.User;
-            if (user == null)
-                return 0;
+    public long UserRoleId => ReadLong(StudioClaimTypes.UserRoleId);
 
-            var userIdClaim = user.FindFirst("UserId");
-            return userIdClaim != null ? long.Parse(userIdClaim.Value) : 0;
-        }
-    }
-
-    public Roles Role
-    {
-        get
-        {
-            var user = _httpContextAccessor.HttpContext?.User;
-            if (user == null)
-                return Roles.Unknown;
-
-            var userRoleClaim = user.FindFirst(ClaimTypes.Role)?.Value ?? "Unknown";
-            return Enum.Parse<Roles>(userRoleClaim);
-        }
-    }
-
-    public async Task<string> GetFullNameAsync(CancellationToken ct)
-    {
-        var userId = UserId;
-
-        if (userId == 0)
-            return string.Empty;
-
-        using var scope = _sp.CreateScope();
-        var uow = scope.ServiceProvider.GetRequiredService<IStudioUnitOfWork>();
-
-        var fullName = await uow.Persons
-            .Where(x => x.Id == userId)
-            .Select(x => x.FirstName + " " + x.LastName)
-            .SingleAsync(ct);
-
-        return fullName;
-    }
+    public Roles Role =>
+        Enum.TryParse<Roles>(User?.FindFirst(ClaimTypes.Role)?.Value, out var role) ? role : Roles.Unknown;
 
     public bool IsStaffTeam => Role is Roles.Admin or Roles.Secretary;
 
-    public long UserRoleId
+    public async Task<string> GetFullNameAsync(CancellationToken ct)
     {
-        get
-        {
-            var user = _httpContextAccessor.HttpContext?.User;
-            if (user == null)
-                return 0;
+        var claim = User?.FindFirst(StudioClaimTypes.FullName)?.Value;
+        if (!string.IsNullOrWhiteSpace(claim))
+            return claim;
 
-            var userRoleIdClaim = user.FindFirst("UserRoleId");
-            return userRoleIdClaim != null ? long.Parse(userRoleIdClaim.Value) : 0;
-        }
+        var userId = UserId;
+        var tenantId = tenantService.CurrentTenant?.TenantId ?? 0;
+        if (userId == 0 || tenantId == 0)
+            return string.Empty;
+
+        return await displayNameReader.GetFullNameAsync(userId, tenantId, ct);
     }
+
+    private long ReadLong(string claimType)
+        => long.TryParse(User?.FindFirst(claimType)?.Value, out var value) ? value : 0;
 }

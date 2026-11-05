@@ -1,4 +1,5 @@
-﻿using Studio.Application.Features.Families.Events;
+using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Families.Events;
 using Studio.Application.Features.Schedules.Events;
 using Studio.Application.Features.Transactions.Events;
 using Studio.Domain.Entities;
@@ -11,6 +12,7 @@ namespace Studio.Application.Features.Schedules.Commands.CreateApointment;
 
 public class CreateApointmentHandler(
     IStudioUnitOfWork uow,
+    ICurrentTenantService currentTenantService,
     IDomainEventDispatcher domainEventDispatcher
 ) : IRequestHandler<CreateApointmentCommand, Result<long>>
 {
@@ -34,6 +36,9 @@ public class CreateApointmentHandler(
         }
 
         await using var transaction = await uow.BeginTransactionAsync(ct);
+        // CRIT-06: serialize online bookings for this tenant/day (public endpoint, highest concurrency).
+        await uow.AcquireExclusiveLockAsync(
+            ScheduleBookingLock.For(currentTenantService.CurrentTenant.TenantId, persianDate.Date), ct);
 
         try
         {
@@ -126,7 +131,7 @@ public class CreateApointmentHandler(
                 if (isReserved)
                 {
                     await transaction.RollbackAsync(ct);
-                    return Result<long>.Failed("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
+                    return Result<long>.Conflict("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
                 }
 
                 var hasScheduleInThisTime = await uow.Schedules
@@ -139,7 +144,7 @@ public class CreateApointmentHandler(
                 if (hasScheduleInThisTime)
                 {
                     await transaction.RollbackAsync(ct);
-                    return Result<long>.Failed("برای این خانواده در این بازه زمانی، نوبت دیگری ثبت شده!");
+                    return Result<long>.Conflict("برای این خانواده در این بازه زمانی، نوبت دیگری ثبت شده!");
                 }
             }
 

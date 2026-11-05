@@ -1,0 +1,98 @@
+# Studio Backend — Architectural Constitution
+
+ASP.NET Core 8 Web API · Clean Architecture + CQRS (MediatR 12) · EF Core (SQL Server) + Dapper · multi-tenant · Serilog.
+Remediation work is tracked in `CRITICAL_FIXES_TRACKER.md` (source: `ARCHITECTURE_AND_CODE_AUDIT.md`).
+
+## CLI Commands
+
+```bash
+dotnet build Studio.sln -nologo -v q            # must stay at 0 errors
+dotnet test  Studio.sln                         # tests/Studio.UnitTests (xUnit); no DB needed
+STUDIO_INTEGRATION_DB="<conn>" dotnet test Studio.sln --filter "FullyQualifiedName~Integration"   # opt-in, real SQL Server
+dotnet list Studio.sln package --vulnerable --include-transitive   # must stay clean
+dotnet run --project Studio.Api                 # Development: Database:MigrateOnStartup=true
+# EF tool is a local tool pinned in Studio.Api/.config (8.0.33) → run from Studio.Api:
+cd Studio.Api && dotnet tool restore && dotnet tool run dotnet-ef migrations add <Name> -p ../Studio.Infrastructure.Persistence -s .
+```
+Package versions live ONLY in `Directory.Packages.props` (Central Package Management, .NET 8 LTS line).
+
+## Solution & Layer Map
+
+| Project | Responsibility | May reference |
+|---|---|---|
+| `Studio.Shared` | Cross-cutting primitives: constants, attributes, tenancy context, request/setting DTOs, extensions. No logic with side effects. | — |
+| `Studio.Domain` | Entities, value objects, enums, domain events, domain exceptions, specifications. Pure C#. | Shared |
+| `Studio.Application` | Use cases as MediatR Commands/Queries under `Features/<Area>/{Commands,Queries}/<UseCase>/`, validators, pipeline behaviours, `Result<T>`, ports (`Common/Interfaces`). | Domain, Shared |
+| `Studio.Infrastructure` | Adapters for external systems: payment gateways, SMS, FTP, Excel, tenancy resolution, current user, background workers. | Application, Shared |
+| `Studio.Infrastructure.Persistence` | `StudioDbContext`, EF configurations, interceptors, migrations, `StudioUnitOfWork`, Dapper readers/repos, seed. | Application, Domain |
+| `Studio.Api` | Composition root + HTTP: controllers, auth/JWT, CORS, rate limiting, exception → HTTP mapping. | Application, Infrastructure, Persistence |
+
+Dependency flow: `Api → Infrastructure/Persistence → Application → Domain → Shared`. Never the reverse.
+Only `Studio.Api` (composition root: `Program.cs`, `ConfigureServices.cs`) may know concrete Infrastructure/Persistence types.
+
+## Architectural Guardrails (Non-Negotiable)
+
+### Separation of concerns
+- Controllers are thin: bind → `mediator.Send(...)` → map `Result<T>` to HTTP via `ResultExtensions`. No LINQ, no `DbContext`, no `IStudioUnitOfWork`, no business rules, no credential checks in controllers.
+- Business rules live in Domain entities/domain services or Application handlers — never in middleware, filters, or interceptors (those are safety nets only).
+- Domain has no EF Core, ASP.NET, Dapper, or HTTP references. Do not add DTOs to `Studio.Domain/Dtos` — new DTOs go in Application (`Dtos/` or the feature folder).
+- Infrastructure implements Application ports (`Common/Interfaces`). Application never references Infrastructure.
+- **Accepted current state:** Application talks to EF via `IStudioUnitOfWork` (exposes `DbSet<T>`). Do not add new DbSets casually; for an aggregate you are refactoring, prefer a focused repository port (`IScheduleRepository`, …) — see tracker MAJ-01.
+
+### Result / error pattern
+- Expected failures (validation, not found, conflict, forbidden, business rule) → return `Result<T>` from `Studio.Application/Common/Result.cs`. Do not throw for control flow.
+- Exceptions are for truly exceptional/infrastructure failures only; they are converted to RFC 7807 `ProblemDetails` by a single global `IExceptionHandler`.
+- Never return `exception.Message`, stack traces, SQL, or tenant/resolution details to clients outside Development.
+- One mapping point from failure type → HTTP status (no ad-hoc `StatusCode(500, ...)` in controllers).
+
+### Dependency injection
+- Lifetimes: `DbContext`, UoW, repositories, handlers' collaborators touching request state → **Scoped**. Stateless, thread-safe services → **Singleton**. Never inject a Scoped service into a Singleton or a hosted service; hosted services create a scope per unit of work via `IServiceScopeFactory`.
+- Singletons that need request state must read it through `IHttpContextAccessor` at call time (as `TenantService` does) — never cache it in a field.
+- Never call `services.BuildServiceProvider()` during registration, and never do I/O (DB, HTTP) while registering services.
+- Configuration via Options pattern: `services.AddOptions<T>().Bind(section).ValidateDataAnnotations().ValidateOnStart()`, consumed as `IOptions<T>`/`IOptionsMonitor<T>`. No `configuration["X:Y"]` string lookups inside services, no hardcoded values, no `?? ""` fallbacks for required settings — fail fast at startup.
+- Secrets (JWT key, connection strings, gateway keys) come from user-secrets / environment / secret store, never from committed `appsettings*.json` for non-dev environments.
+- Register via each layer's `ConfigureServices.Register*Services()` extension; `Program.cs` only composes.
+
+### Data access (EF Core / Dapper)
+- Reads: `AsNoTracking()` + explicit `Select` projection to a DTO. Never return entities from handlers to the API.
+- Avoid N+1: no per-row queries inside `Select`/loops/sort keys; use joins, grouped subqueries, or a pre-aggregated column.
+- One command = one transaction = one `SaveChangesAsync` where possible. If multiple saves are unavoidable, wrap in an explicit transaction owned by the UoW. Dispatch domain events only after commit.
+- Concurrency-sensitive invariants (e.g., no double booking) must be enforced by the database (unique/filtered index, `rowversion`, or locking) — not by check-then-insert alone.
+- Dapper connections: `await using var conn = await factory.CreateOpenConnectionAsync(ct);`. Never `.Result`/`.GetAwaiter().GetResult()`/`.Wait()`.
+- Always propagate `CancellationToken`. Use `DateTime.UtcNow` for new audit/time logic.
+
+### Multi-tenancy (security-critical)
+- Every tenant-owned entity derives from `BaseTenantEntity`; tenant filters must evaluate the **current request's** tenant at query time (DbContext instance member), not a value captured at model build.
+- Persistence interceptors must reject (not silently fix) cross-tenant writes.
+- Tenant identity for authorization comes from validated credentials (JWT claim / API key), never from client-controlled `Origin`/`Host` headers alone.
+- Raw Dapper SQL against tenant tables must include an explicit `TenantId = @TenantId` predicate.
+
+### Cross-cutting
+- Global exception handling: `IExceptionHandler` + `AddProblemDetails()`; the MVC `CatchExceptionFilterAttribute` must not duplicate that responsibility.
+- Validation: FluentValidation validators auto-registered from the Application assembly, executed by `ValidationBehaviour<,>`; validation failures surface as `400 ValidationProblemDetails`.
+- Logging: inject `ILogger<T>`, message templates with named placeholders (`"Tenant {TenantId} ..."`), no string interpolation, no `Console.WriteLine`, never log passwords/tokens/OTPs.
+- Security: HTTPS redirection + HSTS outside Development, security headers (`X-Content-Type-Options`, `X-Frame-Options`/CSP `frame-ancestors`, `Referrer-Policy`), rate limiting on auth/OTP endpoints, `[Authorize]` by default with explicit `[AllowAnonymous]`, policy-based authZ (`[Authorize(Policy = ...)]`) instead of comparing user IDs/magic constants.
+- Auth: passwords hashed with `IPasswordHasher<T>` (PBKDF2) or Argon2id; JWT lifetime from options, UTC, short-lived.
+
+## Architecture State (after 2026-11-05 remediation — build on these, do not re-invent)
+
+| Concern | Where it lives | Rule |
+|---|---|---|
+| Errors | `Api/ExceptionHandling/*` (`IExceptionHandler` → ProblemDetails) | Never write error bodies by hand; never leak exception text outside Development |
+| Result → HTTP | `Application/Common/ErrorType` + `Api/Extentions/ResultExtensions.ToStatusCode` + `Filter/ResultHttpStatusFilter` | Use `Result.NotFound/Conflict/Forbidden/Unauthorized/Invalid`; HTTP mapping gated by `ApiResponses:MapFailuresToHttpStatusCodes` (frontend is ready for `true`) |
+| Config | `*Options` classes (`Api/Options`, `Persistence/Options`) with `ValidateOnStart` | New settings = new options class; no `configuration["…"]` |
+| Tenant reads | `StudioDbContext.QueryFilters.cs` (instance-member filters, one shared model) | Never capture a tenant id in a local/argument inside a filter |
+| Tenant writes | `Persistence/Interceptors/TenantIntegrityInterceptor` | Cross-tenant work only via `uow.UseTenant(id)` |
+| Tenant lookup / CORS | `ITenantDirectory` (cached Dapper) + `Api/Cors/TenantCorsPolicyProvider` | No I/O during service registration |
+| Auth tokens | `Api/Helpers/JwtTokenHelper` (claims in `Shared/Constants/StudioClaimTypes`, incl. `TenantId`) + `Api/Middlewares/UserValidationMiddleware` | Tokens are tenant-bound; session validity via `ValidateUserSessionQuery` |
+| Passwords | `IPasswordHasher` port → `Infrastructure/Services/Security/Pbkdf2PasswordHasher` | Never compare/store/return raw passwords |
+| Transactions / races | `IUnitOfWork.ExecuteInTransactionAsync`, `AcquireExclusiveLockAsync` (`sp_getapplock`), `ScheduleBookingLock` | Check-then-act on shared resources runs under a lock in a transaction; dispatch domain events after commit |
+| Dapper | `ISqlConnectionFactory` → `DbConnection` | `await using`; explicit `TenantId = @TenantId` predicate |
+
+Open gaps: MAJ-01 (focused repositories instead of `DbSet` exposure), transactional outbox (MAJ-02 full), `Nullable` disabled in Domain/Application, `SystemAdmin` provisioning (see tracker OPS-NEW-03).
+
+## Working Rules for Agents
+- Read only files related to the current tracker item; use `grep` to locate.
+- After each fix: `dotnet build Studio.sln` must succeed with no new errors; update the tracker row (Status + Resolution Notes).
+- EF model changes require a migration in `Studio.Infrastructure.Persistence/Migrations`; never edit applied migrations.
+- Do not change public API contracts (routes, DTO shapes) without noting it in the tracker as a breaking change.

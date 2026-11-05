@@ -19,6 +19,14 @@ public class CreateScheduleCommandHandler(
     public async Task<Result<long>> Handle(CreateScheduleCommand request, CancellationToken ct)
     {
         var persianDate = new PersianDate(request.Date);
+
+        // CRIT-06 / CRIT-07: availability check + insert run atomically. The per-tenant/day lock serializes concurrent
+        // bookings so two requests can no longer both pass the overlap check. Disposing the transaction without
+        // committing (any early return below) rolls it back and releases the lock.
+        await using var transaction = await uow.BeginTransactionAsync(ct);
+        await uow.AcquireExclusiveLockAsync(
+            ScheduleBookingLock.For(currentTenantService.CurrentTenant.TenantId, persianDate.Date), ct);
+
         if (request.Time.HasValue)
         {
             var requestStart = request.Time.Value;
@@ -36,7 +44,7 @@ public class CreateScheduleCommandHandler(
             var isReserved = await isReservedQuery.AnyAsync(ct);
             if (isReserved)
             {
-                return Result<long>.Failed("این تاریخ و ساعت برای خانواده دیگری رزرو شده است");
+                return Result<long>.Conflict("این تاریخ و ساعت برای خانواده دیگری رزرو شده است");
             }
 
             var hasScheduleInThisTime = await uow.Schedules
@@ -48,7 +56,7 @@ public class CreateScheduleCommandHandler(
 
             if (hasScheduleInThisTime)
             {
-                return Result<long>.Failed("برای این خانواده در این بازه زمانی، نوبت دیگری ثبت شده!");
+                return Result<long>.Conflict("برای این خانواده در این بازه زمانی، نوبت دیگری ثبت شده!");
 
             }
 
@@ -155,7 +163,7 @@ public class CreateScheduleCommandHandler(
             {
                 TenantId = currentTenantService.CurrentTenant.TenantId,
                 ProjectId = schedule.ProjectId.Value,
-                ScheduleId = schedule.Id,
+                Schedule = schedule, // navigation: schedule.Id is not generated yet (was ScheduleId = 0)
                 Date = schedule.Date,
                 Time = schedule.Time,
                 LocationId = schedule.LocationId ?? 0,
@@ -218,9 +226,12 @@ public class CreateScheduleCommandHandler(
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
         {
-            return Result<long>.Failed(result.Message);
+            return result.Failed<long>();
         }
 
+        await transaction.CommitAsync(ct);
+
+        // Domain events only after the commit (MAJ-02): handlers never see a rolled-back booking.
         var photoTopicTitle = await uow.Items
             .Where(x => x.Id == request.PhotoTopicId.Value)
             .Select(x => x.Title)

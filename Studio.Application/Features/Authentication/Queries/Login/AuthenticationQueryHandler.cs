@@ -1,58 +1,90 @@
-﻿using Microsoft.Extensions.Localization;
-using Studio.Domain.Entities;
+﻿using Microsoft.Extensions.Logging;
+using Studio.Application.Common.Interfaces;
 
 namespace Studio.Application.Features.Authentication.Queries.Login;
 
-public class AuthenticationQueryHandler(IStudioUnitOfWork uow)
+public class AuthenticationQueryHandler(
+    IStudioUnitOfWork uow,
+    IPasswordHasher passwordHasher,
+    ILogger<AuthenticationQueryHandler> logger)
     : IRequestHandler<LoginQuery, Result<LoginUserDto>>
 {
-    public async Task<Result<LoginUserDto>> Handle(LoginQuery request,
-                                      CancellationToken cancellationToken)
+    private const string InvalidCredentials = "نام کاربری یا کلمه عبور اشتباه است!";
+
+    public async Task<Result<LoginUserDto>> Handle(LoginQuery request, CancellationToken cancellationToken)
     {
         var selectedRole = (byte)Domain.Enums.Roles.Unknown;
         if (!string.IsNullOrEmpty(request.SelectedRole))
-            selectedRole = (byte)Enum.Parse(typeof(Domain.Enums.Roles), request.SelectedRole);
-        var user = await uow.Users
-            .Include(x => x.UserRoles)
-            .ThenInclude(userRole => userRole.Role)
-            .Where(x => x.UserName == request.Username
-                                             && x.Password == request.Password)
-                                  .Select(x => new
-                                  {
-                                      x.Id,
-                                      x.FirstName,
-                                      x.LastName,
-                                      UserRoles = x.UserRoles
-                                        .Where(y => y.Active && (selectedRole == 0 || y.RoleId == selectedRole))
-                                        .ToList(),
-                                      x.Active
-                                  }).FirstOrDefaultAsync(cancellationToken);
-        if (user == null)
         {
-            return Result<LoginUserDto>.Failed("نام کاربری یا کلمه عبور اشتباه است!");
+            if (!Enum.TryParse<Domain.Enums.Roles>(request.SelectedRole, ignoreCase: true, out var parsedRole))
+                return Result<LoginUserDto>.Invalid("نقش انتخاب‌شده معتبر نیست!");
+            selectedRole = (byte)parsedRole;
         }
+
+        // Look up by user name only; the password is verified in memory against the stored hash.
+        var user = string.IsNullOrEmpty(request.Username)
+            ? null
+            : await uow.Users
+                .AsNoTracking()
+                .Where(x => x.UserName == request.Username)
+                .Select(x => new
+                {
+                    x.Id,
+                    x.FirstName,
+                    x.LastName,
+                    x.Password,
+                    x.Active,
+                    Roles = x.UserRoles
+                        .Where(y => y.Active && (selectedRole == 0 || y.RoleId == selectedRole))
+                        .Select(r => new LoginUserRoleDto
+                        {
+                            Id = r.RoleId,
+                            Title = r.Role.Title,
+                            Name = r.Role.Name,
+                            UserRoleId = r.Id
+                        })
+                        .ToList()
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+
+        // Always verify (dummy work for unknown users) so response time does not reveal whether the user exists.
+        var verification = passwordHasher.Verify(user?.Password, request.Password);
+        if (user is null || verification == PasswordVerificationOutcome.Failed)
+            return Result<LoginUserDto>.Unauthorized(InvalidCredentials);
+
         if (!user.Active)
-        {
-            return Result<LoginUserDto>.Failed("حساب کاربری شما غیرفعال شده!");
-        }
-        if (!user.UserRoles.Any())
-        {
-            return Result<LoginUserDto>.Failed("هیچ سمتی برای شما در سیستم تعریف نشده!");
-        }
-        var loginUserDto = new LoginUserDto
+            return Result<LoginUserDto>.Forbidden("حساب کاربری شما غیرفعال شده!");
+
+        if (user.Roles.Count == 0)
+            return Result<LoginUserDto>.Forbidden("هیچ سمتی برای شما در سیستم تعریف نشده!");
+
+        if (verification == PasswordVerificationOutcome.SuccessRehashNeeded)
+            await UpgradePasswordHashAsync(user.Id, request.Password, cancellationToken);
+
+        return Result<LoginUserDto>.Ok(new LoginUserDto
         {
             Id = user.Id,
             UserName = request.Username,
             FullName = $"{user.FirstName} {user.LastName}",
-            Roles = user.UserRoles.Select(r => new LoginUserRoleDto
-            {
-                Id = r.RoleId,
-                Title = r.Role.Title,
-                Name = r.Role.Name,
-                UserRoleId = r.Id
-            }).ToList()
-        };
-        return Result<LoginUserDto>.Ok(loginUserDto);
+            Roles = user.Roles
+        });
+    }
+
+    /// <summary>Replaces a legacy (plaintext / outdated) password value with a current hash. Never blocks login.</summary>
+    private async Task UpgradePasswordHashAsync(long userId, string password, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var entity = await uow.Users.SingleAsync(x => x.Id == userId, cancellationToken);
+            entity.Password = passwordHasher.Hash(password);
+
+            var saved = await uow.SaveChangesAsync(cancellationToken);
+            if (saved.IsFailure)
+                logger.LogWarning("Upgrading the password hash for user {UserId} failed: {Reason}", userId, saved.Message);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Upgrading the password hash for user {UserId} failed; it will be retried on next login.", userId);
+        }
     }
 }
-

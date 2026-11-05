@@ -25,7 +25,7 @@ public class UserConfig : IEntityTypeConfiguration<User>
             .IsRequired();
 
         entity.Property(x => x.Password)
-            .HasMaxLength(59)
+            .HasMaxLength(256) // PBKDF2 (Identity v3) hash = 84 chars; headroom for future algorithms
             .IsRequired();
 
         entity.Property(p => p.Phone)

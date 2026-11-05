@@ -2,8 +2,7 @@
 
 namespace Studio.Application.Features.Users.Queries.GetUser;
 
-public class GetUserQueryHandler(IStudioUnitOfWork uow,
-    ICurrentUserService currentUserService)
+public class GetUserQueryHandler(IStudioUnitOfWork uow)
     : IRequestHandler<GetUserQuery, Result<GetUserDto>>
 {
     public async Task<Result<GetUserDto>> Handle(GetUserQuery request, CancellationToken ct)
@@ -21,7 +20,7 @@ public class GetUserQueryHandler(IStudioUnitOfWork uow,
             LastName = x.LastName,
             MaxDiscount = x.MaxDiscountPriceAllow,
             Mobile = x.Mobile,
-            Password = x.Password,
+            Password = string.Empty, // never expose stored password (hash) to clients
             Phone = x.Phone,
             IsAdmin = x.UserRoles.Any(y => y.RoleId == adminRole),
             UserName = x.UserName,
@@ -33,13 +32,6 @@ public class GetUserQueryHandler(IStudioUnitOfWork uow,
             return Result<GetUserDto>.Failed("کاربری با این شناسه یافت نشد!");
         }
 
-        if (user.IsAdmin)
-        {
-            if (user.Id != currentUserService.UserId)
-            {
-                user.Password = "";
-            }
-        }
 
         return Result<GetUserDto>.Ok(user);
     }

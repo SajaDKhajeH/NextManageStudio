@@ -8,6 +8,7 @@ public class SendCustomerOTPCommandValidator : AbstractValidator<SendCustomerOTP
     public SendCustomerOTPCommandValidator(IStringLocalizer<SharedResource> localizer)
     {
         RuleFor(i => i.MobileNumber)
+            .Cascade(CascadeMode.Stop) // stop after NotNull/NotEmpty so IsValidMobile never sees null
             .NotNull()
             .NotEmpty()
             .WithMessage("لطفا شماره موبایل را وارد کنید")

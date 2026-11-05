@@ -1,12 +1,19 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Logging;
+using System.Data;
 using Microsoft.EntityFrameworkCore.Storage;
 using Studio.Application.Common;
 
 namespace Studio.Infrastructure.Persistence.Context;
 
-public partial class StudioUnitOfWork(StudioDbContext studioDbContext)
+public partial class StudioUnitOfWork(StudioDbContext studioDbContext, ILogger<StudioUnitOfWork> logger)
     : IStudioUnitOfWork
 {
+    private const string SaveFailedMessage = "ذخیره اطلاعات با خطا مواجه شد. لطفاً دوباره تلاش کنید.";
+    private const string ConcurrencyMessage = "این اطلاعات همزمان توسط کاربر دیگری تغییر کرده است. لطفاً صفحه را بارگذاری مجدد کنید.";
+    private static readonly TimeSpan LockTimeout = TimeSpan.FromSeconds(15);
+
     private readonly StudioDbContext _context = studioDbContext;
 
     public async Task<Result> SaveChangesAsync(CancellationToken ct)
@@ -18,17 +25,63 @@ public partial class StudioUnitOfWork(StudioDbContext studioDbContext)
         }
         catch (DbUpdateConcurrencyException e)
         {
-            Console.WriteLine(e);
-            //If you want to do something
-            return Result.Failed(e.Message);
+            logger.LogWarning(e, "Concurrency conflict while saving changes.");
+            return Result.Conflict(ConcurrencyMessage);
         }
         catch (DbUpdateException e)
         {
-            Console.WriteLine(e);
-            if (e.InnerException != null)
-                Console.WriteLine(e.InnerException);
-            return Result.Failed(e.Message);
+            // Never surface provider/SQL details to clients; they are logged instead (MIN-03).
+            logger.LogError(e, "Saving changes failed.");
+            return Result.Failed(SaveFailedMessage);
         }
+    }
+
+    public async Task<TResult> ExecuteInTransactionAsync<TResult>(
+        Func<CancellationToken, Task<TResult>> operation, CancellationToken ct) where TResult : Result
+    {
+        if (_context.Database.CurrentTransaction is not null)
+            return await operation(ct); // join the ambient transaction; the outer owner commits/rolls back
+
+        await using var transaction = await _context.Database.BeginTransactionAsync(ct);
+        TResult result;
+        try
+        {
+            result = await operation(ct);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+
+        if (result.Success)
+            await transaction.CommitAsync(ct);
+        else
+            await transaction.RollbackAsync(CancellationToken.None);
+
+        return result;
+    }
+
+    public async Task AcquireExclusiveLockAsync(string resource, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(resource);
+        if (_context.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("An application lock requires an active transaction.");
+
+        // sp_getapplock: >= 0 granted, < 0 timeout/deadlock/error. Lock is released when the transaction ends.
+        var statusParameter = new SqlParameter("@status", SqlDbType.Int) { Direction = ParameterDirection.Output };
+        await _context.Database.ExecuteSqlRawAsync(
+            "EXEC @status = sp_getapplock @Resource = @resource, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = @timeout;",
+            [
+                statusParameter,
+                new SqlParameter("@resource", SqlDbType.NVarChar, 255) { Value = resource },
+                new SqlParameter("@timeout", SqlDbType.Int) { Value = (int)LockTimeout.TotalMilliseconds }
+            ],
+            ct);
+
+        var status = (int)statusParameter.Value;
+        if (status < 0)
+            throw new TimeoutException($"Could not acquire application lock '{resource}' (sp_getapplock status {status}).");
     }
 
     public void Dispose()
