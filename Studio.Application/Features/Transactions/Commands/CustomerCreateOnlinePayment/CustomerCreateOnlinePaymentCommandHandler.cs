@@ -109,11 +109,8 @@ ICurrentUserService currentUserService
             return Result<string>.Failed(result.Message);
         }
 
-        var protocol = currentTenantService.CurrentTenant.Protocol;
-        var uri = new Uri(currentTenantService.CurrentTenant.Domain);
-        var domain = uri.Host;
-
-        string callbackUrl = $"{protocol}{domain}/PayResult?t={op.Guid}";
+        // Tenant origin already includes scheme and port (TenantOrigin.Normalize).
+        string callbackUrl = $"{currentTenantService.CurrentTenant.Domain}/PayResult?t={op.Guid}";
         var sbDesc = new StringBuilder();
         sbDesc.Append($"پرداخت {family.Title}");
 

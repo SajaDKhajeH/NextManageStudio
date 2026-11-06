@@ -28,6 +28,12 @@ public static class ConfigureServices
                 $"ConnectionStrings:{DatabaseOptions.ConnectionStringName} is required.")
             .ValidateOnStart();
 
+        services.AddOptions<TenantUrlOptions>()
+            .BindConfiguration(TenantUrlOptions.SectionName)
+            .Validate(o => o.DefaultScheme is "http" or "https",
+                $"{TenantUrlOptions.SectionName}:{nameof(TenantUrlOptions.DefaultScheme)} must be \"http\" or \"https\".")
+            .ValidateOnStart();
+
         services.AddOptions<TenancyCacheOptions>()
             .BindConfiguration(TenancyCacheOptions.SectionName)
             .Validate(o => o.Duration > TimeSpan.Zero && o.NotFoundDuration >= TimeSpan.Zero,

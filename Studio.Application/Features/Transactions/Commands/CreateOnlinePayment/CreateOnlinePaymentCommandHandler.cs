@@ -1,4 +1,5 @@
-﻿using Studio.Application.Common.Interfaces;
+﻿using Studio.Shared.Tenancy;
+using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Domain.Entities;
 using Studio.Shared.Constants;
@@ -111,11 +112,8 @@ IStudioUnitOfWork uow
             return Result<string>.Failed(result.Message);
         }
 
-        var uri = new Uri(shortUrl.Url);
-        var domain = uri.Host;
-
-        var protocol = currentTenantService.CurrentTenant.Protocol;
-        string callbackUrl = $"{protocol}{domain}/PayResult?t={op.Guid}";
+        // Gateway returns the customer to the same origin (scheme + host + port) the payment link was issued on.
+        string callbackUrl = $"{TenantOrigin.OfUrl(shortUrl.Url)}/PayResult?t={op.Guid}";
         StringBuilder sbDesc = new StringBuilder();
         sbDesc.Append($"پرداخت {family.Title}");
 

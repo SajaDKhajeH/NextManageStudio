@@ -7,10 +7,11 @@ public class TenantContext
     public string? EnamadId { get; set; }
     public string? EnamadCode { get; set; }
     /// <summary>
-    /// https://localhost:57706
+    /// Absolute origin the tenant is served from, e.g. <c>https://panel.example.ir</c> or <c>http://localhost:57706</c>
+    /// (built by <see cref="TenantOrigin.Normalize"/>; empty when the tenant has no usable domain).
     /// </summary>
     public string Domain { get; set; } = string.Empty;
-    public string Protocol => "http://";
+
     public bool IsDemo
     {
         get

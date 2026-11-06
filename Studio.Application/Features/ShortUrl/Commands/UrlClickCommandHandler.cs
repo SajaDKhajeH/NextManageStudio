@@ -1,4 +1,5 @@
-﻿using Studio.Application.Common.Interfaces;
+﻿using Studio.Shared.Tenancy;
+using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
@@ -81,11 +82,8 @@ public class UrlClickCommandHandler(
 
             if (paidRow != null)
             {
-                var uri = new Uri(shortUrl.Url);
-                var domain = uri.Host;
-
-                var protocol = currentTenantService.CurrentTenant.Protocol;
-                var recieptUrl = $"{protocol}{domain}/PayResult?t={paidRow.Guid}";
+                // Same origin (scheme + host + port) as the link the customer clicked.
+                var recieptUrl = $"{TenantOrigin.OfUrl(shortUrl.Url)}/PayResult?t={paidRow.Guid}";
                 return Result<UrlClickDto>.Ok(new UrlClickDto
                 {
                     RedirectUrl = recieptUrl

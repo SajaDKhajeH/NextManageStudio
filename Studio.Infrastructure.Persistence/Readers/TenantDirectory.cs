@@ -15,7 +15,8 @@ namespace Studio.Infrastructure.Persistence.Readers;
 internal sealed class TenantDirectory(
     ISqlConnectionFactory connectionFactory,
     IMemoryCache cache,
-    IOptions<TenancyCacheOptions> cacheOptions) : ITenantDirectory
+    IOptions<TenancyCacheOptions> cacheOptions,
+    IOptions<TenantUrlOptions> urlOptions) : ITenantDirectory
 {
     private const string OriginHostsCacheKey = "tenant:origin-hosts";
 
@@ -28,7 +29,8 @@ internal sealed class TenantDirectory(
     private const string ByDomainSql = """
         SELECT Id AS TenantId, BusinessName AS TenantName, DomainName AS Domain
         FROM base.Tenant
-        WHERE DomainName = @Identifier AND Active = 1
+        -- DomainName may be stored bare (panel.example.ir) or with an explicit scheme (http://localhost:57706).
+        WHERE DomainName IN (@Identifier, 'http://' + @Identifier, 'https://' + @Identifier) AND Active = 1
         """;
 
     private const string SettingSql = "SELECT [Value] FROM base.setting WHERE [TenantId] = @TenantId AND [key] = @Key";
@@ -83,8 +85,8 @@ internal sealed class TenantDirectory(
         tenant.EnamadId = await GetSettingAsync(connection, tenant.TenantId, "EnamadId", cancellationToken);
         tenant.EnamadCode = await GetSettingAsync(connection, tenant.TenantId, "EnamadCode", cancellationToken);
 
-        if (!string.IsNullOrEmpty(tenant.Domain))
-            tenant.Domain = $"{tenant.Protocol}{tenant.Domain}";
+        // Absolute origin (scheme://host[:port]); explicit schemes in the stored value win over the default.
+        tenant.Domain = TenantOrigin.Normalize(tenant.Domain, urlOptions.Value.DefaultScheme) ?? string.Empty;
 
         return tenant;
     }
