@@ -27,9 +27,15 @@ public class CreateScheduleCommandHandler(
         await uow.AcquireExclusiveLockAsync(
             ScheduleBookingLock.For(currentTenantService.CurrentTenant.TenantId, persianDate.Date), ct);
 
-        if (request.Time.HasValue)
+        TimeSpan? time = null;
+        if (TimeSpan.TryParse(request.Time, out _))
         {
-            var requestStart = request.Time.Value;
+            time = TimeSpan.Parse(request.Time);
+        }
+
+        if (time.HasValue)
+        {
+            var requestStart = time.Value;
             var requestEnd = requestStart.Add(TimeSpan.FromMinutes(request.Duration));
 
             var isReserved = await uow.Schedules.IsSlotTakenAsync(persianDate.Date, requestStart, requestEnd, request.HallId, ct);
@@ -136,7 +142,7 @@ public class CreateScheduleCommandHandler(
             LocationId = locationId,
             HallId = request.HallId,
             PhotoTopicId = request.PhotoTopicId.Value,
-            Time = request.Time,
+            Time = time,
             ProjectId = request.ProjectId,
             RequiredGetDeposit = request.RequiredGetDeposit
         };

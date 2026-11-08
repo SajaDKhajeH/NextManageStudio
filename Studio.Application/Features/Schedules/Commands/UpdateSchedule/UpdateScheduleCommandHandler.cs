@@ -27,9 +27,15 @@ internal sealed class UpdateScheduleCommandHandler(
         await uow.AcquireExclusiveLockAsync(
             ScheduleBookingLock.For(currentTenantService.CurrentTenant.TenantId, persianDate.Date), ct);
 
-        if (request.Time.HasValue)
+        TimeSpan? time = null;
+        if (TimeSpan.TryParse(request.Time, out _))
         {
-            var requestStart = request.Time.Value;
+            time = TimeSpan.Parse(request.Time);
+        }
+
+        if (time.HasValue)
+        {
+            var requestStart = time.Value;
             var requestEnd = requestStart.Add(TimeSpan.FromMinutes(request.Duration));
 
             var isReserved = await uow.Schedules.IsSlotTakenAsync(
@@ -132,9 +138,9 @@ internal sealed class UpdateScheduleCommandHandler(
         schedule.RequiredGetDeposit = request.RequiredGetDeposit;
         //schedule.HallId = request.HallId;
         schedule.PhotoTopicId = request.PhotoTopicId.Value;
-        if (schedule.Time?.ToTime() != request.Time?.ToTime())
+        if (schedule.Time?.ToTime() != time?.ToTime())
         {
-            schedule.Time = request.Time;
+            schedule.Time = time;
             isScheduleTimeChanged = true;
         }
         schedule.ProjectId = request.ProjectId;
@@ -269,7 +275,7 @@ internal sealed class UpdateScheduleCommandHandler(
         if (isScheduleTimeChanged)
         {
             var d = persianDate.MiladiDate.Value;
-            var t = request.Time ?? new TimeSpan(09, 00, 00);
+            var t = time ?? new TimeSpan(09, 00, 00);
             #region Reminder
             var reminderNotif = await uow.NotificationSchedules
                 .Where(x => x.EntityName == nameof(Schedule) && x.EntityId == request.Id)
