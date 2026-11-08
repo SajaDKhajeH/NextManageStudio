@@ -9,6 +9,8 @@ public class GetAllProjectsWithDetailForWorkerVM
     public string Title { get; set; }
     public string Family { get; set; }
     public string Code { get; set; }
+    public string FatherMobile { get; set; }
+    public string MotherMobile { get; set; }
     public List<ItemComboBoxDto> Types { get; set; }
     public long FamilyId { get; set; }
     public bool Urgent { get; set; }

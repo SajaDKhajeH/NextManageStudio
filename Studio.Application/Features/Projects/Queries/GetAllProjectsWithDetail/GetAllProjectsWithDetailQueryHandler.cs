@@ -39,6 +39,8 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
             Types = x.Types.Select(t => t.ToCombo()).ToList(),
             Family = x.FamilyTitle,
             FamilyId = x.FamilyId,
+            FatherMobile = x.FatherMobile,
+            MotherMobile = x.MotherMobile,
             Urgent = x.Urgent,
             DebtAmount = x.DebtAmount,
             CreationDateTime = x.CreationDateTime,
@@ -139,6 +141,8 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
     {
         public long Id { get; init; }
         public string Title { get; init; }
+        public string FatherMobile { get; init; }
+        public string MotherMobile { get; init; }
         public string Code { get; init; }
         public string FamilyTitle { get; init; }
         public long FamilyId { get; init; }
@@ -203,7 +207,9 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
                 Id = x.P.Id,
                 Title = x.P.Title,
                 Code = x.P.Code,
-                FamilyTitle = x.P.Family != null ? x.P.Family.Title : null,
+                FamilyTitle = x.P.Family.Title,
+                FatherMobile = x.P.Family.Father == null ? "" : x.P.Family.Father.Mobile,
+                MotherMobile = x.P.Family.Mother == null ? "" : x.P.Family.Mother.Mobile,
                 FamilyId = x.P.FamilyId,
                 Urgent = x.P.IsForce,
                 DebtAmount = x.P.Family.Transactions.Sum(t => (decimal?)(t.BedPrice - t.BesPrice)) ?? 0,
