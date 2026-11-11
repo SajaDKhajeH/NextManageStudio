@@ -1,0 +1,1976 @@
+# TaskList — `Studio.sln` Architectural & Code-Quality Audit
+
+Audit date: 2026-11-11 · Branch `stage` @ `6bb4adf` · Standard: `CLAUDE.md` (architectural constitution) + enterprise .NET 8 / Clean Architecture / DDD practice.
+Prior work: items marked Resolved/Done in `CRITICAL_FIXES_TRACKER.md` were not re-reported unless the code shows a regression; open tracker items (MAJ-01, MAJ-02, MAJ-08, MIN-01/02/08, OPS-NEW-03) are referenced where concrete instances were found.
+
+**No source code was modified.** This file is the remediation backlog.
+
+## Summary
+
+**165 tasks** — CRITICAL 7 · HIGH 52 · MEDIUM 76 · LOW 30 (15 duplicate reports merged into their primary task — Appendix A).
+
+| Area | CRITICAL | HIGH | MEDIUM | LOW |
+|---|---|---|---|---|
+| Security | 5 | 14 | 12 | 1 |
+| Domain & Shared | 0 | 1 | 8 | 8 |
+| Application — Core, Auth, Users, Roles, Tenants | 0 | 4 | 5 | 5 |
+| Application — Projects & Project Statuses | 0 | 7 | 10 | 2 |
+| Application — Schedules, Shifts, Holidays, Families | 0 | 7 | 4 | 1 |
+| Application — Invoices, Transactions, Costs, Products, Project Workers | 2 | 4 | 9 | 4 |
+| Application — Notifications, Templates, ShortUrl, Tags, Tracks, BasicInfo, Dashboard | 0 | 4 | 10 | 3 |
+| Persistence | 0 | 4 | 7 | 4 |
+| Infrastructure | 0 | 5 | 5 | 0 |
+| Api | 0 | 2 | 3 | 2 |
+| Build & Tests | 0 | 0 | 3 | 0 |
+
+Baseline at audit time: `dotnet build` 0 errors / **80 warnings** (tracker recorded 0 — BUILD-01) · `dotnet test` 89/89 passed (integration tests silently no-op without `STUDIO_INTEGRATION_DB` — TEST-01) · `dotnet list package --vulnerable`: clean.
+
+### Recommended order of work
+1. **Stop the bleeding (CRITICAL):** SEC-01 authorization fallback policy → SEC-A02 OTP brute force → SEC-DB01 / SEC-D02 tenant-isolation gaps → APP-300 / APP-301 payment crediting → SEC-S01 anonymous booking deposits → INFRA/SEC CRITICAL items.
+2. **Money, bookings, data integrity (HIGH):** finance (APP-30x, SEC-F0x, PERSIST-02), booking integrity (APP-20x), project update crashes (APP-100/101, PERSIST-03), privilege escalation (SEC-A03), SMS worker resilience (INFRA-01/05/06).
+3. **Guardrail drift (MEDIUM):** validators, typed `Result` failures, AsNoTracking projections, options/config, entity configuration (indexes, cascades, precision).
+4. **Hygiene (LOW):** dead code, naming, style.
+
+For every fix: add a regression test (TEST-01), keep `dotnet build` at 0 errors, add a migration for any model change, and record breaking changes for the Web Forms frontend (`../frontend`) in `CRITICAL_FIXES_TRACKER.md`.
+
+### Reading a task
+IDs: `SEC-*` security (suffix letter = area where found: A core/auth, D domain, DB persistence, F finance, I infra/api, N notifications, P projects, S schedules), `DOM`/`SHR` Domain/Shared, `APP-0xx…4xx` Application feature areas, `PERSIST`, `INFRA`, `API`, `BUILD`/`TEST`. Numbering gaps are duplicates merged into another task. "Needs confirmation" marks a finding that depends on production data/config not visible in the repo.
+
+---
+
+## [CRITICAL]
+
+### Security
+
+- [ ] **[SEC-01]**: No fallback authorization policy; five controllers are fully anonymous and six admit customer (OTP) tokens via bare `[Authorize]`
+  - **Priority & Layer**: [CRITICAL] — Api (cross-cutting authorization)
+  - **Files & Lines**: `Studio.Api/Controllers/BaseController.cs` (no `[Authorize]`); `Studio.Api/ConfigureServices.cs:87` (`AddAuthorization` without `FallbackPolicy`); **anonymous (no attribute at all)**: `DashboardController`, `BasicDataController`, `ProjectRulesController`, `ShortUrlController`, `PaymentGatewayController`; **bare `[Authorize]` (any token incl. Customer, `UserRoleId=0`)**: `ProjectController` (most actions — `Create`, `Update`, `Delete`, `ChangeStatus`, `Failed`, `Get`, `GetAllProjectsWithDetail`, `SendSms`, `DeleteWorkerFile`, `SetCheckListDone` — carry no role), `ProjectWorkerController`, `UserController` (`GetProjectTypes`, `GetProjectStatuses`), `TagController`, `TagGroupController`, `DataPermissionController`; `InvoiceController.GetForPrint` `[AllowAnonymous]`; `Studio.Api/Middlewares/UserValidationMiddleware.cs:43` (customer tokens skip session validation).
+    - Full action inventory. **Anonymous:** `AuthenticationController` (Login, GenerateCaptcha, ValidateCaptcha, SendCustomerOTP, VerifyOTP), `BasicDataController` (all), `DashboardController` (all), `HealthCheckController.Check`, `PaymentGatewayController` (Create, CreateCustomerPayment, Result), `ProjectRulesController.Create`, `RoleController.GetAllRoles`, `ShortUrlController.Click`, `SettingController` (StudioName, Enamad), `TenantController.GetTenantInfoForReport`, `InvoiceController.GetForPrint`, and `Public/ScheduleController` (all, API-key + rate-limited). **Bare `[Authorize]` (customer tokens pass):** `ProjectController` (most actions), `DataPermissionController`, `TagController`, `TagGroupController`, `UserController.GetProjectTypes/GetProjectStatuses`, `SettingController` (IsToman, DefaultDepositAmount, CustomerFastRegisterPriority, TaxPercent, WorkingHours GET/PUT), `TenantController.GetProjectTabs`.
+    - Verified: `DeleteProjectCommandHandler`'s non-admin check passes for `UserRoleId = 0` (no DataPermission rows ⇒ no `!CanView` hit), so a customer token can delete any project without invoices/transactions. The `DataPermission` Assign* endpoints let a customer set any staff role's `DiscountPercent`, which invoice discounts honour.
+  - **Merged duplicates**: SEC-N01 (Dashboard/BasicData anonymous; note `ShortUrl/Click` must get `[AllowAnonymous]` when the fallback policy is added), SEC-P01 (ProjectController customer access; handlers treat "no permission row" as allowed — see SEC-P04), SEC-N03 (Tag/TagGroup), SEC-A01 (DataPermission Assign*, `GetAllRoles` anonymous).
+  - **Problem Analysis**: CLAUDE.md requires "`[Authorize]` by default with explicit `[AllowAnonymous]`, policy-based authZ". Authorization is opt-in per controller, so any controller that forgets the attribute is public (Dashboard exposes parents' mobiles; BasicData allows create/delete). Bare `[Authorize]` admits customer tokens issued by the 4-digit OTP flow (see SEC-A02), so a customer can delete or edit any project of the tenant, assign data permissions/discounts (SEC-A01) and edit tags (SEC-N03). Staff roles are also not separated: Designer/Editor tokens can call `ProjectController.Delete`. Role lists are comma-joined magic strings (`AuthRolesConstants.CoreStaffs = "Admin,Secretary"`) instead of named policies; `InvoiceController` L27 uses `[Authorize(AuthRolesConstants.Admin)]` (positional = **Policy**, works only because a policy named "Admin" happens to exist).
+  - **Exact Refactoring Plan**:
+    1. In `ConfigureServices.cs` define named policies: `Policies.Staff` (RequireRole Admin/Secretary/Designer/…), `Policies.CoreStaff`, `Policies.Admin`, `Policies.Customer`, `Policies.SystemAdmin`; move them to `Studio.Api/Authorization/Policies.cs`.
+    2. Set `options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().RequireRole(<all staff roles>).Build();` so every endpoint is staff-only unless it says otherwise.
+    3. Mark the genuinely public endpoints explicitly `[AllowAnonymous]` (+ rate limit): `Authentication.Login/SendCustomerOTP/VerifyOTP/GenerateCaptcha/ValidateCaptcha`, `ShortUrl.Click`, `PaymentGateway` callbacks, `ProjectRules` (after SEC-P* token fix), `HealthCheck`, `Public/*` (API-key policy).
+    4. Mark customer endpoints `[Authorize(Policy = Policies.Customer)]` (`ProjectController.GetCustomerProjects`, customer payment, customer file reactions); never let customer tokens reach staff controllers.
+    5. Replace every `[Authorize(Roles = AuthRolesConstants.X)]` with `[Authorize(Policy = …)]`; fix `InvoiceController` L27; restrict destructive actions (`Project.Delete`, `Pay.Delete`, `Invoice.Delete`) to `Policies.Admin`.
+    6. Add `[Authorize(Policy = Policies.Staff)]` to `BaseController` as a belt-and-braces default.
+    7. Add a unit test that reflects over all controller actions and asserts each has an explicit policy or `[AllowAnonymous]` (prevents regressions).
+  - **Web Forms Frontend Impact**: `Breaking Change` — callers without a valid staff token on Dashboard/BasicData now get 401; customer tokens calling staff endpoints get 403. Frontend already sends the JWT on these pages (`ajaxAuthCall`), so staff pages are unaffected; verify `CustomerPanel.aspx` only calls customer endpoints.
+
+- [ ] **[SEC-A02]**: Customer OTP can be brute-forced: 4-digit code, no attempt counter, no rate limiting on auth endpoints
+  - **Priority & Layer**: CRITICAL — Application (Authentication) / Api (rate limiting)
+  - **Files & Lines**: `Features/Authentication/Commands/VerifyOTP/VerifyOTPCommandHandler.cs` (lines 56-79); `Features/Authentication/Commands/SendCustomerOTP/SendCustomerOTPCommandHandler.cs` line 148 (`rnd.Next(1001, 9999)`); `Studio.Api/Controllers/AuthenticationController.cs` (`Login`, `SendCustomerOTP`, `VerifyOTP`, `ValidateCaptcha`, `GenerateCaptcha` have no `[EnableRateLimiting]`); `Studio.Api/Extentions/RateLimitingExtensions.cs` (only `PublicApiKeyPolicy` exists).
+  - **Problem Analysis**: The OTP has about 9,000 possible values and stays valid for 120 s. `VerifyOTP` takes the latest OTP notification for the person and compares codes. A wrong guess is not counted and does not invalidate the code. With no rate limiter on the endpoint, an attacker who knows a customer's mobile number can try every code within the window (about 75 requests/s) and get a customer JWT, which also opens SEC-A01. Concurrent correct submissions can both pass the `Canceled` check (check-then-set with no concurrency token). Staff `Login` has no throttling or lockout either. CLAUDE.md requires "rate limiting on auth/OTP endpoints".
+  - **Exact Refactoring Plan**:
+    1. Add a `VerifyAttempts` counter (and a `rowversion`) to the OTP record (a dedicated `OtpChallenge` entity is best; it also stops the OTP being stored in `Notification`). Increment it on every failed verify. After 5 failures, invalidate the code (`Canceled = true`) and return `Result.Unauthorized`.
+    2. Consume the code with a conditional update (`ExecuteUpdateAsync(... where Id=@id and Canceled=0)` and check that 1 row changed), so one code cannot be redeemed twice.
+    3. Generate OTPs with `RandomNumberGenerator.GetInt32(100000, 1000000)` (6 digits). Store a hash of the code, not plaintext.
+    4. Add an `AuthPolicy` fixed/sliding-window limiter partitioned by IP + mobile/username. Apply `[EnableRateLimiting("AuthPolicy")]` to `AuthenticationController`.
+    5. Return `Result.Unauthorized`/`Result.Invalid` instead of generic `Failed` so the status mapping works.
+  - **Web Forms Frontend Impact**: `Breaking Change` — `Panels/Customer/CustomerLogin.aspx` will receive HTTP 429 (plain JSON `{"error":...}`, not `Result`) once throttled. Its `error:` callback must show a message. A 6-digit OTP needs the input `maxlength` raised.
+  - **Merged duplicates**: also reported as SEC-I01.
+  - **Merged detail**: Also from SEC-I01: the IP used for OTP rate limits is taken from the request body (use `HttpContext.Connection.RemoteIpAddress` behind `ForwardedHeaders`), and the public-API limiter is bypassable by rotating `x-api-key` (see SEC-S02).
+
+- [ ] **[SEC-D02]**: `ProjectCheckListItem` has no tenant and checklist queries ignore `ProjectId`, so checklists are shared and corrupted across projects and tenants
+  - **Priority & Layer**: CRITICAL — Domain (entity design) + Application
+  - **Files & Lines**: `Studio.Domain/Entities/Projects/ProjectCheckListItem.cs` (plain class, no `TenantId`, polymorphic `ParentId` "can be projectid / designerStepId / editorStepId"); `Studio.Application/Features/ProjectWorker/Command/WorkerCheckListDone/WorkerCheckListDoneCommandHandler.cs` L27-37; `Studio.Application/Features/ProjectWorker/Command/ChangeStep/ChangeProjectWorkerStepCommandHandler.cs` L252-274; `Studio.Application/Features/BasicInfo/Commands/CreateSubItems/CreateSubItemsCommandHandler.cs` L54
+  - **Problem Analysis**: (a) `ChangeProjectWorkerStepCommandHandler` loads `ProjectCheckListItems.Where(x => x.ParentId == currentStep.Id)` with no `ProjectId`. Once any project has checklist rows for a step, every later project moving through that step reuses them and never gets its own checklist. (b) `WorkerCheckListDoneCommandHandler` loads `Where(CheckListCategory == request.Category && ParentId == request.CurrentStep)`, again with no `ProjectId`, then sets `IsDone/DoneById/DoneTime` on every row: all projects' checklists for that step are ticked or unticked by one worker. (c) `CurrentStep` comes from the client and the entity has no `TenantId`, no query filter, and is not a `BaseTenantEntity`. A user who sends another tenant's step id (and matching sub-item ids) therefore modifies that tenant's checklist rows, and `TenantIntegrityInterceptor` does not see the change. This is data corruption plus a cross-tenant write, against the multi-tenancy guardrails ("every tenant-owned entity derives from BaseTenantEntity"; "interceptors must reject cross-tenant writes").
+  - **Exact Refactoring Plan**:
+    1. Make `ProjectCheckListItem : BaseTenantEntity` (or `BaseEntity` if soft-delete is wanted) and add the migration: add a `TenantId` column, backfill from `Projects.TenantId` via `ProjectId`, add the FK and the `IX_ProjectCheckListItem_TenantId_ProjectId_ParentId` index. Add a query filter in `StudioDbContext.QueryFilters.cs`.
+    2. Replace the polymorphic `ParentId` with an explicit `StepItemId` (FK to `Item`) and keep `ProjectId` as the owner. Document the meaning, or rename it in the same migration.
+    3. Add `x.ProjectId == project.Id` to both queries (ChangeStep L252, WorkerCheckListDone L27) and to the `CreateSubItems` usage check if it is meant to be per project.
+    4. In `WorkerCheckListDone`, check that `request.CurrentStep` equals the project's current step for `request.Category` (`project.DesignerStepId` / `EditorStepId` / `AlbumDesignerStepId`); otherwise `Result.Forbidden`.
+    5. Data fix: write a one-off script that splits shared rows per project (re-create checklist rows for projects currently on a step whose rows belong to another project).
+    6. Add tests: two projects on the same step have independent checklists; a foreign step id is rejected.
+  - **Web Forms Frontend Impact**: None (Internal refactor). Same routes and payload; behaviour becomes per project.
+  - **Merged duplicates**: also reported as PERSIST-01.
+  - **Merged detail**: Also from PERSIST-01: no EF filter can scope this entity today; existing rows are probably already cross-linked, so plan a data-repair script before adding `ProjectId`/`TenantId` predicates.
+
+- [ ] **[SEC-DB01]**: `Notification` and `CustomerFileReaction` (both `BaseEntity`) have no tenant / soft-delete query filter, so another tenant can resend SMS
+  - **Priority & Layer**: CRITICAL — Persistence (root cause) / Application (exploit path)
+  - **Files & Lines**: `Studio.Infrastructure.Persistence/StudioDbContext.QueryFilters.cs` `ApplyGlobalQueryFilters` (L23-68: neither entity is listed); exploit: `Studio.Application/Features/Notification/Commands/RetrySendNotification/RetrySendNotificationCommandHandler.cs` L15-27; also unfiltered reads in `Features/Authentication/Commands/VerifyOTP/VerifyOTPCommandHandler.cs` L56, `Features/Projects/Queries/GetProject/GetProjectQueryHandler.cs` L181, `Features/Projects/Commands/SaveCustomerReactions/SaveCustomerReactionsCommandHandler.cs` L44, `Features/Projects/Queries/GetCustomerProjects/GetCustomerProjectsQueryHandler.cs` L69
+  - **Problem Analysis**: Every other `BaseEntity` gets `TenantId == CurrentTenantId && Deleted == false`. `Notification` and `CustomerFileReaction` do not. `RetrySendNotification` loads `uow.Notifications.Where(FailedTime != null && request.Ids.Contains(Id))` with no tenant predicate. It then calls `smsSender.SendSmsAsync(notification.TenantId, notification.Mobile, notification.Text)`. A user of tenant A can pass sequential ids belonging to tenant B, and the system sends tenant B's SMS text to tenant B's customers on tenant B's SMS credit. `TenantIntegrityInterceptor` only throws at `SaveChangesAsync`, after the SMS has already gone out. The same missing filter means soft-deleted notifications and reactions also come back (the reactions handler soft-deletes rows, and `GetCustomerProjects` still reads them). This breaks CLAUDE.md "Every tenant-owned entity derives from `BaseTenantEntity`; tenant filters must evaluate the current request's tenant".
+  - **Exact Refactoring Plan**:
+    1. Add `modelBuilder.Entity<Notification>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);` and the same for `CustomerFileReaction`.
+    2. Audit the callers that need cross-tenant access, such as background SMS workers (`Studio.Infrastructure/BackgroundServices/Notifications/*`). Switch them to `uow.UseTenant(id)` per tenant, or to explicit `IgnoreQueryFilters()` with an explicit `TenantId` predicate.
+    3. `GetNotificationsQueryHandler` already does `IgnoreQueryFilters()` plus a manual tenant predicate. Simplify it to rely on the filter.
+    4. Add a unit test, in the style of the existing query-filter tests, asserting that every non-abstract `BaseTenantEntity` in the model has a query filter. This prevents the regression from coming back.
+  - **Web Forms Frontend Impact**: None (Internal refactor). Cross-tenant ids now return "not found" or are skipped.
+  - **Merged duplicates**: also reported as SEC-D01, SEC-N02.
+
+- [ ] **[SEC-S01]**: Anonymous online booking trusts client-supplied deposit amount and attaches bookings to any existing family by mobile (no identity proof)
+  - **Priority & Layer**: CRITICAL — Application (+ Api public surface)
+  - **Files & Lines**: `Studio.Application/Features/Schedules/Commands/CreateApointment/CreateApointmentHandler.cs` (`Handle`, L66-70 family lookup, L162-176 `Transaction` with `BesPrice = request.DepositPrice`); `CreateApointmentCommand.cs` (`DepositPrice`); `Studio.Api/Controllers/Public/ScheduleController.cs` (`[AllowAnonymous]` via `PublicBaseController`, auth = tenant `x-api-key` only)
+  - **Problem Analysis**: The public `POST api/public/schedule/appointments` endpoint (1) writes a `PayRegards.ScheduleDeposit` transaction whose amount is whatever the caller sends, with no payment-gateway verification — a forged "deposit paid" record lands in the family ledger (`GetFamilyFinancialInfoForTrackingModal` counts `ScheduleDeposit` as payment; `GetAllSchedules.IsDepositPaid` flips true); (2) looks up the family by `Father.Mobile == Mobile || Mother.Mobile == Mobile` with no OTP/ownership proof, so anyone holding the API key (typically embedded in a tenant website) can book under, and post deposits to, another customer's family and trigger SMS to them. It also stamps `CreatedById = SeedConstants.AdminId`. Violates "business rules in handlers", "tenant/identity from validated credentials" and financial integrity. Needs confirmation: whether the calling website verifies payment before calling — even so, the API must not accept an amount from the client.
+  - **Exact Refactoring Plan**: 1. Remove `DepositPrice` from the public command; create the deposit `Transaction` only from a verified gateway callback (existing payment flow) or from a server-side tenant setting. 2. Require an OTP-verified customer token (existing `SendCustomerOTP` flow) and bind the booking to the family resolved from that token, not from a raw mobile. 3. Use a dedicated "online booking" system user instead of `AdminId`. 4. Add an integration test: anonymous request with arbitrary amount/mobile must not create a transaction on an existing family.
+  - **Web Forms Frontend Impact**: `Breaking Change` — public appointment JSON contract changes (no `depositPrice`, OTP token required). Not used by the Web Forms admin pages; affects the tenant public website client.
+
+### Application — Invoices, Transactions, Costs, Products, Project Workers
+
+- [ ] **[APP-300]**: Customer-panel online payments crash after the gateway confirms them, so the ledger is never credited
+  - **Priority & Layer**: CRITICAL — Application (Transactions)
+  - **Files & Lines**: `Studio.Application/Features/Transactions/Commands/OnlinePaymentSetResult/OnlinePaymentSetResultCommandHandler.cs` `Handle` L108-129 (`onlinePayment.ShortUrl.ShortUrlType`); `Transactions/Commands/CustomerCreateOnlinePayment/CustomerCreateOnlinePaymentCommandHandler.cs` L89-96 (`shortUrlId: null`)
+  - **Problem Analysis**: `CustomerCreateOnlinePaymentCommandHandler` (used by `Panels/Customer/CustomerPanel.aspx` → `PaymentGateway/CreateCustomerPayment`) creates an `OnlinePayment` with `ShortUrlId = null`. Its callback is the same `PayResult` page → `PaymentGateway/Result` → `OnlinePaymentSetResultCommandHandler`. That handler persists `VerifiedSuccess = true` (second `SaveChangesAsync`, L93), then builds the ledger `Transaction` and reads `onlinePayment.ShortUrl.ShortUrlType` (L124/L127). `ShortUrl` is null here, so it throws `NullReferenceException` and the request returns 500. The gateway has already captured the money, but no `Transaction` (BesPrice) row is written. Every later replay hits the early `if (onlinePayment.VerifiedSuccess)` return (L33) and tells the customer "already paid successfully", so the credit is lost for good. Every customer-panel payment takes this path. Violates "one command = one transaction" and leaves money data corrupt.
+  - **Exact Refactoring Plan**:
+    1. Derive the schedule/PayRegard with null-safety: `var isDeposit = onlinePayment.ShortUrl?.ShortUrlType == ShortUrlTypes.ScheduleDeposit;` and `ScheduleId = isDeposit ? onlinePayment.ShortUrl!.TypeEntityId : null`.
+    2. Better: store `PayRegard`/`ScheduleId` on `OnlinePayment` when it is created, so the callback does not depend on `ShortUrl`.
+    3. Write a repair script/query for existing rows: `OnlinePayments WHERE VerifiedSuccess = 1 AND NOT EXISTS (Transactions WHERE OnlinePaymentId = op.Id)`. Create the missing ledger rows after manual review.
+    4. Add an integration test for the customer-panel flow (ShortUrlId null) through verify.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[APP-301]**: The payment verification callback is neither idempotent nor atomic, so concurrent callbacks can credit twice and a failed save can lose the credit
+  - **Priority & Layer**: CRITICAL — Application (Transactions) + Persistence (index)
+  - **Files & Lines**: `Transactions/Commands/OnlinePaymentSetResult/OnlinePaymentSetResultCommandHandler.cs` `Handle` L23-60 (read → check → `VerifySuccess=true` save, result ignored), L75-93 (verify + save), L108-174 (ledger insert, 3rd save); `Studio.Infrastructure/Services/Payments/PG/ZarrinpalPG/ZarinpalPaymentGateway.cs` `VerifyAsync` (`success = d.Code == 100 || d.Code == 101`); `Studio.Infrastructure.Persistence/Configuration/TransactionConfig.cs` (no index on `OnlinePaymentId`)
+  - **Problem Analysis**: The handler does check-then-act with no lock: it reads `VerifiedSuccess == false`, calls the gateway (a network round-trip of seconds), and only then writes. Two concurrent `PaymentGateway/Result` calls (PayResult page reload, double request, user back/refresh) both pass the check. Zarinpal answers the second verify with code 101 ("already verified"), and the adapter maps that to `FinalSuccess = true`. Both requests then insert a `Transaction` with `BesPrice = Price`, so the family is credited twice. No unique index on `Transaction.OnlinePaymentId` stops it. The handler also issues three separate `SaveChangesAsync` calls with no transaction, and the first save's result is ignored (L60). If the last save (ledger row) fails, `VerifiedSuccess` is already committed, and replays return "success" without ever creating the ledger row. `VerifySuccess` is hard-coded to `true` (L59) and `request.Status`/`request.Authority` are ignored (dead commented check, L52-55). This breaks CLAUDE.md: "Concurrency-sensitive invariants must be enforced by the database"; "check-then-act on shared resources runs under a lock in a transaction"; "one command = one transaction".
+  - **Exact Refactoring Plan**:
+    1. Add a migration with a filtered unique index `IX_Transactions_OnlinePaymentId` on `Transactions(OnlinePaymentId) WHERE OnlinePaymentId IS NOT NULL AND Deleted = 0`. Add the FK to `OnlinePayments` at the same time.
+    2. Wrap the handler in `uow.ExecuteInTransactionAsync` and take `AcquireExclusiveLockAsync($"online-payment:{onlinePayment.Id}")` (`sp_getapplock`) before re-reading the row and checking `VerifiedSuccess`.
+    3. Make the flow idempotent. If `VerifiedSuccess` is true but no ledger `Transaction` exists for `OnlinePaymentId`, create it instead of returning early. If it exists, return the stored result.
+    4. Persist the verify outcome and the ledger row in ONE `SaveChangesAsync` inside the transaction. Dispatch `CreateTransactionEvent` after commit only.
+    5. Treat Zarinpal code 101 as "already verified" (no new ledger row) by adding `AlreadyVerified` to `PGVerifyResponseData`, not as a fresh success.
+    6. Remove the hard-coded `VerifySuccess = true` and either honour `Status` or drop the field. Handle the result of each save.
+    7. Add an integration test: two parallel `OnlinePaymentSetResultCommand` calls on the same Guid → exactly one `Transaction`.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+  - **Merged duplicates**: also reported as INFRA-04, PERSIST-04.
+  - **Merged detail**: Also from INFRA-04: Zarinpal code 101 (already verified) is treated as success by the adapter, and Novin never compares the confirmed amount. Also from PERSIST-04: the model has no `rowversion`/concurrency tokens anywhere; add a unique filtered index on `Transaction.OnlinePaymentId` as the DB-level guard.
+
+---
+
+## [HIGH]
+
+### Security
+
+- [ ] **[SEC-A03]**: Secretary can escalate to Admin and take over Admin accounts (role, user and page-permission management have no hierarchy check)
+  - **Priority & Layer**: HIGH — Application (Roles / Users / Permissions)
+  - **Files & Lines**: `Features/Roles/Commands/AssignRole/AssignRoleCommandHandler.cs`; `Features/Users/Commands/UpdateUser/UpdateUserCommandHandler.cs` (password/username/Active of any user); `Features/Users/Commands/DeleteUser/DeleteUserCommandHandler.cs`; `Features/Permissions/Commands/CreatePermission/CreatePermissionCommandHandler.cs`; `Features/DataPermission/Commands/AssignDataPermission/AssignDataPermissionCommandHandler.cs`. All are exposed to `AuthRolesConstants.CoreStaffs` = Admin **and** Secretary.
+  - **Problem Analysis**: Secretary is a lower role: `GetMenusHandler` gives Admin every page and limits Secretary to granted pages. Yet a Secretary can: assign `"Admin"` to herself or anyone (`AssignRole`; the validator's `AllRolesAreValid` always returns `true`); reset an Admin's password or username, or deactivate/delete the Admin (`UpdateUser`/`DeleteUser`); grant her own user-role every page (`CreatePermission`); and raise her own `DiscountPercent` (`AssignDataPermission`). Nothing stops a user from deleting or deactivating themselves or the last Admin either. CLAUDE.md: "policy-based authZ … instead of comparing user IDs"; business rules belong in the handlers or domain.
+  - **Exact Refactoring Plan**:
+    1. Add an Application service `IStaffAuthorizationService` (or domain rules on `User`/`UserRole`) with `CanManage(targetUser)` and `CanGrant(role)`. Only Admin may grant Admin, modify an Admin user, or change permissions. Nobody may change their own roles, permissions or discount.
+    2. Call it at the top of the five handlers and return `Result.Forbidden(...)` on violation.
+    3. Block deactivating, deleting or demoting the last active Admin of the tenant (`Result.Conflict`).
+    4. Optionally split the API policy: `ManageUsers` = Admin only for AssignRole, CreatePermission and Assign*DataPermission.
+    5. Add unit tests for each forbidden path.
+  - **Web Forms Frontend Impact**: `Breaking Change` — Secretary users on `Personnel.aspx` get a failure (403 when `MapFailuresToHttpStatusCodes=true`, otherwise `success:false`) for these operations. The message is already shown through `ShowError(res.message)`.
+  - **Merged duplicates**: also reported as SEC-I02.
+
+- [ ] **[SEC-A04]**: Cross-tenant page-permission writes and reads (`Permission` is not a tenant entity and has no query filter)
+  - **Priority & Layer**: HIGH — Application (Permissions) / Persistence
+  - **Files & Lines**: `Features/Permissions/Commands/CreatePermission/CreatePermissionCommandHandler.cs`; `Features/Permissions/Queries/GetPermissions/GetPermissionsHandler.cs` (`x.Permissions.Any(y => y.UserRoleId == request.UserRoleId)`); `Studio.Domain/Entities/Permissions/Permission.cs` (`: CreateableEntity`, not `BaseTenantEntity`); `Studio.Infrastructure.Persistence/StudioDbContext.QueryFilters.cs` (no `Permission` filter).
+  - **Problem Analysis**: `CreatePermission` never checks that `request.UserRoleId` belongs to the current tenant. Because `Permission` is not a `BaseTenantEntity`, `TenantIntegrityInterceptor` skips it. A CoreStaff of tenant A can therefore insert rows with `TenantId = A` pointing at a `UserRole` of tenant B. Tenant B's `GetMenusHandler` (`x.Permissions.Any(y => y.UserRole.Id == userRoleId)`, unfiltered `Permission`) then shows those pages to the tenant-B user. `GetPermissions?UserRoleId=<B's id>` reads tenant B's grants. `PageIds` are not validated either. `RemoveRange(IQueryable)` enumerates synchronously, which is a sync DB call in an async handler (MIN-06 regression). This breaks CLAUDE.md: "Every tenant-owned entity derives from `BaseTenantEntity`", and the rule against cross-tenant writes.
+  - **Exact Refactoring Plan**:
+    1. Make `Permission` derive from `BaseTenantEntity`, add `HasQueryFilter(x => x.TenantId == CurrentTenantId)`, and add a migration if the base class changes columns.
+    2. In `CreatePermission`, verify with `await uow.UserRoles.AnyAsync(x => x.Id == request.UserRoleId, ct)` (tenant-filtered) and return `Result.NotFound` otherwise. Validate `PageIds` against `uow.Pages`.
+    3. Replace the delete-all + re-add with a diff, loaded with `ToListAsync(ct)` and removed with `RemoveRange(list)`.
+    4. Apply the same `UserRole` ownership check to `AssignDataPermission` (`DataPermission` is tenant-stamped, but its `UserRoleId` FK is not checked) and to `GetPermissions`/`UserDataPermissions` queries.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[SEC-A05]**: One captcha can be reused for unlimited mobile-number enumeration in `SendCustomerOTP`
+  - **Priority & Layer**: HIGH — Application (Authentication)
+  - **Files & Lines**: `Features/Authentication/Commands/SendCustomerOTP/SendCustomerOTPCommandHandler.cs` lines 31-33 (captcha marked used in memory), 43-55 and 107-110 (early `return` without save), 113-128 (rate-limit row created only for registered numbers); `Features/Authentication/Commands/ValidateCaptcha/ValidateCaptchaCommandHandler.cs`.
+  - **Problem Analysis**: `authKey.Authenticated = true` is only saved on paths that reach a later `SaveChangesAsync`. When the number is unregistered, blocked or must wait, the handler returns before saving, so the captcha stays valid for its 10 minutes. The response says "شماره موبایل شما در سیستم ثبت نشده!". With one solved captcha, an attacker can test any number of mobiles and learn which ones are customers. Unregistered numbers never get a rate-limit row. Captcha guesses are unlimited (a wrong code does not consume it), the captcha is not bound to tenant or IP (`AuthKey` has no filter), and `IpAddress` comes from the request body (`CustomerLogin.aspx` sends `ipAddress: ''`), so the stored value can be spoofed. Concurrent requests also bypass the check-then-update rate limit (no lock). The shouldBlock save result is ignored.
+  - **Exact Refactoring Plan**:
+    1. Consume the captcha atomically and first: `ExecuteUpdateAsync(a => a.Id == id && !a.Authenticated && a.ExpirationTime > now)` and check that 1 row changed. A wrong code also consumes it (one attempt per captcha).
+    2. Return the same generic success message whether or not the mobile is registered, and send an SMS only when it is.
+    3. Create or update the `OTPRateLimit` row for every requested number, and run the rate-limit check-then-update under `AcquireExclusiveLockAsync($"otp:{mobile}")` inside `ExecuteInTransactionAsync`.
+    4. Take the IP from `HttpContext.Connection.RemoteIpAddress` in the controller (drop it from the body contract), and bind the captcha to tenant and IP.
+    5. Make the Families lookups deterministic (`OrderBy(x => x.Id)`) and share them between `SendCustomerOTP` and `VerifyOTP`. Today both use `FirstOrDefault` without ordering, so a mobile stored on several families can resolve to different persons. (Needs confirmation: whether duplicate mobiles exist in data.)
+  - **Web Forms Frontend Impact**: `Breaking Change` (minor) — `CustomerLogin.aspx` no longer sees the "not registered" message. The `ipAddress` field becomes ignored (not breaking).
+
+- [ ] **[SEC-A06]**: OTP and captcha codes come from a shared, non-cryptographic `System.Random`
+  - **Priority & Layer**: HIGH — Application (Authentication)
+  - **Files & Lines**: `Features/Authentication/Commands/SendCustomerOTP/SendCustomerOTPCommandHandler.cs` line 11 (`private static Random rnd`), line 148; `Features/Authentication/Commands/GenerateCaptcha/GenerateCaptchaCommandHandler.cs` line 13 (`private static Random _random`), lines 18, 63-77.
+  - **Problem Analysis**: The codes are secrets that authenticate a user, but they come from a predictable PRNG. The `Random` instances are static and shared across threads, and `System.Random` is not thread-safe. Concurrent use can corrupt its state; on .NET Framework the known failure mode is `Next(min,max)` returning `min`. Needs confirmation for the .NET 8 xoshiro implementation, but the docs call it unsupported. This is hidden static state, which CLAUDE.md disallows. The captcha handler also uses `System.Drawing` (Windows-only, GDI+, CA1416) inside Application and does not dispose `Font`/`Pen` objects.
+  - **Exact Refactoring Plan**:
+    1. Use `RandomNumberGenerator.GetInt32(...)` for OTP and captcha values. `Random.Shared` is fine only for noise drawing.
+    2. Move captcha image rendering behind an `ICaptchaImageRenderer` port implemented in Infrastructure (ideally not `System.Drawing`, e.g. SkiaSharp/ImageSharp), and dispose the `Font`/`Pen` instances.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[SEC-A07]**: Every new tenant is seeded with known default credentials `admin`/`1` and `m`/`1`
+  - **Priority & Layer**: HIGH — Application (Tenants)
+  - **Files & Lines**: `Features/Tenants/SeedData/TenantCreatedSeedData.cs` line 10 (`InitialPassword = "1"`), `InsertAdmin()` lines 208-234, `GetSecretary()` lines 236-262.
+  - **Problem Analysis**: As soon as a tenant is created, anyone who knows the domain can log in as tenant Admin with `admin`/`1`. Nothing forces a password change. The comment "Must be changed after first login" is not enforced, and `ChangePassword` has no policy. This conflicts with the CLAUDE.md auth rules and the CRIT-10 intent: hashing a public constant gives no protection.
+  - **Exact Refactoring Plan**:
+    1. Add `AdminUserName`/`AdminPassword` (or generate a random one-time password with `RandomNumberGenerator`) to `CreateTenantCommand`. Return the generated password once in the result, or send it by SMS to `request.Mobile`.
+    2. Do not seed the secretary account; let the Admin create staff.
+    3. Add `User.MustChangePassword`. Login returns a restricted token or `Result.Forbidden` with a flag until the password changes.
+    4. Audit existing tenants for users whose password still verifies against `"1"` (one-off script) and force a reset.
+  - **Web Forms Frontend Impact**: `Breaking Change` — the SystemAdmin tenant-creation UI must display or deliver the generated credentials. A must-change-password flow needs a login page branch.
+  - **Related**: SEC-DB02
+
+- [ ] **[SEC-D03]**: `OnlinePayment` is tenant-owned but has no `TenantId`; payment lookups by Guid ignore the tenant
+  - **Priority & Layer**: HIGH — Domain + Application
+  - **Files & Lines**: `Studio.Domain/Entities/OnlinePayment.cs` (derives `CreateableEntity`, no `TenantId`); `Studio.Application/Features/Transactions/Commands/OnlinePaymentSetResult/OnlinePaymentSetResultCommandHandler.cs` L19-100; `Features/ShortUrl/Commands/UrlClickCommandHandler.cs` L78; `Features/Transactions/Commands/CreateOnlinePayment/CreateOnlinePaymentCommandHandler.cs` L83
+  - **Problem Analysis**: An online payment belongs to a family and therefore to a tenant, but the entity has no tenant column, no query filter, and is invisible to `TenantIntegrityInterceptor`. `OnlinePaymentSetResultCommandHandler` (anonymous gateway callback) loads the payment by `Guid` only, writes `VerifyTime`, `VerifySuccess = true` and `VerifiedMessage` onto it (saved **before** the gateway verify), verifies with the **request tenant's** gateway settings, and on success creates a `Transaction { TenantId = currentTenant, FamilyId = onlinePayment.FamilyId }`. A callback replayed on another tenant's host therefore mutates a foreign tenant's payment row. A successful verify would also create a transaction in tenant B for tenant A's family, and the interceptor cannot detect it because `Transaction.TenantId` matches the scope. Needs confirmation: exploiting the transaction-creation path requires the other tenant's gateway to accept the authority (unlikely with different merchant ids), but the pre-verify state mutation is unconditional. This violates "every tenant-owned entity derives from BaseTenantEntity".
+  - **Exact Refactoring Plan**:
+    1. Change `OnlinePayment` to derive from `BaseTenantEntity`. Migration: add `TenantId`, backfill from `Families.TenantId`, add the FK/index and a query filter.
+    2. Set `TenantId` in `CreateOnlinePaymentCommandHandler` / `CustomerCreateOnlinePaymentCommandHandler`. The interceptor fills it from scope otherwise.
+    3. In `OnlinePaymentSetResultCommandHandler`, filter `x.Guid == guid && x.TenantId == tenantId`. Do not save `VerifySuccess = true` before the gateway result. Wrap the verify-then-transaction step in `ExecuteInTransactionAsync` with an app lock on the payment Guid so a double callback cannot create two transactions.
+    4. Add encapsulated domain methods `OnlinePayment.MarkVerifying(DateTime)` and `OnlinePayment.ApplyVerifyResult(...)` so the state machine lives in the entity (see DOM-03).
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[SEC-D04]**: `TenantContext.IsDemo` uses a hard-coded substring host check, and in "demo" the OTP is returned to the caller
+  - **Priority & Layer**: HIGH — Shared + Application
+  - **Files & Lines**: `Studio.Shared/Tenancy/TenantContext.cs` L15-28; consumer `Studio.Application/Features/Authentication/Commands/SendCustomerOTP/SendCustomerOTPCommandHandler.cs` L165-201
+  - **Problem Analysis**: `IsDemo` is true when the tenant's stored `Domain` merely *contains* `"localhost"` or `"stage.studiomanagement.ir"`. When it is true, `SendCustomerOTP` skips the SMS, fakes a successful send, and returns `"کد تأیید برای حالت دیباگ : {otpCode}"` in the response body. Any tenant row whose domain contains those substrings (a dev or stage tenant left in the production DB, or a domain such as `mylocalhoststudio.ir`) lets an anonymous caller log in as any customer of that tenant from a mobile number alone. Environment decisions are business and security rules hidden in a Shared DTO, with magic hosts, which breaks "Shared: no logic with side effects", the Options-pattern rule ("no hardcoded values") and "never return OTPs/tokens".
+  - **Exact Refactoring Plan**:
+    1. Remove `IsDemo` from `TenantContext`.
+    2. Add `OtpOptions { bool ReturnCodeInResponse; string[] DemoTenantDomains }` bound with `ValidateOnStart`, and allow `ReturnCodeInResponse` only when `IHostEnvironment.IsDevelopment()` (fail startup otherwise).
+    3. In `SendCustomerOTP`, use the option with an exact, normalized host comparison (`OriginHost.Normalize`). Never include the code in the response outside Development.
+    4. Add a unit test that a production environment never returns the code.
+  - **Web Forms Frontend Impact**: None (Internal refactor). Stage testers will need the option enabled in the stage config.
+  - **Merged duplicates**: also reported as SEC-A09.
+
+- [ ] **[SEC-F01]**: The invoice discount permission can be bypassed: no check without a project, no check on the absolute `DiscountPrice`, and no cap at 100%
+  - **Priority & Layer**: HIGH — Application (Invoices) / Security (authorization)
+  - **Files & Lines**: `Invoices/Commands/CreateInvoice/CreateInvoiceCommandHandler.cs` `Handle` L31-69, L106-113; `Invoices/Commands/UpdateInvoice/UpdateInvoiceCommandHandler.cs` L53-88, L123-130; `CreateInvoice/CreateInvoiceCommandValidator.cs` L13-14
+  - **Problem Analysis**: The max-discount check (`DataPermission.DiscountPercent`) runs only when `request.DiscountPercent > 0 && ProjectId != null && Role != Admin`. A Secretary (CoreStaffs) can:
+    - (a) create an invoice without `ProjectId` with any percent, including 100% and above;
+    - (b) send `DiscountPercent = 0, DiscountPrice = <whole sum>`, because the absolute discount is never permission-checked;
+    - (c) on Update, the check uses the stored `invoice.ProjectId`, so the same bypasses apply.
+
+    `SumDiscount` can exceed `SumPrice` and make `FinalPrice` negative, and the ledger gets a `BesPrice` credit larger than the invoice. Missing data-permission rows are treated as allowed (`Any(x => !x.CanView)` only checks existing rows). Business rules must live in Domain/Application (CLAUDE.md), and this one is incomplete.
+  - **Exact Refactoring Plan**:
+    1. Create a domain service `InvoiceDiscountPolicy.Validate(sumPrice, discountPercent, discountPrice, maxAllowedPercent)` that turns any absolute discount into an effective percent and compares it with the user's max. Return `Result.Forbidden` when it is exceeded.
+    2. Resolve `maxAllowedPercent` for non-admins even when `ProjectId` is null (use a tenant default permission or 0). Treat missing permission rows as deny.
+    3. Validator: `DiscountPercent` in [0,100]; `DiscountPrice >= 0`; at most one of the two > 0.
+    4. Domain invariant: `0 <= SumDiscount <= SumPrice + TaxPrice`.
+    5. Use the same policy from Create and Update (see APP-307).
+  - **Web Forms Frontend Impact**: Breaking Change — invoice create/edit requests that exceed the user's discount allowance (no project, or absolute discount) now fail with 403/400 instead of succeeding.
+
+- [ ] **[SEC-F02]**: Any Secretary can hard-delete any ledger row, including gateway-verified online payments and system invoice rows, with no audit
+  - **Priority & Layer**: HIGH — Application (Transactions) / Security (authorization)
+  - **Files & Lines**: `Transactions/Commands/DeleteTransaction/DeletePaymentCommandHandler.cs` `Handle` L7-17; `Studio.Api/Controllers/PayController.cs` `Delete` (class-level `CoreStaffs` = Admin, Secretary)
+  - **Problem Analysis**: `DeletePaymentCommand(id)` removes any `Transaction`, whatever its `PayRegard`. That includes `InvoicePrice`/`InvoiceDiscount` rows (wiping an invoice's debit while the invoice still exists) and rows with `OnlinePaymentId` (money actually received through the gateway). There is no ownership or business check and no change log. `Invoice/Delete` requires the `Admin` policy, but deleting the payment itself does not, which is inconsistent. The "not found" case returns `Result.Failed` rather than `Result.NotFound`.
+  - **Exact Refactoring Plan**:
+    1. Reject the delete for `PayRegard` in {InvoicePrice, InvoiceDiscount} (those are only changed through the invoice) and for `OnlinePaymentId != null`, with `Result.Conflict`/`Forbidden`.
+    2. Require an Admin policy for payment deletion (`[Authorize(Policy = "Admin")]`), or a dedicated `Finance.DeletePayment` policy.
+    3. Record an audit entry (who, amount, family) in the same transaction. Confirm soft delete is used (`Deleted` flag) and not a physical delete.
+    4. Return `Result.NotFound` for a missing id.
+  - **Web Forms Frontend Impact**: Breaking Change — Secretary users get 403 on `Pay/Delete`, and deleting system/online rows returns 409; the payment list page should hide the delete button for those rows.
+
+- [ ] **[SEC-F03]**: `WorkerCheckListDone` has no authorization and accepts any target step, bypassing all step-transition rules
+  - **Priority & Layer**: HIGH — Application (ProjectWorker) / Security
+  - **Files & Lines**: `ProjectWorker/Command/WorkerCheckListDone/WorkerCheckListDoneCommandHandler.cs` `Handle` L23-67
+  - **Problem Analysis**: `ChangeProjectWorkerStepCommandHandler` enforces assignment (`workerIds.Contains(UserId)`), `CanGoNext`/`CanGoPre`, and one-step-at-a-time. `WorkerCheckListDone` enforces none of these. Any DesignTeam/EditTeam user can post `{ProjectId, CurrentStep, TargetStep}` for any project and step. `CurrentStep` is never compared with the project's real step. When the checklist for `CurrentStep` is empty, `TrueForAll` returns true, so the project jumps straight to any `TargetStep`. Crash paths return 500: `request.Items.Single(...)` (L34) throws when an item is missing, `request.Items` null throws NRE, `SingleAsync` (L25) throws for an unknown project, and `steps.Single` (L65) throws for an invalid target step. The step is assigned (L42-47) before the target is validated against the user's allowed steps. The handler also returns `Result<ChangeProjectWorkerStepResult>.Failed` from a `Result` handler (L61).
+  - **Exact Refactoring Plan**:
+    1. Extract the transition rules from `ChangeProjectWorkerStepCommandHandler` into a reusable `ProjectStepTransitionPolicy` (assignment check, permissions, adjacency). Call it here before mutating.
+    2. Verify `request.CurrentStep == project.<Category>StepId` (or first step when null), else `Result.Conflict`. Verify `TargetStep` is the next permitted step.
+    3. Add a validator: `ProjectId > 0`, `Items` not null, `TargetStep > 0`. Use `FirstOrDefault` + `Result.Invalid` instead of `Single`.
+    4. Load the project with `FirstOrDefaultAsync` → `Result.NotFound`.
+  - **Web Forms Frontend Impact**: Breaking Change (behavioural) — requests that skip steps or come from non-assigned workers now return 400/403/409 on `ProjectWorker/*SetCheckListDone`.
+  - **Related**: SEC-D02
+
+- [ ] **[SEC-I03]**: Kavenegar sender puts the API key, phone and OTP text in the URL and does not URL-encode the message
+  - **Priority & Layer**: HIGH — Infrastructure (SMS)
+  - **Files & Lines**: `Studio.Infrastructure/Services/Sms/KavenegarSmsSender.cs` L16-36, L68-81, L97, L102
+  - **Problem Analysis**: The request is `GET v1/{apiKey}/sms/send.json?receptor=..&message=..`. At Information level the IHttpClientFactory `LogicalHandler` logs the full request URI, which contains the tenant's API key, the recipient phone and the OTP code. Production Serilog config is not committed; `appsettings.Development.json` sets `System: Warning`, so it is suppressed only in dev. This breaks CLAUDE.md "never log tokens/OTPs". The text is `HttpUtility.HtmlEncode`d instead of URL-encoded: `&` becomes `&amp;`, which splits the query string; `#` truncates the message; `+` becomes a space; recipients see entities like `&quot;`. `receiver`/`sender` are not escaped (parameter injection). `_logger.Error(JsonConvert.SerializeObject(result), "...", receiver)` passes JSON as the message template. Errors log full phone numbers. No `CancellationToken` reaches `GetAsync`/`ReadAsStringAsync`. `Failed(ex.Message)` / `StatusCode + content` flow into Result messages.
+  - **Exact Refactoring Plan**:
+    1. Use `POST v1/{key}/sms/send.json` with `FormUrlEncodedContent(receptor, sender, message)`, drop `HtmlEncode`, and pass `ct`.
+    2. Register a typed/named client with `RemoveAllLoggers()` (or a redacting handler) so URIs are not logged. Use `ILogger<KavenegarSmsSender>` with masked phone numbers (`09xx***1234`).
+    3. Return generic failure messages and log the details.
+    4. Ops: rotate tenant Kavenegar keys if production logs captured them.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+  - **Merged duplicates**: also reported as SEC-N04.
+
+- [ ] **[SEC-P02]**: `SaveCustomerReactions` IDOR: any customer can approve or reject photos of any project in the tenant
+  - **Priority & Layer**: HIGH — Application (authorization)
+  - **Files & Lines**: `Studio.Application/Features/Projects/Commands/SaveCustomerReactions/SaveCustomerReactionsCommandHandler.cs`, `Handle` lines 13-32
+  - **Problem Analysis**: The comment says "Verify customer is associated with the project family", but the code only checks that a `Person` with `Id == currentUser.UserId` exists. It never checks `project.Family.FatherId/MotherId == customerId`. A customer can loop over `ProjectId` values and post approvals or rejections for other families' media, which can trigger delivery or design workflows. CLAUDE.md requires authorization decisions in handlers based on validated credentials.
+  - **Exact Refactoring Plan**:
+    1. Load the project with `AnyAsync(p => p.Id == request.ProjectId && (p.Family.FatherId == customerId || p.Family.MotherId == customerId))` and return `Result.NotFound` (to avoid an enumeration oracle) when it does not match.
+    2. Apply the family `RequireSettlementForMediaApproval` rule here as well, as `GetCustomerProjects` does.
+    3. Reject duplicates and overlap between `Approved` and `Rejected` in the validator (see APP-110). Use `Distinct()` before the count comparison.
+    4. Stop setting `TenantId`, `CreationTime` and `CreatedById` by hand; the interceptors own them.
+  - **Web Forms Frontend Impact**: None (`CustomerPanel.aspx` only posts its own projects).
+
+- [ ] **[SEC-P03]**: `CreateProjectsForDaySchedules` data-permission check compares `ProjectProjectType.Id` (always 0), so the check is bypassed
+  - **Priority & Layer**: HIGH — Application (authorization)
+  - **Files & Lines**: `Studio.Application/Features/Projects/Commands/CreateProjectsForDaySchedules/CreateProjectsForDaySchedulesCommand.cs`, `Handle` lines 133-155 (`project.ProjectProjectTypes.Select(x => x.Id).Contains(x.RowId)`)
+  - **Problem Analysis**: For a new `ProjectProjectType`, `Id` is 0, so `projectTypeAccess` is always empty and a non-admin can create projects of types they are not allowed to use. The correct key is `ProjectTypeId` (= `schedule.PhotoTopicId`). The same `DataPermissions` query also runs again for every schedule inside the loop.
+  - **Exact Refactoring Plan**:
+    1. Before the loop, load the permissions once: `var denied = await uow.DataPermissions.Where(x => x.UserRoleId == userRoleId && x.Category == ProjectType && !x.CanView).Select(x => x.RowId).ToListAsync(ct)`.
+    2. Check `schedulesWithoutProject.Any(s => denied.Contains(s.PhotoTopicId))` and return `Result<string>.Forbidden(...)` before opening the transaction.
+    3. Extract a shared `IProjectTypePermissionChecker` used by Create, Update, Delete and this handler, so the logic cannot drift again (see SEC-P04).
+  - **Web Forms Frontend Impact**: None.
+
+- [ ] **[SEC-P04]**: Project data-permission checks are inconsistent and fail open: Update ignores the project's current types, and read/status endpoints have no check at all
+  - **Priority & Layer**: HIGH — Application (authorization)
+  - **Files & Lines**: `UpdateProjectCommandHandler.Handle` lines 75-108 (checks only `request.ProjectTypeIds`); `GetProjectQueryHandler.Handle` lines 131-153 (check commented out: "javad goft felan dastresie monshi check nashe"); `GetAllProjectsWithDetailQueryHandler`, `GetAllProjectsQueryHandler`, `ChangeProjectStatusCommandHandler`, `FailedProjectCommandHandler`, `CheckListDoneCommandHandler`, `ProjectSendMessageCommandHandler`, `SendRulesMessageCommandHandler`, `CreateProjectLogCommandHandler` (no check); `CreateProjectCommandHandler` lines 66-87, `DeleteProjectCommandHandler` lines 35-56.
+  - **Problem Analysis**: (a) Update validates only the *requested* types. A user without access to the project's *current* type can still edit it, for example by switching it to an allowed type. (b) Every check denies only when a `DataPermission` row exists with `CanView = false`. A missing row means allowed, which is how SEC-P01 and SEC-P03 become exploitable. Needs confirmation: is "no row = allowed" the intended product rule? (c) The same rule is copy-pasted in 4 handlers with different results: `Forbidden` in Create, `Failed` in Update and Delete (Delete returns `Result<long>.Failed` from a `Result` handler). Reads and status changes are not covered at all.
+  - **Exact Refactoring Plan**:
+    1. Create `IProjectAccessService.CanAccessProjectTypesAsync(IEnumerable<long> typeIds, ct)` and `CanAccessProjectAsync(projectId, ct)` in Application, returning a `Result` with `ErrorType.Forbidden`.
+    2. In Update, check the union of the existing `ProjectProjectTypes` and `request.ProjectTypeIds`.
+    3. Use the service in Get, ChangeStatus, Failed, CheckListDone, SendSms, SendRulesSms and CreateLog. Filter `GetAllProjectsWithDetail`/`GetAllProjects` with `!denied.Contains(type)` in SQL.
+    4. Decide with the owner between deny-by-default and allow-by-default, and document it in the tracker.
+  - **Web Forms Frontend Impact**: `Breaking Change` (behavioural) — restricted users will start getting 403/failed results or fewer rows on `ManageProject.aspx` and `AddEditProject.aspx`. JSON shape is unchanged.
+
+### Domain & Shared
+
+- [ ] **[DOM-01]**: Tenant-owned entities bypass `BaseTenantEntity` and/or lack query filters (tenant + soft delete)
+  - **Priority & Layer**: HIGH — Domain + Persistence
+  - **Files & Lines**:
+    - Carry `TenantId` but do not derive `BaseTenantEntity` (excluded from `TenantIntegrityInterceptor`): `Studio.Domain/Entities/AuthKey.cs`, `OTPRateLimit.cs`, `Permissions/Permission.cs`, `Setting.cs`, `ShortUrl.cs`, `ViewFamily.cs` (read-only view, acceptable).
+    - Tenant-owned children with no `TenantId` at all: `Invoices/InvoiceChange.cs`, `Projects/ProjectDesc.cs`, `Projects/ProjectProjectType.cs`, `ShiftSchedules/StudioWorkShift.cs`, `ShiftSchedules/StudioWorkShiftStaff.cs` (plus `ProjectCheckListItem` in SEC-D02 and `OnlinePayment` in SEC-D03).
+    - `BaseEntity`, but no filter in `StudioDbContext.QueryFilters.cs`: `Projects/CustomerFileReaction.cs`, `Notification.cs` (SEC-D01).
+    - Filter present but missing `Deleted == false`: `NotificationTemplate` (it is a `BaseEntity`, and `SoftDeleteInterceptor` turns `Remove()` into a soft delete).
+  - **Problem Analysis**: The CLAUDE.md rule "Every tenant-owned entity derives from BaseTenantEntity" is not met, so the write-side guard (`TenantIntegrityInterceptor`, which iterates `Entries<BaseTenantEntity>()`) is silently skipped for these types. Reads depend on every handler remembering a manual predicate, and several do not:
+    - `ValidateCaptcha` / `SendCustomerOTP` load `AuthKeys` by Id only (a captcha issued for tenant A is usable on tenant B).
+    - `SendCustomerOTP` loads `OTPRateLimits` by mobile only (rate limits are shared across tenants).
+    - `GetAllWorkerDesc` loads `ProjectDescs` by `ProjectId` only.
+    - `SaveCustomerReactions` "deletes" reactions with `Deleted = true`, but with no soft-delete filter `GetCustomerProjectsQueryHandler` L69 still loads them; the load is also wasted, because its consumer is commented out.
+    - `NotificationTemplate` rows soft-deleted through `Remove()` stay visible.
+  - **Exact Refactoring Plan**:
+    1. Make `AuthKey`, `OTPRateLimit`, `Permission`, `Setting` and `ShortUrl` derive from `BaseTenantEntity`. They already have `TenantId`/`Id`/`CreationTime`; `Setting.Id` is `int` and `Permission`'s id is already `long`, so introduce a `BaseTenantEntity<TKey>` if needed. Remove the duplicated properties. Migration: only the `CreatedById` columns are new, where missing; use a default of the admin id.
+    2. Add a `TenantId` column (backfilled from the parent) plus a filter to `InvoiceChange`, `ProjectDesc`, `ProjectProjectType`, `StudioWorkShift` and `StudioWorkShiftStaff`, or document them as owned children that are only reachable through a filtered aggregate root and remove their top-level `DbSet`s from `IStudioUnitOfWork` (MAJ-01 direction).
+    3. Add filters: `CustomerFileReaction` (`TenantId && !Deleted`), `AuthKey`/`ShortUrl`/`Permission` (`TenantId`). Change `NotificationTemplate` to `TenantId && !Deleted`. Keep `OTPRateLimit` anonymous, but add `TenantId` to its lookup.
+    4. Remove the dead `customerFeedbacks` query in `GetCustomerProjectsQueryHandler`, or restore its use with the `!Deleted` filter.
+    5. Extend `TenantIntegrityInterceptor` tests with one case per newly covered type.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+  - **Merged duplicates**: also reported as PERSIST-10.
+
+### Application — Core, Auth, Users, Roles, Tenants
+
+- [ ] **[APP-001]**: `ProjectActivityLogger.LogAsync` calls `SaveChangesAsync` itself: it commits half-finished handler state and swallows failures
+  - **Priority & Layer**: HIGH — Application (Services)
+  - **Files & Lines**: `Studio.Application/Services/Logging/ProjectActivityLogger.cs` (lines 18-28). Used by `Features/Projects/Commands/ChangeProjectStatus/ChangeProjectStatusCommandHandler.cs` (lines 20, 27, 42, 46), `Features/ProjectWorker/Command/ChangeStep/ChangeProjectWorkerStepCommandHandler.cs` (lines 29, 35, 44, 93, 105, 117, 190, 196, 205) and `Features/Projects/Commands/CreateProjectLog/CreateProjectLogCommandHandler.cs`.
+  - **Problem Analysis**: The logger shares the request's scoped UoW and calls `SaveChangesAsync`. This flushes whatever the calling handler has already tracked. In `ChangeProjectStatus`, `project.StatusId` is set first; if the handler's save fails, the "failure" log re-saves the same failing change set. In `ChangeProjectWorkerStep` line 35, the "remove worker" success log is committed before the removal runs. "Project not found" paths insert a `ProjectLog` whose `ProjectId` does not exist, which fails the FK. The returned `Result` is ignored and the broken `ProjectLog` stays tracked, so the next save in the scope fails too. It also uses `DateTime.Now`. This breaks CLAUDE.md: "One command = one transaction = one SaveChangesAsync", and no helpers with hidden side effects.
+  - **Exact Refactoring Plan**:
+    1. Change `IProjectActivityLogger` to only *stage* the log (`uow.ProjectLogs.Add(...)`), with no save. The handler's own single `SaveChangesAsync`/`ExecuteInTransactionAsync` commits it.
+    2. For failure audit logs that must persist even when the command fails, write them through a separate short-lived scope (`IServiceScopeFactory`) or Dapper insert, after the main UoW is rolled back or cleared.
+    3. Do not log "not found" against a non-existent `ProjectId` (use a structured `ILogger` warning instead).
+    4. Update the three callers, and move the "remove worker" log after a successful removal.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[APP-002]**: `UserDataPermissionsQuery` ignores `Category`, so permissions from other categories show up (and break the save)
+  - **Priority & Layer**: HIGH — Application (Users / DataPermission)
+  - **Files & Lines**: `Features/Users/Queries/UserDataPermissions/UserDataPermissionsQueryHandler.cs` lines 35-45 and 55.
+  - **Problem Analysis**: `DataPermissions` are filtered only by `UserRoleId`. `ProjectStatus` ids (own table) and `Item` ids (ProjectType/DesignerSteps/EditorSteps/AlbumSteps) come from different sequences, so `RowId` collides; for the first tenants this is certain (status ids 1..6, item ids 1..n). The screen then shows another category's flags and `Id`. If one role has two rows with the same `RowId`, `SingleOrDefault` throws `InvalidOperationException` (500). The wrong `Id` is posted back to `AssignDataPermission`, which loads only that category's rows and hits the `Remove(null)` bug (APP-003). The `SingleOrDefault` inside the loop is also O(n·m).
+  - **Exact Refactoring Plan**:
+    1. Map `request.PermissionCategory` and add `&& x.Category == request.PermissionCategory.Value` to the query. Return `Result.Invalid` when the category is null (add a validator).
+    2. Short-circuit to an empty list when `UserRoleId` is null instead of the `request.UserRoleId != null &&` predicate.
+    3. Build a `Dictionary<long, …>` by `RowId` (`ToDictionaryAsync`) instead of `SingleOrDefault` in the loop.
+    4. Add a unique index `(TenantId, UserRoleId, Category, RowId)` on `DataPermission` (filtered `Deleted = 0`) with a migration, after de-duplicating existing rows.
+  - **Web Forms Frontend Impact**: None (Internal refactor) — same JSON shape, correct data.
+  - **Related**: PERSIST-11
+
+- [ ] **[APP-003]**: `AssignDataPermissionCommandHandler` calls `Remove(null)` and does not de-duplicate inserts
+  - **Priority & Layer**: HIGH — Application (DataPermission)
+  - **Files & Lines**: `Features/DataPermission/Commands/AssignDataPermission/AssignDataPermissionCommandHandler.cs` lines 33-40 and 17-30; `AssignDataPermissionCommandValidator.cs` line 19.
+  - **Problem Analysis**: `if (permission == null) { uow.DataPermissions.Remove(permission); continue; }` always throws `ArgumentNullException` when the client posts an `Id` that is not in this user-role/category: a stale id, another category's id (see APP-002), or another tenant's id. The whole request fails with 500 and nothing is saved. Rows with `Id == null` are added even when a row for the same `RowId` already exists, which creates duplicates. The validator dereferences `Data` without a null check (`list.Any`), so it throws an NRE (500) instead of returning a 400. `UserRoleId` ownership is not checked (see SEC-A04).
+  - **Exact Refactoring Plan**:
+    1. Replace the branch with `return Result.NotFound("...")`, or skip unknown ids. Never call `Remove(null)`.
+    2. For `Id == null` items, upsert by `RowId` against the loaded `permissions` list.
+    3. Validator: `RuleFor(x => x.Data).NotNull()`, `RuleForEach(x => x.Data)` with `DiscountPercent` in the range 0..100 and at most 2 decimals, `RuleFor(x => x.UserRoleId).GreaterThan(0)`, and `RowId > 0`.
+    4. Verify that `UserRoleId` exists in the tenant (`Result.NotFound`).
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[APP-004]**: Tenant creation is not atomic: a failed seed leaves an active tenant with no admin that can never be re-created
+  - **Priority & Layer**: HIGH — Application (Tenants)
+  - **Files & Lines**: `Features/Tenants/Commands/CreateTenant/CreateTenantCommandHandler.cs` lines 11-39; `Features/Tenants/SeedData/TenantCreatedSeedData.cs` lines 140-204.
+  - **Problem Analysis**: The `Tenant` row is committed with its own `SaveChangesAsync` (`Active = true`). Seeding then runs in a separate transaction. If seeding fails, the tenant stays active with no users, settings or items, and a retry is rejected by the "Duplicate DomainName" check. Seeding uses exceptions for control flow (`throw new Exception("Seeding failed:" + result.Message)`). After the inner `RollbackAsync`, the `catch` rolls back again on a completed transaction, which can throw and hide the original error. The DB message is embedded in the exception text. `SetProjectTypeDefaultNotificationTemplateAsync` re-queries the same base template inside the loop and saves once per project type (N+1, 7 extra saves). The duplicate-domain check is check-then-insert, does not normalize case, `www.` or scheme, and returns `Result.Failed` instead of `Conflict`. The scoped UoW stays switched (`UseTenant`) for the rest of the request. This breaks CLAUDE.md: one command = one transaction; DB-enforced invariants; no exceptions for control flow.
+  - **Exact Refactoring Plan**:
+    1. Wrap the whole handler in `uow.ExecuteInTransactionAsync`. Insert the tenant, `UseTenant(tenant.Id)`, stage all seed entities, and save once (or twice inside the same transaction for the template links).
+    2. Make `InsertAllAsync` return `Result` (no `throw`, no own transaction, no double rollback).
+    3. Load the base `ProjectRules` template once before the loop and link through navigation (`projectType.NotificationTemplate = clone`), so no per-item save is needed.
+    4. Normalize `DomainName` (lower-case, strip scheme, `www.`, trailing slash, matching `ITenantDirectory`) and add a unique index on `Tenant.DomainName` with a migration. Map duplicates to `Result.Conflict`.
+    5. Invalidate the `ITenantDirectory`/CORS cache after creation (Needs confirmation: whether the cache already expires quickly).
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+### Application — Projects & Project Statuses
+
+- [ ] **[APP-100]**: `UpdateProject` changes `ProjectTimes` while iterating it, so removing a time always throws (500)
+  - **Priority & Layer**: HIGH — Application
+  - **Files & Lines**: `Studio.Application/Features/Projects/Commands/UpdateProject/UpdateProjectCommandHandler.cs`, `Handle`, lines 147-151 (`foreach (var oldTime in project.ProjectTimes) { if (...) project.ProjectTimes.Remove(oldTime); }`)
+  - **Problem Analysis**: EF materializes the `ICollection<ProjectTime>` navigation as a `HashSet`. Removing an element while enumerating that same collection throws `InvalidOperationException: Collection was modified`. Any edit that deletes a session/time from a project therefore fails with a 500. The ProjectTypes loop just above does it correctly with `.ToList()`. Also, when the request sends an empty `ProjectTimes` list, the whole block is skipped, so the last remaining time can never be removed.
+  - **Exact Refactoring Plan**:
+    1. Replace the loop with `foreach (var oldTime in project.ProjectTimes.Where(o => newTimes.All(n => n.Id != o.Id)).ToList()) project.ProjectTimes.Remove(oldTime);`.
+    2. Run the removal even when `request.ProjectTimes` is empty, if the intended rule is that a project may have zero times; otherwise add a validator rule requiring at least one time.
+    3. Replace `project.ProjectTimes.Single(x => x.Id == newTime.Id)` (line 160) with a lookup that returns `Result.Invalid` when the id does not belong to this project (it currently returns a 500).
+    4. Add a unit test that removes one of two times.
+  - **Web Forms Frontend Impact**: None (internal fix; the AddEditProject page starts working when a time is removed).
+
+- [ ] **[APP-101]**: `UpdateProject` uses `SetValues` from freshly built entities, which wipes `ProjectTime.ScheduleId` and rewrites the creation audit of times and children
+  - **Priority & Layer**: HIGH — Application / Persistence (data loss)
+  - **Files & Lines**: `UpdateProjectCommandHandler.Handle` lines 162-181 (`uow.ChangeValues(oldTime, newTime)` and `SyncCollection(..., (o, n) => uow.ChangeValues(o, n))`); `Studio.Infrastructure.Persistence/UnitOfWork/StudioUnitOfWork.cs` `ChangeValues` (`Entry(old).CurrentValues.SetValues(new)`); `Commands/Shared/ProjectTimeBuilder.cs` (does not set `ScheduleId`, `CreationTime`, `CreatedById`); `Studio.Infrastructure.Persistence/Interceptors/CreationInfoInterceptor.cs` (sets CreationTime/CreatedById for any entry with `CreatedById == 0`, whatever its state).
+  - **Problem Analysis**: `SetValues` copies every scalar property from the new instance onto the tracked one. The builder leaves `ScheduleId = null`, `CreationTime = default` and `CreatedById = 0`. On every update where a time differs, `ProjectTime.ScheduleId` is cleared, so the link that `CreateProject` and online booking create between a time and its schedule is lost. `CreatedById` becomes 0, and `CreationInfoInterceptor` then overwrites CreationTime and CreatedById with "now / current editor" on these *Modified* rows. That corrupts the audit trail for times, staff, photos, videos, equipment and albums. Any other column not mapped by the builder is reset in the same way. `ProjectTime.Equals` compares child entities by reference, so it is always false and this path runs on every save.
+  - **Exact Refactoring Plan**:
+    1. Stop using `SetValues` with whole entities. Add domain methods (`ProjectTime.UpdateDetails(...)`, `ProjectStaff.Update(fee)`, …) that assign only the editable fields, or pass a DTO or dictionary limited to the editable properties.
+    2. If `ChangeValues` stays, mark `Id`, `TenantId`, `ProjectId`, `ScheduleId`, `CreationTime`, `CreatedById`, `Deleted*` as `IsModified = false` after `SetValues`.
+    3. Fix `CreationInfoInterceptor` to act only on `EntityState.Added`. This is cross-scope; note it in the tracker.
+    4. Remove or replace the `ProjectTime.Equals`/`GetHashCode` override on the EF entity. Equality on an entity with mutable fields is fragile.
+    5. Add a test: create a project with a schedule, edit a time's hall, then assert `ScheduleId` and `CreationTime` are unchanged.
+  - **Web Forms Frontend Impact**: None (internal fix).
+  - **Related**: PERSIST-03
+
+- [ ] **[APP-102]**: `GetProject` never fills `ProjectTypeId`, `DesignerId`, `EditorId`, `AlbumDesignerId`, so `HasRule` and every `Show*Steps` flag are always false
+  - **Priority & Layer**: HIGH — Application (functional bug)
+  - **Files & Lines**: `Studio.Application/Features/Projects/Queries/GetProject/GetProjectQueryHandler.cs` lines 43-97 (VM initializer), 157-167 (`uow.Items.Where(x => x.Id == project.ProjectTypeId)`), 254-291; `GetProjectVM.cs`
+  - **Problem Analysis**: After the multi-type refactor (`ProjectTypeIds`), `project.ProjectTypeId` stays 0, so `projectTypeRule` is always null and `HasRule = false`. The whole "rules" section (template, SMS sent by, agreed by) is dead code. `DesignerId`, `EditorId` and `AlbumDesignerId` are never assigned either, so `ShowDesignerSteps`, `ShowEditorSteps` and `ShowAlbumDesignerSteps` are never true. The frontend uses both: `assets/js/project-registration.js` `if (!d.hasRule) …` and `if (d.showDesignerSteps)`. `TagIds` and `ScheduleId` are also never filled. Separately, "rule SMS sent" is detected as *any* successful notification for the project (debt SMS included), here and in `Specifications` `WhereRulesSmsSent`.
+  - **Exact Refactoring Plan**:
+    1. Compute the rules per type over `ProjectTypeIds` (`uow.Items.Where(x => typeIds.Contains(x.Id) && x.Active && x.Desc != null)`); set `HasRule` if any exist.
+    2. Derive the designer, editor and album-designer flags from the time children (`Photos.Any(p => p.DesignerId != null)`, etc.), or drop those VM fields and compute the `Show*` flags directly.
+    3. Find the rule SMS by `TemplateId == rule.NotificationTemplateId` (or a Notification type), not by any notification.
+    4. Fill `TagIds` and `ScheduleId`, or remove them from the VM.
+  - **Web Forms Frontend Impact**: None (the JSON shape is unchanged; `AddEditProject.aspx` starts showing the rules and steps panels as intended).
+
+- [ ] **[APP-103]**: `GetAllProjectsWithDetail` `RulesSmsNotSent` filter is inverted (returns projects whose SMS *was* sent)
+  - **Priority & Layer**: HIGH — Application
+  - **Files & Lines**: `GetAllProjectsWithDetailQueryHandler.BuildFilteredQuery` lines 132-135; `Studio.Application/Specifications/*` `WhereRulesSmsSent`/`WhereRulesNotAgreed`
+  - **Problem Analysis**: `else if (r.RulesSmsNotSent) q = q.WhereRulesSmsSent(uow);` applies the *sent* predicate. The `ManageProject.aspx` checkbox `filter_RulesSmsNotSent` shows the opposite set. As noted in APP-102, "sent" also matches any notification, not only the rules SMS.
+  - **Exact Refactoring Plan**:
+    1. Add `WhereRulesSmsNotSent` (`!uow.Notifications.Any(...)`) and use it.
+    2. Restrict both predicates to the rules template, notification type or `ShortUrlTypes.RulesAcceptance`.
+    3. Add a unit test on the specifications.
+  - **Web Forms Frontend Impact**: None (the filter starts returning the correct rows).
+
+- [ ] **[APP-104]**: Schedule linking in `CreateProject` and `CreateProjectsForDaySchedules` has no ownership/state checks and no lock, so a schedule can be hijacked or get two projects
+  - **Priority & Layer**: HIGH — Application (race / business rule)
+  - **Files & Lines**: `CreateProjectCommandHandler.PersistAsync` lines 158-181; `CreateProjectsForDaySchedulesHandler.Handle` lines 56-62, 84-180
+  - **Problem Analysis**: `PersistAsync` sets `schedule.ProjectId = project.Id` without checking that `schedule.ProjectId == null`, `!schedule.IsCanceled`, or `schedule.FamilyId == request.FamilyId`. Any `ScheduleId` (even another family's, already linked) is re-pointed to the new project. The day-batch handler reads "schedules without project", then inserts, with no lock. Two concurrent runs, or a run concurrent with `CreateProject`, both link the same schedules and create duplicate projects. No DB constraint prevents it. CLAUDE.md: "Check-then-act on shared resources runs under a lock in a transaction" (`AcquireExclusiveLockAsync`).
+  - **Exact Refactoring Plan**:
+    1. In both handlers, inside the transaction, call `uow.AcquireExclusiveLockAsync($"schedule-project:{tenantId}:{hallId}:{date}")` (or per schedule), then re-query with `ProjectId == null && !IsCanceled`.
+    2. In `CreateProject`, return `Result.Conflict` if the schedule already has a project, and `Result.Invalid` if its family differs from the request or it is canceled.
+    3. Optionally add a filtered unique index on `Schedule.ProjectId` (migration) as the DB-level invariant.
+  - **Web Forms Frontend Impact**: None (new conflict messages only in the edge cases).
+
+- [ ] **[APP-105]**: `CreateProjectsForDaySchedules`: manual transaction rolls back after commit, leaks `ex.Message`, and runs N+1 queries per schedule
+  - **Priority & Layer**: HIGH — Application (transaction / perf)
+  - **Files & Lines**: `CreateProjectsForDaySchedulesCommand.cs` `Handle` lines 80-210
+  - **Problem Analysis**: (a) Domain events are dispatched inside the same `try` after `CommitAsync`. If a handler throws (see APP-111), the `catch` calls `RollbackAsync` on a committed transaction, which throws again. Otherwise the user gets `Result.Failed(ex.Message)` although the projects were created, and raw exception text reaches the client (CLAUDE.md: "Never return exception.Message"; "Exceptions … converted … by a single global IExceptionHandler"). (b) It uses `BeginTransactionAsync` plus two `SaveChangesAsync` per schedule instead of `ExecuteInTransactionAsync` (drift from CreateProject / CRIT-07). (c) For every schedule, the shift list (`StudioWorkDays…SelectMany(Shifts)`) and `DataPermissions` are queried again, and `hasShiftToday` duplicates the same query. (d) After commit, `uow.Projects.Where(projectIds…)` re-queries entities that are already tracked.
+  - **Exact Refactoring Plan**:
+    1. Load the shifts with staff once before the loop. Load the permissions once (see SEC-P03).
+    2. Add all projects through navigations (`schedule.Project = project`, deposits `Project = project`) and call `ExecuteInTransactionAsync` with **one** `SaveChangesAsync`.
+    3. Dispatch events after the transaction call returns, outside any rollback path, using the in-memory project list.
+    4. Remove the `try/catch(Exception)`; let the global handler deal with infrastructure failures.
+  - **Web Forms Frontend Impact**: None.
+
+- [ ] **[APP-106]**: Project status state machine is inconsistent across `FailedProject` and `ChangeProjectStatus`
+  - **Priority & Layer**: HIGH — Application / Domain (business rule)
+  - **Files & Lines**: `FailedProject/FailedProjectComnandHandler.cs` lines 22-41; `ChangeProjectStatus/ChangeProjectStatusCommandHandler.cs` lines 13-47
+  - **Problem Analysis**: (a) `FailedProject` with `IsFailed = false` (un-fail) still sets `StatusId` to the FailedFinished status, while setting `IsFailed = false` and `FailedReasonId = null`: an inconsistent state. (b) `ChangeProjectStatus` can move a project *into* FailedFinished without a reason, or out of it without clearing `IsFailed`/`FailedReasonId`. Afterwards `FailedProject` says "already failed" forever. It can also move to an inactive status, and it has no transition rules (for example SuccessFinished with an open debt). (c) Both use `SingleAsync` on the status lookup. A wrong or foreign `StatusId`, or a tenant without a FailedFinished status, gives `InvalidOperationException` → 500 instead of `Result.NotFound/Invalid`. (d) `ChangeProjectStatus` writes an activity log row for a project id that does not exist, and logs a not-found as `Result.Failed`. Business rules belong in the Domain entity (CLAUDE.md "Separation of concerns").
+  - **Exact Refactoring Plan**:
+    1. Add `Project.ChangeStatus(ProjectStatus target)`, `Project.MarkFailed(reasonId, desc, failedStatus)` and `Project.ReopenFromFailed(status)` domain methods that enforce the invariants.
+    2. Un-fail: move to a caller-supplied (or first-priority) status, not FailedFinished.
+    3. ChangeStatus: reject FailedFinished (use `/Project/Failed`) and inactive statuses; when leaving FailedFinished, clear the failed fields.
+    4. Replace `SingleAsync` with `SingleOrDefaultAsync` plus `Result.NotFound`. Add validators (`Id > 0`, `StatusId > 0`, `Desc` max length).
+  - **Web Forms Frontend Impact**: None for the current `ManageProject.aspx` flows (they always send `isFailed: true`). Dragging a card onto the "failed" column through ChangeStatus would start returning a validation message.
+
+### Application — Schedules, Shifts, Holidays, Families
+
+- [ ] **[APP-200]**: Un-cancelling a schedule re-occupies a slot without lock/availability check and sends a "cancelled" SMS
+  - **Priority & Layer**: HIGH — Application
+  - **Files & Lines**: `Studio.Application/Features/Schedules/Commands/CancelSchedule/CancelScheduleCommandHandler.cs` (`Handle`, L25-64); `Events/CancelScheduleEventHandler.cs`
+  - **Problem Analysis**: `CancelScheduleCommand(IsCanceled=false)` restores a cancelled schedule. Cancelled schedules are excluded by `ScheduleAvailability.Overlapping`, so the slot may already have been rebooked; restoring it is a "move into a slot" path that bypasses `ScheduleBookingLock` + `IsSlotTakenAsync`/`FamilyHasOverlapAsync` → double booking (CRIT-06 regression on this path). On restore it also overwrites `CancelTime`/`CanceledById`, keeps the old `CancelCauseId` when sent, and still raises `CancelScheduleEvent` → cancel SMS sent and reminder deleted on a *restore*. Also loads the row twice (second query for `Family.Title`) and uses `DateTime.Now`.
+  - **Exact Refactoring Plan**: 1. Split into `CancelScheduleCommand` and `RestoreScheduleCommand` (or branch explicitly). 2. Restore path: `BeginTransactionAsync` → `AcquireExclusiveLockAsync(ScheduleBookingLock.For(tenant, schedule.Date))` → `IsSlotTakenAsync`/`FamilyHasOverlapAsync(excludeScheduleId)` → `Result.Conflict` on overlap → clear cancel fields → commit → raise a restore/`CreateScheduleEvent` (re-create reminder). 3. Raise `CancelScheduleEvent` only on actual cancel. 4. Project `Family.Title` in the initial load; return `Result.NotFound` when missing.
+  - **Web Forms Frontend Impact**: None (Internal refactor) — same route/shape; restore may now return a conflict failure.
+
+- [ ] **[APP-201]**: UpdateSchedule validates against the requested hall but never changes the schedule's hall, and the working-hours check is inverted
+  - **Priority & Layer**: HIGH — Application
+  - **Files & Lines**: `Studio.Application/Features/Schedules/Commands/UpdateSchedule/UpdateScheduleCommandHandler.cs` (`Handle`: L41-42 `IsSlotTakenAsync(..., request.HallId, ...)`, L92 `if (isShiftValidated)`, L139 `//schedule.HallId = request.HallId;`, L223-224 `locationId.Value` / `request.HallId.Value`)
+  - **Problem Analysis**: (1) Overlap is checked for `request.HallId` while `schedule.HallId` is left unchanged (assignment commented out), so a reschedule is validated against the wrong hall and can double-book the schedule's real hall. (2) `CreateSchedule` applies tenant work hours/slot interval when **no** shift matched (`if (!isShiftValidated)`); Update has `if (isShiftValidated)` — the global hours are applied only after a shift already validated (can wrongly reject valid shift times) and never when no shift exists. Handler drift (MIN-04 claimed shared rules). (3) When a `ProjectId` is set and no `ProjectTime` exists, `locationId.Value` / `request.HallId.Value` throw `InvalidOperationException` for hall-less schedules → 500. (4) `SingleAsync(x => x.Id == request.Id)` throws instead of `Result.NotFound`.
+  - **Exact Refactoring Plan**: 1. Decide the rule: either persist `schedule.HallId = request.HallId` (and recompute `LocationId`) or validate against `schedule.HallId`; load the schedule first. 2. Extract the shift/work-hours validation from Create into one method in `ScheduleAvailability` (e.g. `ValidateWorkingTimeAsync`) and call it from Create, Update and CreateApointment. 3. Guard the ProjectTime creation when `HallId` is null. 4. `FirstOrDefaultAsync` + `Result.NotFound`. 5. Unit tests for hall change and no-shift-configured cases.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[APP-202]**: Rescheduling moves the reminder to AFTER the appointment, and the change is usually never saved
+  - **Priority & Layer**: HIGH — Application
+  - **Files & Lines**: `Studio.Application/Features/Schedules/Commands/UpdateSchedule/UpdateScheduleCommandHandler.cs` (L275-294); compare `Events/CreateScheduleEventHandler.cs` `GetNotificationScheduleAsync` L149
+  - **Problem Analysis**: Creation sets `SendAt = scheduleTime.AddHours(SendHoursToEvent * -1)`; update sets `SendAt = scheduleTime.AddHours(notificationTemplate.SendHoursToEvent)` — sign flipped, so the reminder fires N hours after the session. The edit happens after `transaction.CommitAsync` and no `SaveChangesAsync` follows; it is only persisted by accident if the time-change event handler later saves a notification (SMS path active). Otherwise the reminder keeps the old time. A schedule that had no reminder (e.g. no time before) never gets one. Also `isScheduleTimeChanged` ignores `Duration` changes.
+  - **Exact Refactoring Plan**: 1. Move reminder recalculation inside the transaction before the single `SaveChangesAsync`. 2. Put the `SendAt` calculation in one place (domain method on `NotificationSchedule`, e.g. `Reschedule(DateTime eventTime, int hoursBefore)`) used by create and update. 3. Create the reminder when missing. 4. Unit test: reminder after reschedule equals event time minus `SendHoursToEvent`.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[APP-203]**: Zero/negative durations and unparseable times skip the overlap check → double booking
+  - **Priority & Layer**: HIGH — Application (validators)
+  - **Files & Lines**: `Schedules/Commands/CreateSchedule/CreateScheduleCommandValidator.cs`; `CreateSchedule/CreateScheduleCommandHandler.cs` L30-34; `UpdateSchedule/UpdateScheduleCommandHandler.cs` L30-34; `CreateApointment/CreateApointmentValidator.cs`; `ScheduleAvailability.Overlapping` (`x.Time < end && x.EndTime > start`); `Persistence/Configuration/ScheduleConfig.cs` (`EndTime` computed `CAST(... AS time)`)
+  - **Problem Analysis**: No validator checks `Duration > 0`, `Time` format or the date. With `Duration = 0` the request range is empty (`end == start`), so a booking exactly at an existing schedule's start (`x.Time == start`, not `< start`) is not seen → same-slot double booking; negative durations behave the same. `TimeSpan.TryParse` failure (e.g. Persian digits, "10.30") silently stores a schedule with no time and skips every availability check; `TimeSpan.TryParse("10")` yields 10 days. Bookings crossing midnight get a wrapped `EndTime` (computed `time`), so overlaps are missed and `requestEnd > 24h` overflows the `time(0)` parameter. An invalid date makes `persianDate.MiladiDate.Value` throw (500) after the lock is taken. The public `CreateApointment` also has no work-hours/shift/holiday/past-date checks.
+  - **Exact Refactoring Plan**: 1. Validators (Create/Update/CreateApointment): `Duration` in (0, 24h], `Time` matches `^\d{2}:\d{2}$` and parses with `TimeSpan.TryParseExact("hh\:mm")`, `Time + Duration <= 24:00`, `Date` valid via `PersianDate.IsValidDate`, not in the past for the public endpoint. 2. Handler: return `Result.Invalid` when time is given but unparseable, not a silent null. 3. Apply the shared working-time validation (APP-201) to CreateApointment. 4. Tests for zero-duration and boundary overlaps.
+  - **Web Forms Frontend Impact**: None (Internal refactor) — invalid payloads now get 400 instead of being saved.
+
+- [ ] **[APP-204]**: Post-commit failures are reported as failures (or crash on rollback) although data was committed; exception text returned to clients
+  - **Priority & Layer**: HIGH — Application
+  - **Files & Lines**: `Schedules/Commands/CreateApointment/CreateApointmentHandler.cs` L184-244 (`catch (Exception ex) { await transaction.RollbackAsync(ct); return Failed(ex.Message); }` wraps dispatch after `CommitAsync`); `Families/Commands/CreateFamilyWithDetails/CreateFamilyWithDetailsCommandHandler.cs` L224-234; `Families/Commands/UpdateFamilyWithDetails/UpdateFamilyWithDetailsCommandHandler.cs` L230-233; `Families/Events/FamilyRegisterEventHandler.cs` L25-27 (`SingleAsync` on template key)
+  - **Problem Analysis**: Domain events are dispatched after commit but inside the `try`. Any exception from an event handler (e.g. `FamilyRegisterEventHandler` `SingleAsync` when the tenant has no welcome template, SMS/DB errors, cancellation) lands in `catch`: CreateApointment calls `RollbackAsync` on an already-committed transaction (throws → unhandled 500), CreateFamilyWithDetails returns `Failed(ex.Message)` for a family that exists — the user retries and gets "duplicate mobile". All three handlers return raw `ex.Message` (e.g. "Sequence contains more than one element"), violating "never return exception.Message" and "no exceptions for control flow". Same issue already noted under MAJ-02 (outbox) — this is the concrete per-handler impact.
+  - **Exact Refactoring Plan**: 1. Remove the broad `catch` blocks; let unexpected exceptions reach the global `IExceptionHandler`. 2. Dispatch events outside the transaction scope and swallow+log handler failures (or move to outbox, MAJ-02) so a committed write always returns `Ok`. 3. `FamilyRegisterEventHandler`: `FirstOrDefaultAsync` and return when no template. 4. Prefer `uow.ExecuteInTransactionAsync` over manual begin/rollback.
+  - **Web Forms Frontend Impact**: None (Internal refactor) — error messages become generic ProblemDetails text.
+
+- [ ] **[APP-205]**: Duplicate-mobile protection is broken on family update and missing at DB level, which breaks online booking for that mobile
+  - **Priority & Layer**: HIGH — Application / Persistence
+  - **Files & Lines**: `Families/Commands/UpdateFamilyWithDetails/UpdateFamilyWithDetailsCommandHandler.cs` L19-33, L81-95; `CreateFamilyWithDetails/CreateFamilyWithDetailsCommandHandler.cs` L29-43, L70-83; `Schedules/Commands/CreateApointment/CreateApointmentHandler.cs` L66-70 (`SingleOrDefaultAsync` by mobile); `Persistence/Configuration/PersonConfig.cs` (no index on `Mobile`); `Shared/Extentions/PhoneExtentions.IsValidMobile`
+  - **Problem Analysis**: Update runs the check only when `request.Father.Id.HasValue` (a newly added parent with an existing mobile passes), selects `x.FatherId` even when the match was on `Mother.Mobile` (wrong person compared), does not exclude the current family, and compares `long?` with `0`. Create is check-then-insert without a lock or unique index (race). `IsValidMobile` only checks `StartsWith("09") && Length == 11` (accepts non-digits, no Persian-digit/`+98` normalization), so the same number can be stored in different forms. Once two families share a mobile, `CreateApointment`'s `SingleOrDefaultAsync` throws → online booking fails for that customer (ex.Message leaked, see APP-204).
+  - **Exact Refactoring Plan**: 1. Normalize mobiles (Persian/Arabic digits → ASCII, `+98`/`0098` → `0`) in one Shared helper used by validators and handlers; regex `^09\d{9}$`. 2. Update: `AnyAsync(p => p.Mobile == m && p.Id != request.X.Id && !belongsToThisFamily)` for both parents regardless of `Id`. 3. Add a filtered unique index `(TenantId, Mobile) WHERE Mobile IS NOT NULL AND Deleted = 0` on Person (migration; clean duplicates first) and map the violation to `Result.Conflict`. 4. CreateApointment: handle multiple matches deterministically instead of `SingleOrDefault`.
+  - **Web Forms Frontend Impact**: None (Internal refactor) — duplicates now consistently rejected.
+
+- [ ] **[APP-206]**: UpdateFamilyWithDetails lets the caller overwrite/delete any Person by id and crashes on null collections
+  - **Priority & Layer**: HIGH — Application
+  - **Files & Lines**: `Families/Commands/UpdateFamilyWithDetails/UpdateFamilyWithDetailsCommandHandler.cs` L36-41, L71-75, L98-103, L133-138, L143-147, L190-195; `Families/Commands/Shared/FamilyUpsertValidator.cs` L15-30
+  - **Problem Analysis**: `request.Father.Id` / `request.Mother.Id` are loaded and updated (or `Remove`d when the DTO is empty) without verifying they are this family's `FatherId`/`MotherId` — within a tenant any person (another family's parent) can be rewritten, re-linked or deleted. The family itself is loaded only *after* those writes with `SingleAsync` (not-found → exception). `request.Children` is dereferenced without a null check (Create checks it). Validator: `RuleFor(x => x.Father.Mobile)` / `HasData()` throw `NullReferenceException` when `Father`/`Mother` is omitted; `CheckPersonName` always returns true (dead rule). Update writes `Desc/Phone/Address` as null while Create coalesces to `""` (drift).
+  - **Exact Refactoring Plan**: 1. Load the family first (`FirstOrDefaultAsync` → `Result.NotFound`). 2. Accept parent ids only if they equal `family.FatherId/MotherId`; otherwise `Result.Forbidden`/`Invalid`. 3. `request.Children ?? []`. 4. Validator: `.When(x => x.Father != null)`, `SetValidator` for `PersonDto`, remove/implement `CheckPersonName`. 5. Same coalescing as Create. 6. Single `SaveChangesAsync` (navigation-based parent creation).
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+### Application — Invoices, Transactions, Costs, Products, Project Workers
+
+- [ ] **[APP-302]**: For Toman tenants, the amount sent to Zarinpal verify does not match the amount charged, the `IsToman` flag is never saved, and no gateway checks the confirmed amount
+  - **Priority & Layer**: HIGH — Application (Transactions) / Domain (OnlinePayment)
+  - **Files & Lines**: `Transactions/Commands/CreateOnlinePayment/CreateOnlinePaymentCommandHandler.cs` L152 (`Amount = json.IsToman ? Price*10 : Price`); `CustomerCreateOnlinePayment/CustomerCreateOnlinePaymentCommandHandler.cs` L150; `OnlinePaymentSetResult/OnlinePaymentSetResultCommandHandler.cs` L77 (`Amount = (long)onlinePayment.Price`); `Studio.Domain/Entities/OnlinePayment.cs` ctor (sets `PriceUnit` but never `IsToman`); `Studio.Infrastructure/Services/Payments/PG/NovinArian/NovinPaymentGateway.cs` `VerifyAsync` (amount not sent or compared)
+  - **Problem Analysis**: `BeginAsync` sends the amount in Rial (`Price*10` for Toman tenants), but `VerifyAsync` sends `onlinePayment.Price` unscaled (Toman). Zarinpal v4 rejects a verify whose amount differs from the request (-50/-51). So for Zarinpal + `IsToman=1` tenants every payment is captured but never verified, and the customer is charged and then auto-refunded after 72h. `OnlinePayment.IsToman` is never assigned in the constructor, so the column is always `false` and the verify step cannot recover the unit. The Novin path never compares the confirmed amount with `onlinePayment.Price`. The ledger credits `BesPrice = onlinePayment.Price` without checking what the gateway confirmed. Needs confirmation: which tenants run Zarinpal with `IsToman=1`.
+  - **Exact Refactoring Plan**:
+    1. Set `IsToman = isToman` in the `OnlinePayment` constructor. Add a domain method `long GatewayAmountRial() => (long)(IsToman ? Price * 10 : Price)`.
+    2. Use `GatewayAmountRial()` for both `PGBeginRequest.Amount` and `PGVerifyRequest.Amount`. Persist the Rial amount sent (`GatewayAmount` column) so verify uses exactly the begin value.
+    3. Extend `PGVerifyResponseData` with `ConfirmedAmount` (Zarinpal/Novin both return it). In the handler, refuse to credit and log an alert when `ConfirmedAmount != GatewayAmount`.
+    4. Backfill `IsToman` from `PriceUnit = 'IRT'` in a data migration.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+  - **Related**: APP-301
+
+- [ ] **[APP-303]**: `UpdateInvoiceCommand` has no validator because its validator targets the wrong type, so the client can control `SumPrice`; Create validators run twice
+  - **Priority & Layer**: HIGH — Application (Invoices, Costs)
+  - **Files & Lines**: `Invoices/Commands/UpdateInvoice/UpdateInvoiceCommandValidator.cs` L7 (`AbstractValidator<CreateInvoiceCommand>`); `Costs/Commands/UpdateCost/UpdateCostCommandValidator.cs` L8 (same mistake, patched by manual registration in `Studio.Application/ConfigureServices.cs` L24); `UpdateInvoiceCommandHandler.cs` L31-39, L105, L120-121
+  - **Problem Analysis**: `AddValidatorsFromAssembly` registers `UpdateInvoiceCommandValidator` as `IValidator<CreateInvoiceCommand>`. MS DI does not resolve contravariant generics, so `ValidationBehaviour<UpdateInvoiceCommand,…>` gets no validators. `Invoice/Update` therefore accepts negative `DiscountPrice`/`DiscountPercent`, an empty or null `InvoiceDetails` (null → `NullReferenceException` at L31 → 500), and an empty date. With empty details, `invoice.SumPrice = request.SumPrice` (L105) stays client-supplied, because the recompute only runs `if (InvoiceDetails.Any())`. The client can then set any invoice total and ledger debit. Meanwhile `CreateInvoiceCommand` and `CreateCostCommand` each run two validators, which duplicates error messages. `UpdateCost` was fixed by a one-off manual registration rather than by fixing the generic type. This breaks CLAUDE.md "FluentValidation validators auto-registered … executed by ValidationBehaviour".
+  - **Exact Refactoring Plan**:
+    1. Change both validators to `AbstractValidator<UpdateInvoiceCommand>` / `AbstractValidator<UpdateCostCommand>`. Use `Include(new CreateInvoiceCommandValidator(localizer))` plus `RuleFor(x => x.Id).GreaterThan(0)`.
+    2. Remove the manual `AddTransient<IValidator<UpdateCostCommand>, …>` line.
+    3. Handlers: always compute `SumPrice` from the details and ignore `request.SumPrice`. Reject an empty details list in the domain.
+    4. Add a unit test that resolves `IEnumerable<IValidator<T>>` for each command and asserts count == 1.
+  - **Web Forms Frontend Impact**: Breaking Change (minor) — invalid `Invoice/Update` payloads that were accepted before now return 400 `ValidationProblemDetails`; duplicate error messages on Create disappear.
+
+- [ ] **[APP-304]**: Changing an invoice's family leaves its ledger rows on the old family
+  - **Priority & Layer**: HIGH — Application (Invoices)
+  - **Files & Lines**: `Invoices/Commands/UpdateInvoice/UpdateInvoiceCommandHandler.cs` L103 (`invoice.FamilyId = request.FamilyId`), L167-201 (payments updated without `FamilyId`)
+  - **Problem Analysis**: Update overwrites `invoice.FamilyId`, but the existing `InvoicePrice`/`InvoiceDiscount` transactions (and any customer payments linked to the invoice) keep the old `FamilyId`. Balances are always computed as `Family.Transactions.Sum(Bed - Bes)` (e.g. `GetInvoicesQueryHandler` L53-54, `CustomerCreateOnlinePayment` L34). After the edit, the old family still owes the invoice and the new family owes nothing, and the SMS shows the wrong family's balance. `request.ProjectId` is silently ignored on update, unlike Create.
+  - **Exact Refactoring Plan**:
+    1. Decide the rule. Recommended: forbid a family change when the invoice has non-system payments (`PayRegard` not InvoicePrice/InvoiceDiscount) and return `Result.Conflict`. Otherwise move the system rows.
+    2. When the change is allowed, set `FamilyId` on the `InvoicePrice`/`InvoiceDiscount` transactions in the same `SaveChangesAsync`.
+    3. Put this in an `Invoice.ChangeFamily(newFamilyId)` domain method that updates its owned `Payments`.
+    4. Either apply `ProjectId` on update (with validation that the project belongs to the family) or document that it is immutable.
+  - **Web Forms Frontend Impact**: None (Internal refactor); Breaking Change only if a family change with existing customer payments becomes a 409.
+
+- [ ] **[APP-306]**: Payment initiation is check-then-act, so the same debt can be paid twice through parallel sessions
+  - **Priority & Layer**: HIGH — Application (Transactions)
+  - **Files & Lines**: `Transactions/Commands/CreateOnlinePayment/CreateOnlinePaymentCommandHandler.cs` L83-90 (`isPaid` per short URL, no lock); `CustomerCreateOnlinePayment/CustomerCreateOnlinePaymentCommandHandler.cs` L78-87 (`isPaid = false` TODO stub); `OnlinePaymentSetResult/OnlinePaymentSetResultCommandHandler.cs` (never re-checks whether the short URL / debt is already settled)
+  - **Problem Analysis**: Each call to `PaymentGateway/Create` with the same token opens a new `OnlinePayment` and gateway session. The only guard is "a verified payment already exists for this short URL", which is checked before the gateway redirect and never again at verify time. Two tabs or a double-click give two open sessions, both can be paid, and both are credited (`BesPrice = Price`), so the customer is charged twice. The customer-panel flow has no guard at all (`isPaid` hard-coded `false`). Each session uses the full current `DebitPrice`, so paying in two tabs doubles the payment.
+  - **Exact Refactoring Plan**:
+    1. At begin, run under `sp_getapplock("pay:{familyId}" or "pay:shorturl:{id}")` in a transaction. Reuse or expire existing pending `OnlinePayment` rows for the same short URL/family instead of creating new ones.
+    2. At verify (inside the APP-301 lock), if the short URL already has a verified payment, or the family debt is already ≤ 0, still record the money: a verified gateway payment must be credited. Flag the row as overpayment (`NeedsRefund`) and alert staff.
+    3. Implement the customer `isPaid` check (pending/verified sessions for the family within N minutes).
+  - **Web Forms Frontend Impact**: None (Internal refactor); the second click returns a "payment already in progress" message on `r.aspx` / CustomerPanel.
+
+### Application — Notifications, Templates, ShortUrl, Tags, Tracks, BasicInfo, Dashboard
+
+- [ ] **[APP-400]**: `CreatePaymentNotification` ignores the send result and the final save result, so it schedules automatic cancellation of an appointment whose deposit link never reached the customer
+  - **Priority & Layer**: HIGH — Application (Notification)
+  - **Files & Lines**: `Features/Notification/Commands/CreatePaymentNotification/CreatePaymentNotificationHandler.cs` — `Handle` lines 146-170 (duplicate guard), 232-240 (`res` from `SendAllAsync` never checked), 242-269 (reminder and expiry schedules added, `SaveChangesAsync` result discarded), 279-383 (`GetNotificationDepositPaymentReminderAsync` creates another short URL per person); `Features/Families/Services/SendNotificationService.cs:89-165`
+  - **Problem Analysis**:
+    1. `SendAllAsync` returns `Ok` with a per-person error array even when every SMS failed (for example, SMS not configured). The handler never reads `res` and still adds `DepositPaymentExpired` schedules. `MinutelySmsSenderWorker` then **cancels the appointment** at expiry ("لغو سیستمی به علت عدم پرداخت بیعانه") even though the customer never got a link. If `SendAllAsync` fails outright (no mobile numbers), the handler still answers "پیام ها به صف ارسال اضافه شدند".
+    2. `await uow.SaveChangesAsync(ct);` at line 269 discards its `Result`. If saving the reminders or expiries fails, the user still sees success.
+    3. The flow is not atomic. Each person costs `ShortUrlRepo.GenerateUrlAsync` (a SaveChanges), a `Notification` insert (a SaveChanges), an SMS, and another SaveChanges, and the schedules come in a final SaveChanges after the SMS has been sent. This breaks CLAUDE.md "One command = one transaction … dispatch side effects after commit". CRIT-07 is marked Done, but this handler is still not covered.
+    4. The "already sent" guard (`hasActiveUrl`, lines 159-170) is a check-then-act with no lock. A double click sends two deposit links and creates two sets of reminders and expiries.
+    5. Each reminder generates its own extra active `ScheduleDeposit` short URL (line 355), so one booking ends up with 2–4 live payment links.
+  - **Exact Refactoring Plan**:
+    1. Return `Result.Failed/Invalid` when `SendAllAsync` fails, or when every per-person result failed. Only create reminder and expiry schedules for recipients whose send succeeded.
+    2. Check the final `SaveChangesAsync` result and return it if it failed.
+    3. Restructure the handler: under `uow.AcquireExclusiveLockAsync($"deposit-link:{scheduleId}")` inside `ExecuteInTransactionAsync`, re-check `hasActiveUrl`, insert the ShortUrls, the `Notification` rows (status pending) and the `NotificationSchedule`s, then commit **once**. Send the SMS after commit, either inline (then update the status) or, better, let the worker pick up pending notifications (outbox, MAJ-02).
+    4. Reuse the URL that was generated for the person's first SMS in the reminder text instead of generating a new token.
+  - **Web Forms Frontend Impact**: None (Internal refactor). Failures now return `success:false` with a message, which the frontend already handles.
+
+- [ ] **[APP-401]**: Bulk `CreateNotification` sends synchronously inside the HTTP request, has no recipient cap or idempotency, and reports "queued" even when everything failed
+  - **Priority & Layer**: HIGH — Application (Notification / Families service)
+  - **Files & Lines**: `Features/Notification/Commands/CreateNotification/CreateNotificationCommandHandler.cs:16-39`; `CreateNotificationCommandValidator.cs`; `Features/Families/Services/SendNotificationService.cs:20-166` (`SendAllAsync`; `SendAsync` throws `NotImplementedException`)
+  - **Problem Analysis**: The message "پیام ها به صف ارسال اضافه شدند" ("added to the send queue") is false. `SendAllAsync` loops over every father and mother and, for each one, runs SaveChanges, then a Kavenegar HTTP call, then another SaveChanges, all on the request thread. `FamilyIds` is unbounded in the validator, so sending to hundreds of families runs past the IIS/HTTP timeout. When the client aborts, `ct` cancels partway: some SMS are sent, the rest are not, and a rows stays with `SentTime = FailedTime = null` ("ارسال نشده"). It is never retried because `RetrySend` only selects `FailedTime != null`. When the user resubmits, the families that already got the SMS get it again. Per-recipient failures are swallowed because the handler only checks `res.Success`. `SendAsync` is a public method that throws `NotImplementedException`.
+  - **Exact Refactoring Plan**:
+    1. Make the command enqueue only: insert `Notification` rows as pending in one SaveChanges and return their count. Have `MinutelySmsSenderWorker` (or a new `PendingNotificationSenderWorker` that creates a scope per batch) send pending rows and mark them sent or failed. This is the MAJ-02 outbox direction.
+    2. Until that exists, add `RuleFor(x => x.FamilyIds.Length).LessThanOrEqualTo(N)` and `Text.MaximumLength(...)`, return the per-recipient failures (`Result<Result[]>`) instead of a fixed success message, and do the sending with `CancellationToken.None` after the batch insert.
+    3. Remove `ISendNotificationService.SendAsync` or implement it.
+  - **Web Forms Frontend Impact**: None (Internal refactor) as long as the envelope stays `{success,message,data}`. If `data` changes from `[ {message} ]` to a count, check the bulk-SMS page that calls `Notification/Create`.
+
+- [ ] **[APP-402]**: The track list handlers load every track of the tenant with all details into memory, then filter and paginate there
+  - **Priority & Layer**: HIGH — Application (Tracks)
+  - **Files & Lines**: `Features/Tracks/Queries/GetTrackGrid/GetTrackGridQueryHandler.cs:12-82`; `GetMyFollowupsForCurrentUser/GetMyFollowupsForCurrentUserQueryHandler.cs:15-52`; `GetOpenTrackListByFamilyId/GetOpenTrackListByFamilyIdQueryHandler.cs:14-45`
+  - **Problem Analysis**: `GetTrackGrid` runs `Include(Type, Family, CreatedBy, Details.CreatedBy).ToListAsync()` with tracking and no filter except family, type and reason. It then applies last-detail, date and search filters, `Count()`, `Skip/Take`, all in memory. Every grid page load reads the whole Track and TrackDetail tables of the tenant, and the cost grows without bound. `GetMyFollowups` loads every open track with every detail on each dashboard load. The in-memory `Contains` is case and culture sensitive, unlike the SQL collation, and throws `NullReferenceException` (500) when `Family.Title` or a legacy `Last.Desc` is null. This breaks CLAUDE.md "Reads: AsNoTracking + explicit Select projection; avoid in-memory work".
+  - **Exact Refactoring Plan**:
+    1. Project on the server. Use `uow.Tracks.AsNoTracking().Select(t => new { t, Last = t.Details.OrderByDescending(d => d.Id).Select(d => new {...}).FirstOrDefault() })` and apply the `LastTrackBy`, date and `searchText` filters on that projection in SQL. Then run `CountAsync` and `OrderByDescending(Id).Skip().Take()` and project to `TrackRowDto` in SQL.
+    2. For `GetMyFollowups`, filter in SQL with `t.Details.OrderByDescending(d=>d.Id).First().NextTrackById == userId && …NextMiladiDate <= today`.
+    3. Consider a `LastDetailId` or denormalised "last next date" column on `Track`, with an index on `(TenantId, IsCaseClosed)`.
+  - **Web Forms Frontend Impact**: None (Internal refactor). Keep the `page`/`perPage` query names and the DTO shape.
+
+- [ ] **[APP-403]**: `DeleteItem` only checks usage for 5 categories, so soft-deleting a referenced project type, step or track type silently hides dependent rows
+  - **Priority & Layer**: HIGH — Application (BasicInfo)
+  - **Files & Lines**: `Features/BasicInfo/Commands/DeleteItem/DeleteItemCommandHandler.cs:7-76` (`CheckCanDeleteAsync`)
+  - **Problem Analysis**: The usage checks cover only ExpenseType, PayType, ScheduleCancelationReason, Hall and Location. `ProjectType` (`Schedule.PhotoTopicId` is a required `long`, plus `ProjectProjectTypes`), DesignerSteps, EditorSteps, AlbumSteps, TrackType, TrackFailureReason, HospitalOfBirth, album sizes and others can be deleted while in use. `SoftDeleteInterceptor` turns this into `Deleted = true`, and the `Item` query filter then hides the row. Where the relationship is required (for example `Schedule.PhotoTopic`), EF inner-joins the filtered principal, so the schedules or projects that use it **disappear** from lists (the known EF "required end of relationship has a global filter" pitfall). The cloned `NotificationTemplate` created in `CreateItem` for that item is left orphaned and active. Needs confirmation: the exact list of required FKs to `Item` per category (see `ScheduleConfig`, `ProjectConfig`, `TrackConfig`).
+  - **Exact Refactoring Plan**:
+    1. Replace the if-chain with a per-category usage-check map that covers every FK to `Item`: Schedules.PhotoTopicId, ProjectProjectTypes.ProjectTypeId, project step ids, Tracks.TypeId/CloseReasonId, Children.HospitalOfBirth, ProjectCheckListItems and so on. Return `Result.Conflict(...)` when the item is in use.
+    2. When the delete is allowed, also soft-delete or deactivate `item.NotificationTemplate`, `PreStepNotificationTemplate` and the `ProjectTypeNotificationTemplate` overrides in the same SaveChanges.
+    3. Restore the `Category.IsSystemic` guard, which is commented out (lines 18-21), or delete the comment.
+  - **Web Forms Frontend Impact**: None (Internal refactor). `BasicData.aspx` already shows the `message` from a failed delete.
+
+### Persistence
+
+- [ ] **[PERSIST-02]**: `InvoiceNumberInterceptor` can issue duplicate invoice numbers (soft-deleted rows ignored, query filter applied, race condition, batch inserts)
+  - **Priority & Layer**: HIGH — Persistence (Interceptors)
+  - **Files & Lines**: `Studio.Infrastructure.Persistence/Interceptors/InvoiceNumberInterceptor.cs` L16-31; `Configuration/Invoices/InvoiceConfig.cs` (no unique index on `TenantId, InvoiceNumber`, confirmed in snapshot)
+  - **Problem Analysis**:
+    - (a) `context.Set<Invoice>()` applies the global filter `Deleted == false`. If the highest-numbered invoice is soft-deleted, its number is reissued.
+    - (b) The filter also adds `TenantId == CurrentTenantId`. In system scope (`CurrentTenantId == 0`) with an explicit `entity.TenantId`, `AnyAsync` returns false and every invoice gets number 1.
+    - (c) Read MAX then write +1, with no lock and no unique constraint, is a check-then-act race. Two concurrent invoice creations get the same number. CLAUDE.md: "Concurrency-sensitive invariants must be enforced by the database".
+    - (d) Several `Added` invoices in one `SaveChanges` all read the same MAX.
+    - (e) Business logic (numbering) lives in an interceptor. CLAUDE.md: "never in middleware, filters, or interceptors".
+    - (f) Only the async override exists, so a sync `SaveChanges()` skips numbering.
+  - **Exact Refactoring Plan**:
+    1. Move numbering into an Application service or port (`IInvoiceNumberGenerator`) called inside the create-invoice transaction. Under `AcquireExclusiveLockAsync($"invoice-number:{tenantId}")`, compute `MAX(InvoiceNumber)` with `IgnoreQueryFilters().Where(i => i.TenantId == tenantId)` (soft-deleted rows included). Alternatively use a per-tenant counter row updated with `UPDATE … OUTPUT`.
+    2. Add a unique index `(TenantId, InvoiceNumber)` with a migration. First check for existing duplicates with a pre-migration script and renumber or report them.
+    3. Handle multiple added invoices in one save by incrementing locally.
+    4. Delete the interceptor once the generator is in place.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+  - **Merged duplicates**: also reported as APP-305.
+  - **Merged detail**: Also from APP-305: invoice creation relies on this interceptor with no lock; serialize numbering with `AcquireExclusiveLockAsync("invoice-number:{tenantId}")` inside the create transaction (or a per-tenant sequence table) and add a unique `(TenantId, InvoiceNumber)` index.
+
+- [ ] **[PERSIST-03]**: `ChangeValues` combined with `CreationInfoInterceptor` overwrites creation audit data (`CreatedById`, `CreationTime`) on every update
+  - **Priority & Layer**: HIGH — Persistence (UoW + Interceptors)
+  - **Files & Lines**: `Studio.Infrastructure.Persistence/UnitOfWork/StudioUnitOfWork.cs` `ChangeValues` L108-111; `Interceptors/CreationInfoInterceptor.cs` L16-25; caller `Studio.Application/Features/Projects/Commands/UpdateProject/UpdateProjectCommandHandler.cs` L164-180 (ProjectTime, Equipments, Staffs, Photos, Videos, Albums)
+  - **Problem Analysis**: `ChangeValues` calls `Entry(old).CurrentValues.SetValues(new)`, which copies **all** scalar properties, audit and soft-delete columns included. The new objects come from `ProjectTimeBuilder.Build`, which never sets `CreatedById` or `CreationTime`. The update therefore sets `CreatedById = 0` and `CreationTime = 0001-01-01`, and also overwrites `Deleted`, `DeletedById`, `ModifiedById` and the rest. `CreationInfoInterceptor` then fires for any entry with `CreatedById == 0`, whatever its state, and stamps `CreationTime = DateTime.Now` and `CreatedById = current user`. Every project edit rewrites the "created by / created at" of all changed times and their children to the editor and the current time.
+  - **Exact Refactoring Plan**:
+    1. In `CreationInfoInterceptor`, only act on `entry.State == EntityState.Added`.
+    2. In `ChangeValues`, after `SetValues`, restore the audit and tenant columns with `IsModified = false` for `Id`, `TenantId`, `CreationTime`, `CreatedById`, `Deleted`, `DeletedById` and `DeletedTime`. Better still, replace `ChangeValues` with explicit domain update methods on `ProjectTime` and its children (`oldTime.UpdateFrom(dto)`).
+    3. Optionally mark `CreationTime` and `CreatedById` as `.Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore)` in `SetCreatableEntityConfig`, so EF never updates them.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+  - **Related**: APP-101
+
+- [ ] **[PERSIST-05]**: Business keys have no unique constraints, so check-then-insert races are possible and `SingleOrDefault` can throw
+  - **Priority & Layer**: HIGH — Persistence (Configuration)
+  - **Files & Lines**: `Configuration/TenantConfig.cs` (`DomainName`, `ApiKey`: no index; used by `Readers/TenantDirectory.cs` for every request's tenant resolution and by `CreateTenantCommandHandler` L11 `AnyAsync`); `Configuration/UserConfig.cs` (`UserName`: no `(TenantId, UserName)` unique index, checked by `CreateUserCommandHandler` L30 / `UpdateUserCommandHandler` L25, read by Login); `Configuration/SettingConfig.cs` (no `(TenantId, Key)` unique index; `Repositories/SettingRepo.cs` uses `SingleOrDefaultAsync` at L19, L26, L82, L95, L121, and `TenantDirectory.SettingSql`); `Configuration/ShortUrlConfig.cs` (`Token`: no index, looked up by `UrlClickCommandHandler` L19 on a public endpoint); `Configuration/AuthKeyConfig.cs`
+  - **Problem Analysis**: Uniqueness exists only as application checks. Concurrent requests can create two tenants with the same domain or API key, which makes tenant resolution ambiguous (`QueryFirstOrDefault` silently picks one). They can also create two users with the same username in a tenant (ambiguous login) or two setting rows for a key, after which `SingleOrDefaultAsync` throws and the request returns 500. Lookups on `ApiKey`, `DomainName` and `Token` are table scans. This breaks CLAUDE.md "Concurrency-sensitive invariants … must be enforced by the database".
+  - **Exact Refactoring Plan**:
+    1. Add a pre-migration duplicate-check SQL and clean up any duplicates.
+    2. Add unique indexes: `Tenant(ApiKey)`, `Tenant(DomainName)`, `Setting(TenantId, Key)`, `ShortUrl(Token)`. Add `User(TenantId, UserName)` filtered on `[Deleted] = 0` (User is TPH on Person, so filter on `[Discriminator] = 'User'` as well).
+    3. Map unique-violation `DbUpdateException`s (SqlException 2601/2627) to `Result.Conflict` in `StudioUnitOfWork.SaveChangesAsync` (see PERSIST-08).
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+  - **Related**: DOM-02, APP-411
+
+- [ ] **[PERSIST-06]**: `usp_FamilyChild_LunarCalendar` applies `DAY()`/`MONTH()` to Shamsi strings and drops single-parent families
+  - **Priority & Layer**: HIGH (Needs confirmation) — Persistence (SQL)
+  - **Files & Lines**: deployed definition in `Migrations/20250910084351_InitScripts.cs`, mirrored in `Studio.Infrastructure.Persistence/Scripts/Scripts.cs` L51-55, L68, L109-110, L157-160; caller `Readers/FamilyEventsReader.cs`
+  - **Problem Analysis**: `@TodaySh`, `@NextNDaysSh` and `Child.BirthDate` are Shamsi strings (`1404/08/19`). `DAY(...)`/`MONTH(...)` implicitly convert them to a Gregorian date. Shamsi day 31 in months 2, 4 and 6 (e.g. `1403/02/31`) is not a valid Gregorian date, and the result also depends on `SET DATEFORMAT` and year range. A single child with such a birth date can make the whole procedure fail for the tenant. Needs confirmation: run it on a DB that has such a row. The final `SELECT` also uses `INNER JOIN` on both `mother` and `father`, so families missing either parent never get birthday or month-anniversary events. Tenant predicates are present on the Child CTEs, which is correct.
+  - **Exact Refactoring Plan**:
+    1. Reproduce with a seeded child `BirthDate = '1403/02/31'`.
+    2. Replace `DAY(x)`/`MONTH(x)` with `CAST(SUBSTRING(x, 9, 2) AS int)` / `CAST(SUBSTRING(x, 6, 2) AS int)`. Pass the day and month numbers as parameters from C# instead of Shamsi strings.
+    3. Change the parent joins to `LEFT JOIN` and handle a NULL mobile.
+    4. Ship this as a new migration (`ALTER PROCEDURE`). Never edit `InitScripts`.
+  - **Web Forms Frontend Impact**: None (Internal refactor). More events appear for single-parent families.
+
+### Infrastructure
+
+- [ ] **[INFRA-01]**: MinutelySmsSenderWorker: one bad row aborts the batch every minute and blocks notifications for all tenants
+  - **Priority & Layer**: HIGH — Infrastructure (BackgroundServices)
+  - **Files & Lines**: `Studio.Infrastructure/BackgroundServices/Notifications/MinutelySmsSenderWorker.cs` L60-72 (`OrderBy(SendAt).Take(100)`), L97 (`templates.Single(...)`), L131-137 (`schedule.PhotoTopic.Title`), L400/L421 (`invoice.Family.FatherId` with no `Include(Family)`), L549-552
+  - **Problem Analysis**: The whole batch runs in one try/catch. `templates` is filtered to `Deleted == false`, so a `NotificationSchedule` whose template was soft-deleted makes `Single` throw. A schedule with a null `PhotoTopic`, or any `Invoice` schedule, throws `NullReferenceException`: the project has no lazy loading and `Family` is not included. Needs confirmation whether Invoice schedules are currently produced; the invoice SMS is sent from `CreateOrUpdateInvoiceEventHandler`. The failing row is never marked sent or canceled. On the next tick it is again first (oldest `SendAt`), so every later due reminder, deposit reminder, deposit-expiry cancel and project SMS for every tenant waits behind it indefinitely. This violates the CLAUDE.md rule that exceptions are for exceptional failures.
+  - **Exact Refactoring Plan**:
+    1. Wrap each `n` in its own try/catch. On failure, log `TenantId`/`NotificationScheduleId` and mark the row failed or canceled with a reason (add `FailCount`, give up after N), then continue.
+    2. Replace `Single` with a lookup. If the template is missing or deleted, call `SetCanceledAsync(n, "template deleted")`.
+    3. Include `Family` (and use `PhotoTopic?.Title`) in the Invoice and Schedule queries, or project to DTOs.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[INFRA-02]**: Tenant Excel export always throws when any project has a time; the frontend hides the failure as "already exported today"
+  - **Priority & Layer**: HIGH — Infrastructure (Export) / Api
+  - **Files & Lines**: `Studio.Infrastructure/Services/Export/ExcelExportService.cs` `AddProjectsSheetAsync` L171-191; `Studio.Domain/Entities/Projects/ProjectTime.cs` (`Staffs`, `Photos` have no initializer); frontend `MasPage.Master` L3311-3325
+  - **Problem Analysis**: The query includes `ProjectTimes` but not `ProjectTimes.Photos`/`Staffs`, and those collections are null when not loaded. `p.ProjectTimes.SelectMany(x => x.Photos)` therefore throws `ArgumentNullException` for any tenant with at least one project time, so `TenantController.ExportData` returns 500 every time. The frontend error callback always shows "شما امروز یکبار خروجی گرفته‌اید", so users believe a backup exists when none was made. The computed `files`/`beneficiaries` are not even used, since the cell writes are commented out (TODO).
+  - **Exact Refactoring Plan**:
+    1. Remove the unused `files`/`beneficiaries` computation, or `Include(x => x.ProjectTimes).ThenInclude(t => t.Photos)` and `.ThenInclude(t => t.Staffs)` and guard with `?? []`.
+    2. Add a unit test with a project that has a time.
+    3. Frontend: show the server message or status instead of the hard-coded text. That needs a coordinated change and is noted here only.
+  - **Web Forms Frontend Impact**: None (Internal refactor). The existing download flow starts working.
+
+- [ ] **[INFRA-03]**: Zarinpal adapter does not match the v4 API: wrong JSON casing and an `errors: []` deserialization failure
+  - **Priority & Layer**: HIGH — Infrastructure (Payments)
+  - **Files & Lines**: `Studio.Infrastructure/Services/Payments/PG/ZarrinpalPG/ZarinpalPaymentGateway.cs` L45-77, L98-127; `ZarrinpalPG/Models/*.cs`
+  - **Problem Analysis**: `PostAsJsonAsync` uses web defaults (camelCase), so it sends `merchantId`/`callbackUrl`. Zarinpal v4 requires `merchant_id`/`callback_url`, so the request is rejected. Zarinpal returns `"errors": []` on success and `"data": []` on failure; deserializing an array into the object-typed `ZarinpalError`/`Data` throws `JsonException`, which surfaces as the generic "خطای سیستمی". `ref_id` never binds to `RefId`, so it is always 0. In BeginAsync the `success` flag is computed but ignored, so a non-100 code returns `Ok` with an unusable URL. Needs confirmation of which tenants have `PaymentGatewayName = Zarinpal`. Zarinpal checkout is effectively broken for them.
+  - **Exact Refactoring Plan**:
+    1. Add `[JsonPropertyName]` snake_case names to all Zarinpal models (or use `JsonNamingPolicy.SnakeCaseLower` options).
+    2. Parse `data`/`errors` with `JsonElement`, checking `ValueKind`.
+    3. Return `Result.Failed` when `Code` is not 100/101 in BeginAsync.
+    4. Add contract tests with recorded sample responses.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[INFRA-05]**: BirthdaySmsSenderWorker spins in a tight loop after any exception
+  - **Priority & Layer**: HIGH — Infrastructure (BackgroundServices)
+  - **Files & Lines**: `Studio.Infrastructure/BackgroundServices/Notifications/BirthdaySmsSenderWorker.cs` L44-220
+  - **Problem Analysis**: The only delays are inside the `try` (L50, L58, L208). The `catch (Exception)` at L216 logs and goes straight back to the `while`. During a database outage or with a persistent bad row, the worker retries with no back-off, hammering SQL Server and flooding the logs. The Minutely worker delays at the top of its loop, so it is not affected.
+  - **Exact Refactoring Plan**:
+    1. Move `await Task.Delay(delay, stoppingToken)` into a `finally`, or use a `PeriodicTimer`.
+    2. Add exponential back-off on consecutive failures.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[INFRA-06]**: SMS workers send at least once with no dedupe or instance lock, and auto-cancel races with deposit payment
+  - **Priority & Layer**: HIGH — Infrastructure (BackgroundServices)
+  - **Files & Lines**: `MinutelySmsSenderWorker.cs` L268-321 (deposit-expiry cancel), L542 (`SetSentAsync` after all sends), L616-674; `BirthdaySmsSenderWorker.cs` L223-278
+  - **Problem Analysis**:
+    - The SMS is sent before `NotificationSchedule.SentAt` is saved. A crash or recycle in between re-sends the SMS next minute. Unlike the birthday worker, the Minutely worker has no "already sent" check.
+    - Neither worker takes a distributed lock. IIS overlapped recycling, or a second instance, runs two workers and sends duplicates, which costs money.
+    - The deposit-expiry branch checks `isPaid` and then cancels the schedule and expires the pay links without the booking or payment lock. A payment verified between the check and the save leaves a paid but canceled booking. This breaks CLAUDE.md: check-then-act under a lock in a transaction.
+    - When `SendNotificationsAsync` fails to save it returns 0, and the schedule is still marked sent, so the notification is silently lost.
+  - **Exact Refactoring Plan**:
+    1. Take `sp_getapplock("sms-worker")` per tick (or per row) through `AcquireExclusiveLockAsync`.
+    2. Claim the row first (set `ProcessingAt` and save), then send, then mark it sent. Skip a person when a `Notification` already exists for `(NotificationScheduleId, PersonId)`, backed by a unique index.
+    3. Run the deposit-expiry cancel under the same lock that `OnlinePaymentSetResult` uses (see INFRA-04), inside `ExecuteInTransactionAsync`.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+  - **Related**: APP-400
+
+### Api
+
+- [ ] **[API-01]**: Users with more than one role never receive a JWT, so the multi-role login flow cannot work
+  - **Priority & Layer**: HIGH — Api (AuthenticationController)
+  - **Files & Lines**: `Studio.Api/Controllers/AuthenticationController.cs` `Login` L25-36; frontend `Login.aspx` L200-232
+  - **Problem Analysis**: The token is issued only when `user.Roles.Count == 1`. Login.aspx shows a role-selector modal for several roles and then calls `redirectPageByRole`, but `res.data.token` is undefined and no endpoint issues a token for a chosen role (`GenerateToken` is called only here and in VerifyOTP). Every following `ajaxAuthCall` sends `Bearer undefined` and gets 401. Choosing the role is token-issuance business logic, and it sits in the controller (CLAUDE.md: thin controllers).
+  - **Exact Refactoring Plan**:
+    1. Add an `ITokenIssuer` port (Application), implemented by `JwtTokenHelper`.
+    2. Add `LoginQuery.UserRoleId?` and a `SelectRole` command that re-validates the credentials, or uses a short-lived pre-auth token, and issues the role-bound JWT.
+    3. Move the `Roles.Count == 1` logic into the handler.
+    4. Frontend: call the new endpoint from the role-selector buttons.
+  - **Web Forms Frontend Impact**: `Breaking Change` (additive) — new `Authentication/SelectRole` route; the Login.aspx role-selector must call it.
+
+- [ ] **[API-02]**: Upload/CreateDesignerPhotoForProject always throws NRE, and both upload actions orphan their files
+  - **Priority & Layer**: HIGH — Api (UploadController)
+  - **Files & Lines**: `Studio.Api/Controllers/UploadController.cs` L106-118 (`projectFile.ProjectTime.ProjectId` without `Include`), L69-81 and L130-131 (persisting commented out as TODO), L44/L100 (`file.Length` when `file` is null), L51-57 (`SingleAsync` gives 500 for an unknown project)
+  - **Problem Analysis**: `ProjectPhotos` is loaded without `ProjectTime`, and there is no lazy loading. Evaluating `projectFile.ProjectTime.ProjectId` as a query parameter throws `NullReferenceException`, so every call from DesignerProcessPhoto.aspx / DesignerProcessAlbum.aspx returns 500. When an upload does succeed (CreateForProject), the `File` row is not linked to the project, so it is orphaned while still counting against the FTP capacity.
+  - **Exact Refactoring Plan**:
+    1. Move both actions into `UploadProjectPhotoCommand` / `UploadDesignerPhotoCommand` handlers. They load the project code through a projection (`Where(p => p.Id == x.ProjectTime.ProjectId)` inside one query), link the file, and return `Result.NotFound` for unknown ids.
+    2. Do the capacity check in the handler, under a lock.
+    3. Validate that `file` is not null.
+  - **Web Forms Frontend Impact**: None (Internal refactor). Same routes and the same `Result<long>`.
+
+---
+
+## [MEDIUM]
+
+### Security
+
+- [ ] **[SEC-A08]**: `ChangePassword` does not ask for the current password and has no password policy
+  - **Priority & Layer**: MEDIUM — Application (Authentication)
+  - **Files & Lines**: `Features/Authentication/Commands/ChangePassword/ChangePasswordCommand.cs`, `ChangePasswordCommandHandler.cs`, `ChangePasswordCommandValidator.cs`; the same policy is missing in `Features/Users/Commands/CreateUser/CreateUserCommandValidator.cs` and `UpdateUser/UpdateUserCommandValidator.cs` (no `Password`/`UserName` rules).
+  - **Problem Analysis**: Anyone holding a valid token (stolen token, XSS on a Web Forms page, shared workstation) can set a new password without knowing the old one, which makes the takeover permanent. The only rule is `NotEmpty`, so `"1"` is accepted. Other sessions stay valid after the change, because `ValidateUserSessionQuery` checks only `Active`.
+  - **Exact Refactoring Plan**:
+    1. Add `CurrentPassword` to `ChangePasswordCommand`. Verify it with `IPasswordHasher.Verify` and return `Result.Unauthorized` on mismatch.
+    2. Add a shared `PasswordRules` validator extension (minimum length 8, not equal to the username), used by ChangePassword, CreateUser and UpdateUser (when a password is supplied).
+    3. Add a `SecurityStamp`/`PasswordChangedAt` on `User`, put it in the JWT, and check it in `ValidateUserSessionQuery` so old tokens stop working (migration).
+  - **Web Forms Frontend Impact**: `Breaking Change` — `MasPage.Master` (~line 2286) sends `{ password: newPassword }` and must add a current-password field (`currentPassword`).
+
+- [ ] **[SEC-D05]**: Tenant secrets (SMS/FTP/gateway keys, tenant API key) are stored in plaintext in business tables
+  - **Priority & Layer**: MEDIUM — Domain / Shared
+  - **Files & Lines**: `Studio.Shared/Constants/SettingKeys.cs` (`KavenegarApiKey`, `FTPPassword`, `FTPUsername`, `Novin_CorporationPin`, `Novin_TerminalId`, `MerchentCode` stored as rows in `Setting.Value`); `Studio.Domain/Entities/Tenant.cs` `ApiKey`; consumers `KavenegarSmsSender`, `FtpUploader`, payment gateways, `TenantCreatedSeedData` L281
+  - **Problem Analysis**: CLAUDE.md requires secrets to come from a secret store, never from committed config. Per-tenant credentials sit unencrypted in the same `Setting` key/value table as UI settings (`IsToman`, `ui_config`), behind the generic `GetSettingQuery(key)` and `SetSettingCommand`. Only server-side constant keys are used today, so there is no current leak (verified in `SettingController`). Even so, any future endpoint or export (`TenantController.ExportData`) that reads settings generically, or any DB backup, exposes every tenant's SMS, FTP and gateway credentials. `Tenant.ApiKey` is stored in plaintext and compared directly.
+  - **Exact Refactoring Plan**:
+    1. Split secret keys into an `ITenantSecretStore` port (Application), implemented in Infrastructure with ASP.NET Data Protection (or Always Encrypted) over a separate `TenantSecrets` table.
+    2. Block secret keys in `SetSettingCommandValidator`/`GetSettingQuery` with an allow-list of non-secret keys.
+    3. Store a SHA-256 hash of `Tenant.ApiKey` and compare hashes in constant time. Provide a one-off migration for existing keys.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+  - **Related**: SEC-DB03, SEC-I04
+
+- [ ] **[SEC-DB02]**: Seed data commits credentials and PII, and the design-time factory contains an `sa` password
+  - **Priority & Layer**: MEDIUM — Persistence (Seed / Design-time)
+  - **Files & Lines**: `Seed/UserSeed.cs` L15-16 (`UserName = "admin"`, `Password = "admin"`, plaintext); `Seed/TenantSeed.cs` L15-20 (`ApiKey = "SajadAPIkEYYYYy"`, owner's personal mobile and full name); `StudioDbContextFactory.cs` L12 (`User ID=sa;Password=1`, `LogTo(Console.WriteLine)`); `Seed/RoleUserSeed.cs` (unused)
+  - **Problem Analysis**: The seeded admin is `Active=false, Deleted=true` and the seeded tenant is `Active=false`, so neither is exploitable today. But the values sit in source and in every migration's `HasData`. If someone re-activates the row, admin/admin works through the CRIT-10 rehash-on-login legacy path (Needs confirmation that plaintext fallback is still accepted). The same applies to the predictable API key once tenant 1 is activated (compare SEC-NEW-01). Personal phone and name are PII in the repo. A committed `sa` credential, even for local use, breaks CLAUDE.md "Secrets … never from committed" files.
+  - **Exact Refactoring Plan**:
+    1. Replace the seeded password with a PBKDF2 hash of a random value, or an unusable marker such as `"!"`, which the hasher rejects. Replace the API key with a random 32-byte value. Do both in a new migration via `HasData` changes.
+    2. Replace the PII with placeholders.
+    3. Make `StudioDbContextFactory` read `STUDIO_DESIGN_CONNECTION` from the environment or user-secrets and throw if it is missing.
+    4. Delete `RoleUserSeed`.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+  - **Related**: SEC-A07
+
+- [ ] **[SEC-DB03]**: Gateway and FTP secrets are stored in plaintext in `base.Setting`, in a column too short for the UI JSON
+  - **Priority & Layer**: MEDIUM — Persistence (Configuration / Repositories)
+  - **Files & Lines**: `Configuration/SettingConfig.cs` L19-21 (`Value` max 255); keys `FTPPassword`, `KavenegarApiKey`, `Novin_CorporationPin`, `MerchentCode` (`Studio.Shared/Constants/SettingKeys.cs`); `Repositories/SettingRepo.cs` `SaveUiConfigAsync` L91-114
+  - **Problem Analysis**: Per-tenant secrets are kept in plaintext in a general settings table that any `SELECT` on `Setting` returns. Needs confirmation whether a settings list endpoint returns them to the browser. `ui_config` JSON is written to a 255-character column. `SaveUiConfigAsync` ignores the `Result` from `SaveChangesAsync`, so an overflow (truncation `DbUpdateException`) fails silently. That method currently has no callers.
+  - **Exact Refactoring Plan**:
+    1. Encrypt secret-valued settings with ASP.NET Data Protection behind an `ISecretSettingProtector` in Infrastructure, and never project them in read DTOs.
+    2. Widen `Value` to `nvarchar(4000)` via a migration.
+    3. Have `SaveUiConfigAsync` return `Result` and propagate it, or delete the method if it stays unused.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+  - **Related**: SEC-D05, SEC-I04
+
+- [ ] **[SEC-F04]**: `PaymentGatewayController` has no explicit authorization, and the customer payment endpoint accepts any authenticated or anonymous caller
+  - **Priority & Layer**: MEDIUM — Api / Application / Security
+  - **Files & Lines**: `Studio.Api/Controllers/PaymentGatewayController.cs` (no `[Authorize]`/`[AllowAnonymous]`; no fallback policy in `Studio.Api/ConfigureServices.cs` L87-91); `CustomerCreateOnlinePaymentCommandHandler.cs` L21
+  - **Problem Analysis**: CLAUDE.md requires "[Authorize] by default with explicit [AllowAnonymous]". `Create`/`Result` are intentionally public but not marked. `CreateCustomerPayment` should require the Customer role: anonymous → UserId 0 → `families.Single()` → 500, and a staff JWT is treated as a Person id (`User : Person`). There is no rate limiting on payment-session creation.
+  - **Exact Refactoring Plan**:
+    1. `[AllowAnonymous]` on `Create`/`Result`.
+    2. A Customer role/policy on `CreateCustomerPayment`.
+    3. A rate-limit policy on all three actions.
+    4. Consider a global `RequireAuthenticatedUser()` fallback policy.
+  - **Web Forms Frontend Impact**: None for `r.aspx`/`PayResult.aspx`/CustomerPanel; non-customer tokens get 403 on `CreateCustomerPayment`.
+
+- [ ] **[SEC-F05]**: Worker descriptions and step changes ignore assignment and project-type permissions
+  - **Priority & Layer**: MEDIUM — Application (ProjectWorker) / Security
+  - **Files & Lines**: `ProjectWorker/Queries/GetAllWorkerDesc/GetAllWorkerDescQueryHandler.cs` L13-44 (checks are commented-out TODOs); `ProjectWorker/Command/CreateWorkerDesc/CreateWorkerDescCommandHandler.cs` L13-44 (`DesignerId == null ||`; album designers not handled); `ChangeProjectWorkerStepCommandHandler.cs` L52-121 (no `DataPermissions` ProjectType check, unlike `GetAllProjectsWithDetailForDesignerQueryHandler.cs` L83-97)
+  - **Problem Analysis**: Any DesignTeam/EditTeam user can read any project's worker descriptions by id. They can also add descriptions and move steps on projects whose project type they may not view, or that are assigned to nobody. The list query hides those projects but the commands don't enforce the same rule (drift).
+  - **Exact Refactoring Plan**:
+    1. Create a shared `IProjectWorkerAccess.CanAccessAsync(projectId, category, ct)` with the same predicate as the list query.
+    2. Use it in `GetAllWorkerDesc`, `CreateWorkerDesc`, `ChangeStep` and `WorkerCheckListDone` (SEC-F03) → `Result.Forbidden`.
+    3. Remove the TODO stubs.
+  - **Web Forms Frontend Impact**: None for legitimate users.
+
+- [ ] **[SEC-I04]**: FTP uploader blocks on sync I/O, sends credentials and files in plaintext, and stores the password in plaintext
+  - **Priority & Layer**: MEDIUM — Infrastructure (FileUpload)
+  - **Files & Lines**: `Studio.Infrastructure/Services/FileUpload/FtpUploader.cs` L17-43
+  - **Problem Analysis**: An `async` method calls the synchronous `FtpClient.Connect`/`UploadStream`, blocking a thread-pool thread for the whole upload, and ignores `ct` (CLAUDE.md: no blocking, propagate CancellationToken). `FtpClient` defaults to no encryption, so the FTP username and password and every customer photo cross the network in cleartext. `FTPPassword` is read in plaintext from the tenant `Setting` table. `CurrentTenant.TenantId` gives NRE outside a request.
+  - **Exact Refactoring Plan**:
+    1. Use `AsyncFtpClient` with `Config.EncryptionMode = FtpEncryptionMode.Explicit` (and certificate validation), `await Connect(ct)` / `UploadStream(..., token: ct)`.
+    2. Encrypt secret settings at rest with ASP.NET Data Protection, behind an `ISecretSettingProtector` port.
+    3. Return `Result` instead of `bool`, with a logged reason.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+  - **Related**: SEC-D05, SEC-DB03
+
+- [ ] **[SEC-I05]**: Committed configuration and hygiene: production CORS includes localhost/http origins, MigrateOnStartup is on in the base file, dev secrets are committed, /health leaks details, legacy tokens are accepted
+  - **Priority & Layer**: MEDIUM — Api config
+  - **Files & Lines**: `Studio.Api/appsettings.json` (`Cors:AdditionalOrigins` includes `https://localhost:44381`, `http://localhost:57706`, `http://stage.studiomanagement.ir`, `https://localhost:44393`; `Database:MigrateOnStartup: true`); `appsettings.Development.json` (Seq `apiKey`, `sa`/`Password=1`; ARCH-03 accepted only the dev JWT secret); `Extentions/ApplicationBuilderExtensions.cs` L28-47 (anonymous `/health` returns the environment, the version and `e.Message`); `Middlewares/UserValidationMiddleware.cs` L31 (tokens without a `TenantId` claim are accepted on any tenant)
+  - **Problem Analysis**: Base settings apply to production, so localhost pages become trusted CORS origins and production auto-migrates, which contradicts the tracker's "off by default" (OPS-NEW-02). The committed Seq key is reusable. Pre-MAJ-10 tokens, which had the old one-year lifetime, stay valid across tenants until the production JWT secret is rotated (tracker "still required").
+  - **Exact Refactoring Plan**:
+    1. Move the dev/stage origins to environment-specific files and set `MigrateOnStartup: false` in the base file.
+    2. Move the Seq key and connection string to user-secrets.
+    3. Return only `status` from `/health` outside Development.
+    4. After the secret is rotated, reject tokens that lack `TenantId`.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[SEC-N05]**: The notification log returns OTP SMS texts to staff
+  - **Priority & Layer**: MEDIUM — Application (Notification)
+  - **Files & Lines**: `Features/Notification/Queries/GetNotifications/GetNotificationsQueryHandler.cs:18-102` (projects `Text` for every row, including `OTPCode != null`)
+  - **Problem Analysis**: OTP notifications (written by `SendCustomerOTP` and read by `VerifyOTPCommandHandler`) appear in `SentSms.aspx` with their full text. A Secretary can read a live code within its 120-second window and log in to the customer panel as that customer. This breaks CLAUDE.md "never log passwords/tokens/OTPs" in spirit, because the OTP is persisted in clear and displayed.
+  - **Exact Refactoring Plan**:
+    1. In `GetNotifications`, mask the text of OTP rows (`Text = x.OTPCode != null ? "کد یکبار مصرف ارسال شد" : x.Text`), or exclude those rows.
+    2. Longer term, store an OTP hash in the OTP table instead of the plain `OTPCode` and text.
+  - **Web Forms Frontend Impact**: None (Internal refactor). Only the displayed text changes on OTP rows.
+
+- [ ] **[SEC-N06]**: `ShortUrl` is tenant-owned but is not a `BaseTenantEntity`, has no query filter and no unique index on `Token`, and its anonymous endpoint has no rate limit
+  - **Priority & Layer**: MEDIUM — Domain / Persistence / Api
+  - **Files & Lines**: `Studio.Domain/Entities/ShortUrl.cs:3` (`: CreateableEntity` with its own `TenantId`); `Studio.Infrastructure.Persistence/Configuration/ShortUrlConfig.cs` (no `HasIndex(Token)`); `QueryFilters.cs` (no `ShortUrl` filter); `Features/ShortUrl/Commands/UrlClickCommandHandler.cs:19-47`; `CreatePaymentNotificationHandler.cs:160-165` (`uow.ShortUrls` with no `TenantId` predicate); `Studio.Api/Controllers/ShortUrlController.cs` (no `[EnableRateLimiting]`)
+  - **Problem Analysis**: CLAUDE.md says "Every tenant-owned entity derives from BaseTenantEntity". `ShortUrl` gets no read filter and no `TenantIntegrityInterceptor` coverage. The anonymous `Click` runs `SingleOrDefaultAsync(Token == …)` without an index (a table scan per anonymous request, which is a DoS surface) and without a uniqueness guarantee (`Single` throws on duplicates). It reports "inactive" or "expired" before it checks the tenant, so it leaks whether a token from another tenant exists. Tokens are GUIDs, so enumeration risk is low. The redirect origin comes from the stored `Url`, so there is no open redirect.
+  - **Exact Refactoring Plan**:
+    1. Derive `ShortUrl` from `BaseTenantEntity` and add `Entity<ShortUrl>().HasQueryFilter(x => x.TenantId == CurrentTenantId)`. Add a migration with a unique index on `Token` (and on `(TenantId, ShortUrlType, TypeEntityId, IsActive)` for the deposit guard).
+    2. In `UrlClickCommandHandler`, query `Token == t` (the filter then supplies the tenant) and return a single generic "invalid link" result for not-found, other tenant, inactive and expired alike.
+    3. Add a fixed-window rate-limit policy for `ShortUrl/Click` and put `[AllowAnonymous]` on it explicitly (see SEC-N01).
+  - **Web Forms Frontend Impact**: None (Internal refactor). `r.aspx` and `ProjectRules.aspx` show the `message`, and only some message texts change.
+
+- [ ] **[SEC-P05]**: Anonymous `ProjectRules/Create` accepts any short-URL type, is not rate limited, and records duplicate acceptances under concurrency
+  - **Priority & Layer**: MEDIUM — API / Application (anonymous endpoint)
+  - **Files & Lines**: `Studio.Api/Controllers/ProjectRulesController.cs` (no `[AllowAnonymous]`/`[Authorize]`, no `[EnableRateLimiting]`); `ProjectRulesAcceptance/Commands/ProjectRulesAcceptanceCreate/ProjectRulesAcceptanceCreateCommandHandler.cs` lines 15-133; `Studio.Infrastructure.Persistence/Configuration/Projects/ProjectAcceptedRuleConfig.cs` (no unique index)
+  - **Problem Analysis**: The token is a GUID (`ShortUrlRepo.GenerateUrlAsync`), so guessing is not practical. However: (a) the handler never checks `shortUrl.Type == ShortUrlTypes.RulesAcceptance`; any payment, debt or OTP short link (it falls back to `ShortUrlPaymentInfo`) can record a legally meaningful "rules accepted" on the customer's behalf. Needs confirmation whether accepting from the payment page is intended; if so, make it explicit by type. (b) The endpoint is anonymous only implicitly. CLAUDE.md wants explicit `[AllowAnonymous]` and rate limiting on public endpoints. (c) Check-then-insert (`AnyAsync` then `Add`) with no unique index on (ProjectId, CustomerId) / (ScheduleId, CustomerId), so a double click creates two rows. (d) `JsonSerializer.Deserialize` returning null gives an NRE. (e) Only the *first* project type's rules are accepted for multi-type projects (`//TODO:row(5)`). (f) Messages such as "درخوست عیجیبیست!!!" and `Result.Failed` for not found or expired should be `Result.NotFound/Invalid`. (g) `DateTime.Now` expiry comparison (MAJ-08).
+  - **Exact Refactoring Plan**:
+    1. Add `[AllowAnonymous]` and `[EnableRateLimiting(<public policy>)]` to `ProjectRulesController`.
+    2. Validate the token type (`RulesAcceptance`, or an explicit allow-list including payment) and the JSON (non-null, CustomerId > 0).
+    3. Add filtered unique indexes on `ProjectAcceptedRule` (ProjectId, CustomerId) and (ScheduleId, CustomerId) with a migration, and map a unique violation to `Result.Conflict`.
+    4. Record one acceptance per project type, with the rules text from each type.
+    5. Use `ErrorType`-based results with neutral messages.
+  - **Web Forms Frontend Impact**: None (`Panels/Customer/ProjectRules.aspx` posts a RulesAcceptance token). Status codes change only if `MapFailuresToHttpStatusCodes` is on.
+
+- [ ] **[SEC-S02]**: Public API rate limiter can be bypassed by rotating the `x-api-key` header
+  - **Priority & Layer**: MEDIUM — Api
+  - **Files & Lines**: `Studio.Api/Extentions/RateLimitingExtensions.cs` L20-35 (`PublicApiKeyPolicy`); used by `Controllers/Public/PublicBaseController.cs`
+  - **Problem Analysis**: The limiter partitions by the raw, unvalidated `x-api-key` value and runs before tenant resolution. Each random key gets a fresh 60/min bucket, so an attacker can flood `GET/POST appointments` (DB lock contention via `sp_getapplock`, tenant-lookup queries) without limit. Rate limiting on public/booking endpoints is required by CLAUDE.md.
+  - **Exact Refactoring Plan**: 1. Partition by client IP (`RemoteIpAddress`, behind `ForwardedHeaders`) with a global IP cap, and add a second per-tenant partition after the key is validated. 2. Tighter policy for `POST appointments` (e.g. 5/min per IP). 3. Return ProblemDetails on 429.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+  - **Related**: SEC-A02
+
+### Domain & Shared
+
+- [ ] **[DOM-02]**: `Setting` has no unique `(TenantId, Key)` index; check-then-insert writers and `Single*` readers
+  - **Priority & Layer**: MEDIUM — Domain / Persistence
+  - **Files & Lines**: `Studio.Domain/Entities/Setting.cs`; `Studio.Infrastructure.Persistence/Configuration/SettingConfig.cs` (key only, no index); writers `Studio.Application/Features/Settings/Commands/SetSetting/SetSettingCommand.cs`, `Studio.Infrastructure.Persistence/Repositories/SettingRepo.SaveUiConfigAsync`; readers `SettingRepo.GetSettingAsync/GetBaseUrlAsync/GetUiConfigAsync` (`SingleOrDefaultAsync`), `OnlinePaymentSetResultCommandHandler` (`SingleAsync` on `PaymentGatewayName`)
+  - **Problem Analysis**: Settings are a key/value store per tenant, but uniqueness is enforced only by check-then-insert. Two concurrent `SetSetting` calls (for example a double-submitted `WorkingHours` PUT) can insert duplicate keys. After that, every `Single*` reader throws `InvalidOperationException` (500), and the payment callback breaks. CLAUDE.md: "Concurrency-sensitive invariants must be enforced by the database". `SaveUiConfigAsync` also ignores the `Result` of `SaveChangesAsync`, so failures are lost.
+  - **Exact Refactoring Plan**:
+    1. Add a migration with a de-duplicate script (keep the max Id per `(TenantId, Key)`) and then `HasIndex(x => new { x.TenantId, x.Key }).IsUnique()`.
+    2. In `SetSettingCommandHandler`/`SaveUiConfigAsync`, treat a unique-violation `DbUpdateException` as "re-read and update" (or upsert with `MERGE` through Dapper), and return the `Result` from `SaveUiConfigAsync` (change the port to `Task<Result>`).
+    3. Make the `ISettingRepo` methods take `tenantId` consistently (see DOM-06).
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+  - **Related**: PERSIST-05
+
+- [ ] **[DOM-03]**: Anemic domain model: invariants and state transitions live in handlers, not entities
+  - **Priority & Layer**: MEDIUM — Domain
+  - **Files & Lines**: all entities under `Studio.Domain/Entities/**` (public setters everywhere); the most important aggregates are `Schedule.cs` (`IsCanceled/CancelTime/CancelCauseId/CanceledById` set by handlers), `Invoices/Invoice.cs` (`SumPrice/TaxPrice/SumDiscount/DiscountPercent/DetailCount` set externally while `FinalPrice` is derived), `Projects/Project.cs` (step ids, `IsFailed/FailedReasonId/FailedDesc`), `OnlinePayment.cs` (verify fields), `Track.cs` (`IsCaseClosed/CloseSuccess/ClosedTime`), `AuthKey.cs`/`OTPRateLimit.cs` (expiry/block logic in `SendCustomerOTPCommandHandler` and `ValidateCaptchaCommandHandler`)
+  - **Problem Analysis**: Entities are property bags, and the same rules are re-implemented in several handlers. Examples: the debt rule `Transactions.Sum(BedPrice - BesPrice)` is copied into about 8 handlers; captcha expiry/used checks are duplicated in `ValidateCaptcha` and `SendCustomerOTP`; invoice totals are computed in both Create and Update handlers. No invariant is protected: `Invoice.TaxPercent` can exceed 100, a `Schedule` can be cancelled twice, and an `OnlinePayment` can be marked verified before the gateway answers (SEC-D03).
+  - **Exact Refactoring Plan** (incremental, alongside MAJ-01 per aggregate):
+    1. `Schedule.Cancel(long byUserId, long? causeId, string desc, DateTime now)`: refuses a double cancel. Use it in `CancelScheduleCommandHandler`.
+    2. `Invoice.Recalculate(details, taxPercent, discount)`: guards `0 ≤ taxPercent ≤ 100` and `discount ≤ sum`; the total setters become `private set`.
+    3. `AuthKey.TryConsume(code, now, out error)` and `OTPRateLimit.RegisterAttempt(now, waitSeconds, maxAttempts)`, used by both OTP handlers.
+    4. `OnlinePayment.MarkVerifying` / `ApplyVerifyResult`; `Track.Close(success, reasonId, byUserId, now)`.
+    5. Add a `FamilySpecifications.Debt` expression and replace the copies in `CreateInvoice`, `UpdateInvoice`, `GetInvoices`, `ProjectSendMessage`, `GetAllProjectsWithDetail` and `GetCustomerProjects`.
+    6. Once the handlers use the methods, switch the setters to `private set` (EF binds through backing fields).
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[DOM-04]**: `ProjectAlbum.Create` drops `Id`/`TenantId`/`ProjectTimeId`, so every changed project time soft-deletes and re-inserts all albums
+  - **Priority & Layer**: MEDIUM — Domain + Application
+  - **Files & Lines**: `Studio.Domain/Entities/Projects/ProjectAlbum.cs` `Create` L28-40; `Studio.Domain/Dtos/Project/CreateProjectAlbumDto.cs` (no `Id`/`TenantId`/`ProjectTimeId`, unlike the Photo/Video/Staff/Equipment DTOs); `Studio.Application/Features/Projects/Commands/Shared/ProjectTimeBuilder.cs` L134-149; `ProjectAlbumItemModel.cs` (no `Id`); `UpdateProjectCommandHandler.SyncCollection` L221-246
+  - **Problem Analysis**: Albums are always built with `Id = 0`. When a time differs, `SyncCollection` computes `newIds = {0}` and removes every existing album, which `SoftDeleteInterceptor` turns into a soft delete, then inserts new rows. Each edit leaves soft-deleted album rows behind and changes the album ids. Album `TenantId` is never set, which breaks the builder's own contract ("tenantId required; interceptor only a safety net"), and the interceptor throws when no tenant scope exists. `ProjectTime.Equals` also orders albums by `Id`, so old albums (real ids) are compared with new ones (all 0).
+  - **Exact Refactoring Plan**:
+    1. Add `long Id, int TenantId, long ProjectTimeId` to `CreateProjectAlbumDto` (after moving it to Application, DOM-06) and set them in `ProjectAlbum.Create`.
+    2. Add `long? Id` to `ProjectAlbumItemModel`, return the album id in the project read DTO, and pass `album.Id ?? 0` in `ProjectTimeBuilder`.
+    3. Until the frontend posts album ids, keep the current replace behaviour but pass `TenantId` explicitly.
+  - **Web Forms Frontend Impact**: None (Internal refactor) for steps 1 and 3. Step 2 is additive (optional `id` in the album JSON), and the frontend can adopt it later.
+
+- [ ] **[DOM-05]**: Entities override `Equals`/`GetHashCode` with mutable value equality
+  - **Priority & Layer**: MEDIUM — Domain
+  - **Files & Lines**: `Studio.Domain/Entities/Projects/ProjectTime.cs` L49-70, `ProjectPhoto.cs` L44-58, `ProjectVideo.cs` L42-54, `ProjectStaff.cs` L25-32, `ProjectEquipment.cs` L29-37, `ProjectAlbum.cs` L45-56; consumer `UpdateProjectCommandHandler` L162
+  - **Problem Analysis**: Entities have identity. Value equality over mutable properties breaks this DDD rule and is a known EF Core pitfall: hash codes change while an object is in a set, and LINQ `Contains`, `Distinct` and `Except` silently compare by value. The overrides are also inconsistent: `ProjectAlbum` ignores `Id` while the others include it, and `ProjectTime` ignores `ScheduleId`/`ProjectId`. Their only use is detecting a changed time in `UpdateProject`.
+  - **Exact Refactoring Plan**:
+    1. Move the logic into `Studio.Application/Features/Projects/Commands/Shared/ProjectTimeChangeComparer` (an `IEqualityComparer<ProjectTime>` plus child comparers).
+    2. Replace `newTime.Equals(oldTime)` with `ProjectTimeChangeComparer.Instance.Equals(newTime, oldTime)`.
+    3. Delete the six overrides from the entities and add unit tests for the comparer.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[DOM-06]**: DTOs, ports, UI config and text renderers are misplaced in Domain (`Dtos/`, `Models/`, `Repositories/`, `NotifyHelper/`)
+  - **Priority & Layer**: MEDIUM — Domain
+  - **Files & Lines**: `Studio.Domain/Dtos/Project/*.cs` (5 records, consumed only by `Application/.../ProjectTimeBuilder.cs`); `Studio.Domain/Models/TenantUiConfig.cs`; `Studio.Domain/Repositories/ISettingRepo.cs`, `IShortUrlRepo.cs` (implemented in Persistence, consumed by Application/Api/Infrastructure); `Studio.Domain/NotifyHelper/*.cs` (template keys + `GenerateText` string-replace renderers; `NotifyHelper.Notification` class collides by name with the `Entities.Notification` entity and is called as `Domain.NotifyHelper.Notification.CloneTemplate`)
+  - **Problem Analysis**: CLAUDE.md says: "Do not add DTOs to Studio.Domain/Dtos — new DTOs go in Application". It also says ports live in `Application/Common/Interfaces`. `ISettingRepo` is a port for infrastructure concerns (FTP base URL, SMS config check, UI tab config) and mixes implicit-tenant methods (`GetSettingAsync(key)` relies on the query filter) with explicit-tenant methods (`GetSettingsAsync(tenantId, …)` uses `IgnoreQueryFilters`), which invites mistakes. The application also has its own `Notifications/Rendering` + `Placeholders`, so `NotifyHelper` is a second rendering path.
+  - **Exact Refactoring Plan**:
+    1. Move `Domain/Dtos/Project/*` to `Studio.Application/Features/Projects/Commands/Shared/` and change the entity factories to take primitives (or keep the factories in Application builders).
+    2. Move `ISettingRepo`/`IShortUrlRepo` to `Studio.Application/Common/Interfaces`. Make every method take `int tenantId` explicitly, or none (pick one and document it). Move `TenantUiConfig` to `Studio.Application/Dtos`.
+    3. Keep the template **key constants** in Domain (`NotificationTemplateKeys`). Move the `GenerateText` renderers into the existing `Application/Notifications/Rendering`. Rename `NotifyHelper.Notification` to `NotificationTemplateCloner` (or make it a `NotificationTemplate.CloneAsCustom()` method).
+    4. Pure namespace moves; build must stay at 0 errors.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[DOM-07]**: `PersianDate` / `ToMiladi` use exceptions for control flow and crash on valid-looking input
+  - **Priority & Layer**: MEDIUM — Domain + Shared
+  - **Files & Lines**: `Studio.Domain/ValueObjects/PersianDate.cs` (`IsValidDate` try/catch L24-39, `MiladiDateOnly` L17-23, ctor L41-48); `Studio.Shared/Extentions/DateTimeExtentions.cs` `ToMiladi` L38-45; consumers `Application/Common/BaseAbstractValidator.cs`, `CreateCostCommandValidator`, `UpdateCostCommandValidator`, `ProjectTimeBuilder`, schedule/track handlers
+  - **Problem Analysis**: `ToMiladi` parses with fixed `Substring(0,4)/(5,2)/(8,2)`. `"1405/4/5"` throws `ArgumentOutOfRangeException`, and `"1405-04-05"` and other formats either parse wrongly or throw. `PersianDate` accepts any string, and `MiladiDateOnly` throws `NullReferenceException` when there is no date (`Date` is null). `IsValidDate` relies on catching exceptions (CLAUDE.md: "Do not throw for control flow"). A value object that can hold an invalid value enforces no invariant.
+  - **Exact Refactoring Plan**:
+    1. Add `static bool PersianDate.TryParse(string input, out PersianDate date)` using a regex `^\d{4}/\d{1,2}/\d{1,2}$` plus `PersianCalendar` range checks, and normalize to `yyyy/MM/dd`.
+    2. Make the constructor private (or have it throw `ArgumentException` on an invalid date only). Validators call `TryParse`.
+    3. Change `MiladiDateOnly` to `DateOnly?`. Add `string.TryToMiladi(out DateTime)` in Shared and have `ToMiladi` delegate to it.
+    4. Add unit tests: single-digit month/day, Persian digits, empty, garbage, 1403/12/30 (leap).
+  - **Web Forms Frontend Impact**: None (Internal refactor). Invalid dates that currently cause a 500 become 400 validation errors.
+
+- [ ] **[DOM-08]**: Domain-event plumbing is duplicated, raised by handlers instead of aggregates, and event types live in Application
+  - **Priority & Layer**: MEDIUM — Domain
+  - **Files & Lines**: identical `_domainEvents`/`AddDomainEvent`/`RemoveDomainEvent`/`ClearDomainEvents` blocks in `Studio.Domain/Entities/Family.cs`, `Invoices/Invoice.cs`, `Projects/Project.cs`, `Schedule.cs`, `Transaction.cs`; `Studio.Domain/Events/IDomainEventDispatcher.cs`; events in `Studio.Application/Features/*/Events/*Event.cs` (implement `IDomainEvent, INotification`, `OccurredOn = DateTime.Now`); 13 handlers call `entity.AddDomainEvent(...)` + `dispatcher.DispatchEventsAsync(entity.DomainEvents)` + `ClearDomainEvents()` by hand
+  - **Problem Analysis**: There is no shared base type (`IHasDomainEvents`), so a dispatcher cannot collect events generically from the change tracker, and each handler must remember to dispatch after commit. That repeated manual step is the root of MAJ-02. Events are raised by handlers rather than by the state change, so they are not domain events in the DDD sense, and they depend on MediatR (`INotification`) in Application. `OccurredOn` uses local time.
+  - **Exact Refactoring Plan**:
+    1. Add `Studio.Domain/Common/IHasDomainEvents` + `AggregateRoot : BaseEntity, IHasDomainEvents`, and make the 5 entities derive from it (delete the duplicates).
+    2. In the UoW `ExecuteInTransactionAsync`, after commit, collect `ChangeTracker.Entries<IHasDomainEvents>()` events, clear them, and dispatch (the basis for the MAJ-02 outbox).
+    3. Raise events inside the domain methods from DOM-03 (e.g. `Schedule.Cancel` adds `ScheduleCanceled`). Keep MediatR wrapping in Application via an adapter, so Domain events stay MediatR-free.
+    4. Move `IDomainEventDispatcher` to `Application/Common/Interfaces`.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[SHR-01]**: Pagination has no bounds: `PageSize` is unvalidated and `TotalPages` divides by zero
+  - **Priority & Layer**: MEDIUM — Shared + Application
+  - **Files & Lines**: `Studio.Shared/Requests/PaginatedRequestBase.cs`; `Studio.Shared/Dtos/PaginatedResultDto.cs` L9-11; 13 request types deriving `PaginatedRequestBase` (e.g. `GetItemsQueryHandler` L20, `GetCostsQueryHandler` L55, `GetFamiliesQueryHandler` L43, `GetInvoicesQueryHandler` L40); no `PageIndex`/`PageSize` rule exists in any validator
+  - **Problem Analysis**: A client can send `PageSize=1000000` (unbounded query, a DoS vector), or a negative `PageSize`/`PageIndex` (EF emits a negative `OFFSET/FETCH`, causing a SQL error and a 500). `PageSize=0` makes `TotalPages = (int)Math.Ceiling(x/0.0)`: Infinity/NaN cast to int, which is `int.MinValue` on .NET 8. CLAUDE.md requires FluentValidation for every request.
+  - **Exact Refactoring Plan**:
+    1. Add `PaginatedRequestValidator<T> : AbstractValidator<T> where T : PaginatedRequestBase` with `PageIndex >= 0` and `PageSize` in `1..1000` (the frontend uses up to `pageSize=1000`). Include it from each concrete validator, or register it generically.
+    2. Guard `TotalPages => PageSize <= 0 ? 0 : (int)Math.Ceiling(...)`.
+  - **Web Forms Frontend Impact**: None (Internal refactor). The largest frontend value (1000) stays allowed; out-of-range values become 400.
+
+### Application — Core, Auth, Users, Roles, Tenants
+
+- [ ] **[APP-005]**: `CreateUser`/`UpdateUser`: exception text leaked, wrong failure types, duplicate checks not enforced by the DB, required column not validated
+  - **Priority & Layer**: MEDIUM — Application (Users)
+  - **Files & Lines**: `Features/Users/Commands/CreateUser/CreateUserCommandHandler.cs` lines 11-95 (manual `BeginTransactionAsync`, `catch (Exception ex) => Result.Failed(ex.Message)`, commented-out block 58-79); `Features/Users/Commands/UpdateUser/UpdateUserCommandHandler.cs` line 34 (`SingleAsync` throws for an unknown id) and line 48 (`Update(user)` on a tracked entity); `Studio.Infrastructure.Persistence/Configuration/UserConfig.cs` (`UserName` `IsRequired`, no unique index).
+  - **Problem Analysis**: `ex.Message` (EF/SQL text) is returned to the client, which CLAUDE.md forbids. The catch also swallows `OperationCanceledException` and calls `RollbackAsync(ct)` with a cancelled token. The validators do not require `UserName` while the column does, so a missing username becomes a DB error that is then leaked. The duplicate mobile/username checks are check-then-insert with no unique index, so concurrent creates can store the same `UserName`, and `LoginQuery` then picks one at random with `FirstOrDefault`. Duplicates return `Failed` instead of `Conflict`. An unknown id in `UpdateUser` becomes a 500. A transaction around a single save adds nothing.
+  - **Exact Refactoring Plan**:
+    1. Remove the manual transaction and the `catch`. Let the global `IExceptionHandler` handle real exceptions.
+    2. Add a filtered unique index `(TenantId, UserName) WHERE Deleted = 0` with a migration. Map unique violations to `Result.Conflict` in `StudioUnitOfWork.SaveChangesAsync`.
+    3. Validators: `UserName` `NotEmpty().MaximumLength(59)`, password rules (SEC-A08), max lengths for `Phone`/`Address`/`Desc`, `MaxDiscount >= 0`.
+    4. `UpdateUser`: `SingleOrDefaultAsync` → `Result.NotFound`. Drop `uow.Users.Update(user)`.
+    5. Use `Result.Conflict` for duplicates. Remove the commented-out code.
+  - **Web Forms Frontend Impact**: None (Internal refactor) — status codes change only when `MapFailuresToHttpStatusCodes=true`.
+
+- [ ] **[APP-006]**: `AssignRole` input handling: the validator does nothing, `Enum.Parse`/`SingleAsync` throw (500), undefined role ids reach the DB
+  - **Priority & Layer**: MEDIUM — Application (Roles)
+  - **Files & Lines**: `Features/Roles/Commands/AssignRole/AssignRoleCommandValidator.cs` lines 16-24 (`AllRolesAreValid` returns `true`, logic commented out); `AssignRoleCommandHandler.cs` lines 10-13, 17, 25, 30.
+  - **Problem Analysis**: Unknown names throw `ArgumentException` (500). Numeric strings such as `"200"` parse to undefined enum values and cause an FK violation. `"Unknown"` (0) is accepted. An unknown or other-tenant `UserId` throws from `SingleAsync`. The strings are parsed again in every loop iteration (O(n²)). `UserRoles.Update(role)` marks all columns modified for unchanged roles. This breaks CLAUDE.md: expected failures → `Result`, do not throw for control flow.
+  - **Exact Refactoring Plan**:
+    1. Validator: `RuleForEach(x => x.RoleIds).Must(r => Enum.TryParse<Roles>(r, true, out var v) && Enum.IsDefined(v) && v != Roles.Unknown)`. Also `UserId > 0`.
+    2. Handler: parse once into a `HashSet<byte>`. Use `SingleOrDefaultAsync` → `Result.NotFound`. Change `Active` only on roles that change, with no `Update(...)` calls.
+    3. Apply the hierarchy rule from SEC-A03.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[APP-007]**: Requests with missing or incomplete validators (paging, settings, permission queries, OTP and captcha)
+  - **Priority & Layer**: MEDIUM — Application (Validation)
+  - **Files & Lines**: no validator for `GetUsersQuery` and `GetTenantsQuery` (`PageSize` unbounded; a negative `PageIndex` makes `Skip` throw), `UserDataPermissionsQuery`, `GetPermissionsQuery`, `GetAllRolesQuery`, `SetSettingCommand` (any `Key`; `HH:mm` and interval values from `SettingController.WorkingHours` not checked), `DeleteUserCommand`, `VerifyOTPCommand`, `ValidateCaptchaCommand`, `LoginQuery`. Too weak: `CreatePermissionCommandValidator` (null `PageIds` causes an NRE in the handler), `UploadFileCommandValidator` (checks only the server-built `Path`; `FileName` and `Content` size not checked), `GetUserQueryValidator` (English message).
+  - **Problem Analysis**: CLAUDE.md requires FluentValidation validators run by `ValidationBehaviour<,>`, with failures returned as 400. Without them, bad input becomes 500s (negative `Skip`, null arrays), unbounded result sets (`PageSize=100000`), or bad settings that break slot generation (`WorkStartTime="abc"`). `SettingController.WorkingHours` sends three separate `SetSettingCommand`s (three saves), so one failure leaves a partial update.
+  - **Exact Refactoring Plan**:
+    1. Add a reusable `PaginatedRequestValidator<T>`: `PageIndex >= 0`, `PageSize` between 1 and 100, `SearchText` max 100.
+    2. Replace the three sends with one `SetWorkingHoursCommand` (one save) whose validator checks `^\d{2}:\d{2}$`, start < end, and interval in 5..240. Restrict `SetSettingCommand.Key` to a whitelist from `SettingKeys`.
+    3. Add validators for the other requests listed (ids > 0, `Code` in range, the shared mobile rule, `Username`/`Password` NotEmpty, `PageIds` NotNull).
+    4. Use `localizer[...]` consistently: several validators inject `IStringLocalizer` but hardcode strings.
+  - **Web Forms Frontend Impact**: None (Internal refactor) — invalid input returns 400 instead of 500. `Dashboard.aspx` keeps `PUT /Setting/WorkingHours`.
+
+- [ ] **[APP-008]**: In-scope handlers throw for expected failures or report them with the wrong `ErrorType`
+  - **Priority & Layer**: MEDIUM — Application (Result pattern)
+  - **Files & Lines**: `Features/Tenants/Queries/GetTenantInfoForReport/GetTenantInfoForReportQueryHandler.cs` line 33 (`.Single()` throws when the `IsToman` setting is missing) and line 31 (`SingleAsync`); `GetUserQueryHandler.cs` line 32 and `DeleteUserCommandHandler.cs` line 11 (`Failed` instead of `NotFound`); `DeleteUser` lines 16 and 26 (instead of `Conflict`); `CreateTenantCommandHandler.cs` line 13 (`Failed("Duplicate DomainName")`); `SendCustomerOTP`/`ValidateCaptcha`/`VerifyOTP` (all `Failed` where `Invalid`/`Unauthorized` apply); `UploadFileCommandHandler.cs` line 10; `SendCustomerOTPCommandHandler.cs` lines 143 and 185 (save results ignored).
+  - **Problem Analysis**: The MAJ-09 mapping from `ErrorType` to HTTP status only works if handlers classify their failures. `.Single()`/`SingleAsync` turn a missing row into a 500. This breaks CLAUDE.md: use `Result.NotFound/Conflict/Forbidden/Unauthorized/Invalid`.
+  - **Exact Refactoring Plan**:
+    1. Replace each listed `Failed` with the specific factory.
+    2. In `GetTenantInfoForReport`, use `FirstOrDefault(...)?.Value == "1"` and `SingleOrDefaultAsync` → `Result.NotFound`.
+    3. Check and propagate the ignored save results.
+  - **Web Forms Frontend Impact**: None (Internal refactor) while `MapFailuresToHttpStatusCodes=false`. With `true`, the affected endpoints return 404/409/401 (frontend reported ready).
+
+- [ ] **[APP-009]**: MAJ-01 instances in scope: EF Core types leak through the Application ports
+  - **Priority & Layer**: MEDIUM — Application (Ports) — tracker MAJ-01 (open)
+  - **Files & Lines**: `Common/IStudioUnitOfWork.cs` (`using Microsoft.EntityFrameworkCore.Storage`; `BeginTransactionAsync` returns `IDbContextTransaction`; 50 `DbSet<T>`; `ChangeValues<T>`); `GlobalUsing.cs` (`global using Microsoft.EntityFrameworkCore`); `Specifications/ProjectSpecifications.cs` (extensions take `IStudioUnitOfWork`); `CreateUserCommandHandler` and `TenantCreatedSeedData` call `BeginTransactionAsync` by hand instead of `ExecuteInTransactionAsync`.
+  - **Problem Analysis**: This is the accepted current state, but exposing `BeginTransactionAsync` invites buggy manual commit/rollback code (APP-004 double rollback, APP-005). Specifications that depend on the whole UoW cannot be reused by a repository.
+  - **Exact Refactoring Plan**:
+    1. Mark `BeginTransactionAsync` `[Obsolete]` and migrate the two in-scope callers to `ExecuteInTransactionAsync`.
+    2. Introduce focused ports when these areas are next touched: `IUserRepository`, `ITenantProvisioning`, `IOtpChallengeStore`.
+    3. Rewrite `ProjectSpecifications` as expressions over navigations (`p.AcceptedRules.Any()`), with no UoW parameter.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+### Application — Projects & Project Statuses
+
+- [ ] **[APP-107]**: `SendRulesMessage`: mutating a shared `Result` hides failures; only the first project is used; there is no validator
+  - **Priority & Layer**: MEDIUM — Application
+  - **Files & Lines**: `SendRulesMessage/SendRulesMessageCommandHandler.cs` lines 30-35, 109-166
+  - **Problem Analysis**: (a) `res` is one object reused across recipients. If the father's SMS fails (`res = new Result{Success=false}` is added), a later success for the mother runs `res.Success = true` on the *same* instance, so the father's failure is reported as success. (b) `ProjectIds` is an array, but only `FirstOrDefault()` is processed; the others are silently ignored. (c) There is no validator: with neither `SendToFather` nor `SendToMother`, nothing is sent and `Ok([])` is returned. (d) The second `SaveChangesAsync` result is ignored. A failed notification insert drops the recipient with no result. `GenerateUrlAsync` does its own save and *throws* on failure. (e) It returns `Ok(failures)` while the sibling `ProjectSendMessage` returns `Failed`, so callers cannot tell the two apart (drift).
+  - **Exact Refactoring Plan**:
+    1. Create a new `Result` per recipient, and loop over all `ProjectIds`, or change the contract to a single `ProjectId` (note it in the tracker).
+    2. Add `SendRulesMessageCommandValidator`: `ProjectIds` NotEmpty, `SendToFather || SendToMother`, `Message` NotEmpty/MaxLength.
+    3. Check every save result, and return a consistent `Result` shape with `ProjectSendMessageCommandHandler`.
+  - **Web Forms Frontend Impact**: None (unless the contract is narrowed to one id, which would be a `Breaking Change` for the ManageProject SMS dialog).
+
+- [ ] **[APP-108]**: `GetProject` runs synchronous per-staff DB queries (N+1) inside in-memory mapping and maps the wrong Role title
+  - **Priority & Layer**: MEDIUM — Application (perf / sync I/O)
+  - **Files & Lines**: `GetProjectQueryHandler.Handle` lines 74-89 (`uow.UserRoles.FirstOrDefault(y => y.Id == bn.StaffUserRoleId)` twice per staff), 21-35, 294-296
+  - **Problem Analysis**: `p` is already materialized, so each `uow.UserRoles.FirstOrDefault(...)` is a **synchronous** round-trip, two per staff member per time. `bn.StaffUserRole` is already `Include`d, so the queries are redundant. `Role.Title` is set to the person's name instead of the role name. The handler also loads a 10-include entity graph instead of a projection (CLAUDE.md "Reads: AsNoTracking + explicit Select projection"). `SumAsync` for `CustomerDebitBalance` has no `CancellationToken`.
+  - **Exact Refactoring Plan**:
+    1. Use `bn.StaffUserRole.UserId`, `bn.StaffUserRole.RoleId` and `bn.StaffUserRole.Role.Title` (add the Include, or better a projection).
+    2. Rewrite the main load as a single `Select` into `GetProjectVM` (use `AsSplitQuery` if needed).
+    3. Pass `ct` to `SumAsync`.
+  - **Web Forms Frontend Impact**: None (`team[].role.title` changes from person name to role name; verify that AddEditProject does not rely on it).
+
+- [ ] **[APP-109]**: `GetLastProjectCode` orders codes as strings, so the suggested "next code" is wrong after 999 → 1000
+  - **Priority & Layer**: MEDIUM — Application
+  - **Files & Lines**: `Queries/GetLastProjectCode/GetLastProjectCodeQueryHandler.cs` lines 10-27
+  - **Problem Analysis**: `OrderByDescending(x => x.Code)` on an `nvarchar` puts "999" before "1000". It suggests 1000 again, which then fails the unique index `IX_Project_Code_TenantId`. `int.TryParse` returns "unknown" for codes larger than int.MaxValue, although the validator allows up to `long`. The suggestion is not a reservation, but the DB index protects uniqueness, so this is a correctness and UX bug, not a race.
+  - **Exact Refactoring Plan**:
+    1. Query `Where(Code != null && Code.Length <= 18).OrderByDescending(x => x.Code.Length).ThenByDescending(x => x.Code)`, or `Max` over `CAST` via a Dapper query with `TenantId = @TenantId`.
+    2. Parse with `long`; remove the commented code.
+  - **Web Forms Frontend Impact**: None.
+
+- [ ] **[APP-110]**: Validators are missing or too weak, so null or invalid input becomes 500s instead of 400s
+  - **Priority & Layer**: MEDIUM — Application (validation)
+  - **Files & Lines**: `Commands/Shared/ProjectUpsertValidator.cs`; `Commands/Shared/ProjectTimeBuilder.cs` line 83 (`userRoles.Single(...)`), 43-44, 66, 125; `CreateProjectCommandHandler` line 36 and `UpdateProjectCommandHandler` line 53 (`request.ProjectTimes.GroupBy`), lines 78/85/121; `SendMessage/ProjectSendMessageCommandValidator.cs`; `CheckListDone/CheckListDoneCommandHandler.cs` line 22; `SaveCustomerReactionsCommandValidator.cs`; `ProjectStatuses/.../CreateProjectStatusCommandValidator.cs`, `UpdateProjectStatusCommandValidator.cs`; no validators for ChangeProjectStatus, FailedProject, CheckListDone, CreateProjectLog, DeleteProject, CreateProjectsForDaySchedules.
+  - **Problem Analysis**: Null `ProjectTimes` or `ProjectTypeIds` reaches `GroupBy`/`Contains` and throws. Empty `ProjectTypeIds` creates a project with no type. Nested items are not validated (`Team[].Beneficiary/Role`, `Equipments[].Equipment`, `Videos[].Editor`): they throw an NRE in the builder, and an unknown user/role pair makes `Single` throw. `ProjectSendMessage` does not require `ProjectIds` or `Message`, and duplicate ids trip the count check. `CheckListDone` uses `request.Items.Single` (throws when an item is missing) and has no null check. `SaveCustomerReactions` allows duplicates and overlap between Approved and Rejected. `ProjectStatus.Step` is not `IsInEnum`, and `Create` then `throw new Exception("Invalid request.Step value")` → 500. `CreateProjectLog.Text` has no length or empty check. CLAUDE.md: "validation failures surface as 400 ValidationProblemDetails"; "Do not throw for control flow".
+  - **Exact Refactoring Plan**:
+    1. `ProjectUpsertValidator`: `ProjectTimes` NotNull, `ProjectTypeIds` NotEmpty plus each > 0; child rules for Team, Equipments, Videos and Albums (ids > 0, dates valid).
+    2. In `ProjectTimeBuilder`, return a `Result` (or pre-validate in the handler) when a user/role pair is not found, instead of `Single`.
+    3. Add validators for the commands listed above, including `Step` `Must(BeDefinedStep)` and Color format.
+    4. Replace `throw new Exception` in `CreateProjectStatusCommandHandler` with `Result.Invalid`.
+  - **Web Forms Frontend Impact**: None (bad requests return 400 ValidationProblemDetails instead of 500; the pages already handle validation failures).
+
+- [ ] **[APP-111]**: Project domain-event handlers save once per row, merge reminders wrongly, and throw after the command already committed
+  - **Priority & Layer**: MEDIUM — Application (events; related to MAJ-02)
+  - **Files & Lines**: `Events/CreateOrUpdateProjectEventHandler.cs` lines 15-65; `Events/FailedProjectEventHandler.cs` lines 26-36; `Studio.Application/DomainEventDispatcher.cs`
+  - **Problem Analysis**: (a) `SaveChangesAsync` runs inside the reminder loop, once per reminder. (b) On update, each reminder looks up `FirstOrDefault` by EntityName, EntityId and TemplateId. With several start dates they all overwrite the *same* row, so only the last date gets a reminder. Reminders for removed or moved dates are never canceled. On create, one reminder is added per date, which is inconsistent with the update path. (c) `FailedProjectEventHandler` uses `SingleAsync` and dereferences `NotificationTemplate` without a null check. An Item without a template, or an unknown reason id, throws. (d) `DomainEventDispatcher` lets those exceptions propagate *after* the command committed. The client gets a 500 for a saved change and may retry (duplicates). Known MAJ-02 (no outbox); this is a concrete instance.
+  - **Exact Refactoring Plan**:
+    1. Build every reminder change, then call `SaveChangesAsync` once.
+    2. On update, cancel the unsent reminders for the project and template, then add one per current future date.
+    3. Use `SingleOrDefaultAsync` with null guards in `FailedProjectEventHandler`.
+    4. Until the outbox exists (MAJ-02), catch and log handler failures in the dispatcher, or per handler, with `ILogger` and named placeholders, so a committed command is not reported as failed.
+  - **Web Forms Frontend Impact**: None.
+
+- [ ] **[APP-112]**: `DeleteProject` soft-deletes the project but leaves schedules and deposits pointing at it
+  - **Priority & Layer**: MEDIUM — Application (data consistency)
+  - **Files & Lines**: `DeleteProject/DeleteProjectCommandHandler.cs` lines 13-62; `Persistence/Interceptors/SoftDeleteInterceptor.cs`
+  - **Problem Analysis**: `Remove(project)` turns into a soft delete of the root only. `Schedule.ProjectId` still references the deleted project. `CreateProjectsForDaySchedules` filters `ProjectId == null`, so those schedules can never get a new project, and `CreateProject` silently overwrites them (APP-104). The transaction check blocks deposits, but schedules are not checked. ProjectTimes, staff and children stay non-deleted, and they still count in `ProjectTimeConfig`'s unique index, which is filtered on the child's `Deleted` flag. Not found returns `Result.Failed`, and forbidden returns `Result<long>.Failed` from a `Result` handler.
+  - **Exact Refactoring Plan**:
+    1. In one transaction, clear `ProjectId` on the project's schedules, soft-delete the ProjectTimes and their children (load them with Include), then save once.
+    2. Return `Result.NotFound` and `Result.Forbidden`.
+  - **Web Forms Frontend Impact**: None.
+
+- [ ] **[APP-113]**: ProjectStatus invariants (one status per StepKey, unique Priority) differ between Create and Update and are not enforced by the database
+  - **Priority & Layer**: MEDIUM — Application / Persistence
+  - **Files & Lines**: `ProjectStatuses/Commands/CreateProjectStatus/CreateProjectStatusCommandHandler.cs` lines 9-64; `UpdateProjectStatus/UpdateProjectStatusCommandHandler.cs` lines 7-111; `DeleteProjectStatus/DeleteProjectStatusCommandHandler.cs`; `Persistence/Configuration/Projects/ProjectStatusConfig.cs` (no indexes)
+  - **Problem Analysis**: Create checks uniqueness for all four step keys. Update checks SuccessFinished, FailedFinished and ReadyForWorking but **not ReadyForAlbum**, so a second ReadyForAlbum status can be saved. An unknown `Step` is silently stored as Undefined on Update but throws on Create (drift). Update can also re-key or deactivate the only FailedFinished status, and Delete can remove it. `FailedProject` then hits `SingleAsync` and returns a 500. Uniqueness is check-then-insert only (CLAUDE.md: invariants must be enforced by the database). Update contains two identical "has projects with this status" checks (lines 76-83 and 92-102). `uow.ProjectStatuses.Update(item)` on a tracked entity marks every column modified. Delete returns `Result<long>.Failed` from a `Result` handler.
+  - **Exact Refactoring Plan**:
+    1. Extract one `ProjectStatusRules` (domain service or entity method) used by both Create and Update for step uniqueness and priority ordering.
+    2. Add filtered unique indexes: (TenantId, StepKey) WHERE StepKey <> Undefined AND Deleted = 0, and (TenantId, Priority) WHERE Deleted = 0 (migration). Map violations to `Result.Conflict`.
+    3. Block deleting or re-keying the FailedFinished/SuccessFinished statuses while projects use them, or block it entirely.
+    4. Remove the duplicated check and the redundant `Update` call.
+  - **Web Forms Frontend Impact**: None.
+
+- [ ] **[APP-114]**: `CheckListDone` stamps DoneBy and DoneTime on every item, including ones the user did not touch
+  - **Priority & Layer**: MEDIUM — Application (business bug)
+  - **Files & Lines**: `CheckListDone/CheckListDoneCommandHandler.cs` lines 19-28
+  - **Problem Analysis**: Every checklist item gets `DoneById = currentUser` and `DoneTime = now`, even when `IsDone` did not change or is false. The "done by / at" audit shown by `GetCheckList` is overwritten by the last saver. `Single` throws (500) if the request omits an item. `uow.Projects.Update(project)` marks the whole graph modified. It uses `DateTime.Now` (MAJ-08). There is no access check (SEC-P04).
+  - **Exact Refactoring Plan**:
+    1. Match items with a dictionary. Update only items whose `IsDone` changed; set DoneBy and DoneTime when one becomes done, and clear them when it is un-done.
+    2. Ignore or reject unknown ids with `Result.Invalid`.
+    3. Remove `Update(project)`.
+  - **Web Forms Frontend Impact**: None.
+
+- [ ] **[APP-115]**: Read handlers load entities or graphs instead of projections, or load data they never use
+  - **Priority & Layer**: MEDIUM — Application (data access guardrail)
+  - **Files & Lines**: `GetProjectQueryHandler` (10-Include graph, see APP-108); `GetCustomerProjectsQueryHandler` lines 16-20 (`Include(Transactions)` summed in memory), 68-71 (tracked `CustomerFileReactions` list loaded and never used), `Pictures` always null; `GetProjectStatusQueryHandler` (tracked entity, then mapped); `GetAllProjectsQueryHandler` (`Include`s ignored by the `Select`); `ProjectRulesAcceptanceCreateCommandHandler` (tracked `ShortUrl` only read); `GetFilesQueryHandler` (`baseUrl` fetched and unused; Video branch is `if` instead of `else if`; empty list returned as `Failed`); `GetAllProjectsWithDetailQueryHandler` (no limit when `Take` is missing); `GetProjectLogs`/`GetProjectStatuses` (`PageSize` has no upper bound); `GetProjectStatusesQueryHandler` (does not fill `Failed`/`IsSuccess`, unlike `GetAllProjectStatuses`).
+  - **Problem Analysis**: These handlers break "Reads: AsNoTracking() + explicit Select projection". `GetCustomerProjects` pulls every family transaction row into memory to compute a sum, and runs an extra query whose result is thrown away. List endpoints can return unbounded result sets. It also matches a family with `FirstOrDefault`, so a parent in two families sees only one.
+  - **Exact Refactoring Plan**:
+    1. Use `SumAsync` in SQL for the debit. Delete the unused feedback query, or wire it into `Pictures`.
+    2. Project `GetProjectStatus` directly to the DTO with `AsNoTracking`.
+    3. Drop the redundant `Include`s.
+    4. Clamp `Take` and `PageSize` (for example to 200) in a shared request validator.
+    5. Return `Ok(empty list)` from `GetFiles` instead of `Failed`.
+  - **Web Forms Frontend Impact**: `GetFiles` returning success with an empty list instead of a failure is a `Breaking Change` for the photo/video dialogs if they show `message` on failure. Check the ManageProject worker-file dialogs. Everything else: None.
+
+- [ ] **[APP-116]**: Failure types are inconsistent: `Result.Failed` is used for not-found, forbidden and conflict across the Projects feature
+  - **Priority & Layer**: MEDIUM — Application (Result/error pattern drift, MAJ-09 follow-up)
+  - **Files & Lines**: Not found returned as `Failed`: `ChangeProjectStatusCommandHandler`, `CheckListDoneCommandHandler`, `CreateProjectLogCommandHandler`, `DeleteProjectCommandHandler`, `FailedProjectCommandHandler`, `SaveCustomerReactionsCommandHandler`, `UpdateProjectCommandHandler`, `GetProjectQueryHandler`, `SendRulesMessageCommandHandler`, `GetProjectStatusQueryHandler`, `DeleteProjectStatusCommandHandler`, `UpdateProjectStatusCommandHandler`, `ProjectRulesAcceptanceCreateCommandHandler`. Forbidden returned as `Failed`: `UpdateProjectCommandHandler` line 91, `DeleteProjectCommandHandler` line 54, `CreateProjectsForDaySchedulesHandler` line 151. Conflict returned as `Failed`: duplicate code (Create line 33 / Update line 50), "already failed", "already accepted", duplicate priority/step. `Result<long>.Failed` returned from `Result` handlers: `DeleteProjectCommandHandler`, `DeleteProjectStatusCommandHandler`.
+  - **Problem Analysis**: CLAUDE.md says to use `Result.NotFound/Conflict/Forbidden/Unauthorized/Invalid` so that `ResultHttpStatusFilter` maps them to HTTP status codes once `ApiResponses:MapFailuresToHttpStatusCodes = true`. Only `CreateProject` (Forbidden, NotFound) follows it, so turning the flag on would produce inconsistent status codes for the same kinds of failure.
+  - **Exact Refactoring Plan**:
+    1. Replace each `Failed` with the matching typed factory.
+    2. Return non-generic `Result` from `Result` handlers.
+    3. Add a unit test per handler for the error type.
+  - **Web Forms Frontend Impact**: None while the flag is false. With the flag on, 404/403/409 codes appear; the brief says the frontend is ready.
+
+### Application — Schedules, Shifts, Holidays, Families
+
+- [ ] **[APP-207]**: DeleteSchedule ignores the save result and leaves dependents pointing at a deleted schedule
+  - **Priority & Layer**: MEDIUM — Application
+  - **Files & Lines**: `Schedules/Commands/DeleteSchedule/DeleteScheduleCommandHandler.cs` L9-77
+  - **Problem Analysis**: `var result = await uow.SaveChangesAsync(ct);` is never checked — always returns `Ok`. Soft delete (`SoftDeleteInterceptor`) keeps deposit `Transactions`, `ProjectTime`, accepted rules and short URLs referencing a deleted schedule (deposits disappear from the schedule list but stay in the ledger). No check for paid deposits before delete. Not-found returns `Failed` instead of `NotFound`. ~40 lines of commented-out code, unused `IsConfirmedSendNotif`/`sendSmsCancel` (MIN-01 leftover). `SingleOrDefaultAsync` on reminders throws if two exist.
+  - **Exact Refactoring Plan**: 1. Return the save result. 2. Reject (`Result.Conflict`) when a `ScheduleDeposit` transaction exists, or cancel instead of delete. 3. Remove/deactivate linked `ProjectTime` and active deposit short URLs in the same save. 4. `Result.NotFound`; delete dead code; remove all reminders with `Where(...).ExecuteDelete`/`RemoveRange`.
+  - **Web Forms Frontend Impact**: None (Internal refactor) — `DeleteCommandDto` shape unchanged.
+
+- [ ] **[APP-208]**: Shift/holiday changes are not serialized with bookings and holidays are never enforced
+  - **Priority & Layer**: MEDIUM — Application
+  - **Files & Lines**: `ShiftSchedules/Commands/SaveMonthScheduleCommandHandler.cs` L18-79; `Holidays/Commands/CreateHoliday/CreateHolidayCommand.cs`; booking handlers (no `uow.Holidays` usage anywhere outside Holidays feature)
+  - **Problem Analysis**: `SaveMonthSchedule` deletes and re-inserts a whole month of `StudioWorkDay` rows without `ScheduleBookingLock` and without checking existing bookings, so a day can be turned off / shifts shrunk while schedules exist or while a concurrent booking validates against the old shifts. It has no validator: `TimeSpan.Parse` on bad strings (500), `Start < End` and shift non-overlap unchecked, invalid `Day` gives a default `MiladiDate`, null `Staff` → NRE. Holidays are stored but no booking path (Create/Update/CreateApointment/GetAppointments) consults them; `CreateHoliday` has no date validation/normalization and a check-then-insert duplicate guard with no unique index. Needs confirmation whether holidays are meant to block bookings.
+  - **Exact Refactoring Plan**: 1. Add `SaveMonthScheduleCommandValidator` (time format, start<end, shifts disjoint, valid day). 2. Run the save in a transaction, take `ScheduleBookingLock` for affected days (or a per-hall-month lock that booking also takes), and return `Result.Conflict` listing schedules outside new shifts/off days. 3. Validate `Holiday.Date` with `PersianDate`, store normalized, add unique `(TenantId, Date)` filtered index. 4. Check holidays in the shared working-time validation (APP-201).
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[APP-209]**: Read handlers load tracked entities / evaluate in memory instead of AsNoTracking projections; missing navigations give wrong data
+  - **Priority & Layer**: MEDIUM — Application
+  - **Files & Lines**: `Schedules/Queries/GetAllSchedules/GetAllSchedulesQueryHandler.cs` L11-63 (Include Family/PhotoTopic/Transactions, map in memory; `x.Location`/`x.Project` never included and no lazy loading → `LocationTitle`/`ProjectTitle` always `""`; `x.MiladiDate.Date == today` non-sargable; `request.Date.Value` NRE when neither Id nor Date given; returns `List` not `Result`); `Families/Queries/GetFamilyInfoForTrackingModal/...Handler.cs` (tracked Include graph); `Families/Queries/GetFamily/GetFamilyQueryHandler.cs` (useless Includes, returns `Ok(null)` when not found); `Schedules/Queries/GetScheduleDepositState/...Handler.cs` and `CancelScheduleDepositNotif` (no not-found handling); `Families/Queries/GetFamilyNotification/...Handler.cs` (3-4 `SingleAsync` round trips that throw for unknown key/id); `Families/Queries/GetFamilyFinancialInfoForTrackingModal/...Handler.cs` (5 sequential aggregates); `Families/Queries/GetFamilies/GetFamiliesQueryHandler.cs` (`CreationTime.Date` non-sargable, unbounded `PageSize`)
+  - **Problem Analysis**: Violates "Reads: AsNoTracking + explicit Select projection" and Result pattern; produces a real data bug (location/project titles empty) and 500s on missing parameters/rows.
+  - **Exact Refactoring Plan**: 1. Rewrite `GetAllSchedules` as one `Select` projection (`Location.Title`, `Project.Title`, `Transactions.Sum`, deposit-notif `Any` subquery) with a range filter `MiladiDate >= day && < day+1`; validator requiring Id or Date. 2. Project tracking-modal/notification queries into DTOs in one query; `FirstOrDefault` + `Result.NotFound`. 3. Combine financial sums in one grouped query. 4. Use range predicates for date filters; clamp `PageSize` (1..100) in a validator.
+  - **Web Forms Frontend Impact**: None (Internal refactor) — `locationTitle`/`projectTitle` start returning real values (used on `AddEditProject_Old.aspx`).
+
+- [ ] **[APP-210]**: Multiple SaveChangesAsync per command and wrong notification factory in schedule event handler
+  - **Priority & Layer**: MEDIUM — Application
+  - **Files & Lines**: `Schedules/Commands/CreateApointment/CreateApointmentHandler.cs` (up to 5 saves, one extra save just to add an event, L103-116); `Families/Commands/CreateFamilyWithDetails/...Handler.cs` (3-4 saves to obtain ids); `UpdateFamilyWithDetails/...Handler.cs`; `Schedules/Events/CreateScheduleEventHandler.cs` L160 and `CancelScheduleEventHandler.cs` (each SMS = 2 saves); `Families/Services/SendNotificationService.cs` L90-164 (2 saves + synchronous SMS per recipient, unbounded `familyIds`, mutates shared `shortUrlPaymentInfo.PersonId`, `SendAsync` throws `NotImplementedException`)
+  - **Problem Analysis**: CLAUDE.md: "one command = one transaction = one SaveChangesAsync where possible". Ids are only needed because navigations aren't used. `CreateScheduleEventHandler.SendSmsAsync` uses `Notification.ForCancelSchedule` for booking/time-change SMS — notifications are mis-typed as cancellations in reports. Bulk send runs N×(2 saves + HTTP) inside one request.
+  - **Exact Refactoring Plan**: 1. Build `Family { Father = new Person{...}, Mother = ..., Children = ... }` graphs and save once. 2. Add a proper `Notification.ForSchedule(...)` factory. 3. Bulk SMS: create all notifications in one save, send via background worker/queue, cap `familyIds`, copy `ShortUrlPaymentInfo` per recipient; remove or implement `SendAsync`.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+### Application — Invoices, Transactions, Costs, Products, Project Workers
+
+- [ ] **[APP-307]**: Money math has no rounding policy, uses different column precision for invoices and the ledger, and is duplicated between Create and Update invoice
+  - **Priority & Layer**: MEDIUM — Domain / Application (Invoices) / Persistence
+  - **Files & Lines**: `Invoices/Commands/CreateInvoice/CreateInvoiceCommandHandler.cs` L103-134, L148-180; `Invoices/Commands/UpdateInvoice/UpdateInvoiceCommandHandler.cs` L120-155, L167-201; `Studio.Infrastructure.Persistence/Configuration/TransactionConfig.cs` (`BedPrice`/`BesPrice` `decimal(18,0)`); Invoice money columns `decimal(18,2)` (model snapshot)
+  - **Problem Analysis**:
+    - `SumDiscount = SumPrice * pct / 100` and `TaxPrice = (SumPrice - SumDiscount) * tax / 100` are never rounded explicitly.
+    - The invoice stores them as `decimal(18,2)`, but the matching ledger rows (`BedPrice = SumPriceWithTax`, `BesPrice = SumDiscount`) are `decimal(18,0)`, so SQL Server rounds them silently. `Invoice.FinalPrice` and the family balance (`Sum(Bed-Bes)`) then drift by up to 1 unit per invoice.
+    - The same ~90 lines (permission, totals, tax, ledger rows) are copied into Create and Update, and they have already drifted: different discount descriptions, Update has no validator, and Update ignores `ProjectId`.
+    - Tax uses `byte.Parse(setting ?? "0")`.
+    - This is business logic in handlers instead of a Domain aggregate (CLAUDE.md "Business rules live in Domain entities/domain services").
+  - **Exact Refactoring Plan**:
+    1. Add `Invoice.Reprice(lines, discountSpec, taxPercent)` in Domain. It computes totals with `Math.Round(x, 0, MidpointRounding.AwayFromZero)` and syncs its `InvoicePrice`/`InvoiceDiscount` ledger rows.
+    2. Align the precision: make both sides the same scale (migration after checking existing fractional values). Add a unit test that `FinalPrice == Sum(ledger rows of invoice)`.
+    3. Read `TaxPercent` through a typed settings port with `TryParse` → `Result.Invalid`.
+    4. Make both handlers call the domain method, so no math remains in Application.
+  - **Web Forms Frontend Impact**: None (Internal refactor) — amounts may differ by ≤1 unit where fractional values existed.
+
+- [ ] **[APP-308]**: Weak or missing validators on money and worker commands
+  - **Priority & Layer**: MEDIUM — Application
+  - **Files & Lines**:
+    - `CreateInvoice/CreateInvoiceCommandValidator.cs`: no `DiscountPercent <= 100`; no `DiscountPrice <= sum`; `Price >= 0` while the handler rejects 0 (handler L76-79, drift); no `BuyPrice >= 0`; no `Desc`/detail `Desc` `MaximumLength(4000)`; `DetailCount` is client-supplied and never derived.
+    - `Products/Commands/Shared/ProductUpsertValidator.cs`: negative `SalePrice`/`BuyPrice`/`InventoryCount` pass (`SalePrice=-5, BuyPrice=null` → `CheckPrice` true); no `Desc` max length.
+    - `CreatePayment/CreatePaymentCommandValidator.cs`: `Time` only `NotEmpty` (then `TimeOnly.Parse`).
+    - `CreateWorkerDesc/CreateWorkerDescCommandValidator.cs`: no `MaximumLength`, no `ProjectId > 0`.
+    - No validator for `OnlinePaymentSetResultCommand` (Guid), `CreateOnlinePaymentCommand` (Token), `ChangeProjectWorkerStepCommand`, `WorkerCheckListDoneCommand`.
+  - **Problem Analysis**: Bad input reaches handlers and either corrupts money values (negative product prices pre-fill invoice lines; >100% discounts) or throws → 500 instead of `400 ValidationProblemDetails` (CLAUDE.md validation rule).
+  - **Exact Refactoring Plan**:
+    1. Add the rules above, using `Must(TryParse…)` for Time and Guid.
+    2. Derive `DetailCount = InvoiceDetails.Count` in the domain and ignore the client value.
+    3. Align the handler and validator on `Price > 0` and remove the duplicate handler checks.
+  - **Web Forms Frontend Impact**: Breaking Change (minor) — previously accepted invalid inputs now return 400.
+
+- [ ] **[APP-309]**: Exceptions used for expected failures produce 500s in finance and worker handlers
+  - **Priority & Layer**: MEDIUM — Application
+  - **Files & Lines**:
+    - `OnlinePaymentSetResultCommandHandler.cs` L21 `Guid.Parse`, L68-71 `SingleAsync` setting, L84-88 empty `catch { }`.
+    - `CreatePaymentCommandHandler.cs` L29-39, L47-57, L86-90 `SingleAsync`; L59 `TimeOnly.Parse`.
+    - `CreateInvoiceCommandHandler.cs` L24-29, L81-91 `SingleAsync`; L119 `byte.Parse`.
+    - `UpdateInvoiceCommandHandler.cs` L41-51 `SingleAsync` followed by a dead `== null` check; L167 `Payments.Single`.
+    - `CustomerCreateOnlinePaymentCommandHandler.cs` L38 `families.Single()`: throws for 0 families (anonymous/staff caller) or >1 families (a parent in two families); the null check at L40 is dead.
+    - `CreateOnlinePaymentCommandHandler.cs` L49 (deserialized json may be null), L122-145 `SingleAsync`.
+    - `ChangeProjectWorkerStepCommandHandler.cs` L49, L87, L100, L112, L146: `steps.Single` throws when the target or current step is not in the user's visible step list.
+    - `GetAllProjectsWithDetailForDesignerQueryHandler.cs` L162 `Category.Value`.
+    - `GetWorkerStepsQueryHandler.cs` L10-12 `SingleAsync`, L83 `throw new Exception` (unreachable).
+  - **Problem Analysis**: CLAUDE.md: "Expected failures … return Result<T>. Do not throw for control flow." Invalid ids or cross-tenant ids, a missing setting, or a malformed time give generic 500s.
+  - **Exact Refactoring Plan**:
+    1. Replace these lookups with `FirstOrDefaultAsync` + `Result.NotFound`.
+    2. Use `TryParse` or the validators from APP-308; remove the empty `catch`.
+    3. Customer payment: 0 families → NotFound; more than one → require a `FamilyId` that is checked against the caller.
+    4. ChangeStep: `FirstOrDefault` → `Result.Forbidden`.
+  - **Web Forms Frontend Impact**: None (Internal refactor) — 500 becomes a `Result` failure.
+
+- [ ] **[APP-310]**: The family, invoice, project and schedule a payment or invoice points to are never checked against each other
+  - **Priority & Layer**: MEDIUM — Application (Transactions, Invoices)
+  - **Files & Lines**: `CreatePaymentCommandHandler.cs` L25-75; `CreateInvoiceCommandHandler.cs` L81-101
+  - **Problem Analysis**: When `FamilyId` is supplied, `InvoiceId`/`ProjectId`/`ScheduleId` are stored without checking that they belong to that family. This produces a credit on family A linked to family B's invoice or project, and per-project payment views (`GetAllPaymentsOfProject`) disagree with family balances. `CreateInvoice` does not check that `ProjectId` belongs to `FamilyId`. FK ids are not tenant-checked (`TenantIntegrityInterceptor` validates only the row's own `TenantId`). The handler mutates `request.FamilyId` (L29-39).
+  - **Exact Refactoring Plan**:
+    1. Load the referenced invoice/project/schedule with one tenant-filtered projection and verify the `FamilyId` matches. Return `Result.Invalid` otherwise.
+    2. Derive `FamilyId` from the invoice/project when both are given.
+    3. Use a local variable instead of mutating the request.
+  - **Web Forms Frontend Impact**: None (Internal refactor); inconsistent requests now return 400.
+
+- [ ] **[APP-311]**: `Invoice.DateMiladi` is never set (stored as 0001-01-01)
+  - **Priority & Layer**: MEDIUM — Application (Invoices)
+  - **Files & Lines**: `CreateInvoice/CreateInvoiceCommand.cs` `ToDomain` L19-35; `UpdateInvoiceCommandHandler.cs` L104; `InvoiceConfig.cs` (`DateMiladi datetime2(0)` required)
+  - **Problem Analysis**: Only the Shamsi `Date` string is assigned, so every invoice stores `DateMiladi = default(DateTime)`. Any reporting or sorting on this column (and the MAJ-08 UTC work) is wrong.
+  - **Exact Refactoring Plan**:
+    1. Set `DateMiladi = new PersianDate(Date).MiladiDate!.Value` in Create and Update.
+    2. Backfill with a data migration from `Date`.
+    3. Optionally switch the `GetInvoices` range filter to `DateMiladi`.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[APP-312]**: Invoices have no optimistic concurrency and can be edited freely after customer payments
+  - **Priority & Layer**: MEDIUM — Domain / Persistence / Application (Invoices)
+  - **Files & Lines**: `UpdateInvoiceCommandHandler.cs`; `Studio.Domain/Entities/Invoices/Invoice.cs` (no `RowVersion`)
+  - **Problem Analysis**: Concurrent edits are last-writer-wins, and each edit rewrites the details and ledger rows. Totals can be lowered after money was received against the invoice, and only an `InvoiceChange` text row records it.
+  - **Exact Refactoring Plan**:
+    1. Add `RowVersion` (`IsRowVersion()`) with a migration. Carry it in `GetInvoiceDto`/`UpdateInvoiceCommand` and map `DbUpdateConcurrencyException` → `Result.Conflict`.
+    2. Define a domain rule for invoices that have payments (e.g. the total cannot go below the paid amount unless the user is Admin).
+  - **Web Forms Frontend Impact**: Breaking Change — `Invoice/Get` gains `rowVersion` and `Invoice/Update` must send it back (invoice edit page); stale edits return 409.
+  - **Related**: APP-301
+
+- [ ] **[APP-313]**: Domain-event handlers can fail after commit (→ 500 and retries that create duplicates), send SMS during the request, and report a stale balance
+  - **Priority & Layer**: MEDIUM — Application (events) — relates to MAJ-02
+  - **Files & Lines**: `Invoices/Events/CreateOrUpdateInvoiceEventHandler.cs` L22-24 (`SingleAsync` template), L70-98; `Transactions/Events/CreateTransactionEventHandler.cs` L131-172; `CreateInvoiceCommandHandler.cs` L90/L216 and `UpdateInvoiceCommandHandler.cs` L99/L216 (`ModPrice` from a balance read before save)
+  - **Problem Analysis**:
+    - Events dispatch after commit but inside the request. A missing `InvoiceUrl` template throws, so the client gets 500 for a saved invoice and a retry creates a duplicate. `CreateTransactionEventHandler` uses `SingleOrDefaultAsync` for the same lookup (drift).
+    - SMS gateway calls plus 2 saves per recipient run synchronously.
+    - The SMS "remaining balance" excludes the invoice the SMS is about.
+  - **Exact Refactoring Plan**:
+    1. Use `FirstOrDefaultAsync` + log and return when the template is missing. Catch and log notification failures in dispatch so they never fail a committed command.
+    2. Compute `ModPrice` after save.
+    3. Track the move to the outbox under MAJ-02.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[APP-314]**: The worker project list breaks search by project code, is unbounded, and uses `First()` without ordering
+  - **Priority & Layer**: MEDIUM — Application (ProjectWorker)
+  - **Files & Lines**: `ProjectWorker/Queries/GetAllProjectsWithDetailForWorker/GetAllProjectsWithDetailForDesignerQueryHandler.cs` L145-158, L176-199
+  - **Problem Analysis**: The `SearchText` filter is applied twice. The second `Where` (L153-157) ANDs only Family/Title, so searching by project `Code` never matches. `ProjectTimes.First().Date` has no `OrderBy` (nondeterministic). The list is unpaged and grows without limit.
+  - **Exact Refactoring Plan**:
+    1. Delete the duplicate `Where`.
+    2. Use `ProjectTimes.OrderBy(t => t.Id).Select(t => t.Date).FirstOrDefault()`.
+    3. Add paging or a hard cap, coordinated with the board pages.
+  - **Web Forms Frontend Impact**: None for 1-2; Breaking Change if 3 changes the response to `PaginatedResultDto` (designer/editor/album board pages).
+
+- [ ] **[APP-315]**: Not-found, forbidden and conflict cases use untyped `Result.Failed`, so the `ErrorType` → HTTP mapping cannot work
+  - **Priority & Layer**: MEDIUM — Application
+  - **Files & Lines**: `DeleteInvoiceCommandHandler.cs` L10, L18; `UpdateInvoiceCommandHandler.cs` L50, L78, L83; `CreateInvoiceCommandHandler.cs` L57, L62; `GetInvoiceQueryHandler.cs` L33; `GetInvoiceForPrintQueryHandler.cs` L42; `DeletePaymentCommandHandler.cs` L11; `OnlinePaymentSetResultCommandHandler.cs` L30; `CreateOnlinePaymentCommandHandler.cs` L26-58; `DeleteCostCommandHandler.cs` L11; `UpdateCostCommandHandler.cs` L12; `GetCostQueryHandler.cs` L27; `DeleteProductCommandHandler.cs` L10, L17; `UpdateProductCommandHandler.cs` L24; `GetProductQueryHandler.cs` L15; `ChangeProjectWorkerStepCommandHandler.cs` L30, L95, L223, L240; `CreateWorkerDescCommandHandler.cs` L25-42; `GetAllWorkerDescQueryHandler.cs` L42; `GetWorkerStepsQueryHandler.cs` L54
+  - **Problem Analysis**: The architecture state table says to use `Result.NotFound/Conflict/Forbidden`. With `MapFailuresToHttpStatusCodes=true` all of these become 400. Messages mix English and Persian ("Invoice not found.", "Pay not found.").
+  - **Exact Refactoring Plan**:
+    1. Switch to the typed factories.
+    2. Localize the English messages.
+  - **Web Forms Frontend Impact**: None (Internal refactor) while the flag is false.
+
+### Application — Notifications, Templates, ShortUrl, Tags, Tracks, BasicInfo, Dashboard
+
+- [ ] **[APP-404]**: `RetrySendNotification` can send duplicates (no concurrency guard, sends before the state change is saved, no validator) and also resends stale OTPs
+  - **Priority & Layer**: MEDIUM — Application (Notification)
+  - **Files & Lines**: `Features/Notification/Commands/RetrySendNotification/RetrySendNotificationCommandHandler.cs:15-49`
+  - **Problem Analysis**: Two clicks or two staff members retrying the same ids each load `FailedTime != null` rows and each send. Nothing claims the row first (no rowversion, no lock). The SMS goes out before the save. There is no validator, so `Ids` can be null (EF throws, 500) or unbounded. OTP notifications (`OTPCode != null`) are retried as well, which delivers an expired code. The error text contains the mobile number under the label "خانواده".
+  - **Exact Refactoring Plan**:
+    1. Add a `RetrySendNotificationCommandValidator` (`Ids` not empty, at most 100 entries).
+    2. Claim the rows atomically before sending (`ExecuteUpdateAsync(set FailedTime = null, RetryingAt = now) where Id in ids and FailedTime != null`), send only the rows that were claimed, and exclude `OTPCode != null`.
+    3. Return the per-item results with the family title rather than the raw mobile number.
+  - **Web Forms Frontend Impact**: None (Internal refactor). `SentSms.aspx:285` reads the same envelope.
+
+- [ ] **[APP-405]**: The `UrlClick` flow can skip the required rules acceptance, throws a 500 when the customer record is missing, and checks the payment gateway inconsistently
+  - **Priority & Layer**: MEDIUM — Application (ShortUrl)
+  - **Files & Lines**: `Features/ShortUrl/Commands/UrlClickCommandHandler.cs:49-60`, `:100-121`, `:184-212`
+  - **Problem Analysis**:
+    1. When `AcceptRulesBeforePay` is true and `RulesAcceptanceAsync` fails (project or schedule not found), the `if (ruleRes.Success)` block is skipped and the handler returns `res`, the payment page. The customer can pay without accepting the rules.
+    2. When `customer` is null (person deleted), `customerName` is null and line 194 reads `customer.Gender`, which throws `NullReferenceException` on an anonymous endpoint.
+    3. The gateway-configured check only runs for `ShortUrlTypes.Payment`, not `ScheduleDeposit`.
+    4. `JsonData` is deserialized twice.
+    5. The message "درخوست عیجیبیست!!!" is unprofessional.
+    6. `UsedAt` and `LastClickJsonInfo` are saved before the type and payment checks, using `DateTime.Now`.
+  - **Exact Refactoring Plan**:
+    1. If `AcceptRulesBeforePay` is set and `ruleRes` failed, return `ruleRes` (or `Result.Invalid`) and never the payment result.
+    2. Guard the null customer: `customer is null → Result.NotFound(...)`.
+    3. Apply the gateway check to both payment types.
+    4. Deserialize `ShortUrlPaymentInfo` once and pass it down.
+    5. Replace the message with a generic one.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[APP-406]**: `CreateItem` catches all exceptions and returns `ex.Message`, and its template lookup uses `SingleAsync`
+  - **Priority & Layer**: MEDIUM — Application (BasicInfo)
+  - **Files & Lines**: `Features/BasicInfo/Commands/CreateItem/CreateItemCommandHandler.cs:49-91` (`catch (Exception ex) … Result<long>.Failed(ex.Message)`), `:99-178` (`SingleAsync` for base templates; second SaveChanges inside `InsertNotificationTemplateIfNeed`)
+  - **Problem Analysis**: This breaks CLAUDE.md "Never return exception.Message … to clients outside Development" and "single global IExceptionHandler". A missing or duplicate base template (`SingleAsync`) or a SQL error is returned verbatim. The handler opens its own transaction with `BeginTransactionAsync` instead of using `uow.ExecuteInTransactionAsync`, and the six template-clone branches are copy-paste.
+  - **Exact Refactoring Plan**:
+    1. Remove the try/catch and wrap the work in `uow.ExecuteInTransactionAsync`.
+    2. Replace `SingleAsync` with `FirstOrDefaultAsync`, and return `Result.Failed("قالب پایه یافت نشد")` when it is missing.
+    3. Add the cloned template and the item to the context and save once: set `item.NotificationTemplate = clone` (a navigation) so EF orders the inserts.
+    4. Replace the if-chain with a `Dictionary<Categories, (string key, bool appendTitle, bool activate)>`.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[APP-407]**: Validators are missing or weak, and several inputs throw (500) instead of returning 400
+  - **Priority & Layer**: MEDIUM — Application (all scope areas)
+  - **Files & Lines**:
+    - No validator: `RetrySendNotificationCommand`, `UpdateTemplateCommand`, `UpdateTemplateTextCommand`, `DeleteNotificationScheduleCommand`, `CreateSubItemsCommand`, `UpdateItemDescCommand`, `DeleteItemCommand`, `AssignTagToFamily/ProjectCommand`, `UnassignTag*Command`, `DeleteTag/DeleteTagGroupCommand`, `UrlClickCommand` (Token), `GetDaySchedulesQuery` (Date), `GetDayCountsQuery`, `GetScheduleFamilyInfoQuery` (unbounded `ScheduleIds`).
+    - `CreatePaymentNotificationValidator`: no rule requiring one of FamilyId/ProjectId/InvoiceId, `ScheduleId` required for `ScheduleDeposit`, `RemindDate`/`RemindTime`/`ExpireDate`/`ExpireTime` format and future-ness, `Text.MaximumLength`, or `IsInEnum`. The handler duplicates the date checks (lines 56-70 vs 176-201), and line 67 reports the expire-date error with the reminder message "تاریخ یادآوری". `TimeOnly.Parse(remindTime)` (lines 185, 195, 298, 450) throws on bad or null input, and `uow.Invoices…SingleAsync` (line 91) throws for an unknown invoice. There is no check that the schedule, project or invoice belongs to `FamilyId`.
+    - `CreateNotificationCommandValidator`: no cap on `FamilyIds` and no text max length.
+    - `SaveProjectTypeTemplatesCommandValidator:13-16`: `.Must(t => t.Select…)` runs even when `Templates` is null (no `Cascade(Stop)`), which throws `NullReferenceException` for JSON `"templates": null`.
+    - `CreateTagGroup/UpdateTagGroup` validators: no `IsInEnum()` on `TagGroupType`. `AssignTagToFamily/Project` handlers do not check that the tag's group type matches (`TagGroupTypes.Family` vs `Project`).
+    - `ItemUpsertValidator`: no `Color` length or format rule, no `ParentId != Id`, and no existence or category check for `ParentId`/`DefaultProjectTypeId`.
+    - `CreateSubItemsCommandHandler:29`: `item.SubItems.Single(x => x.Id == reqSubItem.Id)` throws when the id belongs to another parent, and `request.SubItems` null throws as well.
+    - `GetDaySchedulesQueryHandler:110`: `shiftRes.Data.SingleOrDefault()` throws when there are several shifts. An invalid `Date` silently queries `Date == null`.
+  - **Problem Analysis**: This breaks CLAUDE.md "Validation: FluentValidation … failures surface as 400" and "Do not throw for control flow". Bad input currently becomes a 500 ProblemDetails, or a silently wrong result.
+  - **Exact Refactoring Plan**:
+    1. Add the missing validators, using `Cascade(CascadeMode.Stop)` on collection rules.
+    2. Move all `CreatePaymentNotification` date and time parsing into the validator (`TimeOnly.TryParse`, remind before expire, remind after now). Remove the duplicated handler block and fix the expire message.
+    3. Replace `SingleAsync`/`Single` with `FirstOrDefault` plus `Result.NotFound/Invalid`.
+    4. In the Assign-tag handlers, check `tag.Group.TagGroupType == Family/Project`.
+    5. Add item parent and default-project-type existence checks to `ItemUpsertValidator` (async `MustAsync` through a port, or in the handler).
+  - **Web Forms Frontend Impact**: None (Internal refactor). Invalid input moves from 500 to 400 `ValidationProblemDetails`, which `ajaxAuthCall` already displays.
+
+- [ ] **[APP-408]**: Most handlers in scope return untyped `Result.Failed` for not-found, conflict and forbidden cases, and some messages lack string interpolation
+  - **Priority & Layer**: MEDIUM — Application
+  - **Files & Lines**: Tags (every command and `GetTagGroup`), Tracks (every handler, for example `DeleteTrackDetailCommandHandler:18` "not allowed" returned as `Failed`), `BasicInfo` (`DeleteItem`, `UpdateItem`, `UpdateItemDesc`, `CreateSubItems`, `GetItem`), `NotificationTemplates` (`UpdateTemplate:14`, `UpdateTemplateText:13`, `GetTemplate:27`), `DeleteNotificationScheduleCommandHandler:12`, `UrlClickCommandHandler`; `GetTemplateQueryHandler:27` `"Notification with ID {request.Id} not found."` and `GetItemQueryHandler:14` `"Record with ID {request.Id} not found."` (no `$`, and English among Persian messages)
+  - **Problem Analysis**: CLAUDE.md requires `Result.NotFound/Conflict/Forbidden/Invalid`, so `ApiResponses:MapFailuresToHttpStatusCodes=true` can produce 404/409/403. MAJ-09 is marked Done, but these handlers were never migrated, so once the flag is enabled they will all map to the generic failure status. Only `SaveProjectTypeTemplates` and `GetProjectTypeTemplates` use the typed results.
+  - **Exact Refactoring Plan**:
+    1. Replace with `Result.NotFound` for missing rows, `Result.Conflict` for duplicate title, already assigned and in-use, `Result.Forbidden` for the ownership checks in `Edit/DeleteTrackDetail`, and `Result.Invalid` for a closed case.
+    2. Fix the two un-interpolated messages and use Persian text.
+  - **Web Forms Frontend Impact**: None while the flag is false. With the flag true, status codes change from 200/400 to 404/409/403 carrying the Result envelope, which `ajaxAuthCall` already handles. Raw `.fail()` handlers such as `tracking-modals.js` will show their generic text.
+
+- [ ] **[APP-409]**: Authorization decisions are coded in handlers as `Role != Admin` comparisons, and `DeleteTrack` has no ownership or closed-case rule
+  - **Priority & Layer**: MEDIUM — Application (Tracks, BasicInfo)
+  - **Files & Lines**: `Features/Tracks/Commands/DeleteTrackDetail/DeleteTrackDetailCommandHandler.cs:18`, `EditTrackDetail/EditTrackDetailCommandHandler.cs:20`, `BasicInfo/Queries/GetAllItems/GetAllItemsQueryHandler.cs:27` (role checks); `Tracks/Commands/DeleteTrack/DeleteTrackCommandHandler.cs:7-17`
+  - **Problem Analysis**: CLAUDE.md asks for "policy-based authZ instead of comparing user IDs/magic constants". MIN-07 only removed the `AdminId` checks. The rules are inconsistent: a detail can only be deleted by its creator or an Admin, yet **any** staff member can delete the whole track, closed tracks included. Deleting a track soft-deletes it and its details stay behind as orphans, still matching `Deleted == false`. `CreateTrackDetail` ignores its own `trackDetailId`/`detailId` parameters.
+  - **Exact Refactoring Plan**:
+    1. Add a `TrackOwnerOrAdmin` resource-based authorization requirement in Api, or an `ICurrentUserService.IsInRole(Roles.Admin)` helper that the handlers call. Return `Result.Forbidden`.
+    2. Apply the same rule to `DeleteTrack`, and reject it when `IsCaseClosed` (or only allow Admin). Soft-delete the details in the same SaveChanges.
+    3. Replace the `ProjectType` permission filter in `GetAllItems` with a reusable `IDataPermissionService` and do the filtering in SQL (join `DataPermissions`) instead of in memory.
+  - **Web Forms Frontend Impact**: None (Internal refactor). `Follow.aspx` or `tracking-modals.js` will show the forbidden message when the delete is refused.
+
+- [ ] **[APP-410]**: The `GetNotificationSchedules` "to date" filter drops the last day, and the queue DTO and labels are inconsistent
+  - **Priority & Layer**: MEDIUM — Application (NotificationSchedules)
+  - **Files & Lines**: `Features/NotificationSchedules/Queries/GetNotificationSchedules/GetNotificationSchedulesQueryHandler.cs:36-41` (`x.SendAt <= miladi`, where `miladi` is midnight), `:59-82`; `GetNotificationSchedulesDto.SendAtTime` (never set); `DeleteNotificationScheduleCommandHandler.cs:9-16`
+  - **Problem Analysis**: `SendAt` holds a time of day, so every message scheduled after 00:00 on the selected to-date is excluded. `GetNotifications` does it correctly with `SendAt.Date <= miladi`. `SendAtTime` is never populated because the time is concatenated into `SendAtDate`. The title suffix resolves only `"Project"` (a magic string). Deposit reminders are stored with `nameof(Schedule)`, so they show a raw English "(Schedule)". `Delete` lets a user remove a schedule that has already been sent.
+  - **Exact Refactoring Plan**:
+    1. Use `x.SendAt < miladi.AddDays(1)` (sargable). Apply the same change to `GetNotifications` (`SendAt.Date` is non-sargable).
+    2. Populate `SendAtTime` or remove the property (check `QueueSMS.aspx` first).
+    3. Replace the entity-name strings with constants and resolve Schedule labels (family title plus date) in the same batch query.
+    4. In `Delete`, reject rows where `SentAt != null` with `Result.Conflict`.
+  - **Web Forms Frontend Impact**: None (Internal refactor). `QueueSMS.aspx:209` shows more rows for the last day, and the DTO shape is unchanged.
+
+- [ ] **[APP-411]**: Uniqueness rules are check-then-insert with no DB constraint (tag titles, tag group titles, item title, priority and CustomerAgreement)
+  - **Priority & Layer**: MEDIUM — Application / Persistence
+  - **Files & Lines**: `Tags/TagGroups/Commands/CreateTagGroup|UpdateTagGroup/*Handler.cs`, `Tags/Tags/Commands/CreateTag|UpdateTag/*Handler.cs`, `BasicInfo/Commands/CreateItem|UpdateItem/*Handler.cs`; `Configuration/Tags/*Config.cs` (only FamilyTag and ProjectTag have unique indexes)
+  - **Problem Analysis**: This breaks CLAUDE.md "Concurrency-sensitive invariants must be enforced by the database". Two concurrent saves create duplicates, and the "only one customer-agreement step" invariant can be broken. When the unique index on `FamilyTag`/`ProjectTag` is violated by a race, the user gets the generic `SaveFailedMessage`. `UpdateItem` runs its duplicate checks against `request.CategoryId`, which the client controls, not the stored `item.CategoryId`, so the check can be bypassed. `UpdateItemCommand` derives from the `CreateItemCommand` record, so a behaviour or validator registered for the base type would also apply to updates.
+  - **Exact Refactoring Plan**:
+    1. Add filtered unique indexes with a migration: `TagGroup(TenantId, Title) WHERE Deleted=0`, `Tag(TenantId, GroupId, Title) WHERE Deleted=0`, `Item(TenantId, CategoryId, ParentId, Title) WHERE Deleted=0`, `Item(TenantId, CategoryId) WHERE CustomerAgreement=1 AND Deleted=0`. Check the existing data for duplicates first.
+    2. Map unique-violation `DbUpdateException` (SQL 2601/2627) to `Result.Conflict` in `StudioUnitOfWork.SaveChangesAsync`.
+    3. In `UpdateItem`, use `item.CategoryId` for the checks. Make `UpdateItemCommand` a standalone record that implements `IItemUpsert`.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[APP-412]**: `UpdateTemplate` calls synchronous EF `ToList()` (a MIN-06 regression), cannot clear users, ignores `Keywords`, and template text is not validated
+  - **Priority & Layer**: MEDIUM — Application (NotificationTemplates)
+  - **Files & Lines**: `Features/NotificationTemplates/Commands/UpdateTemplate/UpdateTemplateCommandHandler.cs:25-33`; `UpdateTemplateText/UpdateTemplateTextCommandHandler.cs:16`
+  - **Problem Analysis**: `tmp.Users = uow.Users.Where(...).Select(x => x).ToList()` blocks a thread inside an async handler, although MIN-06 is marked Done. Sending an empty `Users` array keeps the old users, so they can never be removed. `Keywords` is accepted and ignored. `Update(tmp)` marks every column modified on an entity that is already tracked. `TemplateText` can be emptied on an active template, has no length limit, and unknown `{{…}}` tokens are sent to customers literally. `SaveProjectTypeTemplatesCommandValidator` already sets the pattern to follow.
+  - **Exact Refactoring Plan**:
+    1. Use `await ...ToListAsync(ct)`. Treat `Users = []` as "clear". Remove `Update()`.
+    2. Keep `Keywords` accepted but document it as ignored (it is part of the request contract).
+    3. Add `UpdateTemplateCommandValidator` and `UpdateTemplateTextCommandValidator` (max 4000, not empty when `Active`, unknown placeholders rejected using the regex from `GetProjectTypeTemplatesQueryHandler`).
+  - **Web Forms Frontend Impact**: None (Internal refactor). Pages that send `Users: []` will now actually clear the template users, so check the template editor page.
+
+- [ ] **[APP-413]**: Read handlers load tracked entities, or include navigations they never use
+  - **Priority & Layer**: MEDIUM — Application
+  - **Files & Lines**: `BasicInfo/Queries/GetItem/GetItemQueryHandler.cs:7-10`, `GetAllSubItems/GetAllSubItemsQueryHandler.cs:7-23`, `GetAllItemsDetailed/GetAllItemsQueryHandler.cs`, `Tracks/Queries/GetTrackDetailForEdit/*Handler.cs:11-13`, `GetOpenTrackListByFamilyId`, `GetMyFollowups`, `GetTrackGrid` (see APP-402), `Notification/Queries/GetNotifications/GetNotificationsQueryHandler.cs:55-57` (tracked `Family` loaded for two ids), `Dashboard/Queries/GetScheduleFamilyInfo/GetScheduleFamilyInfoQuery.cs:28-35` (four `Include`s ignored under `Select`), `GetDaySchedules/GetDaySchedulesQuery.cs:48` (`Include(Transactions)` ignored; whole `Hall`/`PhotoTopic` entities projected)
+  - **Problem Analysis**: This breaks CLAUDE.md "Reads: AsNoTracking() + explicit Select projection to a DTO". The cost is change-tracker overhead and over-fetching.
+  - **Exact Refactoring Plan**:
+    1. Use `AsNoTracking()` and a `Select` straight to the DTO, for example `GetItem → NotificationTemplateText = x.NotificationTemplate.TemplateText`, `GetAllSubItems → uow.Items.Where(x => x.ParentId == id)`, and `GetNotifications → Select(f => new { f.FatherId, f.MotherId })`.
+    2. Remove the ignored `Include`s. Project `Hall` and `PhotoTopic` as `{Id, Title}`.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+### Persistence
+
+- [ ] **[PERSIST-07]**: Tenant-leading composite indexes are missing, so every tenant query filter scans
+  - **Priority & Layer**: MEDIUM — Persistence (Configuration)
+  - **Files & Lines**: all `Configuration/*Config.cs` for `BaseEntity` types. In the snapshot, `TenantId` appears in an index only on `ProjectTypeNotificationTemplate`, `ProjectTime` (last column) and `Project` (`Code, TenantId`, second column).
+  - **Problem Analysis**: Every query gets `WHERE TenantId = @p AND Deleted = 0` from `StudioDbContext.QueryFilters.cs`, yet no table has an index that leads with `TenantId`. List and search endpoints on Family, Person, Schedule (date range), Invoice, Transaction, Notification (queue/sent, `SendAt`), Project, Cost and Track scan the whole multi-tenant table. Their cost grows with the total of all tenants, not with the current tenant's data.
+  - **Exact Refactoring Plan**:
+    1. Add filtered indexes (`HasFilter("[Deleted] = 0")`) such as `Schedule(TenantId, MiladiDate) INCLUDE(Time, Duration, HallId)`, `Invoice(TenantId, DateMiladi)`, `Transaction(TenantId, MiladiDate)`, `Notification(TenantId, SendAt)` plus `(TenantId, SentTime, FailedTime)` for the SMS worker, `Family(TenantId)`, `Person(TenantId, Mobile)`, `Project(TenantId, StatusId)` and `Cost(TenantId, Date)`.
+    2. Validate each index against real execution plans or Query Store before shipping. Add one migration per group.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[PERSIST-08]**: `StudioUnitOfWork` gaps in transactions and error mapping (tracker not reset, unique violations reported as generic failures, lock timeouts returned as 500)
+  - **Priority & Layer**: MEDIUM — Persistence (UnitOfWork)
+  - **Files & Lines**: `Studio.Infrastructure.Persistence/UnitOfWork/StudioUnitOfWork.cs` `SaveChangesAsync` L19-37, `ExecuteInTransactionAsync` L39-63, `AcquireExclusiveLockAsync` L65-85, `BeginTransactionAsync` L99-102, `Dispose`/`DisposeAsync` L87-97
+  - **Problem Analysis**:
+    - (a) When a failed `Result` or an exception triggers a rollback, the `ChangeTracker` keeps entities that were already saved (now `Unchanged`, with identities that no longer exist) and entities that failed to save. Any later `SaveChangesAsync` in the same scope, such as post-commit domain-event handlers or a nested join, works on phantom state.
+    - (b) If `RollbackAsync` throws because the connection is broken, it hides the original exception.
+    - (c) `DbUpdateException` from unique or filtered-index violations (`IX_Project_Code_TenantId`, the `ProjectTime` unique index, the booking indexes, `DataPermission`) becomes a generic `Result.Failed` instead of `Result.Conflict` (409). CLAUDE.md says to use `Result.Conflict` for conflicts.
+    - (d) `AcquireExclusiveLockAsync` throws `TimeoutException`. Nothing in `Studio.Api` maps it, so lock contention returns a 500 ProblemDetails, and the message includes the resource name.
+    - (e) Handlers still call the raw `BeginTransactionAsync` (CreateItem, CreateFamilyWithDetails, UpdateFamilyWithDetails, CreateProjectsForDaySchedules, CreateApointment, CreateSchedule, UpdateSchedule, TenantCreatedSeedData, CreateUser). That exposes EF's `IDbContextTransaction` to Application (MAJ-01) and bypasses the commit-on-success rule.
+    - (f) There is no `IExecutionStrategy` wrapper. Today that is fine because `EnableRetryOnFailure` is off, but enabling retry later will make every user-initiated transaction throw.
+    - (g) The UoW disposes a DbContext that the DI container owns.
+  - **Exact Refactoring Plan**:
+    1. On rollback, call `_context.ChangeTracker.Clear()`. Wrap the rollback in `try/catch` and log, so the original exception is preserved.
+    2. In `SaveChangesAsync`, check `e.InnerException is SqlException { Number: 2601 or 2627 }` and return `Result.Conflict(...)`.
+    3. Return a typed `Result` from the lock (`Task<Result>`, Conflict on timeout), or add a `LockTimeoutException` that the global `IExceptionHandler` maps to 409/503 with a generic message.
+    4. Migrate the listed handlers to `ExecuteInTransactionAsync`, then remove `BeginTransactionAsync` from `IStudioUnitOfWork`.
+    5. Wrap `ExecuteInTransactionAsync` in `_context.Database.CreateExecutionStrategy().ExecuteAsync(...)`, so it already works if retry is enabled later.
+    6. Remove `_context.Dispose()` from the UoW's `Dispose`/`DisposeAsync`.
+  - **Web Forms Frontend Impact**: `Breaking Change` (only when `ApiResponses:MapFailuresToHttpStatusCodes=true`): unique-constraint failures become 409 instead of 400/200-with-failure, and lock timeouts become 409/503 instead of 500. The frontend is reported ready for status mapping.
+
+- [ ] **[PERSIST-09]**: Financial and audit records are cascade-deleted, and soft delete interacts badly with EF client-side cascade and set-null
+  - **Priority & Layer**: MEDIUM — Persistence (Configuration)
+  - **Files & Lines**:
+    - Cascades in the snapshot: Family→Invoice (convention), Invoice→InvoiceDetail (`InvoiceConfig` L40-43 and `InvoiceDetailConfig` L29-33 define the relation twice), Invoice→InvoiceChange, Family→Transaction (convention), Family→Schedule (`ScheduleConfig` L43-47), Family→Track→TrackDetail, Project→ProjectLog, UserRole→ProjectStaff (staff fees), UserRole→DataPermission, User→UserRole.
+    - `User`→`StudioWorkDay` via `CreatedById`: `StudioWorkDayConfiguration` never calls `SetCreatableEntityConfig`, so the convention gives Cascade and `CreationTime` gets no default.
+    - Category→Item (`ItemConfig` L34-38), Item(Group)→Product (`ProductConfig` L33-37; `InvoiceDetail→Product` is NoAction, so deleting a group fails or orphans).
+  - **Problem Analysis**:
+    - A hard delete of a Family (raw SQL, an admin script, or the tenant purge in `ExportData`/tenant offboarding) silently deletes all of its invoices, payments and schedules.
+    - Deleting a UserRole deletes project staff fees. Deleting a user deletes work days.
+    - Inside EF, the `SoftDeleteInterceptor` turns tracked cascades into soft deletes. But for optional relationships (convention `ClientSetNull`: `Transaction.ScheduleId/InvoiceId/ProjectId`, `Notification.*Id`, `Schedule.InvoiceId`), `Remove(principal)` makes EF **null the FK of tracked dependents** while the principal itself is only soft-deleted. The link between payment and schedule or invoice is then lost. Needs confirmation: check handlers that `Remove` a Schedule or Invoice with `Include(Transactions)` loaded.
+  - **Exact Refactoring Plan**:
+    1. Change financial FKs (Invoice.FamilyId, Transaction.FamilyId, Schedule.FamilyId, InvoiceChange.InvoiceId, ProjectStaff.StaffUserRoleId, StudioWorkDay.CreatedById) to `DeleteBehavior.Restrict`/`NoAction`. Keep Cascade only for true compositions (InvoiceDetail, ProjectTime children) and map each relation once.
+    2. Make `StudioWorkDayConfiguration` call `entity.SetCreatableEntityConfig()`. TenantId config is also needed.
+    3. In `SoftDeleteInterceptor`, ensure dependents keep their FK values. Either set `OnDelete(DeleteBehavior.Restrict)` for optional FKs on soft-deletable principals, or soft-delete the principal through a domain method instead of `Remove`.
+    4. Write one migration that only alters the FK constraints.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[PERSIST-11]**: The `DataPermission` unique index ignores `Category` and soft delete
+  - **Priority & Layer**: MEDIUM — Persistence (Configuration)
+  - **Files & Lines**: `Configuration/Permissions/DataPermissionConfig.cs` L14-15 (`(UserRoleId, RowId)` unique, no filter); writer `Studio.Application/Features/DataPermission/Commands/AssignDataPermission/AssignDataPermissionCommandHandler.cs` L13-45
+  - **Problem Analysis**: `RowId` points at different tables depending on `Category` (ProjectType, ProjectStatus, DesignerSteps, EditorSteps, AlbumSteps are all `Item`/`ProjectStatus` ids). A role can legitimately hold row 5 in two categories, but the index rejects it and the save returns a generic failure. Removing a permission soft-deletes it (`SoftDeleteInterceptor`), and the soft-deleted row keeps blocking a later re-grant of the same row. Separately, the handler at L36-38 calls `uow.DataPermissions.Remove(permission)` inside `if (permission == null)`. That throws `ArgumentNullException` (500) and the intended removal never happens (Application bug, found while following the reference).
+  - **Exact Refactoring Plan**:
+    1. Replace the index with `HasIndex(x => new { x.TenantId, x.UserRoleId, x.Category, x.RowId }).IsUnique().HasFilter("[Deleted] = 0")`, via a migration.
+    2. Fix the inverted null check in `AssignDataPermissionCommandHandler`.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+  - **Related**: APP-002
+
+- [ ] **[PERSIST-12]**: `Child` has a duplicate shadow FK `FamilyId1`, so the `Child.Family` navigation is broken
+  - **Priority & Layer**: MEDIUM — Persistence (Configuration)
+  - **Files & Lines**: `Configuration/FamilyConfig.cs` L17-21 (`HasMany(f => f.Children).WithOne()`); `Studio.Domain/Entities/Child.cs` L11-12; snapshot `FamilyId1` (L268, L297, L4028)
+  - **Problem Analysis**: `WithOne()` without the navigation means `Child.Family` is mapped by convention as a **second** relationship, with a nullable shadow column `FamilyId1` that is never populated. `Include(c => c.Family)` or projections through `c.Family` silently return null. The table also carries a dead column and index. No current code uses `Child.Family`, but it is a trap.
+  - **Exact Refactoring Plan**:
+    1. Change to `.WithOne(c => c.Family)` and generate a migration that drops `FamilyId1` and its index. Verify first that the column is all NULL.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[PERSIST-13]**: `ShortUrlRepo` commits the caller's whole unit of work, throws for control flow, and dereferences the request tenant
+  - **Priority & Layer**: MEDIUM — Persistence (Repositories)
+  - **Files & Lines**: `Repositories/ShortUrlRepo.cs` L17-41; `Repositories/SettingRepo.cs` L113; port location `Studio.Domain/Repositories` (`ISettingRepo`, `IShortUrlRepo`)
+  - **Problem Analysis**:
+    - `GenerateUrlAsync` calls `uow.SaveChangesAsync` on the shared scoped context. Every pending change the calling handler has tracked so far is flushed at that moment, outside any transaction unless the caller opened one. This breaks "one command = one SaveChanges".
+    - On failure it throws `GenerateShortUrlException`, which breaks "Do not throw for control flow".
+    - It reads `currentTenantService.CurrentTenant.TenantId`, which is null outside HTTP requests (background SMS workers call short-URL generation), and should use the context scope tenant.
+    - It uses `DateTime.Now.AddMonths(6)` (MAJ-08).
+    - The ports live in `Studio.Domain/Repositories`, but CLAUDE.md places ports in `Application/Common/Interfaces`. `SettingRepo` also depends on `Studio.Application.Dtos.ShortUrl` (unused using).
+  - **Exact Refactoring Plan**:
+    1. Have `GenerateUrlAsync` only `Add` the entity and return the URL (the token is client-generated, so no save is needed), leaving the save to the handler. Alternatively return `Result<string>`.
+    2. Take the tenant from the `UseTenant` or context scope.
+    3. Move the interfaces to `Studio.Application/Common/Interfaces` (MAJ-01 slice).
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[PERSIST-14]**: Interceptor edge cases: async-only overrides, local time, tenant scope fixed at `OnConfiguring`, and the system scope trusting explicit tenants
+  - **Priority & Layer**: MEDIUM — Persistence (Interceptors / DbContext)
+  - **Files & Lines**: `Interceptors/SoftDeleteInterceptor.cs`, `CreationInfoInterceptor.cs`, `ModifyInfoInterceptor.cs`, `InvoiceNumberInterceptor.cs` (only `SavingChangesAsync` overridden); `StudioDbContext.cs` L33-43; `Interceptors/TenantIntegrityInterceptor.cs` L62-72
+  - **Problem Analysis**:
+    - (a) A synchronous `SaveChanges()`, which nothing calls today (verified with grep), would **hard-delete** soft-delete rows and skip audit stamping. Only `TenantIntegrityInterceptor` overrides the sync path.
+    - (b) `DateTime.Now` in every interceptor is MAJ-08, deferred by the owner. These are the per-file instances for that task.
+    - (c) `CurrentTenantId` is copied from `ICurrentTenantService` once, in `OnConfiguring`, which runs at the context's first use. If any middleware or service touches the scoped `StudioDbContext` before tenant resolution, the request stays at tenant 0 (system scope) for its whole lifetime. Reads then return empty, and writes trust any explicit `TenantId`. Needs confirmation of middleware order versus first DbContext use.
+    - (d) `CreatedById` falls back to `SeedConstants.AdminId`, the deleted seed admin of tenant 1, for anonymous or background writes. Rows of tenant N then reference a tenant-1 user.
+  - **Exact Refactoring Plan**:
+    1. Override `SavingChanges` (sync) in all interceptors and delegate to a shared method.
+    2. Resolve the tenant lazily: make `CurrentTenantId` a getter that returns the explicit value if one was set, else `tenantService.CurrentTenant?.TenantId ?? 0`. EF evaluates the getter per query.
+    3. Introduce a dedicated system user per tenant, or keep `CreatedById` nullable for system writes.
+    4. Track (b) under MAJ-08.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+### Infrastructure
+
+- [ ] **[INFRA-07]**: Production config is not committed and not validated: payment gateway URLs and Serilog sinks
+  - **Priority & Layer**: MEDIUM — Infrastructure / Api config
+  - **Files & Lines**: `Studio.Infrastructure/ConfigureServices.cs` L39-45 (`services.Configure<NovinOptions/ZarinpalOptions>` with no validation); `NovinOptions.cs`, `ZarinpalOptions.cs`; `Studio.Api/appsettings.json` (no `Novin`, `Zarinpal` or `Serilog` sections)
+  - **Problem Analysis**: The gateway base URLs used to be hard-coded constants (OldNovin/OldZarrinpal). They now exist only in `appsettings.Development.json`. Without them on the server, `$"{null}/mhipg/..."` is a relative URI, `HttpClient` throws `InvalidOperationException`, and that is swallowed as "خطای سیستمی", so all payments fail. `Program.cs` reads Serilog only from configuration, and the base file has no `WriteTo`, so production may log nothing. Needs confirmation of the server's `appsettings.Production.json` / env vars. This breaks CLAUDE.md "AddOptions().Bind().ValidateDataAnnotations().ValidateOnStart()".
+  - **Exact Refactoring Plan**:
+    1. Add `[Required, Url]` to the gateway options and register them with `AddOptions<T>().BindConfiguration(...).ValidateDataAnnotations().ValidateOnStart()`.
+    2. Commit the non-secret public gateway URLs in `appsettings.json`.
+    3. Add a baseline Serilog section (File sink, `System.Net.Http: Warning` override) to `appsettings.json`.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[INFRA-08]**: Domain rules and orchestration live in Infrastructure hosted services
+  - **Priority & Layer**: MEDIUM — Infrastructure → Application
+  - **Files & Lines**: `MinutelySmsSenderWorker.cs` (whole file: cancel-on-unpaid-deposit, reminder targeting, `IgnoreQueryFilters` everywhere); `BirthdaySmsSenderWorker.cs`; L28-30 / L23-26 (scoped services stored in singleton fields); `MinutelySmsSenderWorker` ctor (`ILogger<BirthdaySmsSenderWorker>`, wrong category); L636 (`text = _renderer.Render(text, ...)` overwrites the template inside the per-person loop)
+  - **Problem Analysis**: This breaks CLAUDE.md "Business rules live in Domain/Application handlers — never in … infrastructure". Writing tenant data with `IgnoreQueryFilters` in system scope bypasses the `UseTenant` model. The fields keep disposed scoped instances alive between ticks. When more than one person is passed, the second recipient gets the first recipient's rendered text.
+  - **Exact Refactoring Plan**:
+    1. Make the workers thin schedulers: per tick, per tenant, create a scope, call `uow.UseTenant(id)`, and send `ProcessDueNotificationsCommand` / `QueueBirthdayGreetingsCommand` (the latter already sketched in `BirthdayScheduler`).
+    2. Use local variables instead of fields.
+    3. Use `ILogger<MinutelySmsSenderWorker>`.
+    4. Render into a per-person local.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[INFRA-09]**: HttpClient and Polly misuse in payment and SMS adapters
+  - **Priority & Layer**: MEDIUM — Infrastructure
+  - **Files & Lines**: `Studio.Infrastructure/ConfigureServices.cs` L40-45 (`AddHttpClient<T>()` followed by `AddScoped<T>()`); `KavenegarSmsSender.cs` L16, L26-35
+  - **Problem Analysis**: The later `AddScoped<NovinPaymentGateway>()` / `AddScoped<ZarinpalPaymentGateway>()` overrides the typed-client registration. The gateways then get the default unnamed `HttpClient`, so per-client configuration (timeout, base address, handlers) is impossible and the 100 s default timeout applies to bank calls. In Kavenegar, a `static` circuit breaker is reassigned in every scoped constructor. State resets on each instance, so the breaker never trips, and concurrent requests race on the static field. The retry and fallback policies are built but never used.
+  - **Exact Refactoring Plan**:
+    1. Remove the `AddScoped` lines and keep `AddHttpClient<IPaymentGateway-impl>(c => { c.BaseAddress = opts.ApiBaseUrl; c.Timeout = 15s; })`, adding `.AddStandardResilienceHandler()` (Microsoft.Extensions.Http.Resilience 8.x).
+    2. Make `KavenegarSmsSender` a typed client and delete the hand-rolled Polly code.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[INFRA-10]**: Payment gateway adapters: string-concatenated logs, exceptions for control flow, generic `Exception` from the selector
+  - **Priority & Layer**: MEDIUM — Infrastructure (Payments)
+  - **Files & Lines**: `NovinPaymentGateway.cs` L61, L70, L123, L137 (`_logger.LogError(content + response.StatusCode)`); `NovinPaymentGatewayConfigService.cs` (throws `PaymentGatewayException`; the file name does not match the `PaymentGatewayConfigService` class; `SingleOrDefaultAsync` throws on a duplicate setting); `PaymentGatewaySelector.cs` L26 (`throw new Exception(...)` gives 500); `NovinPaymentGateway` L48 (`long.Parse(OrderId)`)
+  - **Problem Analysis**: The response body is used as the message template (CLAUDE.md: named placeholders, no interpolation or concatenation), which allows template injection and breaks structured logging. A missing configuration is an expected failure but is thrown as an exception. In the selector the exception escapes the handler and becomes a 500 with the generic message, so the customer sees no "gateway not configured" message. Mixed `Result.Failed` vs `Ok(FinalSuccess=false)` semantics between Novin and Zarinpal make the handler logic fragile.
+  - **Exact Refactoring Plan**:
+    1. `_logger.LogError("Novin {Operation} failed {StatusCode} {Body}", ...)`, with the body truncated.
+    2. Config service returns `Result<string>` (`Result.Invalid`); selector returns `Result<IPaymentGateway>`, or uses keyed services `AddKeyedScoped<IPaymentGateway, ...>("Novin")`.
+    3. Define a single contract: transport errors are `Failed`, bank declines are `Ok(FinalSuccess=false)`.
+    4. Rename the file to match the class.
+  - **Web Forms Frontend Impact**: None (Internal refactor). The r.aspx / CustomerPanel.aspx error text improves.
+
+- [ ] **[INFRA-11]**: Excel export loads the whole tenant into the change tracker and exports soft-deleted children; EPPlus licensed as non-commercial personal
+  - **Priority & Layer**: MEDIUM — Infrastructure (Export)
+  - **Files & Lines**: `ExcelExportService.cs` ctor L17; `AddFamilySheetAsync` L60-67; `AddProjectsSheetAsync` L171-183; `AddInvoicesSheetAsync` L331-339 (`IgnoreQueryFilters` + `Include`)
+  - **Problem Analysis**: Every sheet runs tracked `Include` queries over the entire tenant (CLAUDE.md: `AsNoTracking` + `Select` projection). `IgnoreQueryFilters` also disables the soft-delete filter on the included `Children`, `ProjectTimes` and `InvoiceDetails`, so deleted rows appear in the backup. `ExcelPackage.License.SetNonCommercialPersonal("Sajad khajeh")` is a Polyform non-commercial licence inside a commercial multi-tenant SaaS (licence-compliance risk), and it is set in every scoped constructor instead of once at startup.
+  - **Exact Refactoring Plan**:
+    1. Use `AsNoTracking()` plus a DTO projection per sheet, filtering `!Deleted` on the child collections explicitly. Stream rows if they are large.
+    2. Buy a commercial EPPlus licence (configure the key via options at startup) or switch to an MIT library such as ClosedXML or MiniExcel.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+### Api
+
+- [ ] **[API-03]**: Fat controllers: UoW, LINQ and business rules in TenantController, UploadController, SettingController (groups the tracker's open TenantController.ExportData item)
+  - **Priority & Layer**: MEDIUM — Api
+  - **Files & Lines**: `TenantController.cs` `GetProjectTabs` L42-47 (`ISettingRepo` in the controller), `ExportData` L51-75 (UoW, daily-limit rule, `DateTime.Now`, `BadRequest(string)`); `UploadController.cs` `CanUploadAsync` L142-160 and the UoW queries; `SettingController.cs` `WorkingHours` PUT L65-77 (three separate commands, not atomic), `DefaultDepositAmount`/`TaxPercent` (`decimal.Parse`/`byte.Parse` throw 500 on bad data)
+  - **Problem Analysis**: This breaks CLAUDE.md "Controllers are thin: no DbContext/IStudioUnitOfWork, no business rules" and "one mapping point" (`BadRequest("…")` returns a bare string, not a `Result` envelope). The ExportData daily limit is check-then-act: two parallel clicks both export. WorkingHours can partially apply, for example the start time saved and the end time rejected.
+  - **Exact Refactoring Plan**:
+    1. Add `ExportTenantDataCommand` (returns `Result<FileDto>`, does the limit check and update in one transaction), `GetProjectTabsQuery`, and `SetWorkingHoursCommand` (one save).
+    2. Use `TryParse` with defaults in the setting queries.
+    3. The controller only maps `Result` to `File(...)` or a `Result` body.
+  - **Web Forms Frontend Impact**: `Breaking Change` (minor) — the ExportData error body changes from a plain string to the `Result` JSON. MasPage.Master ignores the body, so it is effectively safe.
+
+- [ ] **[API-04]**: BasicData/ProjectEquipments returns ProjectMaterial items (copy-paste bug)
+  - **Priority & Layer**: MEDIUM — Api (BasicDataController)
+  - **Files & Lines**: `Studio.Api/Controllers/BasicDataController.cs` L101-107; `Studio.Domain/Enums/Categories.cs` L16
+  - **Problem Analysis**: `ProjectEquipments` sets `CategoryId = Categories.ProjectMaterial`, the same as `ProjectMaterials`. The enum has only `ProjectMaterial = 90 //تجهیزات پروژه`, so either the two endpoints are intended duplicates or an equipment category is missing. Needs confirmation with the owner. project-registration.js L2425 caches the result as "equipments".
+  - **Exact Refactoring Plan**:
+    1. Confirm the intent. If they are duplicates, keep one route and alias the other.
+    2. Otherwise add a `ProjectEquipment` category with seed data and a migration, and map the endpoint to it.
+  - **Web Forms Frontend Impact**: None if they are aliased; `Breaking Change` (data) if a new category is introduced.
+
+- [ ] **[API-05]**: Upload endpoints have no size limits or content validation
+  - **Priority & Layer**: MEDIUM — Api
+  - **Files & Lines**: `UploadController.cs` L31-41, L91-98; `Studio.Application/Features/UploadFiles/Commands/UploadFileCommandValidator.cs` L11 (extension check only)
+  - **Problem Analysis**: There is no `[RequestSizeLimit]`/`[RequestFormLimits]`, so the server defaults apply (about 28.6 MB on IIS, 30 MB on Kestrel) regardless of tenant capacity. The client-supplied extension is the only check: no magic-byte sniffing and no image re-encoding. The capacity check races with concurrent uploads.
+  - **Exact Refactoring Plan**:
+    1. Add `[RequestSizeLimit(N)]` from options.
+    2. Validate `file.Length > 0`, the content type and the magic bytes in the validator.
+    3. Reserve capacity atomically (see API-02).
+  - **Web Forms Frontend Impact**: `Breaking Change` (edge) — oversized files get 413.
+
+### Build & Tests
+
+- [ ] **[BUILD-01]**: Build-warning regression (0 → 80) and no warnings-as-errors gate
+  - **Priority & Layer**: [MEDIUM] — Solution / Build
+  - **Files & Lines**: `Studio.Application/Features/Authentication/Commands/GenerateCaptcha/GenerateCaptchaCommandHandler.cs` (44 warnings: CA1416 + CS8602); `Studio.Infrastructure/BackgroundServices/MinutelySmsSenderWorker.cs` (16), `BirthdaySmsSenderWorker.cs` (10), `Studio.Infrastructure/Services/Sms/KavenegarSmsSender.cs` (16); Zarinpal/Novin request/response DTOs + `ZarinpalOptions`/`NovinOptions` (CS8618); `DeleteProjectFileCommandHandler.cs` (CS0162 unreachable code); handlers with unread primary-ctor params (CS9113: `uow`, `currentUserService`, `activityLogger`); `Migrations/20260519050730_mig` (CS8981 lowercase type name).
+  - **Problem Analysis**: The tracker's final state was "0 warnings / 0 errors"; the current build reports 80. CS8602 are real potential `NullReferenceException`s in background workers (a crash there stops SMS sending — see INFRA findings); CS0162 hides dead logic in a delete handler; CS9113 shows injected-but-unused dependencies (drift). Without `TreatWarningsAsErrors` the regression went unnoticed.
+  - **Exact Refactoring Plan**:
+    1. Fix each CS8602 with explicit null checks / early `continue` in the workers and Kavenegar sender.
+    2. Mark gateway DTO properties `required` or initialize to `string.Empty`/`null!` intentionally; mark options properties `[Required]` (already validated on start).
+    3. Remove the unreachable block in `DeleteProjectFileCommandHandler` after checking intent; remove unread ctor parameters.
+    4. Add `Directory.Build.props` with `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>` (exclude `Migrations/` via `<NoWarn>` or `#pragma` in generated files) and enforce in CI.
+  - **Web Forms Frontend Impact**: `None` (Internal refactor)
+
+- [ ] **[BUILD-02]**: `Studio.Api` retargeted to `net8.0-windows10.0.17763.0` to silence `System.Drawing.Common` in the Application layer
+  - **Priority & Layer**: [MEDIUM] — Application / Build
+  - **Files & Lines**: `Studio.Api/Studio.Api.csproj` (commit `f0be4bb` "set target"); `tests/Studio.UnitTests/Studio.UnitTests.csproj` (commit `43d860c`); `Studio.Application/Studio.Application.csproj:22` (`System.Drawing.Common`); `GenerateCaptchaCommandHandler.cs` (uses `Bitmap`, `Graphics`, `Pen`, `Brushes`).
+  - **Problem Analysis**: Image rendering is an infrastructure concern placed in Application (CLAUDE.md: Application holds use cases and ports; external/system adapters live in Infrastructure). `System.Drawing.Common` is Windows-only since .NET 6, so the whole API is now pinned to Windows hosting and the test project had to follow. It also leaves stale `bin/…/net8.0` outputs alongside the Windows ones (risk of deploying the wrong folder).
+  - **Exact Refactoring Plan**:
+    1. Add port `ICaptchaImageRenderer` in `Studio.Application/Common/Interfaces` (`byte[] Render(string code)`).
+    2. Implement it in `Studio.Infrastructure/Services/Captcha/` with a cross-platform library (SkiaSharp or SixLabors.ImageSharp.Drawing), registered as Singleton.
+    3. Remove `System.Drawing.Common` from Application; make the handler call the port.
+    4. Revert `Studio.Api` and the test project to `net8.0`; clean old `bin/` outputs and confirm the deploy workflow publishes the right TFM folder.
+  - **Web Forms Frontend Impact**: `None` (Internal refactor) — captcha response shape unchanged.
+
+- [ ] **[TEST-01]**: Opt-in integration tests report "Passed" when not configured, and the business flows with known bugs have no tests
+  - **Priority & Layer**: [MEDIUM] — Tests
+  - **Files & Lines**: `tests/Studio.UnitTests/Integration/BookingLockIntegrationTests.cs` (`if (string.IsNullOrWhiteSpace(ConnectionString)) return; // not configured → skipped`); whole test project (89 tests: Result mapping, password hasher, tenancy, CORS, schedule availability, SMS template validator).
+  - **Problem Analysis**: The early `return` makes an unconfigured integration test show as passed (89/89 green includes them), giving false confidence that the booking lock is verified. There are no handler tests for payment verification (APP-300/301), invoice numbering/discounts, OTP verification, authorization coverage (SEC-01), project update audit columns (PERSIST-03), or checklist scoping (PERSIST-01), all of which have defects in this list.
+  - **Exact Refactoring Plan**:
+    1. Use `Xunit.SkippableFact` (`Skip.If(string.IsNullOrWhiteSpace(ConnectionString))`) or a custom `[IntegrationFact]` attribute that sets `Skip` when the env var is missing; add `[Trait("Category","Integration")]` and update the CLAUDE.md filter.
+    2. Split into `Studio.UnitTests` and `Studio.IntegrationTests` (Testcontainers SQL Server for CI).
+    3. Add regression tests with each fix in this list (one test per CRITICAL/HIGH task), starting with payment callback idempotency, OTP attempt limits, and the controller authorization reflection test (SEC-01 step 7).
+  - **Web Forms Frontend Impact**: `None` (Internal refactor)
+
+---
+
+## [LOW]
+
+### Security
+
+- [ ] **[SEC-F06]**: The anonymous invoice print link exposes family PII, never expires, and changes on every edit
+  - **Priority & Layer**: LOW — Application (Invoices) / Security
+  - **Files & Lines**: `Studio.Api/Controllers/InvoiceController.cs` `GetForPrint` `[AllowAnonymous]`; `GetInvoiceForPrintQueryHandler.cs`; `UpdateInvoiceCommandHandler.cs` L111 (`invoice.Guid = Guid.NewGuid()`)
+  - **Problem Analysis**: Anyone with the Guid link (sent by SMS) sees parents' names, mobiles, address and phone, with no expiry or rate limit. The Guid is unguessable, so the risk is low. Every edit regenerates the Guid, which breaks links sent earlier (Needs confirmation: whether this is intended as revocation). `Date = Project.ContractDate` (not the invoice date) and `ProjectStartDate` uses the latest `ProjectTime` (`OrderByDescending`). Needs confirmation of the intended semantics.
+  - **Exact Refactoring Plan**:
+    1. Decide the link policy: keep the Guid stable and add a revocation flag/expiry, or keep rotating it and document that.
+    2. Add rate limiting on `GetForPrint`.
+    3. Mask mobiles in the print DTO if they are not needed.
+    4. Confirm and fix the `Date`/`ProjectStartDate` mapping.
+  - **Web Forms Frontend Impact**: None (Internal refactor) unless mobile masking changes the `r.aspx` print view.
+
+### Domain & Shared
+
+- [ ] **[DOM-09]**: `DateTime.Now` and the magic `ModifiedById = 1` inside Domain entities (MAJ-08 instances)
+  - **Priority & Layer**: LOW — Domain (tracked by MAJ-08, deferred by owner)
+  - **Files & Lines**: `Studio.Domain/Entities/File.cs` `SetUploaded` L23; `Notification.cs` ctor L11 (`SendAt = DateTime.Now`), `SetFailed` L186-187, `SetSuccess` L192-194; `NotificationSchedule.cs` `SetCancel` L34
+  - **Problem Analysis**: Domain methods read the system clock directly, so they cannot be tested and stay on local time (MAJ-08). `SetFailed`/`SetSuccess` hard-code `ModifiedById = 1` (the seed admin) instead of `SeedConstants.AdminId`. `ModifyInfoInterceptor` overwrites it when a user is present, so the literal only affects background workers, where it attributes every SMS update to the admin.
+  - **Exact Refactoring Plan**:
+    1. Add a `DateTime now` parameter to `SetUploaded`, `SetFailed`, `SetSuccess`, `SetCancel` and the `Notification` factories. Callers pass `TimeProvider.GetLocalNow().DateTime` for now (keeping MAJ-08 semantics), and switch to UTC when MAJ-08 lands.
+    2. Drop `ModifiedById = 1` and let `ModifyInfoInterceptor` apply the `SeedConstants.AdminId` fallback in one place.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[DOM-10]**: Duplicate and broken value objects: a global-namespace `IranianMoney` shadows `ValueObjects.IranianMoney`, and `Address` throws in equality
+  - **Priority & Layer**: LOW — Domain
+  - **Files & Lines**: `Studio.Domain/Common/IranianMoney.cs` (**no namespace declaration**, so it is in the global namespace; `public static IranianMoney Empty` is a mutable field); `Studio.Domain/ValueObjects/IranianMoney.cs` (not a `ValueObject`, allows negative amounts, unreachable by simple name); `Studio.Domain/ValueObjects/Address.cs` (`GetEqualityComponents` throws `NotImplementedException`); `Studio.Domain/Common/ValueObject.cs` `GetHashCode` (`Aggregate` throws on an empty component list)
+  - **Problem Analysis**: C# name lookup resolves global-namespace members before file-level `using` imports. Files such as `ProjectTimeBuilder.cs`, `SendNotificationService.cs` and `UrlClickCommandHandler.cs` import `Studio.Domain.ValueObjects` but silently get the global type. The `ValueObjects.IranianMoney` (`CurrencyText`, `CurrencySymbol`) has zero consumers, a trap for the next developer. `Address` is unused, and any `Equals`/`GetHashCode` call on it throws. `IranianMoney.Empty` can be reassigned at runtime.
+  - **Exact Refactoring Plan**:
+    1. Add `namespace Studio.Domain.ValueObjects;` to `Common/IranianMoney.cs` and move the file to `ValueObjects/`. Merge `CurrencyText`/`CurrencySymbol` into it and delete the second class. Add the `using` where needed. EF `ComplexProperty` mappings are unaffected (CLR type name only).
+    2. Make `Empty` `static readonly`.
+    3. Delete `Address.cs`, or implement its components.
+    4. Change `ValueObject.GetHashCode` to `HashCode` accumulation (`var h = new HashCode(); foreach … h.Add(x); return h.ToHashCode();`).
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[DOM-11]**: Dead and inconsistent Domain code
+  - **Priority & Layer**: LOW — Domain
+  - **Files & Lines**: `Studio.Domain/Enums/ScheduleSteps.cs` (fully commented out); `Enums/ProjectSubmitStatus.cs`, `Enums/NotificationModes.cs`, `Exceptions/UnSupportedPostalCodeException.cs` (no references); `Specifications/FamilySpecifications.cs` `IsIndepted` (unused, and its formula `Σ invoice final price − Σ BesPrice` double-counts discounts that are also posted as `InvoiceDiscount` transactions, unlike the ledger rule `Σ(BedPrice − BesPrice)` used by every handler); `Entities/Notification.cs` `Clone()` (only referenced from commented-out code; copies `Id`, omits `Mobile`/`TemplateId`); `NotifyHelper/Notification.cs` `CloneTemplate` (omits `SendHoursToEvent` and `Priority`. Needs confirmation whether cloned step/cancel templates should inherit them)
+  - **Problem Analysis**: Dead code misleads readers. The specification is the only Domain-level debt rule, and it is wrong. MIN-01 covered other dead spots, but not these.
+  - **Exact Refactoring Plan**:
+    1. Delete `ScheduleSteps.cs`, `ProjectSubmitStatus.cs`, `NotificationModes.cs`, `UnSupportedPostalCodeException.cs` and `Notification.Clone()`.
+    2. Replace `IsIndepted` with the `FamilySpecifications.Debt` ledger expression from DOM-03.
+    3. After confirming with the owner, copy `SendHoursToEvent`/`Priority` in `CloneTemplate`.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[DOM-12]**: `Roles` enum is marked `[Flags]` but has sequential values
+  - **Priority & Layer**: LOW — Domain
+  - **Files & Lines**: `Studio.Domain/Enums/Roles.cs`; `Studio.Application/Features/Roles/Commands/AssignRole/AssignRoleCommandHandler.cs` L17 (`Enum.Parse(typeof(Roles), x)` on client strings)
+  - **Problem Analysis**: Values 1..11 are not powers of two, so `Admin | DesignSupervisor == Designer (3)`. With `[Flags]`, `Enum.Parse("Admin, DesignSupervisor")` succeeds and yields `Designer`. Undefined numeric strings parse too, and invalid names throw `ArgumentException` (500). No code uses flag semantics (only `==`).
+  - **Exact Refactoring Plan**:
+    1. Remove `[Flags]` (the values are persisted as `RoleId` bytes, so no migration is needed).
+    2. In `AssignRoleCommandValidator`, require `Enum.TryParse<Roles>(x, out var r) && Enum.IsDefined(r) && r != Roles.Unknown`.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[DOM-13]**: Duplicated template placeholder and key constants
+  - **Priority & Layer**: LOW — Domain
+  - **Files & Lines**: `Studio.Domain/Enums/NotificationTemplateKeyWords.cs` duplicates `NotifyHelper/Constants.Keys` (`{{عنوان خانواده}}`, `{{نام بانو}}`, `{{نام مرد}}`, `{{نام پرسنل}}`, schedule date/time); `Enums/NotificationTemplateKeys.InvoiceUrl = "InvoiceUrl"` duplicates `NotifyHelper/InvoiceUrl.InvoiceUrlKey`; `{{مرحله جاری}}`/`{{مرحله قبل}}` are re-declared in `AlbumStepChange`, `DesignerStepChange` and `EditorStepChange` (three nearly identical classes); a static-class container sits in the `Enums` namespace
+  - **Problem Analysis**: The same placeholders are declared in several places. Changing one silently breaks rendering for templates that use the other.
+  - **Exact Refactoring Plan**:
+    1. Keep a single `NotificationPlaceholders` class (Domain/Notifications) and make the others alias it (`const string X = NotificationPlaceholders.X`), or delete them.
+    2. Collapse the three StepChange classes into one `StepChangeTemplate` parameterised by category.
+    3. Move `NotificationTemplateKeys`/`KeyWords` out of the `Enums` namespace.
+  - **Web Forms Frontend Impact**: None (Internal refactor). The placeholder strings themselves must not change.
+
+- [ ] **[DOM-14]**: `Nullable` is disabled in Domain, with inconsistent nullability annotations
+  - **Priority & Layer**: LOW — Domain (tracker "Open gaps")
+  - **Files & Lines**: `Studio.Domain/Studio.Domain.csproj` (`<Nullable>disable</Nullable>`; Shared has it enabled); `Entities/OnlinePayment.cs` L36 `= default!` and L43 `string? VerifiedRefId` (CS8632 under a disabled context); `ShiftSchedules/StudioWorkShift.cs` / `StudioWorkShiftStaff.cs` `= null!`; required navigations such as `CreateableEntity.CreatedBy` are unannotated
+  - **Problem Analysis**: Mixed annotations give no protection and produce warnings. Required strings (`Notification.Mobile`, `Setting.Key`) are not distinguishable from optional ones.
+  - **Exact Refactoring Plan**:
+    1. Add `<Nullable>enable</Nullable>` with `<WarningsAsErrors>` off at first, and annotate file by file (start with `Common/`, `ValueObjects/`, `OnlinePayment`).
+    2. Use `= null!` only on EF navigations, and use `required` or constructors for mandatory scalars.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[SHR-02]**: Shared holds gateway DTOs and tenant rules that belong to Application
+  - **Priority & Layer**: LOW — Shared
+  - **Files & Lines**: `Studio.Shared/PG/PGResponseData.cs`, `PGVerifyResponseData.cs` (payment-gateway port models used by `Application/Common/Interfaces/IPaymentGateway.cs` and the Infrastructure gateways; commented-out `[JsonProperty]` leftovers; `PGVerifyResponseData.DateTime` is a `string` property named like the type); `Studio.Shared/Tenancy/TenantContext.cs` (mutable bag with business logic `IsDemo`, see SEC-D04); `Studio.Shared/Constants/ProjectTabs.cs` (JSON sample in a comment)
+  - **Problem Analysis**: CLAUDE.md: Shared is for "cross-cutting primitives … no logic with side effects". Gateway contract models are Application port types (`Application/Common/Models/Payments` already exists, with `PGVerifyRequest`). Keeping them in Shared spreads one contract over two projects.
+  - **Exact Refactoring Plan**:
+    1. Move `PGResponseModel`/`PGResponseData`/`PGVerifyResponseData` to `Studio.Application/Common/Models/Payments` and delete the `[JsonProperty]` comments. Rename `DateTime` to `PaidAt`.
+    2. Make `TenantContext` an immutable `record` (init-only), set once by the tenant resolver.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[SHR-03]**: Fragile Shared extension methods
+  - **Priority & Layer**: LOW — Shared
+  - **Files & Lines**: `Studio.Shared/Extentions/DateTimeExtentions.cs` `ToTime(TimeSpan)` L27-30 (`ToString().Substring(0,5)` returns wrong output for durations ≥ 1 day, e.g. `"1.02:"`, and for negative spans), `ToTimeString` L46-63 (try/catch around integer math; unused `ex`); `NumberExtentions.ToPersianNumber` L37-53 (try/catch used as a null check); `EnumExtensions.GetDisplayName` L7-13 (`GetField` returns null for undefined values such as `(LogTypes)99`, which causes a `NullReferenceException`)
+  - **Problem Analysis**: Control-flow try/catch hides bugs, and the enum helper crashes on values read from the DB that are not defined in code.
+  - **Exact Refactoring Plan**:
+    1. `ToTime`: `time.ToString(@"hh\:mm")` (and decide what to show for ≥ 24h).
+    2. Remove the try/catch blocks and use explicit null checks.
+    3. `GetDisplayName`: `field?.GetCustomAttribute<DisplayAttribute>()?.Name ?? value.ToString()`.
+    4. Add unit tests for each case.
+  - **Web Forms Frontend Impact**: None (Internal refactor). Output for normal inputs is unchanged.
+
+### Application — Core, Auth, Users, Roles, Tenants
+
+- [ ] **[APP-010]**: MAJ-08 instances in scope: `DateTime.Now` in new auth/audit logic
+  - **Priority & Layer**: LOW — Application — tracker MAJ-08 (deferred by owner)
+  - **Files & Lines**: `GenerateCaptchaCommandHandler.cs` (2), `SendCustomerOTPCommandHandler.cs` (3), `ValidateCaptchaCommandHandler.cs` (2), `VerifyOTPCommandHandler.cs` (2), `CreateTenantCommandHandler.cs` (1), `TenantCreatedSeedData.cs` (1), `Services/Logging/ProjectActivityLogger.cs` (1).
+  - **Problem Analysis**: CLAUDE.md: use `DateTime.UtcNow` for new time logic. The captcha, OTP and rate-limit expiry values are written and compared by the same code, so they can move to UTC without the data migration MAJ-08 is waiting on. Local time also breaks the 120 s and 2 h windows across DST changes.
+  - **Exact Refactoring Plan**:
+    1. Inject `TimeProvider` and use `GetUtcNow()` for `AuthKey`, `OTPRateLimit` and OTP expiry. These rows expire within minutes or hours, so no migration is needed.
+    2. Leave `CreationTime` columns on the MAJ-08 plan.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[APP-011]**: Minor read inefficiencies and filters in user/permission queries
+  - **Priority & Layer**: LOW — Application
+  - **Files & Lines**: `Features/Permissions/Queries/GetMenus/GetMenusQueryHandler.cs` (loads full tracked `Page` entities, maps in memory); `Include` that the projection ignores in `GetAllUsersQueryHandler`, `GetAllUsersWithRoleQueryHandler`, `GetUserQueryHandler`, `GetAllRolesQueryHandler`; `GetAllUsersWithRoleQueryHandler` (lists inactive user-roles and users); `GetUserQueryHandler` (`IsAdmin` ignores `UserRole.Active`).
+  - **Problem Analysis**: CLAUDE.md: reads use `AsNoTracking()` plus `Select` projection. The lists are small, so the impact is low. A deactivated admin role still shows `IsAdmin = true`.
+  - **Exact Refactoring Plan**:
+    1. Project `GetMenus` server-side with `AsNoTracking()`.
+    2. Remove the dead `Include` calls.
+    3. Add `x.Active && x.User.Active` to `GetAllUsersWithRole` and `y.Active` to `IsAdmin`.
+  - **Web Forms Frontend Impact**: None (Internal refactor) — `Personnel.aspx` stops listing deactivated role assignments (intended).
+
+- [ ] **[APP-012]**: Tenant list returns every tenant's API key in plain text
+  - **Priority & Layer**: LOW — Application (Tenants)
+  - **Files & Lines**: `Features/Tenants/Queries/GetTenants/GetTenantsHandler.cs` line 30; `TenantDto.ApiKey`.
+  - **Problem Analysis**: The endpoint is SystemAdmin-only, but listing every tenant's `x-api-key` credential in bulk widens the damage from one leaked SystemAdmin token or one XSS (see SEC-NEW-01).
+  - **Exact Refactoring Plan**:
+    1. Return a masked key (last 4 characters) in the list.
+    2. Add a separate, audited `RevealTenantApiKey`/`RotateTenantApiKey` command.
+  - **Web Forms Frontend Impact**: `Breaking Change` — the SystemAdmin tenant list page shows a masked key, if it displays the key.
+
+- [ ] **[APP-013]**: `UploadFileCommandHandler` saves twice without cleanup, leaving orphan `File` rows
+  - **Priority & Layer**: LOW — Application (UploadFiles)
+  - **Files & Lines**: `Features/UploadFiles/Commands/UploadFileCommandHandler.cs` lines 19-31.
+  - **Problem Analysis**: The `File` row is committed before the FTP upload. When the upload fails, the row stays with `Uploaded = false` and nothing removes it. The client-supplied `FileName` is stored without checks.
+  - **Exact Refactoring Plan**:
+    1. Upload first and insert once, or keep the pending row and add a cleanup job for stale `Uploaded = false` rows.
+    2. Validate the `FileName` length and extension, and enforce a maximum file size.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+- [ ] **[APP-014]**: Dead code, hidden static state and naming problems in the core Application folders
+  - **Priority & Layer**: LOW — Application (core)
+  - **Files & Lines**: `Helpers/UploadFileHelper.cs` (a `private static Dictionary` that is not `readonly`; the keys `.IVF/.AAC/.ADT/.ADTS` can never match because the extension is lower-cased; broad `try/catch`); `Notifications/Templates/CancelScheduleTemplate.cs` (its private `Render` duplicates `NotificationTemplateRenderer` and throws an NRE on null text); `BirthdayTemplate`/`CancelScheduleTemplate.Placeholders` (new array on every get); `Common/Result.cs` (`Result(string)` silently creates a failure; public setters let handlers hand-craft results, e.g. in `SendCustomerOTP`; the `Failed<T>(defaultValue)` parameter is unused); `Common/Interfaces/INotificationAdapter.cs` declares `ISmsSender`; `Features/Settings/Queries/GetSetting/GetSettingQuery.cs` uses the namespace `Features.Products.Queries.GetSetting`; `GetAllUsersWithRoleDto.cs` declares a record `Role` that shadows the entity; `GetPermissions/HasPermission.cs` contains `PermissionsDto`; commented-out code in `AssignRoleCommandValidator` and `CreateUserCommandHandler`.
+  - **Problem Analysis**: These are maintainability problems, plus the hidden static state that CLAUDE.md warns against. The extension-case bug is harmless today because only `Picture` is accepted, but it is misleading.
+  - **Exact Refactoring Plan**:
+    1. Use a `static readonly FrozenDictionary` with `StringComparer.OrdinalIgnoreCase` and `TryGetValue`, and drop the `try/catch`.
+    2. Make `CancelScheduleTemplate` reuse `INotificationTemplateRenderer`, and cache `Placeholders`.
+    3. Make the `Result` setters `init`/private, remove `Result(string)`, and add `Result<T>.Ok(T, string)`.
+    4. Rename the files, namespaces and DTOs to match their types. Delete the commented-out code.
+  - **Web Forms Frontend Impact**: None (Internal refactor) — JSON property names stay the same.
+
+### Application — Projects & Project Statuses
+
+- [ ] **[APP-117]**: `DateTime.Now` in the Projects scope (MAJ-08, grouped) and missing CancellationToken
+  - **Priority & Layer**: LOW — Application
+  - **Files & Lines**: `CheckListDoneCommandHandler` line 19; `SaveCustomerReactionsCommandHandler` lines 52, 55; `Events/CreateOrUpdateProjectEvent.cs` line 15; `Events/FailedProjectEvent.cs` line 14; `CreateOrUpdateProjectEventHandler` lines 83, 118; `ProjectRulesAcceptanceCreateCommandHandler` line 33. `GetProjectQueryHandler` line 296 `SumAsync` without `ct`.
+  - **Problem Analysis**: These instances belong to the deferred tracker item MAJ-08 (DateTime.Now → UTC). CLAUDE.md says to use `DateTime.UtcNow` for new time logic, and to always propagate the `CancellationToken`.
+  - **Exact Refactoring Plan**:
+    1. When MAJ-08 is executed, inject `TimeProvider` and replace these call sites. The `ShortUrl.ExpiresAt` comparison must match how `ShortUrlRepo` stores the value.
+    2. Pass `ct` to `SumAsync` now.
+  - **Web Forms Frontend Impact**: None.
+
+- [ ] **[APP-118]**: Dead or commented code, unused dependencies, redundant calls and naming drift (MIN-01 regression in this scope)
+  - **Priority & Layer**: LOW — Application (maintainability)
+  - **Files & Lines**: `UpdateProjectCommandHandler.cs` lines 190-195 and 249-497 (about 250 commented lines, including `LogUpdateProject`/`MergeChildren`). Its `IProjectActivityLogger` is injected but unused, so project edits are **not** written to the activity log any more, while status changes are. `Commands/Shared/ProjectUpsertValidator.cs.bak` plus the commented `CheckContract`/`ValidateFilesWorker`. Commented blocks in `GetCustomerProjectsQueryHandler`, `GetLastProjectCodeQueryHandler`, `GetProjectQueryHandler`, `GetFilesQueryHandler`, `GetProjectVM`. Redundant `Update()` on tracked entities in `CheckListDone`, `FailedProject`, `UpdateProjectStatus`. `FailedProject` runs an extra query for `familyTitle` (it could be loaded with the project). File name typo `FailedProjectComnandHandler.cs`, variable `ptojectTypesHasAccess`. `CreateProjectCommandHandler` uses `SingleOrDefaultAsync` for the duplicate-code check (`AnyAsync` is enough). `ProjectConfig` declares the same unique index twice (lines 14 and 32). Unprofessional user message "درخوست عیجیبیست!!!".
+  - **Problem Analysis**: The tracker marks MIN-01 (dead code) as Done, but this scope still has large commented blocks and a `.bak` file. Missing edit logging is an audit-trail gap.
+  - **Exact Refactoring Plan**:
+    1. Delete the commented blocks and the `.bak` file.
+    2. Restore edit logging with a small diff builder (title, code, types, force, family), or remove the dependency.
+    3. Rename the file and variables. Use `AnyAsync`. Remove the duplicate `HasIndex` (verify that the model snapshot does not change).
+    4. Remove redundant `Update()` calls.
+  - **Web Forms Frontend Impact**: None.
+
+### Application — Schedules, Shifts, Holidays, Families
+
+- [ ] **[APP-211]**: Grouped open-item instances (MAJ-08 / MAJ-01 / MIN-01) and minor issues in scope
+  - **Priority & Layer**: LOW — Application
+  - **Files & Lines**: `DateTime.Now`/`DateTime.Today` in `CancelScheduleCommandHandler`, `CancelScheduleDepositNotifCommandHandler`, `CreateApointmentHandler` (L167-168), `GetAllSchedulesQueryHandler`, `GetScheduleDepositStateQueryHandler`, `CancelScheduleEvent`, `CreateScheduleEvent`, `FamilyRegisterEvent`, `GetFamilyEventsQueryHandler` (MAJ-08); `CreateSchedule`/`UpdateSchedule` direct `StudioWorkDays`/`ProjectTimes`/`Settings` DbSet use (MAJ-01; also duplicated ProjectTime staff-sync block ×3 → extract helper); dead `Families/Commands/CreateNotifyPayUrlForFamily` (no controller; builds `pay?k=0` via `{0}` in interpolation, discards text, sync `.Single()` without ct); folder `GetDayNotBookedSlots` contains `GetAppointments*` types returning booked slots (misnamed); `GetAppointments` returns slots across all halls with no hall filter; lock timeout throws `TimeoutException` (→ 500, message contains tenant id/date) instead of a 409/503 `Result`; `(long)transaction.Amount` truncation in deposit state; `Result.Failed` used for not-found in Cancel/Delete/Holiday/Family handlers instead of `Result.NotFound`.
+  - **Problem Analysis**: Known open tracker items plus small correctness/naming issues; individually low impact.
+  - **Exact Refactoring Plan**: 1. Track `DateTime.Now` instances under MAJ-08. 2. Introduce `IScheduleRepository` / work-day reader under MAJ-01 and a `ProjectTimeStaffSync` helper. 3. Delete `CreateNotifyPayUrlForFamily`. 4. Rename folder/types to `GetBookedSlots`, add optional `HallId`. 5. Map lock timeout to `Result.Conflict("busy, retry")`. 6. Use `Result.NotFound` consistently.
+  - **Web Forms Frontend Impact**: None (Internal refactor).
+
+### Application — Invoices, Transactions, Costs, Products, Project Workers
+
+- [ ] **[APP-316]**: Small bugs and dead code in finance handlers
+  - **Priority & Layer**: LOW — Application
+  - **Files & Lines**:
+    - `CreateInvoiceCommandHandler.cs` L162-169: `discountDescBuilder` is built but never used, and it appends `DiscountPercent` where `DiscountPrice` was meant.
+    - `GetCostQueryHandler.cs` L27: the message is missing `$` (prints `{request.CostId}` literally).
+    - `CreateOnlinePaymentCommandHandler.cs` L117-140 / `CustomerCreateOnlinePaymentCommandHandler.cs` L114-138: the description is built but `op.Description` is never set, so `Transaction.Description` and the result DTO description are null. The gateway setting is read twice (L73 + L142 / L62 + L140). Large commented-out blocks remain (L117-137, `OnlinePaymentSetResult` L52-55, L116-119, L218).
+    - `DeleteProjectFileCommandHandler.cs`: an endpoint stub that always returns "not implemented" (routed from `ProjectController.DeleteWorkerFile`).
+    - `ChangeProjectWorkerStepCommandHandler.cs` L307: `if` where `else if` was meant, plus commented-out assignments.
+    - `GetAllProjectsWithDetailForDesignerViewModel.cs`: commented-out members, unused `CreationDateTime`.
+  - **Problem Analysis**: Wrong or missing text in payment records and messages, dead paths, and noise. MIN-01 is marked Done, so these are new instances.
+  - **Exact Refactoring Plan**:
+    1. Delete the unused builder and fix the Create discount description to show `DiscountPrice`.
+    2. Add the missing `$`.
+    3. Assign `op.Description = sbDesc.ToString()` and read the gateway setting once.
+    4. Implement or remove the `DeleteWorkerFile` route; note it in the tracker if the route is removed.
+    5. Remove the commented code.
+  - **Web Forms Frontend Impact**: None (Internal refactor), except `ProjectController.DeleteWorkerFile` if removed.
+
+- [ ] **[APP-317]**: Ignored `Include`s, a tracked read, and over-fetching in queries
+  - **Priority & Layer**: LOW — Application
+  - **Files & Lines**: `GetProductQueryHandler.cs` L9-31 (tracked entity + `Include`, then mapped by hand); `GetProductsQueryHandler.cs` L28, `GetPaymentsQueryHandler.cs` L20-22, `GetInvoiceForPrintQueryHandler.cs` L10-13, `CustomerCreateOnlinePaymentCommandHandler.cs` L25, `CreatePaymentCommandHandler.cs` L88 (`Include` before `Select` is ignored); `GetWorkerStepsQueryHandler.cs` L85-88 (`|| isAdmin` loads every DataPermission row for admins and then ignores them); `GetInvoicesQueryHandler.cs` L53-54 (family balance subquery computed twice per row); `GetLastPriorityQueryHandler.cs` (two queries); `GetAllInvoiceChangesQueryHandler.cs` L22-28 (no `OrderBy`)
+  - **Problem Analysis**: CLAUDE.md "Reads: AsNoTracking() + explicit Select projection". These are minor inefficiencies plus an unordered change log.
+  - **Exact Refactoring Plan**:
+    1. Project `GetProduct` directly to the DTO.
+    2. Remove the ignored `Include`s.
+    3. Skip the DataPermission query for admins.
+    4. Compute `DebitPrice` once and format `FinanStatus` in memory.
+    5. `MaxAsync(x => (int?)x.Priority) ?? 0`.
+    6. `OrderBy(CreationTime)` for invoice changes.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[APP-318]**: `DateTime.Now` in finance and worker handlers (instances of tracker MAJ-08, deferred)
+  - **Priority & Layer**: LOW — Application
+  - **Files & Lines**: `CreateInvoiceCommandHandler.cs` L136; `UpdateInvoiceCommandHandler.cs` L156; `CreateOrUpdateInvoiceEvent.cs` L24; `CreateTransactionEvent.cs` L26; `CreateOnlinePaymentCommandHandler.cs` L36; `OnlinePaymentSetResultCommandHandler.cs` L58, L81; `ChangeProjectWorkerStepCommandHandler.cs` L320; `WorkerCheckListDoneCommandHandler.cs` L31; `GetAllProjectsWithDetailForDesignerQueryHandler.cs` L133
+  - **Problem Analysis**: CLAUDE.md "Use DateTime.UtcNow for new audit/time logic". These are deferred by the owner under MAJ-08 and are listed here for the migration sweep.
+  - **Exact Refactoring Plan**:
+    1. Inject `TimeProvider` and use it when MAJ-08 is executed.
+    2. Keep Shamsi display conversions at the edges.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[APP-319]**: Handlers call other handlers through `ISender` and use raw `DbSet` access (instances of tracker MAJ-01)
+  - **Priority & Layer**: LOW — Application
+  - **Files & Lines**: `CreateInvoiceCommandHandler.cs` L182 / `UpdateInvoiceCommandHandler.cs` L164 (`mediator.Send(GetSettingQuery)`; that query lives in the `Settings` folder under namespace `...Products.Queries.GetSetting`); `ChangeProjectWorkerStepCommandHandler.cs` L39 / `WorkerCheckListDoneCommandHandler.cs` L50 (`mediator.Send(GetWorkerStepsQuery)`); all handlers in scope use `uow.<DbSet>` directly
+  - **Problem Analysis**: Nesting mediator calls re-runs the pipeline and hides dependencies. The misplaced namespace is confusing. The `DbSet` exposure is MAJ-01 (open).
+  - **Exact Refactoring Plan**:
+    1. Inject a typed `ITenantSettings` port and a `WorkerStepsProvider` service instead of `ISender`.
+    2. Move the `GetSetting` namespace to `Features.Settings`.
+    3. When MAJ-01 reaches Invoices/Transactions, add `IInvoiceRepository`/`ILedgerRepository`.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+### Application — Notifications, Templates, ShortUrl, Tags, Tracks, BasicInfo, Dashboard
+
+- [ ] **[APP-414]**: `DateTime.Now` and `DateTime.Today` in notification, short-URL and track logic, and the SMS quiet-hours window depends on the server's time zone (MAJ-08)
+  - **Priority & Layer**: LOW — Application (open item MAJ-08, deferred by owner)
+  - **Files & Lines**: `Notification/NotificationConfig.cs:7` (used by `MinutelySmsSenderWorker:45`, `BirthdaySmsSenderWorker:48`); `CreatePaymentNotificationHandler.cs:159`; `GetNotificationsQueryHandler.cs:85`; `UrlClickCommandHandler.cs:37,64`; `FinishedTrackCommandHandler.cs:33`; `GetMyFollowupsForCurrentUserQueryHandler.cs:13`; `ShortUrlRepo.GenerateUrlAsync` (`DateTime.Now.AddMonths(6)`)
+  - **Problem Analysis**: These are instances of MAJ-08. A separate issue is that quiet hours (`Hour > 8 && < 22`) are evaluated in server-local time, so on a UTC host SMS would go out from 12:30 to 01:30 Tehran time. Needs confirmation: the production server's time zone. The handler's deposit-URL check (`ExpiresAt == null || > now`) also disagrees with the worker's (`ExpiresAt != null && > now`).
+  - **Exact Refactoring Plan**:
+    1. Inject `TimeProvider` and evaluate quiet hours and date-only rules in "Iran Standard Time" (or a tenant setting).
+    2. Fold the remaining uses into the MAJ-08 plan.
+    3. Align the two `ExpiresAt` predicates.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[APP-415]**: Small performance issues in dashboard and template queries
+  - **Priority & Layer**: LOW — Application (Dashboard, NotificationTemplates)
+  - **Files & Lines**: `Dashboard/Queries/GetLocationsWithCounts/GetLocationsWithCountsQuery.cs:33-37` (correlated `uow.Schedules.Count` per location, which is one SQL statement, not N+1); `GetDayCounts/GetDayCountsQuery.cs:41` (Shamsi conversion of every off day for each date); `NotificationTemplates/Queries/GetTemplates/GetTemplatesQueryHandler.cs:37` (paging over `OrderBy(Priority)` only); `GetAllTemplatesQueryHandler.cs:13` (`request.Keys == null ||` inside the SQL)
+  - **Problem Analysis**: These are minor inefficiencies, plus non-deterministic paging when priorities tie.
+  - **Exact Refactoring Plan**:
+    1. Group schedules by `Hall.ParentId` once, or add an index on `Schedule(TenantId, Date, HallId) INCLUDE(IsCanceled)`.
+    2. Build a `HashSet<string>` of the Shamsi off dates.
+    3. Add `.ThenBy(x => x.Id)` to the paged ordering. Branch on `Keys` before building the query.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[APP-416]**: Style drift and dead code across the scope
+  - **Priority & Layer**: LOW — Application
+  - **Files & Lines**: `Dashboard/Queries/*` (DTO, query and handler in one file; `GetScheduleFamilyInfoQuery.cs` declares namespace `…GetLocationsWithCounts` and class `GetScheduleFamilyInfoDtoHandler`); BasicInfo namespaces `Features.Items.*` under the `BasicInfo/` folder (and `GetAllItemsDetailed/GetAllItemsQuery.cs` holds `GetAllItemsDetailedQuery`); Tracks records with lower-case, typo'd parameters (`td_Desc`, `reson`, string `familyId`/`caseType`) and `GetTrackGridQuery` using `page/perPage` instead of `PaginatedRequestBase`; commented-out code and `//TODO:row(5)` (`GetAllTemplatesQueryHandler:12`, `GetTemplatesQueryHandler:11`, `DeleteItemCommandHandler:18-21`, `CreatePaymentNotificationHandler:109-110`, `UrlClickCommandHandler:153`); `GetNotificationsDto.Title` never set, and `Status` uses magic `-1/1/2/3` with UI text inside the DTO; validators inject `IStringLocalizer` but hard-code strings; `CreateNotificationCommandHandler` returns `Result<List<Result>>` from `IRequest<Result>`; `GetTemplateQuery.TemplateKey` is `string?` with Nullable disabled
+  - **Problem Analysis**: The handlers do not follow one consistent shape (CLAUDE.md feature-folder layout). That makes code harder to discover and causes naming collisions.
+  - **Exact Refactoring Plan**:
+    1. Split the Dashboard files and fix the namespaces to match the folders.
+    2. Delete the commented code and resolve or remove `TODO:row(5)`.
+    3. Introduce a `NotificationStatus` enum, and fill or remove `Title`.
+    4. Rename the Tracks parameters only together with `[JsonPropertyName("td_Desc")]` and similar attributes. Otherwise leave them as they are.
+  - **Web Forms Frontend Impact**: None (Internal refactor) as long as JSON names are preserved. Renaming the Tracks parameters or `page/perPage` without `JsonPropertyName` would be a Breaking Change for `Follow.aspx` and `tracking-modals.js`.
+
+### Persistence
+
+- [ ] **[PERSIST-15]**: Decimal precision is inconsistent or unconfigured for money, and some searched or keyed columns are `nvarchar(max)`
+  - **Priority & Layer**: LOW — Persistence (Configuration)
+  - **Files & Lines**:
+    - `ProductConfig` L19-23 `decimal(18,0)`, `TransactionConfig` L14-20 `decimal(18,0)`, versus `InvoiceDetailConfig`, `CostConfig` and `OnlinePaymentConfig` `decimal(18,2)`.
+    - Unconfigured, so they fall to the EF default `decimal(18,2)` with a model warning: `Invoice.SumPrice/SumDiscount/TaxPrice/DiscountPercent/DiscountPrice`, `Schedule.Cost`, `Notification.Cost`, `OnlinePayment.Fee`, `DataPermission.DiscountPercent`.
+    - `nvarchar(max)` columns in the snapshot: `OnlinePayment.VerifiedRefId`, `ProjectPhoto.Codes`, `Project.FailedDesc`, `Page.Icon`.
+  - **Problem Analysis**: Money moves between columns of different scale. Rial→Toman conversion (`IranianMoney.ToToman`, `/10`) is truncated when stored in `(18,0)` columns. Unbounded strings cannot be indexed, and `VerifiedRefId` is a lookup key (see PERSIST-04).
+  - **Exact Refactoring Plan**:
+    1. Add a convention in `ConfigureConventions`: `configurationBuilder.Properties<decimal>().HavePrecision(18, 2)`. Explicitly keep `(18,0)` only where intended, and document it.
+    2. Set `HasMaxLength` on `VerifiedRefId` (100) and `Codes`. Add one migration.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[PERSIST-16]**: Duplicate unique index on `Project(Code, TenantId)`
+  - **Priority & Layer**: LOW — Persistence (Configuration)
+  - **Files & Lines**: `Configuration/Projects/ProjectConfig.cs` L14-16 and L32-34; snapshot L2093-2099 (both indexes exist)
+  - **Problem Analysis**: The same filtered unique index is declared twice, once named and once unnamed, so SQL Server maintains two identical indexes. Every Project write pays double, and the duplicate is confusing.
+  - **Exact Refactoring Plan**:
+    1. Remove the unnamed `HasIndex` at L32-34.
+    2. Add a migration that drops `IX_Project_Code_TenantId1`, or whatever EF generated (check the snapshot or DB name).
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[PERSIST-17]**: Dead and mock code ships in the production persistence assembly
+  - **Priority & Layer**: LOW — Persistence
+  - **Files & Lines**: `Mocks/MockCurrentUserService.cs`, `Mocks/MockTenantService.cs` (public; Admin role / tenant 1); `Interceptors/AuditableEntityInterceptor.cs` (empty, still registered in `ConfigureServices.cs` L46); `Extensions/ModelBuilderExtentions.cs` `RegisterAllEntities` (unused, unused usings); `Scripts/Scripts.cs` (not a migration; a stale copy of `InitScripts` that already diverges: `ChildId/FamilyId UniqueIdentifier` versus the deployed `BIGINT`); commented code in `RoleConfig` L25, `ProjectConfig` L64-68, `CustomerFileReactionConfig` L18-19/L45-48; `Readers/FamilyEventsReader.cs` L25 `using var` (CLAUDE.md requires `await using`)
+  - **Problem Analysis**: Public mock services that impersonate an Admin of tenant 1 are one DI registration away from misuse. A diverged SQL copy will mislead whoever edits the stored procedure next. MIN-01 covered other spots, but not these.
+  - **Exact Refactoring Plan**:
+    1. Make the mocks `internal` and nest them in `StudioDbContextFactory`, or move them to a design-time-only folder.
+    2. Delete `AuditableEntityInterceptor` and its registration, `RegisterAllEntities`, `Scripts/Scripts.cs`, and the commented blocks.
+    3. Change `FamilyEventsReader` to `await using`.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+- [ ] **[PERSIST-18]**: Minor configuration gaps: missing `TenantId` config, missing defaults, unqualified uniqueness
+  - **Priority & Layer**: LOW — Persistence (Configuration)
+  - **Files & Lines**:
+    - `StudioWorkDays/*Configuration.cs`: no `SetCreatableEntityConfig`, so there is no `GETDATE()` default and the CreatedBy FK uses convention Cascade (also PERSIST-09).
+    - `StudioWorkDayConfiguration` L13: unique `(HallId, Year, Month, Day)` has no `TenantId`. This is safe only because Hall ids are tenant-owned.
+    - `ProjectTimeConfig` L39-41: the unique index contains nullable `Time/LocationId/HallId`, which SQL Server treats as equal NULLs.
+    - `OTPRateLimitConfig` and `AuthKeyConfig`: indexes on `MobileNumber` and `Authenticated/ExpirationTime` only, with no index on `TenantId` or `Key`.
+    - `ModifyInfoInterceptor` does not stamp `ModifiedById` for non-`BaseEntity` types such as `OTPRateLimit.ModifiedTime`.
+  - **Problem Analysis**: These are small inconsistencies that make the model rely on convention and could produce surprising constraint violations. One example: two ProjectTimes on the same date for the same project, both with no time or hall, collide.
+  - **Exact Refactoring Plan**:
+    1. Apply `SetCreatableEntityConfig` to `StudioWorkDay`.
+    2. Review the `ProjectTime` unique index semantics with the owner, and either add `HasFilter("[Deleted]=0 AND [Time] IS NOT NULL")` or drop it.
+    3. Change the OTP index to `(TenantId, MobileNumber)`.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+### Api
+
+- [ ] **[API-06]**: Hand-written rate-limit rejection body and ad-hoc response shapes
+  - **Priority & Layer**: LOW — Api
+  - **Files & Lines**: `Extentions/RateLimitingExtensions.cs` L13-17 (`{"error":...}`); `SettingController.cs` (raw `bool`/`decimal`/`string`/`byte` bodies); `ShiftScheduleController.cs` (returns `Result` without `ActionResult<>`); `UseHealthCheck` (plain-text error)
+  - **Problem Analysis**: CLAUDE.md says to never hand-write error bodies. Clients see three error shapes: Result, ProblemDetails and `{error}`. The primitive bodies are an existing contract and are documented only.
+  - **Exact Refactoring Plan**:
+    1. In `OnRejected`, write via `IProblemDetailsService` (429 plus `Retry-After`).
+    2. Leave the primitives until a coordinated frontend change.
+  - **Web Forms Frontend Impact**: `Breaking Change` (minor) — the 429 body becomes ProblemDetails.
+
+- [ ] **[API-07]**: Route and verb conventions, dead code, stale files
+  - **Priority & Layer**: LOW — Api / Infrastructure
+  - **Files & Lines**:
+    - `TrackController.cs`: all reads are `POST`, with snake_case action names.
+    - `AuthenticationController` (`commnand` typo).
+    - `HealthCheckController` duplicates `/live`.
+    - `Studio.Api.http` targets `/weatherforecast`.
+    - Dead commented code: `PG/NovinArian/OldNovin.cs`, `PG/ZarrinpalPG/OldZarrinpal.cs` (which contain `new HttpClient()`), `BackgroundServices/Scheduling/BirthdayScheduler.cs`, `Tenancy/TenantResolver.cs` L50-60.
+    - `Infrastructure/ConfigureServices.cs` L25-30: bare `AddHttpClient()`, and `AddMediatR` over an assembly with no handlers.
+    - `KavenegarSmsSender` uses Serilog `ILogger` instead of `ILogger<T>`.
+    - `TenantResolver` L25-36: the substring `"localhost"` match also accepts `localhost.evil.com`. A tenant row is still required, but the check is fragile.
+    - `ShortUrlFactory` (file `PaymentUrlFactory.cs`) NREs without a request tenant and builds relative URLs when `Domain` is empty.
+  - **Problem Analysis**: These are maintainability and consistency issues. Only the localhost match has a (minor) correctness edge.
+  - **Exact Refactoring Plan**:
+    1. Delete the dead files and blocks.
+    2. Add GET aliases for the Track reads.
+    3. Fix the `.http` file.
+    4. Remove the redundant registrations.
+    5. Use an exact `Uri.Host == "localhost"` check.
+    6. Rename the file and guard against an empty `Domain`.
+  - **Web Forms Frontend Impact**: None (Internal refactor)
+
+---
+
+## Appendix A — Duplicate reports merged
+
+| Reported as | Merged into |
+|---|---|
+| APP-305 | PERSIST-02 |
+| INFRA-04 | APP-301 |
+| PERSIST-01 | SEC-D02 |
+| PERSIST-04 | APP-301 |
+| PERSIST-10 | DOM-01 |
+| SEC-A01 | SEC-01 |
+| SEC-A09 | SEC-D04 |
+| SEC-D01 | SEC-DB01 |
+| SEC-I01 | SEC-A02 |
+| SEC-I02 | SEC-A03 |
+| SEC-N01 | SEC-01 |
+| SEC-N02 | SEC-DB01 |
+| SEC-N03 | SEC-01 |
+| SEC-N04 | SEC-I03 |
+| SEC-P01 | SEC-01 |
+
+## Appendix B — Audit coverage
+
+Every `.cs` file outside `bin/`, `obj/` and `Migrations/` was read (the EF model snapshot was consulted for indexes, precision and cascades). Scope per area:
+
+- `00-lead`: scope: cross-cutting (authorization matrix across all controllers, build/warnings, test project, target framework); verified by lead
+- `01-domain-shared`: scope: Studio.Domain/**/*.cs + Studio.Shared/**/*.cs (excl. bin/obj) ; files read: 127 (Domain 110, Shared 17) + out-of-scope references followed for verification (QueryFilters, TenantIntegrityInterceptor, ModifyInfo/CreationInfo/SoftDelete interceptors, StudioUnitOfWork, SettingRepo, Setting/OnlinePayment configs, and the handlers cited below)
+- `02-app-core-auth`: scope: Studio.Application (all non-Features: Common, Constants, Dtos, Helpers, Mappers, Notifications, Services, Specifications, DomainEventDispatcher, ConfigureServices, GlobalUsing, SharedResource) + Features/{Authentication,Users,Roles,Permissions,DataPermission,Settings,Tenants,UploadFiles} ; files read: 128 (49 core + 79 feature)
+- `03-app-projects`: scope: Studio.Application/Features/Projects, Features/ProjectStatuses, Features/ProjectRulesAcceptance (+ callers in Studio.Api/Controllers/ProjectController.cs, ProjectRulesController.cs, ProjectStatusController.cs) ; files read: 79 (.cs) + 1 (.cs.bak)
+- `04-app-schedules-families`: scope: Studio.Application/Features/{Schedules,ShiftSchedules,Holidays,Families} ; files read: 83
+- `05-app-finance-workers`: scope: Studio.Application/Features/{Invoices,InvoiceChanges,Transactions,Costs,Products,ProjectWorker}/ ; files read: 99 (plus refs: PaymentGatewayController, InvoiceController, PayController, ProjectWorkerController, ZarinpalPaymentGateway, NovinPaymentGateway.VerifyAsync, OnlinePayment, Invoice, InvoiceNumberInterceptor, InvoiceConfig, TransactionConfig, model snapshot, Application ConfigureServices)
+- `06-app-notify-misc`: scope: Studio.Application/Features/{Notification,NotificationSchedules,NotificationTemplates,ShortUrl,Tags,Tracks,BasicInfo,Dashboard}/ (+ followed: SendNotificationService, KavenegarSmsSender, ShortUrlRepo, MinutelySmsSenderWorker, StudioDbContext.QueryFilters, TenantIntegrityInterceptor, Dashboard/BasicData/Tag/TagGroup/ShortUrl/Notification controllers) ; files read: 149
+- `07-persistence`: scope: Studio.Infrastructure.Persistence (excluding Migrations/; model snapshot consulted for indexes/precision/cascades) ; files read: 87
+- `08-infra-api`: scope: Studio.Infrastructure/** + Studio.Api/** (all .cs) + Studio.Api appsettings*.json, Studio.Api.http, Studio.Api.csproj, Studio.Infrastructure.csproj, Directory.Packages.props ; files read: 91 .cs + 6 config. Cross-controller authorization gap (no fallback policy, anonymous Dashboard/BasicData/etc., bare [Authorize] admitting customer tokens, InvoiceController L27 positional Policy) is covered by lead SEC-01 and is not repeated here.
+- Build/test/package baseline: lead (BUILD-01/02, TEST-01).
