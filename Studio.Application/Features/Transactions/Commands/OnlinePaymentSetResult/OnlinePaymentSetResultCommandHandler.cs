@@ -105,6 +105,8 @@ IStudioUnitOfWork uow
             return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, paymentGatewayResult.Data.FinalMessage, false));
         }
 
+        // APP-300: customer-panel payments have no ShortUrl — resolve the purpose null-safely.
+        var (payRegard, scheduleId) = OnlinePaymentPurpose.Resolve(onlinePayment.ShortUrl);
         var pay = new Transaction
         {
             TenantId = tenantId,
@@ -121,11 +123,9 @@ IStudioUnitOfWork uow
             BedPrice = 0,
             BesPrice = onlinePayment.Price,
             PriceUnit = onlinePayment.PriceUnit,
-            ScheduleId = onlinePayment.ShortUrl.ShortUrlType == Domain.Enums.ShortUrlTypes.ScheduleDeposit ?
-                         onlinePayment.ShortUrl.TypeEntityId : null,
+            ScheduleId = scheduleId,
             OnlinePaymentId = onlinePayment.Id,
-            PayRegard = onlinePayment.ShortUrl.ShortUrlType == Domain.Enums.ShortUrlTypes.ScheduleDeposit ?
-                        Domain.Enums.PayRegards.ScheduleDeposit : Domain.Enums.PayRegards.CustomerPay
+            PayRegard = payRegard
         };
         uow.Transactions.Add(pay);
 
