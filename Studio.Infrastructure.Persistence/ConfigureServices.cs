@@ -63,6 +63,7 @@ public static class ConfigureServices
         services.AddScoped<IStudioUnitOfWork, StudioUnitOfWork>();
         services.AddScoped<IShortUrlRepo, ShortUrlRepo>();
         services.AddScoped<ISettingRepo, SettingRepo>();
+        services.AddScoped<IOtpChallengeStore, OtpChallengeStore>();
         services.AddScoped<IFamilyEventsReader, FamilyEventsReader>();
         services.AddSingleton<IUserDisplayNameReader, UserDisplayNameReader>();
 

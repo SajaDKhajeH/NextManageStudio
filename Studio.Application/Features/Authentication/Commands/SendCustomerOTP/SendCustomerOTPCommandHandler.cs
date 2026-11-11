@@ -8,7 +8,6 @@ public class SendCustomerOTPCommandHandler(
     ISmsSender _smsSender)
     : IRequestHandler<SendCustomerOTPCommand, Result>
 {
-    private static Random rnd = new Random();
     public async Task<Result> Handle(SendCustomerOTPCommand request, CancellationToken ct)
     {
         // Step 1: Validate Captcha
@@ -145,7 +144,7 @@ public class SendCustomerOTPCommandHandler(
         }
 
         // Step 5: Generate and send OTP
-        var otpCode = rnd.Next(1001, 9999);
+        var otpCode = OtpPolicy.NewCode(); // SEC-A02: 6 digits, cryptographically random
         string tenantName = currentTenantService.CurrentTenant.TenantName;
         string text = $"رمز یکبار مصرف برای ورود به سامانه {tenantName}:{Environment.NewLine}{otpCode}";
         var notification = Domain.Entities.Notification.ForOTP

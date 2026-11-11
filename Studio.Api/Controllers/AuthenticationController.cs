@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Studio.Api.Extensions;
 using Studio.Api.Helpers;
 using Studio.Application.Common;
 using Studio.Application.Features.Authentication.Commands.ChangePassword;
@@ -11,6 +13,8 @@ using Studio.Application.Features.Authentication.Queries.Login;
 
 namespace Studio.Api.Controllers;
 
+// SEC-A02: one per-IP budget for every login / captcha / OTP action.
+[EnableRateLimiting(RateLimitPolicies.Auth)]
 public class AuthenticationController(JwtTokenHelper _jwtTokenHelper) : BaseController
 {
     [HttpPatch]
@@ -56,7 +60,8 @@ public class AuthenticationController(JwtTokenHelper _jwtTokenHelper) : BaseCont
     [HttpPost]
     [AllowAnonymous]
     public async Task<ActionResult<Result>> SendCustomerOTP([FromBody] SendCustomerOTPCommand command, CancellationToken ct)
-        => await Mediator.Send(command, ct);
+        // The IP recorded for OTP throttling comes from the connection, never from the client-supplied body.
+        => await Mediator.Send(command with { IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown" }, ct);
 
 
 

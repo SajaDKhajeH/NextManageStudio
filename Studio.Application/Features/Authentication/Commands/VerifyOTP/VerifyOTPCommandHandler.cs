@@ -1,10 +1,14 @@
 ﻿using Studio.Application.Features.Authentication.Queries.Login;
-using Studio.Domain.Entities;
+using Studio.Application.Common.Interfaces;
 
 namespace Studio.Application.Features.Authentication.Commands.VerifyOTP;
 
-public class VerifyOTPCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<VerifyOTPCommand, Result<LoginUserDto>>
+public class VerifyOTPCommandHandler(IStudioUnitOfWork uow, IOtpChallengeStore otpStore)
+    : IRequestHandler<VerifyOTPCommand, Result<LoginUserDto>>
 {
+    private const string TooManyAttemptsMessage =
+        "تعداد دفعات مجاز ورود رمز یکبار مصرف به پایان رسیده است. لطفاً کد جدید درخواست کنید.";
+
     public async Task<Result<LoginUserDto>> Handle(VerifyOTPCommand request, CancellationToken ct)
     {
         string fullName = "";
@@ -50,36 +54,42 @@ public class VerifyOTPCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<Ve
 
         if (tenantId == 0)
         {
-            return Result<LoginUserDto>.Failed("شماره موبایل شما در سیستم ثبت نشده!");
+            return Result<LoginUserDto>.Invalid("شماره موبایل شما در سیستم ثبت نشده!");
         }
 
-        var notification = await uow.Notifications
-             .Where(x => x.PersonId == personId)
-             .Where(x => x.OTPCode != null)
+        // SEC-A02: read-only lookup; every state change below is a single conditional UPDATE (IOtpChallengeStore),
+        // so parallel guesses cannot exceed MaxVerifyAttempts and a code cannot be redeemed twice.
+        var otp = await uow.Notifications
+             .AsNoTracking()
+             .Where(x => x.TenantId == tenantId && x.PersonId == personId && x.OTPCode != null)
              .OrderByDescending(x => x.Id)
+             .Select(x => new { x.Id, x.SentTime, x.Canceled, x.OTPCode, x.OTPVerifyAttempts })
              .FirstOrDefaultAsync(ct);
-        if (notification?.SentTime == null)
+        if (otp?.SentTime == null)
         {
-            return Result<LoginUserDto>.Failed("رمزیکبار مصرف تاکنون برای شما ارسال نشده!");
+            return Result<LoginUserDto>.Invalid("رمزیکبار مصرف تاکنون برای شما ارسال نشده!");
         }
-        if (notification.Canceled)
+        if (otp.Canceled)
         {
-            return Result<LoginUserDto>.Failed("رمزیکبار مصرف قبلاً استفاده شده!");
+            return Result<LoginUserDto>.Invalid("رمزیکبار مصرف قبلاً استفاده شده!");
         }
-        if ((DateTime.Now - notification.SentTime.Value).TotalSeconds > 120)
+        if ((DateTime.Now - otp.SentTime.Value).TotalSeconds > OtpPolicy.LifetimeSeconds)
         {
-            return Result<LoginUserDto>.Failed("رمزیکبار مصرف منقضی شده!");
+            return Result<LoginUserDto>.Invalid("رمزیکبار مصرف منقضی شده!");
         }
-        if (notification.OTPCode.Value != request.Code)
+        if (otp.OTPVerifyAttempts >= OtpPolicy.MaxVerifyAttempts
+            || !await otpStore.TryRegisterAttemptAsync(tenantId, otp.Id, OtpPolicy.MaxVerifyAttempts, ct))
         {
-            return Result<LoginUserDto>.Failed("رمزیکبار مصرف وارد شده نامعتبر است!");
+            return Result<LoginUserDto>.Invalid(TooManyAttemptsMessage);
         }
-        notification.Canceled = true;
-        notification.CanceledById = personId;
-        notification.CanceledTime = DateTime.Now;
-        var result = await uow.SaveChangesAsync(ct);
-        if (!result.Success)
-            return Result<LoginUserDto>.Failed(result.Message);
+        if (otp.OTPCode.Value != request.Code)
+        {
+            return Result<LoginUserDto>.Invalid("رمزیکبار مصرف وارد شده نامعتبر است!");
+        }
+        if (!await otpStore.TryConsumeAsync(tenantId, otp.Id, personId, DateTime.Now, ct))
+        {
+            return Result<LoginUserDto>.Invalid("رمزیکبار مصرف قبلاً استفاده شده!");
+        }
 
         var loginUserDto = new LoginUserDto
         {

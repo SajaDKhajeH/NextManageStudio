@@ -976,6 +976,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int?>("OTPCode")
                         .HasColumnType("int");
 
+                    b.Property<int>("OTPVerifyAttempts")
+                        .HasColumnType("int");
+
                     b.Property<long?>("PersonId")
                         .HasColumnType("bigint");
 
