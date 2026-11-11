@@ -20,5 +20,13 @@ public class CreateApointmentValidator : BaseAbstractValidator<CreateApointmentC
         RuleFor(x => x.Title)
          .NotEmpty()
          .WithMessage("title is required!");
+
+        RuleFor(x => x.DepositPrice)
+            .GreaterThanOrEqualTo(0)
+            .WithMessage("depositPrice must not be negative!");
+
+        RuleFor(x => x.Desc)
+            .MaximumLength(OnlineBookingNote.MaxCallerDescriptionLength)
+            .WithMessage($"desc must be at most {OnlineBookingNote.MaxCallerDescriptionLength} characters!");
     }
 }
