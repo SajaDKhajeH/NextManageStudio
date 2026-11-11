@@ -3848,6 +3848,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("InvoiceId");
 
+                    b.HasIndex("OnlinePaymentId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Transaction_OnlinePaymentId")
+                        .HasFilter("[OnlinePaymentId] IS NOT NULL");
+
                     b.HasIndex("PayTypeId");
 
                     b.HasIndex("ProjectId");
@@ -5235,6 +5240,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasOne("Studio.Domain.Entities.Invoices.Invoice", "Invoice")
                         .WithMany("Payments")
                         .HasForeignKey("InvoiceId");
+
+                    b.HasOne("Studio.Domain.Entities.OnlinePayment", null)
+                        .WithMany()
+                        .HasForeignKey("OnlinePaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Transaction_OnlinePayment_OnlinePaymentId");
 
                     b.HasOne("Studio.Domain.Entities.Item", "PayType")
                         .WithMany()

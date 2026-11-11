@@ -40,5 +40,18 @@ public class TransactionConfig : IEntityTypeConfiguration<Transaction>
             .HasColumnType("char(3)")
             .IsRequired(false);
 
+        // APP-301: an online payment is credited to the ledger at most once — enforced by the database, including
+        // soft-deleted rows (a deleted credit is never silently re-created).
+        entity.HasOne<OnlinePayment>()
+            .WithMany()
+            .HasForeignKey(x => x.OnlinePaymentId)
+            .HasConstraintName("FK_Transaction_OnlinePayment_OnlinePaymentId")
+            .OnDelete(DeleteBehavior.Restrict);
+
+        entity.HasIndex(x => x.OnlinePaymentId)
+            .IsUnique()
+            .HasFilter("[OnlinePaymentId] IS NOT NULL")
+            .HasDatabaseName("UX_Transaction_OnlinePaymentId");
+
     }
 }

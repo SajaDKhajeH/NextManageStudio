@@ -7,6 +7,18 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Transactions.Commands.OnlinePaymentSetResult;
 
+/// <summary>
+/// Gateway return / verify callback (APP-301). Idempotent and race-safe:
+/// <list type="number">
+/// <item>Runs in one DB transaction under an application lock on the payment, so concurrent callbacks (reload, double
+/// submit) are serialized; the unique index on <c>Transaction.OnlinePaymentId</c> is the database-level backstop.</item>
+/// <item>A payment is credited at most once: if any ledger row (even soft-deleted) exists for it, nothing is added.</item>
+/// <item>The gateway outcome is saved <b>before</b> the ledger row. If only the ledger insert fails, EF rolls back to its
+/// savepoint, the verified outcome still commits, and the next callback (or the APP-300 repair script) credits it —
+/// the gateway may refuse a second confirm, so losing the outcome would lose the money.</item>
+/// <item>The "payment received" event (SMS) is dispatched only after commit.</item>
+/// </list>
+/// </summary>
 public class OnlinePaymentSetResultCommandHandler(
         IDomainEventDispatcher domainEventDispatcher,
 ICurrentTenantService currentTenantService,
@@ -14,111 +26,140 @@ IPaymentGatewaySelector paymentGatewaySelector,
 IStudioUnitOfWork uow
 ) : IRequestHandler<OnlinePaymentSetResultCommand, Result<OnlinePaymentSetResultDto>>
 {
+    private const string LedgerDelayedMessage =
+        "پرداخت شما در درگاه تأیید شد اما ثبت آن در حساب شما با تأخیر انجام می‌شود. لطفاً کد پیگیری را نگه دارید.";
+
     public async Task<Result<OnlinePaymentSetResultDto>> Handle(OnlinePaymentSetResultCommand request, CancellationToken ct)
+    {
+        if (!Guid.TryParse(request.Transaction, out var onlinePaymentGuid))
+            return Result<OnlinePaymentSetResultDto>.Invalid("شناسه تراکنش نامعتبر است");
+
+        Transaction credited = null;
+        var result = await uow.ExecuteInTransactionAsync(async tct =>
+        {
+            await uow.AcquireExclusiveLockAsync($"online-payment:{onlinePaymentGuid:N}", tct);
+
+            // Read under the lock: a concurrent callback for the same payment has either committed or not started.
+            var onlinePayment = await uow.OnlinePayments
+                .Include(x => x.ShortUrl)
+                .Where(x => x.Guid == onlinePaymentGuid)
+                .SingleOrDefaultAsync(tct);
+
+            if (onlinePayment == null)
+                return Result<OnlinePaymentSetResultDto>.NotFound("تراکنش یافت نشد");
+
+            if (onlinePayment.VerifiedSuccess)
+            {
+                if (await HasLedgerEntryAsync(onlinePayment.Id, tct))
+                    return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, "اطلاعات پرداخت قبلاً ثبت شده و پرداخت شما موفق بوده"));
+
+                // Verified earlier but never credited (earlier ledger failure / APP-300): credit it now.
+                credited = await CreditAsync(onlinePayment, tct);
+                return Result<OnlinePaymentSetResultDto>.Ok(
+                    SetData(onlinePayment, credited != null ? "پرداخت موفقیت آمیز" : LedgerDelayedMessage));
+            }
+
+            if (onlinePayment.VerifyTime != null && !onlinePayment.VerifySuccess)
+            {
+                string msg;
+                if (string.IsNullOrEmpty(onlinePayment.VerifiedMessage))
+                {
+                    msg = "تراکنش در حال پردازش است در صورت خطا نهایتا تا 72 ساعت آینده پول به حساب شما بازخواهد گشت";
+                }
+                else
+                {
+                    msg = onlinePayment.VerifiedMessage;
+                }
+                return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, msg, false));
+            }
+
+            onlinePayment.VerifyTime = DateTime.Now;
+            onlinePayment.VerifySuccess = true; // the gateway returned to us; the real outcome is VerifiedSuccess below
+
+            var gatewayName = await uow.Settings
+                .Where(x => x.TenantId == currentTenantService.CurrentTenant.TenantId) // Setting has no tenant filter (DOM-01)
+                .Where(x => x.Key == SettingKeys.PaymentGatewayName)
+                .Select(x => x.Value)
+                .SingleAsync(tct);
+
+            var paymentGateway = paymentGatewaySelector.GetGateway(gatewayName);
+
+            var paymentGatewayResult = await paymentGateway.VerifyAsync(new Common.Models.Payments.PGVerifyRequest
+            {
+                Amount = (long)onlinePayment.Price,
+                Authority = onlinePayment.Authority ?? ""
+            }, tct);
+            onlinePayment.VerifiedSuccess = paymentGatewayResult.Success && paymentGatewayResult.Data.FinalSuccess;
+            onlinePayment.VerifiedTime = DateTime.Now;
+            onlinePayment.VerifiedMessage = paymentGatewayResult.Message;
+            onlinePayment.ResponseContent = paymentGatewayResult.Data?.ResponseContent;
+            if (int.TryParse(paymentGatewayResult.Data?.Code, out var code))
+            {
+                onlinePayment.Code = code;
+            }
+            if (paymentGatewayResult.Success)
+            {
+                onlinePayment.VerifiedRefId = paymentGatewayResult.Data?.RefId;
+            }
+
+            // Persist the gateway outcome first (see class remarks).
+            var saveResult = await uow.SaveChangesAsync(tct);
+            if (!saveResult.Success)
+            {
+                return Result<OnlinePaymentSetResultDto>.Failed(
+                    $"{saveResult.Message} لطفا این کد پیگیری را یادداشت کنید:{onlinePayment.Id}");
+            }
+            if (!paymentGatewayResult.Success)
+            {
+                return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, paymentGatewayResult.Message, false));
+            }
+            if (!paymentGatewayResult.Data.FinalSuccess)
+            {
+                return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, paymentGatewayResult.Data.FinalMessage, false));
+            }
+
+            credited = await CreditAsync(onlinePayment, tct);
+            return Result<OnlinePaymentSetResultDto>.Ok(
+                SetData(onlinePayment, credited != null ? "پرداخت موفقیت آمیز" : LedgerDelayedMessage));
+        }, ct);
+
+        // After commit only: the "payment received" SMS must never go out for a rolled-back credit.
+        if (result.Success && credited != null)
+        {
+            await domainEventDispatcher.DispatchEventsAsync(credited.DomainEvents, ct);
+        }
+        credited?.ClearDomainEvents();
+
+        return result;
+    }
+
+    /// <summary>Any ledger row for this payment, including soft-deleted ones (a deleted credit is never re-created).</summary>
+    private Task<bool> HasLedgerEntryAsync(long onlinePaymentId, CancellationToken ct)
+        => uow.Transactions
+            .IgnoreQueryFilters()
+            .AnyAsync(x => x.OnlinePaymentId == onlinePaymentId, ct);
+
+    /// <summary>
+    /// Adds and saves the ledger row (with its "payment received" event, dispatched by the caller after commit).
+    /// Returns <c>null</c> when the save fails; the row is detached so the transaction can still commit the verify outcome.
+    /// </summary>
+    private async Task<Transaction> CreditAsync(OnlinePayment onlinePayment, CancellationToken ct)
     {
         var tenantId = currentTenantService.CurrentTenant.TenantId;
 
-        var onlinePaymentGuid = Guid.Parse(request.Transaction);
-
-        var onlinePayment = await uow.OnlinePayments
-            .Include(x => x.ShortUrl)
-            .Where(x => x.Guid == onlinePaymentGuid)
-            .SingleOrDefaultAsync(ct);
-
-        if (onlinePayment == null)
-        {
-            return Result<OnlinePaymentSetResultDto>.Failed("تراکنش یافت نشد");
-        }
-
-        if (onlinePayment.VerifiedSuccess)
-        {
-            string msg = "اطلاعات پرداخت قبلاً ثبت شده و پرداخت شما موفق بوده";
-            return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, msg));
-        }
-
-        if (onlinePayment.VerifyTime != null && !onlinePayment.VerifySuccess)
-        {
-            string msg;
-            if (string.IsNullOrEmpty(onlinePayment.VerifiedMessage))
-            {
-                msg = "تراکنش در حال پردازش است در صورت خطا نهایتا تا 72 ساعت آینده پول به حساب شما بازخواهد گشت";
-            }
-            else
-            {
-                msg = onlinePayment.VerifiedMessage;
-            }
-            return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, msg, false));
-        }
-        //if ((onlinePayment.Authority ?? "") != (request.Authority ?? ""))
-        //{
-        //    return Result<OnlinePaymentSetResultDto>.Failed("تراکنش یافت نشد!!!");
-        //}
-
-
-        onlinePayment.VerifyTime = DateTime.Now;
-        onlinePayment.VerifySuccess = true;//(request.Status ?? "").ToLower().Equals("ok");
-        var result = await uow.SaveChangesAsync(ct);
-
-        if (!onlinePayment.VerifySuccess)
-        {
-            string msg = "پرداخت انجام نشد!";
-            return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, msg, false));
-        }
-
-        var gatewayName = await uow.Settings
-            .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.PaymentGatewayName)
-            .Select(x => x.Value)
-            .SingleAsync(ct);
-
-        var paymentGateway = paymentGatewaySelector.GetGateway(gatewayName);
-
-        var paymentGatewayResult = await paymentGateway.VerifyAsync(new Common.Models.Payments.PGVerifyRequest
-        {
-            Amount = (long)onlinePayment.Price,
-            Authority = onlinePayment.Authority ?? ""
-        }, ct);
-        onlinePayment.VerifiedSuccess = paymentGatewayResult.Success && paymentGatewayResult.Data.FinalSuccess;
-        onlinePayment.VerifiedTime = DateTime.Now;
-        onlinePayment.VerifiedMessage = paymentGatewayResult.Message;
-        onlinePayment.ResponseContent = paymentGatewayResult.Data?.ResponseContent;
-        try
-        {
-            onlinePayment.Code = int.Parse(paymentGatewayResult.Data?.Code ?? "1002");
-        }
-        catch { }
-        if (paymentGatewayResult.Success)
-        {
-            onlinePayment.VerifiedRefId = paymentGatewayResult.Data?.RefId;
-        }
-        result = await uow.SaveChangesAsync(ct);
-        if (!result.Success)
-        {
-            return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, result.Message, false));
-        }
-        if (!paymentGatewayResult.Success)
-        {
-            return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, paymentGatewayResult.Message, false));
-        }
-
-        if (!paymentGatewayResult.Data.FinalSuccess)
-        {
-            return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, paymentGatewayResult.Data.FinalMessage, false));
-        }
-
         // APP-300: customer-panel payments have no ShortUrl — resolve the purpose null-safely.
         var (payRegard, scheduleId) = OnlinePaymentPurpose.Resolve(onlinePayment.ShortUrl);
+        var paidAt = onlinePayment.VerifiedTime ?? DateTime.Now;
         var pay = new Transaction
         {
             TenantId = tenantId,
             CreatedById = onlinePayment.CreatedById,
             FamilyId = onlinePayment.FamilyId,
             InvoiceId = onlinePayment.InvoiceId,
-            Date = onlinePayment.VerifiedTime.Value.ToShamsi(),
-            MiladiDate = onlinePayment.VerifiedTime.Value,
-            //PayTypeId = request.PayTypeId,
+            Date = paidAt.ToShamsi(),
+            MiladiDate = paidAt,
             TrackingCode = onlinePayment.VerifiedRefId,
             Description = onlinePayment.Description,
-            //CashBankId = request.CashBankId,
             ProjectId = onlinePayment.ProjectId,
             BedPrice = 0,
             BesPrice = onlinePayment.Price,
@@ -137,21 +178,19 @@ IStudioUnitOfWork uow
                 x.MotherId,
                 x.Title,
                 FatherMobile = x.Father == null ? "" : x.Father.Mobile,
-                MotherMobile = x.Mother == null ? "" : x.Mother.Mobile,
-                DebitPrice = x.Transactions.Sum(y => y.BedPrice - y.BesPrice)
+                MotherMobile = x.Mother == null ? "" : x.Mother.Mobile
             }).SingleAsync(ct);
 
         var photoTopicTitle = "";
         if ((pay.ScheduleId ?? 0) > 0)
         {
             photoTopicTitle = await uow.Schedules
-            .Where(x => x.Id == pay.ScheduleId)
-            .Include(x => x.PhotoTopic)
-            .Select(x => x.PhotoTopic.Title)
-            .SingleAsync(ct);
+                .Where(x => x.Id == pay.ScheduleId)
+                .Select(x => x.PhotoTopic.Title)
+                .SingleOrDefaultAsync(ct) ?? "";
         }
 
-        var payEvent = new CreateTransactionEvent
+        pay.AddDomainEvent(new CreateTransactionEvent
         {
             PhotoTopicTitle = photoTopicTitle,
             Date = pay.Date,
@@ -161,30 +200,25 @@ IStudioUnitOfWork uow
             MotherId = family.MotherId,
             FatherId = family.FatherId,
             Price = onlinePayment.Price.ToFinanPrice(),
-            //family.DebitPrice.ToFinanPrice(),
             Time = pay.MiladiDate.TimeOfDay.ToTime(),
             PayRegard = pay.PayRegard,
             InvoiceId = pay.InvoiceId,
             ProjectId = pay.ProjectId,
-            ScheduleId = pay.ScheduleId
-        };
-        payEvent.Receiver = currentTenantService.CurrentTenant.TenantName;
-        pay.AddDomainEvent(payEvent);
+            ScheduleId = pay.ScheduleId,
+            Receiver = currentTenantService.CurrentTenant.TenantName
+        });
 
-        result = await uow.SaveChangesAsync(ct);
+        var saveResult = await uow.SaveChangesAsync(ct);
+        if (saveResult.Success)
+            return pay;
 
-        if (!result.Success)
-        {
-            pay.ClearDomainEvents();
-            return Result<OnlinePaymentSetResultDto>.Failed($"{result.Message} لطفا این کد پیگیری را یادداشت کنید:{onlinePayment.Id}");
-        }
-
-        await domainEventDispatcher.DispatchEventsAsync(pay.DomainEvents, ct);
+        // EF rolled the failed insert back to its savepoint; drop it from the tracker so the commit only carries
+        // the verify outcome. The next callback / APP-300 repair script credits the payment.
         pay.ClearDomainEvents();
-
-
-        return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, "پرداخت موفقیت آمیز"));
+        uow.Transactions.Entry(pay).State = EntityState.Detached;
+        return null;
     }
+
     private OnlinePaymentSetResultDto SetData(OnlinePayment onlinePayment, string message, bool success = true)
     {
         var refId = onlinePayment.VerifiedRefId;

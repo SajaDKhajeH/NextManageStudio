@@ -19,6 +19,7 @@
     - No SMS is sent for repaired rows (the handler's CreateTransactionEvent does not run).
     - Date uses SQL Server FORMAT(..., 'fa-IR'), which yields the same Persian-calendar yyyy/MM/dd as ToShamsi().
 */
+SET QUOTED_IDENTIFIER ON; -- required for inserts into base.[Transaction] (filtered unique index, APP-301); sqlcmd defaults to OFF
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
 
