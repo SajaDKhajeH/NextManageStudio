@@ -2262,6 +2262,14 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<byte>("CheckListCategory")
                         .HasColumnType("tinyint");
 
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
                     b.Property<string>("Description")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
@@ -2287,12 +2295,17 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("ProjectId")
                         .HasColumnType("bigint");
 
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
 
                     b.HasIndex("DoneById");
 
@@ -2301,6 +2314,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProjectId", "ItemId")
                         .IsUnique()
                         .HasDatabaseName("IX_ProjectCheckListItem_ProjectId_ItemId");
+
+                    b.HasIndex("ProjectId", "ParentId")
+                        .HasDatabaseName("IX_ProjectCheckListItem_ProjectId_ParentId");
 
                     b.ToTable("ProjectCheckListItem", "base");
                 });
@@ -4643,6 +4659,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectCheckListItem", b =>
                 {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
                     b.HasOne("Studio.Domain.Entities.User", "DoneBy")
                         .WithMany()
                         .HasForeignKey("DoneById");
@@ -4659,6 +4681,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("CreatedBy");
 
                     b.Navigation("DoneBy");
 

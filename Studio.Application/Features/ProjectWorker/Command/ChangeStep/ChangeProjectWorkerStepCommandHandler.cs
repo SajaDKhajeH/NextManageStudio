@@ -249,33 +249,15 @@ public class ChangeProjectWorkerStepCommandHandler(
 
             if (isGoingNext)
             {
-                var projectWorkerCheckList = await uow.ProjectCheckListItems
-                    .Where(x => x.ParentId == currentStep.Id)
-                    .ToListAsync(ct);
-
-                if (!projectWorkerCheckList.Any())
+                // SEC-D02: the checklist of THIS project for the step it is leaving (its own copy, created on first use).
+                var (projectWorkerCheckList, created) = await ProjectStepCheckList.LoadOrCreateAsync(
+                    uow, project, currentStep.Id, request.Category ?? CheckListCategories.None, ct);
+                if (created)
                 {
-                    var checkList = await uow.Items
-                        .Include(x => x.SubItems)
-                        .Where(x => x.Id == currentStep.Id)
-                        .SingleAsync(ct);
-                    projectWorkerCheckList = checkList.SubItems.Select(x => new ProjectCheckListItem
+                    var res = await uow.SaveChangesAsync(ct);
+                    if (!res.Success)
                     {
-                        ParentId = currentStep.Id,
-                        CheckListCategory = request.Category ?? CheckListCategories.None,
-                        ItemId = x.Id,
-                        Priority = x.Priority,
-                        Title = x.Title,
-                        ProjectId = project.Id
-                    }).ToList();
-                    if (projectWorkerCheckList.Any())
-                    {
-                        uow.ProjectCheckListItems.AddRange(projectWorkerCheckList);
-                        var res = await uow.SaveChangesAsync(ct);
-                        if (!res.Success)
-                        {
-                            return Result<ChangeProjectWorkerStepResult>.Failed(res.Message);
-                        }
+                        return Result<ChangeProjectWorkerStepResult>.Failed(res.Message);
                     }
                 }
 

@@ -40,6 +40,7 @@ public partial class StudioDbContext
         modelBuilder.Entity<ProjectStatus>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<ProjectLog>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<ProjectAcceptedRule>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<ProjectCheckListItem>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // SEC-D02 (no soft delete)
         modelBuilder.Entity<ProjectStaff>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<ProjectAlbum>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<ProjectPhoto>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);

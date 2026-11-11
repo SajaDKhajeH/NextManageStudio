@@ -22,16 +22,45 @@ public class WorkerCheckListDoneCommandHandler(
 
         var project = await uow.Projects
             .Where(x => x.Id == request.ProjectId)
-            .SingleAsync(ct);
+            .SingleOrDefaultAsync(ct);
+        if (project == null)
+            return Result.NotFound("پروژه ای با این شناسه یافت نشد");
 
-        var checkList = await uow.ProjectCheckListItems
-            .Where(x => x.CheckListCategory == request.Category && x.ParentId == request.CurrentStep)
-            .ToListAsync(ct);
+        var category = request.Category ?? CheckListCategories.None;
+        if (category is not (CheckListCategories.ProjectDesignerStep or CheckListCategories.ProjectEditorStep
+            or CheckListCategories.ProjectAlbumStep))
+            return Result.Invalid("نوع مرحله نامعتبر است");
+
+        // A project that has no step yet is treated as being on the first step — the same rule
+        // ChangeProjectWorkerStep applies before it shows that step's checklist.
+        var projectStep = ProjectStepCheckList.CurrentStepOf(project, category);
+        if (projectStep == null)
+        {
+            var firstStep = await StepHelper.GetFirstStepAsync(
+                currentUserService.UserRoleId,
+                currentUserService.Role == Domain.Enums.Roles.Admin,
+                category,
+                uow,
+                ct);
+            if (!firstStep.Success)
+                return Result.Failed(firstStep.ErrorType, firstStep.Message);
+            projectStep = firstStep.Data;
+        }
+
+        // SEC-D02: the client names the step it is leaving; it must be the project's real current step. This also
+        // stops a forged step id (e.g. another tenant's) from reaching any checklist rows.
+        if (projectStep != request.CurrentStep)
+            return Result.Conflict("مرحله پروژه تغییر کرده است. لطفاً صفحه را دوباره بارگذاری کنید.");
+
+        var (checkList, _) = await ProjectStepCheckList.LoadOrCreateAsync(uow, project, projectStep.Value, category, ct);
 
         var now = DateTime.Now;
         foreach (var item in checkList)
         {
-            var requestItem = request.Items.Single(x => x.Id == item.ItemId);
+            var requestItem = request.Items?.FirstOrDefault(x => x.Id == item.ItemId);
+            if (requestItem == null)
+                return Result.Invalid("وضعیت همه موارد چک لیست باید ارسال شود");
+
             item.IsDone = requestItem.IsDone;
             item.DoneById = currentUserService.UserId;
             item.DoneTime = now;
