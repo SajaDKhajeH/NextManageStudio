@@ -19,6 +19,7 @@ public class AuthenticationController(JwtTokenHelper _jwtTokenHelper) : BaseCont
         => await Mediator.Send(commnand, ct);
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<ActionResult<Result>> Login([FromBody] LoginQuery loginQuery,
         CancellationToken ct)
     {
@@ -37,6 +38,7 @@ public class AuthenticationController(JwtTokenHelper _jwtTokenHelper) : BaseCont
     }
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<ActionResult<Result<GenerateCaptchaDto>>> GenerateCaptcha(CancellationToken ct)
     {
         var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
@@ -45,18 +47,21 @@ public class AuthenticationController(JwtTokenHelper _jwtTokenHelper) : BaseCont
     }
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<ActionResult<Result<bool>>> ValidateCaptcha([FromBody] ValidateCaptchaCommand command, CancellationToken ct)
     {
         return await Mediator.Send(command, ct);
     }
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<ActionResult<Result>> SendCustomerOTP([FromBody] SendCustomerOTPCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 
 
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<ActionResult<Result<LoginUserDto>>> VerifyOTP([FromBody] VerifyOTPCommand command, CancellationToken ct)
     {
         var res = await Mediator.Send(command, ct);

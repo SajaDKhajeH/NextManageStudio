@@ -84,11 +84,8 @@ public static class ConfigureServices
                 };
             });
 
-        services.AddAuthorization(options =>
-        {
-            options.AddPolicy("Admin", policy =>
-                policy.RequireRole("Admin"));
-        });
+        // SEC-01: staff-only by default (fallback + default policy); public and customer endpoints opt out explicitly.
+        services.AddAuthorization(StudioPolicies.Configure);
 
         services.AddSingleton<JwtTokenHelper>();
     }

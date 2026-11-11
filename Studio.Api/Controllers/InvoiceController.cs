@@ -24,7 +24,7 @@ public class InvoiceController : BaseController
     public async Task<ActionResult<Result<long>>> Update(UpdateInvoiceCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpDelete]
-    [Authorize(AuthRolesConstants.Admin)]
+    [Authorize(Policy = StudioPolicies.Admin)]
     public async Task<ActionResult<Result>> Delete([FromQuery] long id, CancellationToken ct)
     {
         var command = new DeleteInvoiceCommand(id);

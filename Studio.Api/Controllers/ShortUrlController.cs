@@ -6,6 +6,7 @@ namespace Studio.Api.Controllers;
 public class ShortUrlController : BaseController
 {
     [HttpPost]
+    [AllowAnonymous] // public short link (r.aspx, ProjectRules.aspx)
     public async Task<ActionResult<Result<UrlClickDto>>> Click([FromBody] UrlClickCommand command)
     {
         var httpContext = HttpContext;

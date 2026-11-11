@@ -10,6 +10,7 @@ namespace Studio.Api.Controllers;
 public class PaymentGatewayController : BaseController
 {
     [HttpPost]
+    [AllowAnonymous] // paid from the public short link (r.aspx)
     public async Task<ActionResult<Result<string>>> Create(CreateOnlinePaymentCommand command, CancellationToken ct)
     {
         var httpContext = HttpContext;
@@ -24,6 +25,7 @@ public class PaymentGatewayController : BaseController
         return await Mediator.Send(command, ct);
     }
     [HttpPost]
+    [Authorize(Policy = StudioPolicies.Customer)]
     public async Task<ActionResult<Result<string>>> CreateCustomerPayment(CancellationToken ct)
     {
         var httpContext = HttpContext;
@@ -38,6 +40,7 @@ public class PaymentGatewayController : BaseController
         return await Mediator.Send(command, ct);
     }
     [HttpPost]
+    [AllowAnonymous] // gateway return page (PayResult.aspx)
     public async Task<ActionResult<Result<OnlinePaymentSetResultDto>>> Result(OnlinePaymentSetResultCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 }

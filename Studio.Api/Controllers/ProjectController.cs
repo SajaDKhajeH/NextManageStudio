@@ -28,7 +28,8 @@ using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
 
-[Authorize]
+// No class-level [Authorize]: staff actions are covered by the Staff fallback policy (SEC-01); a bare class attribute
+// would combine with the Customer policy below and lock customers out.
 public class ProjectController : BaseController
 {
     [HttpPost]
@@ -103,6 +104,7 @@ public class ProjectController : BaseController
         => await Mediator.Send(query, ct);
 
     [HttpGet]
+    [Authorize(Policy = StudioPolicies.Customer)]
     public async Task<ActionResult<Result<CustomerPanelViewModel>>> GetCustomerProjects([FromQuery] GetCustomerProjectsQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
 
@@ -112,7 +114,7 @@ public class ProjectController : BaseController
         => await Mediator.Send(command, ct);
 
     [HttpPost]
-    [Authorize(Roles = AuthRolesConstants.Customer)]
+    [Authorize(Policy = StudioPolicies.Customer)]
     public async Task<ActionResult<Result>> SaveCustomerReactions([FromBody] SaveCustomerReactionsCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 }

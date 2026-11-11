@@ -1,0 +1,105 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Authorization;
+using Studio.Api.Controllers.Public;
+using System.Reflection;
+
+namespace Studio.UnitTests.Security;
+
+/// <summary>
+/// SEC-01 regression guard: every action is staff-only (fallback/default policy) unless it is on one of the two
+/// allow-lists below. Adding an anonymous or customer endpoint must be a deliberate change to these lists.
+/// </summary>
+public class ControllerAuthorizationInventoryTests
+{
+    private static readonly string[] ExpectedAnonymous =
+    [
+        "Authentication.GenerateCaptcha",
+        "Authentication.Login",
+        "Authentication.SendCustomerOTP",
+        "Authentication.ValidateCaptcha",
+        "Authentication.VerifyOTP",
+        "HealthCheck.Check",
+        "Invoice.GetForPrint",
+        "PaymentGateway.Create",
+        "PaymentGateway.Result",
+        "ProjectRules.Create",
+        "Setting.Enamad",
+        "Setting.StudioName",
+        "ShortUrl.Click",
+        "Tenant.GetTenantInfoForReport",
+    ];
+
+    private static readonly string[] ExpectedCustomerReachable =
+    [
+        "PaymentGateway.CreateCustomerPayment",
+        "Project.GetCustomerProjects",
+        "Project.SaveCustomerReactions",
+        "Setting.IsToman",
+    ];
+
+    private static readonly string[] CustomerPolicies = [StudioPolicies.Customer, StudioPolicies.StaffOrCustomer];
+
+    private sealed record Action(string Name, Type Controller, IReadOnlyList<object> Attributes);
+
+    private static IEnumerable<Action> Actions() =>
+        typeof(StudioPolicies).Assembly.GetTypes()
+            .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(ControllerBase).IsAssignableFrom(t))
+            .SelectMany(controller => controller
+                .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Where(m => !m.IsSpecialName && m.GetCustomAttribute<NonActionAttribute>() is null)
+                .Select(m => new Action(
+                    $"{controller.Name.Replace("Controller", "")}.{m.Name}",
+                    controller,
+                    controller.GetCustomAttributes(inherit: true).Concat(m.GetCustomAttributes(inherit: true)).ToList())));
+
+    private static bool IsPublicApi(Action a) => typeof(PublicBaseController).IsAssignableFrom(a.Controller);
+
+    private static bool IsAnonymous(Action a) => a.Attributes.OfType<IAllowAnonymous>().Any();
+
+    /// <summary>
+    /// Customer-reachable only if EVERY authorize attribute (class + action) admits a customer: policies are ANDed,
+    /// and a bare [Authorize] means the staff-only default policy.
+    /// </summary>
+    private static bool IsCustomerReachable(Action a)
+    {
+        var data = a.Attributes.OfType<IAuthorizeData>().ToList();
+        return data.Count > 0 && data.All(d =>
+            CustomerPolicies.Contains(d.Policy)
+            || (d.Roles?.Split(',').Select(r => r.Trim()).Contains("Customer") ?? false));
+    }
+
+    [Fact]
+    public void Only_allow_listed_actions_are_anonymous()
+    {
+        var anonymous = Actions().Where(a => !IsPublicApi(a) && IsAnonymous(a)).Select(a => a.Name).Distinct().Order();
+        Assert.Equal(ExpectedAnonymous.Order(), anonymous);
+    }
+
+    [Fact]
+    public void Only_allow_listed_actions_are_reachable_by_customer_tokens()
+    {
+        var customer = Actions().Where(a => !IsAnonymous(a) && IsCustomerReachable(a)).Select(a => a.Name).Distinct().Order();
+        Assert.Equal(ExpectedCustomerReachable.Order(), customer);
+    }
+
+    [Fact]
+    public void Customer_actions_are_not_combined_with_a_staff_only_attribute()
+    {
+        // A class-level bare [Authorize] (or a staff role list) ANDed with the Customer policy locks customers out.
+        var broken = Actions()
+            .Where(a => a.Attributes.OfType<IAuthorizeData>().Any(d => CustomerPolicies.Contains(d.Policy)))
+            .Where(a => !IsCustomerReachable(a))
+            .Select(a => a.Name)
+            .ToList();
+        Assert.Empty(broken);
+    }
+
+    [Fact]
+    public void Public_api_controllers_stay_on_the_api_key_rate_limited_base()
+    {
+        var publicActions = Actions().Where(IsPublicApi).ToList();
+        Assert.NotEmpty(publicActions);
+        Assert.All(publicActions, a => Assert.True(IsAnonymous(a), a.Name));
+    }
+}
