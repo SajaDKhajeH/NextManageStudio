@@ -225,9 +225,13 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
         int counter = 0;
         foreach (var person in persons)
         {
+            // Runs outside any request (tenant scope 0): bypass the tenant filter and scope explicitly (SEC-DB01).
+            // Soft-deleted notifications still count as sent, so a deleted log row never causes a second SMS.
             bool exists = await _uow.Notifications
+                                .IgnoreQueryFilters()
                                 .AnyAsync(x =>
-                                 x.PersonId == person.Id &&//this is unique for add tenants then not need check tenant
+                                 x.TenantId == person.TenantId &&
+                                 x.PersonId == person.Id &&
                                  x.SendAt.Date == DateTime.Now.Date &&
                                  x.TemplateId != null &&
                                  x.TemplateId == templateId &&

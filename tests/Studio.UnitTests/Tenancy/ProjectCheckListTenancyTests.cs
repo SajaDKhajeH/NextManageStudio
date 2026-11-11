@@ -15,11 +15,7 @@ public class ProjectCheckListTenancyTests
     /// Tenant entities that still have no query filter. Each entry is an open TaskList item; remove it when fixed —
     /// adding a new tenant entity without a filter fails this test.
     /// </summary>
-    private static readonly string[] KnownUnfilteredTenantEntities =
-    [
-        "CustomerFileReaction", // SEC-DB01
-        "Notification",         // SEC-DB01
-    ];
+    private static readonly string[] KnownUnfilteredTenantEntities = [];
 
     [Fact]
     public void Checklist_items_are_tenant_entities_with_a_query_filter()

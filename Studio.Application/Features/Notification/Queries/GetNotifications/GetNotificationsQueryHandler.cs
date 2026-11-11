@@ -6,19 +6,13 @@ using Studio.Shared.Extentions;
 namespace Studio.Application.Features.Notification.Queries.GetNotifications;
 
 public class GetNotificationsQueryHandler(
-    IStudioUnitOfWork uow,
-    ICurrentTenantService currentTenantService
-) : IRequestHandler<GetNotificationsQuery, PaginatedResultDto<GetNotificationsDto>>
+    IStudioUnitOfWork uow) : IRequestHandler<GetNotificationsQuery, PaginatedResultDto<GetNotificationsDto>>
 {
     public async Task<PaginatedResultDto<GetNotificationsDto>> Handle(GetNotificationsQuery request,
         CancellationToken ct)
     {
-        var tenantId = currentTenantService.CurrentTenant.TenantId;
-
-        var notifQuery = uow.Notifications
-            .IgnoreQueryFilters()
-            .Where(x => x.TenantId == tenantId && x.Deleted == false)
-            .AsQueryable();
+        // Tenant + soft-delete scoping comes from the Notification query filter (SEC-DB01).
+        var notifQuery = uow.Notifications.AsNoTracking();
 
         if (!string.IsNullOrEmpty(request.SearchText))
         {
