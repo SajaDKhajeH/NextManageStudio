@@ -55,6 +55,7 @@ public partial class StudioDbContext
         modelBuilder.Entity<Setting>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
 
         modelBuilder.Entity<DataPermission>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Permission>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // SEC-A04 (no soft delete)
 
         modelBuilder.Entity<NotificationTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<ProjectTypeNotificationTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
