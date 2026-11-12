@@ -28,6 +28,7 @@ public static class ConfigureServices
         services.AddSingleton<INotificationTemplateRenderer, NotificationTemplateRenderer>();
         services.AddScoped<IProjectActivityLogger, ProjectActivityLogger>();
         services.AddScoped<ISendNotificationService, SendNotificationService>();
+        services.AddScoped<Features.Users.StaffManagement.IStaffManagementGuard, Features.Users.StaffManagement.StaffManagementGuard>(); // SEC-A03
         
 
         return services;

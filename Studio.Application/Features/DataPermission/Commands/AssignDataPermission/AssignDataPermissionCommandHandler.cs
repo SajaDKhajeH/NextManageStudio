@@ -1,6 +1,6 @@
 ﻿namespace Studio.Application.Features.DataPermission.Commands.AssignDataPermission;
 
-public class AssignDataPermissionCommandHandler(IStudioUnitOfWork uow)
+public class AssignDataPermissionCommandHandler(IStudioUnitOfWork uow, Users.StaffManagement.IStaffManagementGuard guard)
 : IRequestHandler<AssignDataPermissionCommand, Result>
 {
     public async Task<Result> Handle(AssignDataPermissionCommand request, CancellationToken ct)
@@ -9,6 +9,15 @@ public class AssignDataPermissionCommandHandler(IStudioUnitOfWork uow)
         {
             return Result.Failed("دسته بندی نامشخص است!");
         }
+
+        // SEC-A03: not your own role; Admin/Secretary roles only by an Admin; a Secretary grants at most her own discount.
+        var allowed = await guard.CanSetDataPermissionsAsync(
+            request.UserRoleId,
+            request.Category.Value,
+            (request.Data ?? []).Select(x => (x.Id, x.RowId, x.DiscountPercent)).ToList(),
+            ct);
+        if (!allowed.Success)
+            return allowed;
 
         var permissions = await uow.DataPermissions
             .Where(x => x.UserRoleId == request.UserRoleId && x.Category == request.Category)
