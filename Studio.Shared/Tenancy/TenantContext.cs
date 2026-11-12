@@ -12,18 +12,6 @@ public class TenantContext
     /// </summary>
     public string Domain { get; set; } = string.Empty;
 
-    public bool IsDemo
-    {
-        get
-        {
-            if (string.IsNullOrEmpty(Domain))
-                return false;
-            if (Domain.Contains("localhost"))
-                return true;
-            if (Domain.Contains("stage.studiomanagement.ir"))
-                return true;
-
-            return false;
-        }
-    }
+    // SEC-D04: the former IsDemo (substring match on Domain that returned OTPs in API responses) was removed;
+    // see OtpDeliveryOptions.ReturnCodeInResponse (Development only).
 }

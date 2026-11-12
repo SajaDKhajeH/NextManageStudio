@@ -16,7 +16,8 @@ public class CreateProjectCommandHandler(
     ISender mediator,
     ICurrentUserService currentUserService,
     IDomainEventDispatcher domainEventDispatcher,
-    ICurrentTenantService currentTenantService
+    ICurrentTenantService currentTenantService,
+    Features.Projects.IProjectAccessService projectAccess
 ) : IRequestHandler<CreateProjectCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(CreateProjectCommand request, CancellationToken ct)
@@ -63,28 +64,10 @@ public class CreateProjectCommandHandler(
             return Result<long>.Failed("لطفاً ابتدا وضعیت های پروژه را تعریف کنید!");
         }
 
-        #region CheckPermission
-
-        if (currentUserService.Role != Domain.Enums.Roles.Admin)
-        {
-            var userRoleId = currentUserService.UserRoleId;
-            var projectTypesHasAccess = await uow.DataPermissions
-                .AsNoTracking()
-                .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
-                .Select(x => new { x.RowId, x.CanView, x.DiscountPercent })
-                .ToListAsync(ct);
-
-            var projectTypeAccess = projectTypesHasAccess
-                .Where(x => request.ProjectTypeIds.Contains(x.RowId))
-                .ToList();
-
-            if (projectTypeAccess.Any(x => !x.CanView))
-            {
-                return Result<long>.Forbidden("شما مجوز ایجاد این نوع پروژه(ها) را ندارید!");
-            }
-        }
-
-        #endregion
+        // SEC-P04: shared project-type access rule.
+        var access = await projectAccess.CanUseProjectTypesAsync(request.ProjectTypeIds ?? [], ct);
+        if (!access.Success)
+            return access.Failed<long>();
 
         var project = new Project
         {

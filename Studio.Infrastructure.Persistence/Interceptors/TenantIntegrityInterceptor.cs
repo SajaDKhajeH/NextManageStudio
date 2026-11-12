@@ -40,7 +40,8 @@ public sealed class TenantIntegrityInterceptor : SaveChangesInterceptor
 
         var scopeTenantId = studioContext.CurrentTenantId;
 
-        foreach (var entry in context.ChangeTracker.Entries<BaseTenantEntity>())
+        // DOM-01: every tenant-owned type (BaseTenantEntity and the ITenantOwned rows without creation info).
+        foreach (var entry in context.ChangeTracker.Entries<ITenantOwned>())
         {
             switch (entry.State)
             {
@@ -55,7 +56,7 @@ public sealed class TenantIntegrityInterceptor : SaveChangesInterceptor
         }
     }
 
-    private static void EnforceOnInsert(EntityEntry<BaseTenantEntity> entry, int scopeTenantId)
+    private static void EnforceOnInsert(EntityEntry<ITenantOwned> entry, int scopeTenantId)
     {
         var entity = entry.Entity;
 
@@ -72,9 +73,9 @@ public sealed class TenantIntegrityInterceptor : SaveChangesInterceptor
             throw new CrossTenantWriteException(entry.Metadata.ClrType.Name, scopeTenantId, entity.TenantId, "insert");
     }
 
-    private static void EnforceOnChange(EntityEntry<BaseTenantEntity> entry, int scopeTenantId)
+    private static void EnforceOnChange(EntityEntry<ITenantOwned> entry, int scopeTenantId)
     {
-        var tenantProperty = entry.Property(e => e.TenantId);
+        var tenantProperty = entry.Property<int>(nameof(ITenantOwned.TenantId));
         var originalTenantId = tenantProperty.OriginalValue;
         var operation = entry.State == EntityState.Deleted ? "delete" : "update";
 

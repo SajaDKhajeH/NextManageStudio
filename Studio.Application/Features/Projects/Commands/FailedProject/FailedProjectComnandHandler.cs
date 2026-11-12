@@ -5,11 +5,20 @@ namespace Studio.Application.Features.Projects.Commands.FailedProject;
 
 public class FailedProjectCommandHandler(
     IStudioUnitOfWork uow, 
-    IDomainEventDispatcher domainEventDispatcher
+    IDomainEventDispatcher domainEventDispatcher,
+    Features.Projects.IProjectAccessService projectAccess
     ) : IRequestHandler<FailedProjectCommand, Result>
 {
     public async Task<Result> Handle(FailedProjectCommand request, CancellationToken ct)
     {
+        // SEC-P04: project-type access (explicit deny, Admins unrestricted) — same rule for every project command.
+        foreach (var projectId in new[] { request.Id })
+        {
+            var access = await projectAccess.CanAccessProjectAsync(projectId, ct);
+            if (!access.Success)
+                return access;
+        }
+
         var project = await uow.Projects
                 .Where(x => x.Id == request.Id)
                 .SingleOrDefaultAsync(ct);

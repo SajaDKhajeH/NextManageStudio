@@ -724,6 +724,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("InvoiceId")
                         .HasColumnType("bigint");
 
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedById");
@@ -1342,6 +1345,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long?>("ShortUrlId")
                         .HasColumnType("bigint");
 
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
                     b.Property<string>("VerifiedMessage")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
@@ -1440,8 +1446,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CreatedById");
 
-                    b.HasIndex("UserRoleId", "RowId")
-                        .IsUnique();
+                    b.HasIndex("UserRoleId");
+
+                    b.HasIndex("TenantId", "UserRoleId", "Category", "RowId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DataPermission_TenantId_UserRoleId_Category_RowId")
+                        .HasFilter("[Deleted] = 0");
 
                     b.ToTable("DataPermission", "base");
                 });
@@ -2345,6 +2355,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("ProjectId")
                         .HasColumnType("bigint");
 
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedById");
@@ -2571,6 +2584,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<long>("ProjectTypeId")
                         .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -3215,6 +3231,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("StudioWorkDayId")
                         .HasColumnType("bigint");
 
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("StudioWorkDayId");
@@ -3235,6 +3254,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<long>("StudioWorkShiftId")
                         .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -3571,6 +3593,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(59)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DomainName")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Tenant_DomainName");
 
                     b.ToTable("Tenant", "base");
 

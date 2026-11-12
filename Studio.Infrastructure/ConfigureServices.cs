@@ -49,8 +49,18 @@ public static class ConfigureServices
         services.AddScoped<IPaymentGatewaySelector, PaymentGatewaySelector>();
 
 
+        // SEC-I03: named client without request logging (the URI used to carry the API key, phone and OTP).
+        services.AddHttpClient(KavenegarSmsSender.HttpClientName, c =>
+            {
+                c.BaseAddress = KavenegarSmsSender.BaseAddress;
+                c.Timeout = TimeSpan.FromSeconds(15);
+            })
+            .RemoveAllLoggers();
         services.AddScoped<ISmsSender, KavenegarSmsSender>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+        // SEC-A06: GDI+ renderer is Windows-only (System.Drawing.Common); a cross-platform renderer is BUILD-02.
+        if (OperatingSystem.IsWindows())
+            services.AddSingleton<ICaptchaImageRenderer, Services.Captcha.GdiCaptchaImageRenderer>();
         services.AddScoped<IShortUrlFactory, ShortUrlFactory>();
 
 

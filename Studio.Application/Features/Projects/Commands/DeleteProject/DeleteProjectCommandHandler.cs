@@ -5,7 +5,8 @@ namespace Studio.Application.Features.Projects.Commands.DeleteProject;
 
 public class DeleteProjectCommandHandler(
     IStudioUnitOfWork uow,
-    ICurrentUserService currentUserService
+    ICurrentUserService currentUserService,
+    Features.Projects.IProjectAccessService projectAccess
     ) : IRequestHandler<DeleteProjectCommand, Result>
 {
     public async Task<Result> Handle(DeleteProjectCommand request, CancellationToken ct)
@@ -32,28 +33,10 @@ public class DeleteProjectCommandHandler(
             return Result.Failed("برای این پروژه تراکنش ثبت شده است اجازه حذف وجود ندارد");
         }
 
-        if (currentUserService.Role != Domain.Enums.Roles.Admin)
-        {
-            var userRoleId = currentUserService.UserRoleId;
-            var ptojectTypesHasAccess = await uow.DataPermissions
-                .AsNoTracking()
-                .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
-                .Select(x => new { x.RowId, x.CanView })
-                .ToListAsync(ct);
-
-            var typeIds = project.ProjectProjectTypes
-                .Select(x => x.ProjectTypeId)
-                .ToList();
-
-            var projectTypeAccess = ptojectTypesHasAccess
-                .Where(x => typeIds.Contains(x.RowId))
-                .ToList();
-
-            if (projectTypeAccess.Any(x => !x.CanView))
-            {
-                return Result<long>.Failed("شما مجوز حذف این نوع پروژه را ندارید!");
-            }
-        }
+        // SEC-P04: shared project-type access rule.
+        var access = await projectAccess.CanUseProjectTypesAsync(project.ProjectProjectTypes.Select(x => x.ProjectTypeId), ct);
+        if (!access.Success)
+            return access;
 
 
         uow.Projects.Remove(project);

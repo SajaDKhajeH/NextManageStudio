@@ -1,112 +1,108 @@
-﻿using System.Text.Json.Serialization;
+﻿using Microsoft.Extensions.Logging;
+using Newtonsoft.Json;
 using Polly;
 using Polly.CircuitBreaker;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Domain.Repositories;
 using Studio.Shared.Constants;
-using System.Web;
-using Newtonsoft.Json;
-using Serilog;
+using System.Text.Json.Serialization;
 
 namespace Studio.Infrastructure.Services.Sms;
 
-internal class KavenegarSmsSender : ISmsSender
+/// <summary>
+/// Kavenegar SMS adapter (SEC-I03):
+/// <list type="bullet">
+/// <item>POST with a form body — the API key, recipient and text (incl. OTP codes) are never in a query string, and the
+/// named client has its HTTP request loggers removed, so none of them can end up in logs.</item>
+/// <item>The text is form-encoded (the old <c>HtmlEncode</c> broke messages containing <c>&amp;</c>, <c>#</c>, <c>+</c>).</item>
+/// <item>Phone numbers are masked in logs; exception and HTTP details are logged, not returned to callers.</item>
+/// </list>
+/// </summary>
+internal sealed class KavenegarSmsSender(
+    IHttpClientFactory httpClientFactory,
+    ISettingRepo settingRepo,
+    ILogger<KavenegarSmsSender> logger) : ISmsSender
 {
-    private static AsyncCircuitBreakerPolicy _circuitBreakerPolicy;
-    ISettingRepo _settingRepo;
-    private readonly HttpClient _httpClient;
-    private const string url = "https://api.kavenegar.com/";
-    private ILogger _logger;
+    /// <summary>Named client registered with a base address, a timeout and no request logging.</summary>
+    public const string HttpClientName = "Kavenegar";
+    public static readonly Uri BaseAddress = new("https://api.kavenegar.com/");
 
-    public KavenegarSmsSender(IHttpClientFactory httpClientFactory, ISettingRepo settingRepo, ILogger logger)
-    {
-        _logger = logger;
-        _settingRepo = settingRepo;
-        _circuitBreakerPolicy = Policy.Handle<Exception>()
-            .CircuitBreakerAsync(2, TimeSpan.FromSeconds(3));
+    private const string GenericFailure = "ارسال پیامک ناموفق بود. لطفاً بعداً دوباره تلاش کنید.";
 
-        var _retryPolicy = Policy<Result>.Handle<Exception>().RetryAsync(2);
+    /// <summary>One breaker for the process (network failures are not per tenant): 2 failures open it for 3 seconds.</summary>
+    private static readonly AsyncCircuitBreakerPolicy CircuitBreaker =
+        Policy.Handle<HttpRequestException>().Or<TaskCanceledException>().CircuitBreakerAsync(2, TimeSpan.FromSeconds(3));
 
-        var _fallbackPolicy = Policy<Result>.Handle<Exception>().FallbackAsync
-            (Result.Failed("Error on Sending message"));
-
-        _httpClient = httpClientFactory.CreateClient();
-        _httpClient.BaseAddress = new Uri(url);
-    }
-
-    public async Task<Result<SendSmsResult>> SendSmsAsync(
-        int tenantId,
-        string receiver,
-        string text,
-        CancellationToken ct)
+    public async Task<Result<SendSmsResult>> SendSmsAsync(int tenantId, string receiver, string text, CancellationToken ct)
     {
         try
         {
-            string[] settingKeys =
-            [
-                SettingKeys.KavenegarApiKey,
-                SettingKeys.KavenegarSender
-            ];
-            var settings = await _settingRepo.GetSettingsAsync(tenantId, settingKeys, ct);
-
-            if (!settings.TryGetValue(SettingKeys.KavenegarApiKey, out var apiKey))
-            {
-                apiKey = null;
-            }
-
-            if (!settings.TryGetValue(SettingKeys.KavenegarSender, out var sender))
-            {
-                sender = null;
-            }
+            var settings = await settingRepo.GetSettingsAsync(
+                tenantId, [SettingKeys.KavenegarApiKey, SettingKeys.KavenegarSender], ct);
+            settings.TryGetValue(SettingKeys.KavenegarApiKey, out var apiKey);
+            settings.TryGetValue(SettingKeys.KavenegarSender, out var sender);
 
             if (string.IsNullOrEmpty(apiKey) || string.IsNullOrEmpty(sender))
-            {
                 return Result<SendSmsResult>.Failed("سامانه پیامکی برای شما راه اندازی نشده!");
-            }
 
-            text = HttpUtility.HtmlEncode(text);
-            var response = await _circuitBreakerPolicy.ExecuteAsync(async () =>
+            var client = httpClientFactory.CreateClient(HttpClientName);
+            using var response = await CircuitBreaker.ExecuteAsync(async token =>
             {
-                // var content = new FormUrlEncodedContent
-                // (
-                //     new[]
-                //     {
-                //         new KeyValuePair<string, string>("receiver",receiver),
-                //         new KeyValuePair<string, string>("text",text)
-                //     }
-                // );
-                var req = $"v1/{apiKey}/sms/send.json?receptor={receiver}&sender={sender}&message={text}";
-                return await _httpClient.GetAsync(req); //, content
-            });
-            var content = await response.Content.ReadAsStringAsync() ?? "";
-            if (!response.IsSuccessStatusCode)
-            {
-                return Result<SendSmsResult>.Failed(response.StatusCode + content);
-            }
+                using var body = new FormUrlEncodedContent(
+                [
+                    new KeyValuePair<string, string>("receptor", receiver ?? ""),
+                    new KeyValuePair<string, string>("sender", sender),
+                    new KeyValuePair<string, string>("message", text ?? "")
+                ]);
+                // The key is a path segment of Kavenegar's API; escape it so it cannot alter the path.
+                return await client.PostAsync($"v1/{Uri.EscapeDataString(apiKey)}/sms/send.json", body, token);
+            }, ct);
 
-            var result = JsonConvert.DeserializeObject<RootObject>(content);
-            if (result?.Return.status == 200)
+            var content = await response.Content.ReadAsStringAsync(ct) ?? "";
+            var result = TryParse(content);
+
+            if (response.IsSuccessStatusCode && result?.Return?.status == 200 && result.entries?.Length > 0)
             {
                 return Result<SendSmsResult>.Ok(new SendSmsResult
                 {
-                    Cost = result.entries.First().cost,
-                    MessageId = result.entries.First().messageid.ToString(),
+                    Cost = result.entries[0].cost,
+                    MessageId = result.entries[0].messageid.ToString(),
                 });
             }
-            _logger.Error(JsonConvert.SerializeObject(result), "Error on Sending message for {receiver}", receiver);
-            return Result<SendSmsResult>.Failed(result?.Return.message);
+
+            logger.LogError(
+                "Kavenegar send failed for tenant {TenantId} to {Receiver}: HTTP {StatusCode}, provider status {ProviderStatus} {ProviderMessage}",
+                tenantId, MaskMobile(receiver), (int)response.StatusCode, result?.Return?.status, result?.Return?.message);
+
+            // The provider's status text (e.g. insufficient credit) is actionable for staff and contains no secret.
+            return Result<SendSmsResult>.Failed(
+                string.IsNullOrWhiteSpace(result?.Return?.message) ? GenericFailure : result.Return.message);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {
-            _logger.Error(ex, "Error on Sending message for {receiver}", receiver);
-            return Result<SendSmsResult>.Failed(ex.Message);
+            logger.LogError(ex, "Kavenegar send failed for tenant {TenantId} to {Receiver}", tenantId, MaskMobile(receiver));
+            return Result<SendSmsResult>.Failed(GenericFailure);
         }
     }
 
-    public async Task<Result<SendSmsResult>> SendSmsOTPAsync(int tenantId, string receiver, string text, CancellationToken ct)
+    public Task<Result<SendSmsResult>> SendSmsOTPAsync(int tenantId, string receiver, string text, CancellationToken ct)
+        => SendSmsAsync(tenantId, receiver, text, ct);
+
+    /// <summary><c>0912****567</c> — enough to tell numbers apart in logs without storing them.</summary>
+    internal static string MaskMobile(string mobile)
+        => string.IsNullOrEmpty(mobile) || mobile.Length < 8
+            ? "***"
+            : mobile[..4] + new string('*', mobile.Length - 7) + mobile[^3..];
+
+    private static RootObject TryParse(string content)
     {
-        return await SendSmsAsync(tenantId, receiver, text, ct);
+        try { return JsonConvert.DeserializeObject<RootObject>(content); }
+        catch (JsonException) { return null; }
     }
 
     public class RootObject
@@ -125,13 +121,13 @@ internal class KavenegarSmsSender : ISmsSender
 
     public class Entries
     {
-        public int messageid { get; set; }
+        public long messageid { get; set; }
         public string message { get; set; }
         public int status { get; set; }
         public string statustext { get; set; }
         public string sender { get; set; }
         public string receptor { get; set; }
-        public int date { get; set; }
+        public long date { get; set; }
         public int cost { get; set; }
     }
 }

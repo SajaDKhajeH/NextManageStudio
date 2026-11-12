@@ -64,6 +64,7 @@ public static class ConfigureServices
         services.AddScoped<IShortUrlRepo, ShortUrlRepo>();
         services.AddScoped<ISettingRepo, SettingRepo>();
         services.AddScoped<IOtpChallengeStore, OtpChallengeStore>();
+        services.AddScoped<ICaptchaStore, CaptchaStore>();
         services.AddScoped<IFamilyEventsReader, FamilyEventsReader>();
         services.AddSingleton<IUserDisplayNameReader, UserDisplayNameReader>();
 

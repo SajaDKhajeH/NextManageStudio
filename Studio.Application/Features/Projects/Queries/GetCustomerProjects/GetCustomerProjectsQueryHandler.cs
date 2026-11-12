@@ -65,29 +65,6 @@ public class GetCustomerProjectsQueryHandler(
                  //   }).ToList()
              }).ToListAsync(ct);
 
-        var projectIds = projects.Select(x => x.Id).ToList();
-        var customerFeedbacks = await uow.CustomerFileReactions
-            .Where(x => projectIds.Contains(x.ProjectId))
-            .ToListAsync(ct);
-
-
-        //if (customerFeedbacks.Any())
-        //{
-        //    foreach (var project in projects)
-        //    {
-        //        foreach (var pic in project.Pictures)
-        //        {
-        //            var picFeedback = customerFeedbacks.SingleOrDefault(x => x.ProjectFileId == pic.Id && !x.Deleted);
-        //            pic.HasFeedback = picFeedback != null;
-        //            if (pic.HasFeedback)
-        //            {
-        //                pic.IsApproved = picFeedback.IsApproved;
-        //                pic.RejectionReason = picFeedback.RejectionReason;
-        //            }
-        //        }
-        //    }
-        //}
-
         panelInfo.Projects = projects;
         return Result<CustomerPanelViewModel>.Ok(panelInfo);
     }

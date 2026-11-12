@@ -25,12 +25,28 @@ public static class ConfigureServices
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddOptions<SecurityOptions>().BindConfiguration(SecurityOptions.SectionName);
+        services.AddOtpDelivery();
 
         services.AddApiErrorHandling();
         AddResultHttpMapping(services);
         AddTenantCors(services);
         AddJwtAuthentication(services);
 
+        return services;
+    }
+
+    /// <summary>
+    /// SEC-D04: returning OTPs in API responses is a local-testing switch; startup fails if it is enabled outside the
+    /// Development environment.
+    /// </summary>
+    public static IServiceCollection AddOtpDelivery(this IServiceCollection services)
+    {
+        services.AddOptions<Studio.Application.Features.Authentication.OtpDeliveryOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.OtpDeliveryOptions.SectionName)
+            .Validate<IHostEnvironment>(
+                (o, env) => !o.ReturnCodeInResponse || env.IsDevelopment(),
+                "Authentication:Otp:ReturnCodeInResponse may only be enabled in the Development environment.")
+            .ValidateOnStart();
         return services;
     }
 

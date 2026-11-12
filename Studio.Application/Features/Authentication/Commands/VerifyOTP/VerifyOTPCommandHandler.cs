@@ -1,61 +1,29 @@
 ﻿using Studio.Application.Features.Authentication.Queries.Login;
 using Studio.Application.Common.Interfaces;
+using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Authentication.Commands.VerifyOTP;
 
 public class VerifyOTPCommandHandler(IStudioUnitOfWork uow, IOtpChallengeStore otpStore)
     : IRequestHandler<VerifyOTPCommand, Result<LoginUserDto>>
 {
-    private const string TooManyAttemptsMessage =
-        "تعداد دفعات مجاز ورود رمز یکبار مصرف به پایان رسیده است. لطفاً کد جدید درخواست کنید.";
+    /// <summary>
+    /// The only failure answer (SEC-A05): unknown number, no code sent, used, expired, wrong or out of attempts all look
+    /// the same, so verify cannot be used to tell which numbers are customers.
+    /// </summary>
+    internal const string InvalidCodeMessage = "رمز یکبار مصرف نامعتبر یا منقضی شده است. در صورت نیاز کد جدید درخواست کنید.";
 
     public async Task<Result<LoginUserDto>> Handle(VerifyOTPCommand request, CancellationToken ct)
     {
-        string fullName = "";
-        var father = await uow.Families
-                      .Include(x => x.Father)
-                      .Where(x => x.Father.Mobile == request.MobileNumber)
-                      .Select(x => new
-                      {
-                          x.FatherId,
-                          x.TenantId,
-                          x.Father.FirstName,
-                          x.Father.LastName
-                      }).FirstOrDefaultAsync(ct);
-
-        int tenantId = 0;
-        long personId = 0;
-        if (father == null)
+        // Same normalization and person resolution as SendCustomerOTP, so both always mean the same customer.
+        var customer = await CustomerByMobile.FindAsync(uow, request.MobileNumber.NormalizeMobile(), ct);
+        if (customer == null)
         {
-            var mother = await uow.Families
-                .Include(x => x.Mother)
-                .Where(x => x.Mother.Mobile == request.MobileNumber)
-                .Select(x => new
-                {
-                    x.MotherId,
-                    x.TenantId,
-                    x.Mother.FirstName,
-                    x.Mother.LastName
-                }).FirstOrDefaultAsync(ct);
-
-            if (mother != null)
-            {
-                fullName = $"{mother.FirstName} {mother.LastName}";
-                tenantId = mother.TenantId;
-                personId = mother.MotherId ?? 0;
-            }
+            return Result<LoginUserDto>.Invalid(InvalidCodeMessage);
         }
-        else
-        {
-            fullName = $"{father.FirstName} {father.LastName}";
-            tenantId = father.TenantId;
-            personId = father.FatherId ?? 0;
-        }
-
-        if (tenantId == 0)
-        {
-            return Result<LoginUserDto>.Invalid("شماره موبایل شما در سیستم ثبت نشده!");
-        }
+        var tenantId = customer.TenantId;
+        var personId = customer.PersonId;
+        var fullName = customer.FullName;
 
         // SEC-A02: read-only lookup; every state change below is a single conditional UPDATE (IOtpChallengeStore),
         // so parallel guesses cannot exceed MaxVerifyAttempts and a code cannot be redeemed twice.
@@ -65,30 +33,21 @@ public class VerifyOTPCommandHandler(IStudioUnitOfWork uow, IOtpChallengeStore o
              .OrderByDescending(x => x.Id)
              .Select(x => new { x.Id, x.SentTime, x.Canceled, x.OTPCode, x.OTPVerifyAttempts })
              .FirstOrDefaultAsync(ct);
-        if (otp?.SentTime == null)
+        if (otp?.SentTime == null
+            || otp.Canceled
+            || (DateTime.Now - otp.SentTime.Value).TotalSeconds > OtpPolicy.LifetimeSeconds)
         {
-            return Result<LoginUserDto>.Invalid("رمزیکبار مصرف تاکنون برای شما ارسال نشده!");
-        }
-        if (otp.Canceled)
-        {
-            return Result<LoginUserDto>.Invalid("رمزیکبار مصرف قبلاً استفاده شده!");
-        }
-        if ((DateTime.Now - otp.SentTime.Value).TotalSeconds > OtpPolicy.LifetimeSeconds)
-        {
-            return Result<LoginUserDto>.Invalid("رمزیکبار مصرف منقضی شده!");
+            return Result<LoginUserDto>.Invalid(InvalidCodeMessage);
         }
         if (otp.OTPVerifyAttempts >= OtpPolicy.MaxVerifyAttempts
             || !await otpStore.TryRegisterAttemptAsync(tenantId, otp.Id, OtpPolicy.MaxVerifyAttempts, ct))
         {
-            return Result<LoginUserDto>.Invalid(TooManyAttemptsMessage);
+            return Result<LoginUserDto>.Invalid(InvalidCodeMessage);
         }
-        if (otp.OTPCode.Value != request.Code)
+        if (otp.OTPCode.Value != request.Code
+            || !await otpStore.TryConsumeAsync(tenantId, otp.Id, personId, DateTime.Now, ct))
         {
-            return Result<LoginUserDto>.Invalid("رمزیکبار مصرف وارد شده نامعتبر است!");
-        }
-        if (!await otpStore.TryConsumeAsync(tenantId, otp.Id, personId, DateTime.Now, ct))
-        {
-            return Result<LoginUserDto>.Invalid("رمزیکبار مصرف قبلاً استفاده شده!");
+            return Result<LoginUserDto>.Invalid(InvalidCodeMessage);
         }
 
         var loginUserDto = new LoginUserDto

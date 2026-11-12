@@ -1,6 +1,6 @@
 ﻿namespace Studio.Domain.Entities.Projects;
 
-public class ProjectDesc : CreateableEntity
+public class ProjectDesc : BaseTenantEntity // DOM-01: TenantId backfilled from the project
 {
     public ProjectDesc(long projectId, string desc)
     {

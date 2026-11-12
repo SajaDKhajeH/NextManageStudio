@@ -56,8 +56,19 @@ public partial class StudioDbContext
 
         modelBuilder.Entity<DataPermission>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Permission>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // SEC-A04 (no soft delete)
+        modelBuilder.Entity<OnlinePayment>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // SEC-D03 (no soft delete)
+        // DOM-01: remaining tenant-owned types (no soft delete on any of them).
+        modelBuilder.Entity<AuthKey>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<OTPRateLimit>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Setting>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<ShortUrl>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<InvoiceChange>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<ProjectDesc>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<ProjectProjectType>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<StudioWorkShift>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<StudioWorkShiftStaff>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
 
-        modelBuilder.Entity<NotificationTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<NotificationTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false); // DOM-01: + soft delete
         modelBuilder.Entity<ProjectTypeNotificationTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<NotificationSchedule>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<ViewFamily>().HasQueryFilter(x => x.TenantId == CurrentTenantId);

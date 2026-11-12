@@ -15,7 +15,8 @@ public record CreateProjectsForDaySchedulesCommand(
 public class CreateProjectsForDaySchedulesHandler(
     IStudioUnitOfWork uow,
         IDomainEventDispatcher domainEventDispatcher,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+    Features.Projects.IProjectAccessService projectAccess)
     : IRequestHandler<CreateProjectsForDaySchedulesCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(
@@ -130,29 +131,14 @@ public class CreateProjectsForDaySchedulesHandler(
                 }
                 };
 
-                #region CheckPermission
-
-                if (currentUserService.Role != Domain.Enums.Roles.Admin)
+                // SEC-P03: compare project TYPE ids (the old check compared ProjectProjectType.Id, always 0, and never
+                // denied). The denied list is loaded once per request by the access service.
+                var access = await projectAccess.CanUseProjectTypesAsync([schedule.PhotoTopicId], ct);
+                if (!access.Success)
                 {
-                    var userRoleId = currentUserService.UserRoleId;
-                    var projectTypesHasAccess = await uow.DataPermissions
-                        .AsNoTracking()
-                        .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
-                        .Select(x => new { x.RowId, x.CanView, x.DiscountPercent })
-                        .ToListAsync(ct);
-
-                    var projectTypeAccess = projectTypesHasAccess
-                        .Where(x => project.ProjectProjectTypes.Select(x => x.Id).Contains(x.RowId))
-                        .ToList();
-
-                    if (projectTypeAccess.Any(x => !x.CanView))
-                    {
-                        await transaction.RollbackAsync(ct);
-                        return Result<string>.Failed($"شما مجوز ایجاد این نوع پروژه(ها) را ندارید!");
-                    }
+                    await transaction.RollbackAsync(ct);
+                    return access.Failed<string>();
                 }
-
-                #endregion
 
                 uow.Projects.Add(project);
 

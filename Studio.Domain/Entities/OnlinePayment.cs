@@ -3,7 +3,12 @@ using Studio.Domain.Entities.Projects;
 
 namespace Studio.Domain.Entities;
 
-public class OnlinePayment : CreateableEntity
+/// <summary>
+/// An online (gateway) payment of a family. Tenant-owned (SEC-D03): tenant query filter + interceptor protection, so the
+/// anonymous gateway callback can only find payments of the tenant it was called on. <c>TenantId</c> is stamped from the
+/// request scope on insert.
+/// </summary>
+public class OnlinePayment : BaseTenantEntity
 {
     public OnlinePayment(long familyId,
         long? shortUrlId,

@@ -80,7 +80,7 @@ public class ProjectCheckListTenancyTests
         using var context = TestStudioDbContext.Create(requestTenant: 1);
 
         var unfiltered = context.Model.GetEntityTypes()
-            .Where(t => typeof(BaseTenantEntity).IsAssignableFrom(t.ClrType) && t.BaseType == null)
+            .Where(t => typeof(ITenantOwned).IsAssignableFrom(t.ClrType) && t.BaseType == null && t.FindPrimaryKey() != null) // DOM-01: every tenant-owned type
             .Where(t => t.GetQueryFilter() == null)
             .Select(t => t.ClrType.Name)
             .Order()

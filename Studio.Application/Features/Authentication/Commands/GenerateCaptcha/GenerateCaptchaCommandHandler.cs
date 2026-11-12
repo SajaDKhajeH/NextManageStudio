@@ -1,34 +1,35 @@
 using Studio.Application.Common.Interfaces;
-using System.Drawing;
-using System.Drawing.Drawing2D;
-using System.Drawing.Imaging;
+using System.Security.Cryptography;
 
 namespace Studio.Application.Features.Authentication.Commands.GenerateCaptcha;
 
+/// <summary>
+/// Issues a single-use, tenant-bound captcha (SEC-A05/SEC-A06). The code comes from <see cref="RandomNumberGenerator"/>
+/// (the shared static <c>System.Random</c> was predictable and not thread-safe); drawing is an Infrastructure port.
+/// </summary>
 public class GenerateCaptchaCommandHandler(
     IStudioUnitOfWork uow,
-    ICurrentTenantService currentTenantService)
+    ICurrentTenantService currentTenantService,
+    ICaptchaImageRenderer captchaImageRenderer)
     : IRequestHandler<GenerateCaptchaCommand, Result<GenerateCaptchaDto>>
 {
-    private static Random _random = new Random();
+    /// <summary>Lifetime of an unused captcha.</summary>
+    public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
 
     public async Task<Result<GenerateCaptchaDto>> Handle(GenerateCaptchaCommand request, CancellationToken ct)
     {
-        // Generate random 6-digit captcha code
-        string captchaCode = _random.Next(100159, 999999).ToString();
+        string captchaCode = NewCode();
+        string captchaImage = captchaImageRenderer.RenderDataUri(captchaCode);
 
-        // Create captcha image
-        string captchaImage = CreateCaptchaImage(captchaCode);
-
-        // Store in database
+        var now = DateTime.Now;
         var authKey = new Domain.Entities.AuthKey
         {
             Key = captchaCode,
             Authenticated = false,
-            ExpirationTime = DateTime.Now.AddMinutes(10), // 10 minutes expiration
+            ExpirationTime = now.Add(Lifetime),
             IpAddress = request.IpAddress,
             TenantId = currentTenantService.CurrentTenant?.TenantId ?? 0,
-            CreationTime = DateTime.Now,
+            CreationTime = now,
         };
 
         uow.AuthKeys.Add(authKey);
@@ -44,46 +45,6 @@ public class GenerateCaptchaCommandHandler(
         });
     }
 
-    private string CreateCaptchaImage(string authKey)
-    {
-        int height = 30;
-        int width = 220;
-        using Bitmap bmp = new Bitmap(width, height);
-        using Graphics g = Graphics.FromImage(bmp);
-        
-        g.Clear(Color.White);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-
-        // Draw each character with random positioning
-        for (int i = 0; i < authKey.Length; i++)
-        {
-            string tmp = authKey[i].ToString();
-            int x = (i * 36) + _random.Next(1, 25);
-            int y = _random.Next(0, 10);
-            RectangleF rectR = new RectangleF(x, y, 0, 0);
-            g.DrawString(tmp, new Font("Tahoma", 14, FontStyle.Bold), Brushes.DarkOrange, rectR);
-        }
-
-        // Add noise lines
-        for (int i = 0; i < 22; i++)
-        {
-            int x = _random.Next(5, 234);
-            int y = _random.Next(5, 25);
-            g.DrawLine(new Pen(Brushes.OrangeRed), new Point(x, y), new Point(x + _random.Next(1, 12), y + _random.Next(1, 12)));
-            x = _random.Next(5, 234);
-            y = _random.Next(10, 25);
-            g.DrawLine(new Pen(Brushes.DarkOrange), new Point(x, y), new Point(x + _random.Next(1, 12), y - _random.Next(1, 12)));
-        }
-
-        g.Flush();
-        
-        using System.IO.MemoryStream ms = new System.IO.MemoryStream();
-        bmp.Save(ms, ImageFormat.Jpeg);
-        byte[] byteImage = ms.ToArray();
-        string base64 = Convert.ToBase64String(byteImage);
-        
-        return "data:image/jpg;base64," + base64;
-    }
+    /// <summary>6 digits, no leading zero, cryptographically random.</summary>
+    public static string NewCode() => RandomNumberGenerator.GetInt32(100_000, 1_000_000).ToString();
 }

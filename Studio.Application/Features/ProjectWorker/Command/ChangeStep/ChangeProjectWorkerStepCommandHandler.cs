@@ -32,7 +32,6 @@ public class ChangeProjectWorkerStepCommandHandler(
 
         if (request.TargetStepId == 0)
         {
-            await LogAsync(request.Id, "حذف مسئول از پروژه", true, ct);
             return await RemoveProjectWorkerAsync(project, request, ct);
         }
 
@@ -49,38 +48,8 @@ public class ChangeProjectWorkerStepCommandHandler(
         var targetStep = steps.Single(x => x.Id == request.TargetStepId);
         GetWorkerStepsDto currentStep = null;
 
-        List<long> workerIds;
-        if (request.Category == CheckListCategories.ProjectDesignerStep)
-        {
-            workerIds = await uow.ProjectPhotos
-            .Where(x => x.ProjectTime.ProjectId == project.Id)
-            .Where(x => x.ProjectTime.PhotosActive)
-            .Where(x => x.DesignerId != null)
-            .Select(x => x.DesignerId ?? 0)
-            .ToListAsync(ct);
-        }
-        else if (request.Category == CheckListCategories.ProjectAlbumStep)
-        {
-            workerIds = await uow.ProjectAlbums
-               .Where(x => x.ProjectTime.AlbumActive)
-               .Where(x => x.ProjectTime.ProjectId == project.Id)
-               .Where(x => x.DesignerId != null)
-               .Select(x => x.DesignerId ?? 0)
-               .ToListAsync(ct);
-        }
-        else if (request.Category == CheckListCategories.ProjectEditorStep)
-        {
-            workerIds = await uow.ProjectVideos
-                .Where(x => x.ProjectTime.VideosActive)
-                .Where(x => x.ProjectTime.ProjectId == project.Id)
-                .Where(x => x.EditorId != null)
-                .Select(x => x.EditorId ?? 0)
-                .ToListAsync(ct);
-        }
-        else
-        {
-            workerIds = new List<long>();
-        }
+        // SEC-F03: shared with WorkerCheckListDone.
+        List<long> workerIds = await ProjectStepTransition.AssignedWorkerIdsAsync(uow, project.Id, request.Category, ct);
 
         if (request.Category == CheckListCategories.ProjectDesignerStep)
         {
@@ -359,8 +328,12 @@ public class ChangeProjectWorkerStepCommandHandler(
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
         {
+            await LogAsync(project.Id, $"حذف مسئول از پروژه ناموفق: {result.Message}", false, ct);
             return Result<ChangeProjectWorkerStepResult>.Failed(result.Message);
         }
+
+        // APP-001: logged only after the removal was saved (was logged before it ran).
+        await LogAsync(project.Id, "حذف مسئول از پروژه", true, ct);
 
         return Result<ChangeProjectWorkerStepResult>.Ok(
             new ChangeProjectWorkerStepResult { HasUnDoneCheckList = false });

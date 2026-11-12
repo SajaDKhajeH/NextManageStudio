@@ -10,6 +10,11 @@ public class OnlinePaymentConfig : IEntityTypeConfiguration<OnlinePayment>
     {
         entity.SetCreatableEntityConfig();
 
+        // SEC-D03: tenant-owned (backfilled from the family by migration OnlinePaymentTenant).
+        entity.Property(x => x.TenantId)
+            .HasColumnType("int")
+            .IsRequired();
+
         entity.Property(x => x.Guid)
              .IsRequired();
 

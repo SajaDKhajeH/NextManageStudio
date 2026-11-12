@@ -2,10 +2,19 @@
 
 namespace Studio.Application.Features.Projects.Commands.CheckListDone;
 
-public class CheckListDoneCommandHandler(IStudioUnitOfWork uow,ICurrentUserService currentUserService) : IRequestHandler<CheckListDoneCommand, Result>
+public class CheckListDoneCommandHandler(IStudioUnitOfWork uow,ICurrentUserService currentUserService,
+    Features.Projects.IProjectAccessService projectAccess) : IRequestHandler<CheckListDoneCommand, Result>
 {
     public async Task<Result> Handle(CheckListDoneCommand request, CancellationToken ct)
     {
+        // SEC-P04: project-type access (explicit deny, Admins unrestricted) — same rule for every project command.
+        foreach (var projectId in new[] { request.ProjectId })
+        {
+            var access = await projectAccess.CanAccessProjectAsync(projectId, ct);
+            if (!access.Success)
+                return access;
+        }
+
         var project = await uow.Projects
                 .Include(x => x.CheckLists)
                 .Where(x => x.Id == request.ProjectId)

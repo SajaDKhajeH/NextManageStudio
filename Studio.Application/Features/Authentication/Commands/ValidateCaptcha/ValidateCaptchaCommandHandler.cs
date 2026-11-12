@@ -1,34 +1,21 @@
+using Studio.Application.Common.Interfaces;
+
 namespace Studio.Application.Features.Authentication.Commands.ValidateCaptcha;
 
-public class ValidateCaptchaCommandHandler(IStudioUnitOfWork uow)
+/// <summary>
+/// Checks a captcha once (SEC-A05): consumed atomically whether the code is right or wrong, tenant-bound, and the same
+/// answer for unknown, used, expired and wrong captchas.
+/// </summary>
+public class ValidateCaptchaCommandHandler(ICaptchaStore captchaStore, ICurrentTenantService currentTenantService)
     : IRequestHandler<ValidateCaptchaCommand, Result<bool>>
 {
     public async Task<Result<bool>> Handle(ValidateCaptchaCommand request, CancellationToken ct)
     {
-        var authKey = await uow.AuthKeys
-            .Where(x => x.Id == request.CaptchaId)
-            .FirstOrDefaultAsync(ct);
+        var valid = await captchaStore.TryConsumeAsync(
+            request.CaptchaId, request.CaptchaCode, currentTenantService.CurrentTenant.TenantId, DateTime.Now, ct);
 
-        if (authKey == null)
-            return Result<bool>.Failed("کد تایید نامعتبر است");
-
-        if (authKey.ExpirationTime < DateTime.Now)
-            return Result<bool>.Failed("کد تایید منقضی شده است");
-
-        if (authKey.Authenticated)
-            return Result<bool>.Failed("کد تایید قبلاً استفاده شده است");
-
-        if (authKey.Key != request.CaptchaCode)
-            return Result<bool>.Failed("کد تایید را اشتباه وارد کرده‌اید");
-
-        // Mark as authenticated
-        authKey.Authenticated = true;
-        authKey.AuthenticatedTime = DateTime.Now;
-        
-        var result = await uow.SaveChangesAsync(ct);
-        if (!result.Success)
-            return Result<bool>.Failed(result.Message);
-
-        return Result<bool>.Ok(true);
+        return valid
+            ? Result<bool>.Ok(true)
+            : Result<bool>.Invalid("کد امنیتی نامعتبر یا منقضی شده است. لطفاً کد امنیتی جدید دریافت کنید.");
     }
 }

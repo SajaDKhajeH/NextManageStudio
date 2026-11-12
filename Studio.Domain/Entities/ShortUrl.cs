@@ -1,6 +1,6 @@
 ﻿namespace Studio.Domain.Entities;
 
-public class ShortUrl : CreateableEntity
+public class ShortUrl : BaseTenantEntity // DOM-01
 {
     public ShortUrl()
     {
@@ -24,7 +24,6 @@ public class ShortUrl : CreateableEntity
         TypeEntityId = typeEntityId;
     }
 
-    public int TenantId { get; set; }
     public string Token { get; set; }
     public string Url { get; set; }
     public string JsonData { get; set; }

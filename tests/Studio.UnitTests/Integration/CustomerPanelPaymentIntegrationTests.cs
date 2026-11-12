@@ -84,11 +84,11 @@ public class CustomerPanelPaymentIntegrationTests
         Convert.ToInt64(await SqlAsync("""
             INSERT INTO base.OnlinePayment (Guid, FamilyId, Price, ClientPlatform, IsToman, ClientJsonInfo, Description,
                                             Authority, VerifySuccess, VerifyTime, VerifiedSuccess, VerifiedTime, VerifiedRefId,
-                                            CreationTime, CreatedById)
+                                            CreationTime, CreatedById, TenantId)
             VALUES (@guid, @family, 4321, 1, 0, N'{}', N'APP-300/301 integration test', 'A-APP300-TEST',
                     @verified, CASE WHEN @verified = 1 THEN SYSDATETIME() END,
                     @verified, CASE WHEN @verified = 1 THEN SYSDATETIME() END, CASE WHEN @verified = 1 THEN 'APP300-TEST-REF' END,
-                    SYSDATETIME(), (SELECT TOP 1 Id FROM base.Person ORDER BY Id));
+                    SYSDATETIME(), (SELECT TOP 1 Id FROM base.Person ORDER BY Id), (SELECT TenantId FROM base.Family WHERE Id = @family));
             SELECT CAST(SCOPE_IDENTITY() AS bigint);
             """, ("@guid", guid), ("@family", familyId), ("@verified", alreadyVerified)));
 
@@ -154,6 +154,34 @@ public class CustomerPanelPaymentIntegrationTests
             Assert.All(results, r => Assert.True(r.Success && r.Data.Success, r.Message ?? r.Data?.Message));
             Assert.Equal(1, await LedgerRowsAsync(onlinePaymentId, familyId));
             Assert.Equal(1, gateway.VerifyCalls); // later callbacks see the committed outcome under the lock
+        }
+        finally
+        {
+            await CleanupAsync(onlinePaymentId);
+        }
+    }
+
+    [Fact]
+    public async Task Callback_on_another_tenant_cannot_find_or_touch_the_payment()
+    {
+        if (string.IsNullOrWhiteSpace(ConnectionString))
+            return;
+
+        var (tenantId, familyId) = await FindFamilyAsync();
+        var guid = Guid.NewGuid();
+        var onlinePaymentId = await InsertOnlinePaymentAsync(guid, familyId, alreadyVerified: false);
+        try
+        {
+            var gateway = new ApprovingGateway(TimeSpan.Zero);
+
+            var result = await CallbackAsync(tenantId + 1000, guid, gateway); // SEC-D03: foreign tenant host
+
+            Assert.Equal(ErrorType.NotFound, result.ErrorType);
+            Assert.Equal(0, gateway.VerifyCalls);
+            Assert.Equal(0, await LedgerRowsAsync(onlinePaymentId, familyId));
+            Assert.Equal(0, Convert.ToInt32(await SqlAsync(
+                "SELECT COUNT(*) FROM base.OnlinePayment WHERE Id = @id AND (VerifyTime IS NOT NULL OR VerifySuccess = 1)",
+                ("@id", onlinePaymentId))));
         }
         finally
         {

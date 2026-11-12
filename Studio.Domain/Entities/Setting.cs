@@ -1,6 +1,7 @@
 ﻿namespace Studio.Domain.Entities;
 
-public class Setting
+/// <summary>Tenant setting (key/value). Tenant-owned (DOM-01).</summary>
+public class Setting : ITenantOwned
 {
     public int Id { get; set; }
     public int TenantId { get; set; }

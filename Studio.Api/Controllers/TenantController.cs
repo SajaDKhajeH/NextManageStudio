@@ -22,7 +22,7 @@ public class TenantController(
 
     [HttpPost]
     [Authorize(Roles = AuthRolesConstants.SystemAdmin)]
-    public async Task<ActionResult<Result<int>>> Create(CreateTenantCommand command, CancellationToken ct)
+    public async Task<ActionResult<Result<CreateTenantResultDto>>> Create(CreateTenantCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 
 

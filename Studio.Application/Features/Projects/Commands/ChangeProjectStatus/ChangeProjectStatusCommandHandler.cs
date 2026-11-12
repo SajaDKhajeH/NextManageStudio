@@ -5,11 +5,20 @@ namespace Studio.Application.Features.Projects.Commands.ChangeProjectStatus;
 
 public class ChangeProjectStatusCommandHandler(
     IStudioUnitOfWork uow,
-    IProjectActivityLogger activityLogger
+    IProjectActivityLogger activityLogger,
+    Features.Projects.IProjectAccessService projectAccess
 ) : IRequestHandler<ChangeProjectStatusCommand, Result>
 {
     public async Task<Result> Handle(ChangeProjectStatusCommand request, CancellationToken ct)
     {
+        // SEC-P04: project-type access (explicit deny, Admins unrestricted) — same rule for every project command.
+        foreach (var projectId in new[] { request.Id })
+        {
+            var access = await projectAccess.CanAccessProjectAsync(projectId, ct);
+            if (!access.Success)
+                return access;
+        }
+
         var project = await uow.Projects
             .Where(x => x.Id == request.Id)
             .SingleOrDefaultAsync(ct);

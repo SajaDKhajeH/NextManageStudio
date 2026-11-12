@@ -1,11 +1,15 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
-using Studio.Application.Features.ProjectWorker.Command.ChangeStep;
 using Studio.Application.Features.ProjectWorker.Queries.GetWorkerSteps;
 using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.ProjectWorker.Command.WorkerCheckListDone;
 
+/// <summary>
+/// Ticks the checklist of the step a project is leaving and, when everything is done, moves it forward. Every rule is
+/// checked before anything changes (SEC-D02 / SEC-F03): the project's real current step, the user's step permissions,
+/// assignment to the project, and a permitted forward move — the same rules the step board enforces.
+/// </summary>
 public class WorkerCheckListDoneCommandHandler(
     IStudioUnitOfWork uow,
     ICurrentUserService currentUserService,
@@ -52,6 +56,21 @@ public class WorkerCheckListDoneCommandHandler(
         if (projectStep != request.CurrentStep)
             return Result.Conflict("مرحله پروژه تغییر کرده است. لطفاً صفحه را دوباره بارگذاری کنید.");
 
+        // SEC-F03: the steps this user may use (permission-filtered), assignment and a permitted forward move.
+        var stepsRes = await mediator.Send(new GetWorkerStepsQuery { Category = request.Category }, ct);
+        if (!stepsRes.Success)
+            return Result.Failed(stepsRes.ErrorType, stepsRes.Message);
+        var steps = stepsRes.Data;
+
+        var assigned = await ProjectStepTransition.AssignedWorkerIdsAsync(uow, project.Id, category, ct);
+        if (!ProjectStepTransition.MayWorkOn(assigned, currentUserService.UserId, currentUserService.IsStaffTeam))
+            return Result.Forbidden("شخص دیگری به عنوان مسئول کار بر روی این پروژه انتخاب شده");
+
+        var move = ProjectStepTransition.CheckForwardMove(steps, projectStep.Value, request.TargetStep);
+        if (!move.Success)
+            return move;
+        var targetStep = steps.First(x => x.Id == request.TargetStep);
+
         var (checkList, _) = await ProjectStepCheckList.LoadOrCreateAsync(uow, project, projectStep.Value, category, ct);
 
         var now = DateTime.Now;
@@ -66,32 +85,16 @@ public class WorkerCheckListDoneCommandHandler(
             item.DoneTime = now;
         }
 
-        if (checkList.TrueForAll(x => x.IsDone))
+        var moved = checkList.TrueForAll(x => x.IsDone);
+        if (moved)
         {
-            if (request.Category == CheckListCategories.ProjectDesignerStep)
-                project.DesignerStepId = request.TargetStep;
-            else if (request.Category == CheckListCategories.ProjectAlbumStep)
-                project.AlbumDesignerStepId = request.TargetStep;
-            if (request.Category == CheckListCategories.ProjectEditorStep)
-                project.EditorStepId = request.TargetStep;
+            if (category == CheckListCategories.ProjectDesignerStep)
+                project.DesignerStepId = targetStep.Id;
+            else if (category == CheckListCategories.ProjectAlbumStep)
+                project.AlbumDesignerStepId = targetStep.Id;
+            else if (category == CheckListCategories.ProjectEditorStep)
+                project.EditorStepId = targetStep.Id;
         }
-
-        var stepsRes = await mediator.Send(new GetWorkerStepsQuery { Category = request.Category }, ct);
-
-        if (!stepsRes.Success)
-        {
-            var msg = $"دریافت مراحل {request.Category.ToString()} ناموفق: {stepsRes.Message}";
-            await activityLogger.LogAsync(
-                request.ProjectId,
-                msg,
-                logType,
-                false,
-                ct);
-            return Result<ChangeProjectWorkerStepResult>.Failed(stepsRes.Message);
-        }
-
-        var steps = stepsRes.Data;
-        var targetStep = steps.Single(x => x.Id == request.TargetStep);
 
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
@@ -107,7 +110,9 @@ public class WorkerCheckListDoneCommandHandler(
 
         await activityLogger.LogAsync(
             request.ProjectId,
-            $"چک لیست ها انجام شد و مرحله پروژه تغییر کرد به {targetStep.Title}",
+            moved
+                ? $"چک لیست ها انجام شد و مرحله پروژه تغییر کرد به {targetStep.Title}"
+                : "وضعیت چک لیست ذخیره شد (همه موارد انجام نشده‌اند)",
             logType,
             true,
             ct);

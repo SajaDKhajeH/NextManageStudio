@@ -105,8 +105,28 @@ public partial class StudioUnitOfWork(StudioDbContext studioDbContext, ILogger<S
     {
         _context.UseTenant(tenantId);
     }
+    /// <summary>
+    /// Columns <see cref="ChangeValues{T}"/> never takes from the incoming instance (APP-101): identity, tenant, audit,
+    /// soft-delete, the link to the parent and the time's schedule link. Builders create detached instances without
+    /// these values; copying them blindly cleared <c>ProjectTime.ScheduleId</c>, orphaned children and rewrote creation info.
+    /// </summary>
+    internal static readonly IReadOnlySet<string> PreservedOnChange = new HashSet<string>
+    {
+        "Id", "TenantId", "CreationTime", "CreatedById", "Deleted", "DeletedById", "DeletedTime",
+        "ProjectId", "ProjectTimeId", "ScheduleId"
+    };
+
     public void ChangeValues<T>(T oldEntry, T newEntry)
     {
-        _context.Entry(oldEntry!).CurrentValues.SetValues(newEntry!);
+        var entry = _context.Entry(oldEntry!);
+        entry.CurrentValues.SetValues(newEntry!);
+
+        foreach (var property in entry.Properties)
+        {
+            if (!PreservedOnChange.Contains(property.Metadata.Name))
+                continue;
+            property.CurrentValue = property.OriginalValue;
+            property.IsModified = false;
+        }
     }
 }

@@ -21,6 +21,11 @@ public class TenantConfig : IEntityTypeConfiguration<Tenant>
             .HasMaxLength(59)
             .IsRequired();
 
+        // APP-004: one tenant per domain (the handler also compares canonical host forms under a lock).
+        entity.HasIndex(x => x.DomainName)
+            .IsUnique()
+            .HasDatabaseName("UX_Tenant_DomainName");
+
         entity.Property(x => x.WebsiteUrl)
             .HasMaxLength(59)
             .IsRequired();
