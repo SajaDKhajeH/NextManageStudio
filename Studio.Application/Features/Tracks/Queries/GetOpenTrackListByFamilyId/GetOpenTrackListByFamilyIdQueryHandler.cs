@@ -1,8 +1,8 @@
 using Studio.Shared.Extentions;
-using TrackEntity = Studio.Domain.Entities.Track;
 
 namespace Studio.Application.Features.Tracks.Queries.GetOpenTrackListByFamilyId;
 
+/// <summary>APP-402: no-tracking SQL projection with only the last detail of each track (was: every detail loaded).</summary>
 public class GetOpenTrackListByFamilyIdQueryHandler(IStudioUnitOfWork uow)
     : IRequestHandler<GetOpenTrackListByFamilyIdQuery, Result<List<OpenTrackRowDto>>>
 {
@@ -12,37 +12,51 @@ public class GetOpenTrackListByFamilyIdQueryHandler(IStudioUnitOfWork uow)
             return Result<List<OpenTrackRowDto>>.Failed("شناسه خانواده معتبر نیست");
 
         var tracks = await uow.Tracks
+            .AsNoTracking()
             .Where(x => x.FamilyId == familyId && !x.IsCaseClosed)
-            .Include(x => x.Type)
-            .Include(x => x.CreatedBy)
-            .Include(x => x.Details)
-                .ThenInclude(d => d.CreatedBy)
-            .Include(x => x.Details)
-                .ThenInclude(d => d.NextTrackBy)
+            .OrderByDescending(x => x.Id)
+            .Select(t => new
+            {
+                t.Id,
+                t.FamilyId,
+                TypeTitle = t.Type.Title,
+                t.CreationTime,
+                CauserFirstName = t.CreatedBy.FirstName,
+                CauserLastName = t.CreatedBy.LastName,
+                Last = t.Details
+                    .OrderByDescending(d => d.Id)
+                    .Select(d => new
+                    {
+                        d.CreatedById,
+                        d.Desc,
+                        d.Date,
+                        d.Time,
+                        d.NextDate,
+                        d.NextTime,
+                        CreatedByFirstName = d.CreatedBy.FirstName,
+                        CreatedByLastName = d.CreatedBy.LastName
+                    })
+                    .FirstOrDefault()
+            })
             .ToListAsync(ct);
 
-        var rows = tracks
-            .OrderByDescending(x => x.Id)
-            .Select(x =>
-            {
-                var last = x.Details.OrderByDescending(d => d.Id).FirstOrDefault();
-                return new OpenTrackRowDto
-                {
-                    TrackId = x.Id,
-                    FamilyId = x.FamilyId,
-                    TypeTitle = x.Type == null ? "" : x.Type.Title,
-                    CreationTime = $"{x.CreationTime.ToShamsi()} - {x.CreationTime:HH:mm}",
-                    CauserName = x.CreatedBy == null ? "" : $"{x.CreatedBy.FirstName} {x.CreatedBy.LastName}",
-                    LastTrackBy = last?.CreatedById,
-                    LastTrackByName = last == null || last.CreatedBy == null ? "—" : $"{last.CreatedBy.FirstName} {last.CreatedBy.LastName}",
-                    LastTrackDesc = last == null ? "هنوز پیگیری‌ای ثبت نشده است." : last.Desc,
-                    LastTrackDate = last == null ? "—" : last.Date,
-                    LastTrackTime = last == null ? "—" : last.Time,
-                    LastTrackNextDate = last == null || string.IsNullOrWhiteSpace(last.NextDate) ? "—" : last.NextDate,
-                    LastTrackNextTime = last == null || string.IsNullOrWhiteSpace(last.NextTime) ? "—" : last.NextTime
-                };
-            })
-            .ToList();
+        var rows = tracks.Select(x => new OpenTrackRowDto
+        {
+            TrackId = x.Id,
+            FamilyId = x.FamilyId,
+            TypeTitle = x.TypeTitle ?? "",
+            CreationTime = $"{x.CreationTime.ToShamsi()} - {x.CreationTime:HH:mm}",
+            CauserName = x.CauserFirstName == null && x.CauserLastName == null ? "" : $"{x.CauserFirstName} {x.CauserLastName}",
+            LastTrackBy = x.Last?.CreatedById,
+            LastTrackByName = x.Last == null || (x.Last.CreatedByFirstName == null && x.Last.CreatedByLastName == null)
+                ? "—"
+                : $"{x.Last.CreatedByFirstName} {x.Last.CreatedByLastName}",
+            LastTrackDesc = x.Last == null ? "هنوز پیگیری‌ای ثبت نشده است." : x.Last.Desc,
+            LastTrackDate = x.Last == null ? "—" : x.Last.Date,
+            LastTrackTime = x.Last == null ? "—" : x.Last.Time,
+            LastTrackNextDate = x.Last == null || string.IsNullOrWhiteSpace(x.Last.NextDate) ? "—" : x.Last.NextDate,
+            LastTrackNextTime = x.Last == null || string.IsNullOrWhiteSpace(x.Last.NextTime) ? "—" : x.Last.NextTime
+        }).ToList();
 
         return Result<List<OpenTrackRowDto>>.Ok(rows);
     }

@@ -751,7 +751,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
   - No idempotency key.
 - **Verified:** build, suite 288.
 
-- [ ] **[APP-402]**: The track list handlers load every track of the tenant with all details into memory, then filter and paginate there
+- [x] **[APP-402]**: The track list handlers load every track of the tenant with all details into memory, then filter and paginate there
   - **Priority & Layer**: HIGH — Application (Tracks)
   - **Files & Lines**: `Features/Tracks/Queries/GetTrackGrid/GetTrackGridQueryHandler.cs:12-82`; `GetMyFollowupsForCurrentUser/GetMyFollowupsForCurrentUserQueryHandler.cs:15-52`; `GetOpenTrackListByFamilyId/GetOpenTrackListByFamilyIdQueryHandler.cs:14-45`
   - **Problem Analysis**: `GetTrackGrid` runs `Include(Type, Family, CreatedBy, Details.CreatedBy).ToListAsync()` with tracking and no filter except family, type and reason. It then applies last-detail, date and search filters, `Count()`, `Skip/Take`, all in memory. Every grid page load reads the whole Track and TrackDetail tables of the tenant, and the cost grows without bound. `GetMyFollowups` loads every open track with every detail on each dashboard load. The in-memory `Contains` is case and culture sensitive, unlike the SQL collation, and throws `NullReferenceException` (500) when `Family.Title` or a legacy `Last.Desc` is null. This breaks CLAUDE.md "Reads: AsNoTracking + explicit Select projection; avoid in-memory work".
@@ -760,6 +760,13 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     2. For `GetMyFollowups`, filter in SQL with `t.Details.OrderByDescending(d=>d.Id).First().NextTrackById == userId && …NextMiladiDate <= today`.
     3. Consider a `LastDetailId` or denormalised "last next date" column on `Track`, with an index on `(TenantId, IsCaseClosed)`.
   - **Web Forms Frontend Impact**: None (Internal refactor). Keep the `page`/`perPage` query names and the DTO shape.
+  - **Status**: ✅ **Resolved 2026-11-13.** All three track queries now run as no-tracking SQL projections that read only the last detail of each track (`Details.OrderByDescending(Id).Select(...).FirstOrDefault()`).
+- **`GetTrackGrid`:** every filter runs in SQL, as do `CountAsync` and `OrderByDescending(Id).Skip/Take`. That covers family, type and reason, the last-detail author, the date range on the last detail (`>= from`, `< to+1`) and the search (`LIKE`, collation-based and null-safe). Only the page is mapped to `TrackRowDto` in memory, for the Shamsi formatting.
+- **`GetMyFollowupsForCurrentUser`:** the due filter runs in SQL: the last detail's `NextTrackById` is the current user and `NextMiladiDate` is before tomorrow.
+- **`GetOpenTrackListByFamilyId`:** uses the same projection.
+- **Unchanged:** the DTO shapes and the `page`/`perPage` names.
+- **Not done:** the optional denormalized `LastDetailId` column (plan step 3).
+- **Tests:** opt-in, read-only `Integration/TrackQueriesIntegrationTests` (2), passing on the local SQL Server. They cover translation and that the grid count equals the tenant's tracks. Suite: 288.
 
 - [ ] **[APP-403]**: `DeleteItem` only checks usage for 5 categories, so soft-deleting a referenced project type, step or track type silently hides dependent rows
   - **Priority & Layer**: HIGH — Application (BasicInfo)
