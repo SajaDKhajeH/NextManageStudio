@@ -52,74 +52,14 @@ public class CreateScheduleCommandHandler(
 
             }
 
-            var isShiftValidated = false;
-
-            if (request.HallId.HasValue && persianDate.MiladiDate.HasValue)
+            // APP-201: shared working-time rule (shift, or tenant work hours when no shift is configured).
+            var workingTime = await ScheduleAvailability.ValidateWorkingTimeAsync(
+                uow, currentTenantService.CurrentTenant.TenantId, request.HallId,
+                persianDate.MiladiDate.HasValue ? persianDate.MiladiDateOnly : null,
+                requestStart, requestEnd, request.Duration, ct);
+            if (!workingTime.Success)
             {
-                var miladiDateOnly = persianDate.MiladiDateOnly;
-
-                var workDay = await uow.StudioWorkDays
-                    .Include(x => x.Shifts)
-                    .FirstOrDefaultAsync(x => x.HallId == request.HallId.Value && x.MiladiDate == miladiDateOnly, ct);
-
-                if (workDay != null)
-                {
-                    if (workDay.IsOff)
-                    {
-                        return Result<long>.Failed("سالن در این تاریخ تعطیل می‌باشد");
-                    }
-
-                    if (workDay.Shifts != null && workDay.Shifts.Any())
-                    {
-                        var matchedShift = workDay.Shifts.FirstOrDefault(s =>
-                            requestStart >= s.StartTime && requestEnd <= s.EndTime);
-
-                        if (matchedShift == null)
-                        {
-                            return Result<long>.Failed("ساعت انتخابی خارج از بازه شیفت‌های کاری تعریف‌شده برای این سالن است");
-                        }
-
-                        if (matchedShift.SlotDuration > 0 && request.Duration % matchedShift.SlotDuration != 0)
-                        {
-                            return Result<long>.Failed($"مدت زمان انتخابی باید مضربی از {matchedShift.SlotDuration} دقیقه باشد");
-                        }
-
-                        isShiftValidated = true;
-                    }
-                }
-            }
-
-            if (!isShiftValidated)
-            {
-
-                var tenantId = currentTenantService.CurrentTenant.TenantId;
-
-                var settings = await uow.Settings
-                    .Where(x => x.TenantId == tenantId &&
-                        (x.Key == SettingKeys.WorkStartTime ||
-                         x.Key == SettingKeys.WorkEndTime ||
-                         x.Key == SettingKeys.SlotIntervalMinutes))
-                    .ToDictionaryAsync(x => x.Key, x => x.Value, ct);
-
-                settings.TryGetValue(SettingKeys.WorkStartTime, out var start);
-                settings.TryGetValue(SettingKeys.WorkEndTime, out var end);
-                settings.TryGetValue(SettingKeys.SlotIntervalMinutes, out var interval);
-
-                if (TimeSpan.TryParse(start, out var workStart) && TimeSpan.TryParse(end, out var workEnd))
-                {
-                    if (requestStart < workStart || requestEnd > workEnd)
-                    {
-                        return Result<long>.Failed("ساعت انتخابی خارج از بازه کاری است");
-                    }
-                }
-
-                if (int.TryParse(interval, out var slotMinutes) && slotMinutes > 0)
-                {
-                    if (request.Duration % slotMinutes != 0)
-                    {
-                        return Result<long>.Failed($"ساعت انتخابی باید مضربی از {slotMinutes} دقیقه باشد");
-                    }
-                }
+                return workingTime.Failed<long>();
             }
         }
 

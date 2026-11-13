@@ -525,12 +525,22 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 - **`CancelTime`** stays local time (`DateTime.Now`), as the SMS worker writes it and the Excel export and SMS text show it.
 - **Verified:** build plus suite (251).
 
-- [ ] **[APP-201]**: UpdateSchedule validates against the requested hall but never changes the schedule's hall, and the working-hours check is inverted
+- [x] **[APP-201]**: UpdateSchedule validates against the requested hall but never changes the schedule's hall, and the working-hours check is inverted
   - **Priority & Layer**: HIGH — Application
   - **Files & Lines**: `Studio.Application/Features/Schedules/Commands/UpdateSchedule/UpdateScheduleCommandHandler.cs` (`Handle`: L41-42 `IsSlotTakenAsync(..., request.HallId, ...)`, L92 `if (isShiftValidated)`, L139 `//schedule.HallId = request.HallId;`, L223-224 `locationId.Value` / `request.HallId.Value`)
   - **Problem Analysis**: (1) Overlap is checked for `request.HallId` while `schedule.HallId` is left unchanged (assignment commented out), so a reschedule is validated against the wrong hall and can double-book the schedule's real hall. (2) `CreateSchedule` applies tenant work hours/slot interval when **no** shift matched (`if (!isShiftValidated)`); Update has `if (isShiftValidated)` — the global hours are applied only after a shift already validated (can wrongly reject valid shift times) and never when no shift exists. Handler drift (MIN-04 claimed shared rules). (3) When a `ProjectId` is set and no `ProjectTime` exists, `locationId.Value` / `request.HallId.Value` throw `InvalidOperationException` for hall-less schedules → 500. (4) `SingleAsync(x => x.Id == request.Id)` throws instead of `Result.NotFound`.
   - **Exact Refactoring Plan**: 1. Decide the rule: either persist `schedule.HallId = request.HallId` (and recompute `LocationId`) or validate against `schedule.HallId`; load the schedule first. 2. Extract the shift/work-hours validation from Create into one method in `ScheduleAvailability` (e.g. `ValidateWorkingTimeAsync`) and call it from Create, Update and CreateApointment. 3. Guard the ProjectTime creation when `HallId` is null. 4. `FirstOrDefaultAsync` + `Result.NotFound`. 5. Unit tests for hall change and no-shift-configured cases.
   - **Web Forms Frontend Impact**: None (Internal refactor).
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- **Hall rule.** An update keeps the schedule's hall. The client sends the hall selected in the page header (`masterPageHallId`, which can be null), not the schedule's own hall, so persisting it could move or erase the hall. Availability is therefore checked against `schedule.HallId`; before, it checked `request.HallId` and could double-book the real hall.
+- **Load first.** The schedule is loaded first with `FirstOrDefaultAsync`, and a missing schedule returns `NotFound` (was a `SingleAsync` 500).
+- **Shared working-time rule.** New `ScheduleAvailability.ValidateWorkingTimeAsync`:
+  - off day → `Invalid`;
+  - shifts configured → the slot must fit one shift and its slot duration;
+  - no shifts → the tenant's work hours and slot interval.
+  - `CreateSchedule` and `UpdateSchedule` both call it. This removes the drift and Update's inverted `if (isShiftValidated)`.
+- **Linking to a project.** A new ProjectTime requires the schedule's hall and takes its location from `schedule.LocationId`, or else the hall's parent. Missing either returns `Invalid` (was `.Value` on a null → 500).
+- **Not done.** `CreateApointment` (online booking, no hall) has no shift model and was left as it is. No unit tests for the working-time rule: the test project has no in-memory or SQLite EF provider. Verified by build and suite (251).
 
 - [ ] **[APP-202]**: Rescheduling moves the reminder to AFTER the appointment, and the change is usually never saved
   - **Priority & Layer**: HIGH — Application
