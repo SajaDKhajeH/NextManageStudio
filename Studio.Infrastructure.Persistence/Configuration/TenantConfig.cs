@@ -34,6 +34,11 @@ public class TenantConfig : IEntityTypeConfiguration<Tenant>
             .HasMaxLength(255)
             .IsRequired();
 
+        // PERSIST-05: the API key identifies the tenant of public calls — it must be unique (and is looked up).
+        entity.HasIndex(x => x.ApiKey)
+            .IsUnique()
+            .HasDatabaseName("UX_Tenant_ApiKey");
+
         entity.Property(x => x.Mobile)
             .HasMaxLength(20)
             .IsRequired();

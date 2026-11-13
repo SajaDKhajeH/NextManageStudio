@@ -3161,6 +3161,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("TenantId", "Key")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Setting_TenantId_Key");
+
                     b.ToTable("Setting", "base");
                 });
 
@@ -3329,6 +3333,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedById");
+
+                    b.HasIndex("Token")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ShortUrl_Token");
 
                     b.ToTable("ShortUrl", "base");
                 });
@@ -3597,6 +3605,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(59)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ApiKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Tenant_ApiKey");
 
                     b.HasIndex("DomainName")
                         .IsUnique()
@@ -4024,6 +4036,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(59)
                         .HasColumnType("nvarchar(59)");
+
+                    b.HasIndex("TenantId", "UserName")
+                        .IsUnique()
+                        .HasDatabaseName("UX_User_TenantId_UserName")
+                        .HasFilter("[Discriminator] = N'User' AND [Deleted] = 0 AND [UserName] IS NOT NULL AND [UserName] <> N''");
 
                     b.HasDiscriminator().HasValue("User");
 

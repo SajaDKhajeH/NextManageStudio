@@ -827,7 +827,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
   - **Related**: APP-101
   - **Status**: ✅ **Resolved 2026-11-13** (with APP-101): `CreationInfoInterceptor` acts only on `EntityState.Added`; `ChangeValues` preserves creation info and links. Covered by `Projects/ChangeValuesPreservationTests.Creation_info_is_stamped_on_insert_only`.
 
-- [ ] **[PERSIST-05]**: Business keys have no unique constraints, so check-then-insert races are possible and `SingleOrDefault` can throw
+- [x] **[PERSIST-05]**: Business keys have no unique constraints, so check-then-insert races are possible and `SingleOrDefault` can throw
   - **Priority & Layer**: HIGH — Persistence (Configuration)
   - **Files & Lines**: `Configuration/TenantConfig.cs` (`DomainName`, `ApiKey`: no index; used by `Readers/TenantDirectory.cs` for every request's tenant resolution and by `CreateTenantCommandHandler` L11 `AnyAsync`); `Configuration/UserConfig.cs` (`UserName`: no `(TenantId, UserName)` unique index, checked by `CreateUserCommandHandler` L30 / `UpdateUserCommandHandler` L25, read by Login); `Configuration/SettingConfig.cs` (no `(TenantId, Key)` unique index; `Repositories/SettingRepo.cs` uses `SingleOrDefaultAsync` at L19, L26, L82, L95, L121, and `TenantDirectory.SettingSql`); `Configuration/ShortUrlConfig.cs` (`Token`: no index, looked up by `UrlClickCommandHandler` L19 on a public endpoint); `Configuration/AuthKeyConfig.cs`
   - **Problem Analysis**: Uniqueness exists only as application checks. Concurrent requests can create two tenants with the same domain or API key, which makes tenant resolution ambiguous (`QueryFirstOrDefault` silently picks one). They can also create two users with the same username in a tenant (ambiguous login) or two setting rows for a key, after which `SingleOrDefaultAsync` throws and the request returns 500. Lookups on `ApiKey`, `DomainName` and `Token` are table scans. This breaks CLAUDE.md "Concurrency-sensitive invariants … must be enforced by the database".
@@ -837,6 +837,16 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     3. Map unique-violation `DbUpdateException`s (SqlException 2601/2627) to `Result.Conflict` in `StudioUnitOfWork.SaveChangesAsync` (see PERSIST-08).
   - **Web Forms Frontend Impact**: None (Internal refactor)
   - **Related**: DOM-02, APP-411
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- **New unique indexes** (migration `20261113072038_UniqueBusinessKeys`):
+  - `UX_Tenant_ApiKey`
+  - `UX_ShortUrl_Token`
+  - `UX_Setting_TenantId_Key`
+  - `UX_User_TenantId_UserName`, filtered to `Discriminator='User' AND Deleted=0 AND UserName <> ''`. Staff without a login name have an empty user name; the local DB has three such users in one tenant.
+  - `Tenant.DomainName` already had `UX_Tenant_DomainName` (APP-004).
+- **Duplicate guard:** before creating the indexes, the migration checks for duplicates and `THROW`s a clear error instead of guessing which row is right. `Scripts/PERSIST-05_find_duplicate_business_keys.sql` lists them (read-only). The local DB had none; the migration is applied there.
+- **Error mapping:** `StudioUnitOfWork.SaveChangesAsync` maps unique violations (SqlException 2601/2627) to `Result.Conflict` with a "duplicate" message and logs a warning. Before, they were a generic failure. This is the part of PERSIST-08 that PERSIST-05 needs.
+- **Tests:** opt-in `Integration/UniqueBusinessKeyIntegrationTests`; a duplicate Setting key is rolled back and returns `Conflict`. Integration 19/19, suite 293.
 
 - [ ] **[PERSIST-06]**: `usp_FamilyChild_LunarCalendar` applies `DAY()`/`MONTH()` to Shamsi strings and drops single-parent families
   - **Priority & Layer**: HIGH (Needs confirmation) — Persistence (SQL)

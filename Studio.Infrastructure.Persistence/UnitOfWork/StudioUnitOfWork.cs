@@ -11,6 +11,7 @@ public partial class StudioUnitOfWork(StudioDbContext studioDbContext, ILogger<S
     : IStudioUnitOfWork
 {
     private const string SaveFailedMessage = "ذخیره اطلاعات با خطا مواجه شد. لطفاً دوباره تلاش کنید.";
+    private const string DuplicateMessage = "این اطلاعات تکراری است و قبلاً ثبت شده است.";
     private const string ConcurrencyMessage = "این اطلاعات همزمان توسط کاربر دیگری تغییر کرده است. لطفاً صفحه را بارگذاری مجدد کنید.";
     private static readonly TimeSpan LockTimeout = TimeSpan.FromSeconds(15);
 
@@ -27,6 +28,12 @@ public partial class StudioUnitOfWork(StudioDbContext studioDbContext, ILogger<S
         {
             logger.LogWarning(e, "Concurrency conflict while saving changes.");
             return Result.Conflict(ConcurrencyMessage);
+        }
+        catch (DbUpdateException e) when (e.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+        {
+            // PERSIST-05: a unique index rejected the write (a concurrent duplicate) — an expected conflict, not a 500.
+            logger.LogWarning(e, "Unique constraint violation while saving changes.");
+            return Result.Conflict(DuplicateMessage);
         }
         catch (DbUpdateException e)
         {

@@ -11,6 +11,11 @@ namespace Studio.Infrastructure.Persistence.Configuration
         {
             entity.SetCreatableEntityConfig();
 
+            // PERSIST-05: the token is the public lookup key of a link.
+            entity.HasIndex(x => x.Token)
+                .IsUnique()
+                .HasDatabaseName("UX_ShortUrl_Token");
+
             entity.Property(x => x.Token)
                 .HasMaxLength(100)
                 .IsRequired();

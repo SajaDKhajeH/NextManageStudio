@@ -11,6 +11,11 @@ public class SettingConfig : IEntityTypeConfiguration<Setting>
 
         entity.HasKey(e => e.Id);
 
+        // PERSIST-05: one value per tenant and key (SingleOrDefault readers threw on duplicates).
+        entity.HasIndex(e => new { e.TenantId, e.Key })
+            .IsUnique()
+            .HasDatabaseName("UX_Setting_TenantId_Key");
+
         entity.Property(c => c.Key)
             .HasMaxLength(127)
             .IsUnicode(false)
