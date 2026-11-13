@@ -943,7 +943,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 - Before, the loop retried immediately and hammered SQL Server during an outage.
 - Verified by build only: the worker is disabled in DEBUG (`#if DEBUG return`).
 
-- [ ] **[INFRA-06]**: SMS workers send at least once with no dedupe or instance lock, and auto-cancel races with deposit payment
+- [x] **[INFRA-06]**: SMS workers send at least once with no dedupe or instance lock, and auto-cancel races with deposit payment
   - **Priority & Layer**: HIGH — Infrastructure (BackgroundServices)
   - **Files & Lines**: `MinutelySmsSenderWorker.cs` L268-321 (deposit-expiry cancel), L542 (`SetSentAsync` after all sends), L616-674; `BirthdaySmsSenderWorker.cs` L223-278
   - **Problem Analysis**:
@@ -957,6 +957,15 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     3. Run the deposit-expiry cancel under the same lock that `OnlinePaymentSetResult` uses (see INFRA-04), inside `ExecuteInTransactionAsync`.
   - **Web Forms Frontend Impact**: None (Internal refactor)
   - **Related**: APP-400
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- **One worker instance per tick.** New `BackgroundServices/WorkerInstanceLock` holds `sp_getapplock("worker:{name}")` in an idle transaction on its own connection for the length of a tick. `MinutelySmsSenderWorker` (`minutely-sms`) and `BirthdaySmsSenderWorker` (`birthday-sms`) take it. A second instance (overlapped IIS recycle or scale-out) times out and skips the tick.
+- **At most one SMS per (schedule row, person).** `SendNotificationsAsync` skips a person who already has a `Notification` for that `NotificationScheduleId`. A re-run after a crash between the SMS and `SentAt` therefore no longer sends again.
+  - **No unique index.** Production can hold historical duplicates from the old double-send bug, which are real send history. A unique index would block the deployment or force deleting that history. The instance lock serializes runs, so the check cannot race.
+  - **Trade-off.** A crash after the row is saved but before the SMS leaves a "not sent" row that can be re-sent manually, rather than a duplicate paid SMS.
+- **No lost notifications.** A failed notification save now throws, so INFRA-01 counts and retries it. Before, it returned 0 and the schedule row was still marked sent.
+- **Text bug.** Each recipient now gets their own rendered text. Before, the template variable was overwritten, so the second parent received the first parent's text.
+- **Deposit-expiry race.** The paid check, booking cancel and link expiry now run in one `ExecuteInTransactionAsync` under the new `ScheduleDepositLock.For(tenant, schedule)`. `OnlinePaymentSetResult.CreditAsync` takes the same lock before crediting a schedule deposit, so a payment can no longer land between "not paid" and "cancel". Expiry now also deactivates links with `ExpiresAt == null`.
+- **Tests.** Opt-in `Integration/WorkerInstanceLockIntegrationTests`: a second instance is refused while the first holds the lock and allowed after release. Integration 23/23, including the payment-callback tests that now take the deposit lock. Suite: 302.
 
 ### Api
 

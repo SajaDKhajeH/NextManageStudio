@@ -161,6 +161,11 @@ ILogger<OnlinePaymentSetResultCommandHandler> logger
 
         // APP-300: customer-panel payments have no ShortUrl — resolve the purpose null-safely.
         var (payRegard, scheduleId) = OnlinePaymentPurpose.Resolve(onlinePayment.ShortUrl);
+        if (scheduleId is > 0)
+        {
+            // INFRA-06: serialized with the worker's "deposit not paid → cancel booking" step.
+            await uow.AcquireExclusiveLockAsync(ScheduleDepositLock.For(tenantId, scheduleId.Value), ct);
+        }
         var paidAt = onlinePayment.VerifiedTime ?? DateTime.Now;
         var pay = new Transaction
         {

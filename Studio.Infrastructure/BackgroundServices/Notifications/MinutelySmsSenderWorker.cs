@@ -49,6 +49,10 @@ public sealed class MinutelySmsSenderWorker(
                 }
 
 
+                await using var instanceLock = await WorkerInstanceLock.TryAcquireAsync(_sp, "minutely-sms", _logger, ct);
+                if (instanceLock == null)
+                    continue;
+
                 using var scope = _sp.CreateScope();
                 _uow = scope.ServiceProvider.GetRequiredService<IStudioUnitOfWork>();
                 _sms = scope.ServiceProvider.GetRequiredService<ISmsSender>();
@@ -286,62 +290,57 @@ public sealed class MinutelySmsSenderWorker(
                             else if (template.Key == NotificationTemplateKeys.DepositPaymentExpired)
                             {
                                 #region Send cancel schedule for deposit not pay
-                                var isPaid = await _uow.Transactions
-                                    .IgnoreQueryFilters()
-                                    .Where(x => x.TenantId == n.TenantId)
-                                    .Where(x => x.PayRegard == PayRegards.ScheduleDeposit)
-                                    .Where(x => x.ScheduleId == schedule.Id)
-                                    .Where(x => x.Deleted == false)
-                                    .AnyAsync(ct);
-
-                                if (isPaid)
+                                // INFRA-06: "paid?" + cancel + expire links in one transaction under the same lock the
+                                // payment callback takes before crediting a deposit (was: check-then-act without a lock —
+                                // a payment verified in between left a paid but cancelled booking).
+                                var expiry = await _uow.ExecuteInTransactionAsync(async txCt =>
                                 {
-                                    string desc = "بیعانه قبلاً پرداخت شده!";
-                                    await SetCanceledAsync(n, desc, ct);
+                                    await _uow.AcquireExclusiveLockAsync(
+                                        Studio.Application.Features.Transactions.ScheduleDepositLock.For(n.TenantId, schedule.Id), txCt);
+
+                                    var isPaid = await _uow.Transactions
+                                        .IgnoreQueryFilters()
+                                        .Where(x => x.TenantId == n.TenantId)
+                                        .Where(x => x.PayRegard == PayRegards.ScheduleDeposit)
+                                        .Where(x => x.ScheduleId == schedule.Id)
+                                        .Where(x => x.Deleted == false)
+                                        .AnyAsync(txCt);
+                                    if (isPaid)
+                                        return Result<bool>.Ok(true);
+
+                                    if (!schedule.IsCanceled)
+                                    {
+                                        schedule.IsCanceled = true;
+                                        schedule.CancelTime = DateTime.Now;
+                                        schedule.CancelDesc = "لغو سیستمی به علت عدم پرداخت بیعانه";
+                                        schedule.CanceledById = SeedConstants.AdminId;
+                                    }
+
+                                    var urls = await _uow.ShortUrls
+                                        .IgnoreQueryFilters()
+                                        .Where(x => x.TenantId == n.TenantId)
+                                        .Where(x => x.ShortUrlType == ShortUrlTypes.ScheduleDeposit)
+                                        .Where(x => x.TypeEntityId == schedule.Id)
+                                        .Where(x => x.IsActive)
+                                        .Where(x => x.ExpiresAt == null || x.ExpiresAt > now)
+                                        .ToListAsync(txCt);
+                                    foreach (var url in urls)
+                                    {
+                                        url.IsActive = false;
+                                        url.ExpiresAt = now;
+                                    }
+
+                                    var saved = await _uow.SaveChangesAsync(txCt);
+                                    return saved.Success ? Result<bool>.Ok(false) : saved.Failed<bool>();
+                                }, ct);
+
+                                if (!expiry.Success)
+                                    throw new InvalidOperationException($"Deposit expiry of schedule {schedule.Id} was not saved: {expiry.Message}");
+                                if (expiry.Data)
+                                {
+                                    await SetCanceledAsync(n, "بیعانه قبلاً پرداخت شده!", ct);
                                     continue;
                                 }
-
-                                #region Cancel schedule
-                                if (!schedule.IsCanceled)
-                                {
-                                    schedule.IsCanceled = true;
-                                    schedule.CancelTime = DateTime.Now;
-                                    schedule.CancelDesc = "لغو سیستمی به علت عدم پرداخت بیعانه";
-                                    schedule.CanceledById = SeedConstants.AdminId;
-                                    var result = await _uow.SaveChangesAsync(ct);
-                                    if (!result.Success)
-                                    {
-                                        continue;
-                                    }
-                                }
-                                #endregion
-
-                                #region Set payment urls expired
-                                var urls = await _uow.ShortUrls
-                                            .IgnoreQueryFilters()
-                                            .Where(x => x.TenantId == n.TenantId)
-                                            .Where(x => x.ShortUrlType == ShortUrlTypes.ScheduleDeposit)
-                                            .Where(x => x.TypeEntityId == schedule.Id)
-                                            .Where(x => x.IsActive)
-                                            .Where(x => x.ExpiresAt != null && x.ExpiresAt > now)
-                                            .ToListAsync(ct);
-
-                                foreach (var url in urls)
-                                {
-                                    url.IsActive = false;
-                                    url.ExpiresAt = now;
-                                }
-                                if (urls.Any())
-                                {
-                                    var result = await _uow.SaveChangesAsync(ct);
-                                    if (!result.Success)
-                                    {
-                                        continue;
-                                    }
-                                }
-                                #endregion
-
-
 
                                 string templateText = n.CustomTemplateText;
                                 if (string.IsNullOrEmpty(templateText))
@@ -695,19 +694,28 @@ public sealed class MinutelySmsSenderWorker(
         int counter = 0;
         foreach (var person in persons)
         {
+            // INFRA-06: at most once per (schedule row, person) — a re-run after a crash between the SMS and SentAt, or a
+            // second instance, must not send again (the per-tick instance lock serializes runs, so this check cannot race).
+            var alreadyCreated = await _uow.Notifications
+                .IgnoreQueryFilters()
+                .AnyAsync(x => x.NotificationScheduleId == notificationScheduleId && x.PersonId == person.Id, ct);
+            if (alreadyCreated)
+                continue;
+
             var values = new Dictionary<NotificationPlaceholder, string>
             {
                 [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle,
                 [NotificationPlaceholder.PersonTitle] = person.PersonTitle,
             };
 
-            text = _renderer.Render(text, values);
+            // Rendered per person (the template was overwritten, so the second parent got the first one's text).
+            var rendered = _renderer.Render(text, values);
 
             var notif = Notification.Full
             (
                 person.TenantId,
                 person.Mobile,
-                text,
+                rendered,
                 person.Id,
                 templateId,
                 createdById,
@@ -718,12 +726,14 @@ public sealed class MinutelySmsSenderWorker(
             );
             _uow.Notifications.Add(notif);
 
-
             var notifSaveRes = await _uow.SaveChangesAsync(ct);
+            if (notifSaveRes.ErrorType == ErrorType.Conflict)
+                continue; // created concurrently by another run — already handled
             if (notifSaveRes.IsFailure)
-                return 0;
+                // INFRA-06: was "return 0" and the row was still marked sent — the notification was silently lost.
+                throw new InvalidOperationException($"Notification for schedule row {notificationScheduleId} was not saved: {notifSaveRes.Message}");
 
-            var sendSMSRes = await _sms.SendSmsAsync(person.TenantId, person.Mobile, text, ct);
+            var sendSMSRes = await _sms.SendSmsAsync(person.TenantId, person.Mobile, rendered, ct);
             if (sendSMSRes.Success)
             {
                 var data = sendSMSRes.Data;

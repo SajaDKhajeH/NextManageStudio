@@ -61,6 +61,14 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
                     }
                 }
 
+                // INFRA-06: one instance per tick (overlapped recycling / second instance would send twice).
+                await using var instanceLock = await WorkerInstanceLock.TryAcquireAsync(_sp, "birthday-sms", _logger, stoppingToken);
+                if (instanceLock == null)
+                {
+                    await Task.Delay(delay, stoppingToken);
+                    continue;
+                }
+
                 using var scope = _sp.CreateScope();
                 _uow = scope.ServiceProvider.GetRequiredService<IStudioUnitOfWork>();
                 _sms = scope.ServiceProvider.GetRequiredService<ISmsSender>();
