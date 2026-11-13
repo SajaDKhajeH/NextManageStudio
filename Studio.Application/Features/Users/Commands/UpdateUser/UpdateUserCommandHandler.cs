@@ -47,7 +47,7 @@ public class UpdateUserCommandHandler(
             }
         }
 
-        var user = await uow.Users.SingleAsync(x => x.Id == request.Id, cancellationToken);
+        var user = await uow.Users.FindAsync(request.Id, cancellationToken);
         user.FirstName = request.FirstName;
         user.LastName = request.LastName;
         user.Gender = request.Gender;
@@ -61,7 +61,6 @@ public class UpdateUserCommandHandler(
         user.Mobile = request.Mobile;
         user.MaxDiscountPriceAllow = request.MaxDiscount;
         user.Phone = request.Phone;
-        uow.Users.Update(user);
         var res = await uow.SaveChangesAsync(cancellationToken);
         if (!res.Success)
             return res.Failed<long>();

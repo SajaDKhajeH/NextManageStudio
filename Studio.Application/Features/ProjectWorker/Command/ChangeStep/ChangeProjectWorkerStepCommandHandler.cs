@@ -269,7 +269,6 @@ public class ChangeProjectWorkerStepCommandHandler(
         }
 
         project.LastStepChangeTime = DateTime.Now;
-        uow.Projects.Update(project);
         var result = await uow.SaveChangesAsync(ct);
 
         if (!result.Success)
@@ -324,7 +323,6 @@ public class ChangeProjectWorkerStepCommandHandler(
             //project.AlbumDesignerId = null;
         }
 
-        uow.Projects.Update(project);
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
         {

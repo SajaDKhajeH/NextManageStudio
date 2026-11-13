@@ -51,9 +51,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 father.BirthDate = fatherBirthDate.Date;
                 father.BirthDateMiladi = fatherBirthDate.MiladiDate;
                 father.Gender = request.Father.Gender;
-                if (request.Father.Id.HasValue)
-                    uow.Persons.Update(father);
-                else
+                if (!request.Father.Id.HasValue)
                 {
                     uow.Persons.Add(father);
                     var res = await uow.SaveChangesAsync(ct);
@@ -113,11 +111,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 mother.BirthDate = motherBirthDate.Date;
                 mother.BirthDateMiladi = motherBirthDate.MiladiDate;
                 mother.Gender = request.Mother.Gender;
-                if (request.Mother.Id.HasValue)
-                {
-                    uow.Persons.Update(mother);
-                }
-                else
+                if (!request.Mother.Id.HasValue)
                 {
                     uow.Persons.Add(mother);
                     var res = await uow.SaveChangesAsync(ct);
@@ -178,14 +172,12 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
 
             foreach (var tagId in addedTagIds)
             {
-                uow.FamilyTags.Add(new FamilyTag 
-                { 
+                uow.FamilyTags.Add(new FamilyTag
+                {
                     FamilyId = family.Id,
-                    TagId = tagId 
+                    TagId = tagId
                 });
             }
-
-            uow.Families.Update(family);
 
             var oldChildren = family.Children;
             var deleteChildren = oldChildren.Where(x => !request.Children.Any(y => y.Id == x.Id));
@@ -212,9 +204,7 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
                 child.BirthDate = childBirthDate.Date;
                 child.BirthDateMiladi = childBirthDate.MiladiDate;
                 child.HospitalId = childDto.HospitalId;
-                if (update)
-                    uow.Children.Update(child);
-                else
+                if (!update)
                     uow.Children.Add(child);
             }
 

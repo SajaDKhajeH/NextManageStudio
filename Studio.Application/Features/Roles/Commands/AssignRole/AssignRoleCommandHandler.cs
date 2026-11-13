@@ -26,7 +26,6 @@ public class AssignRoleCommandHandler(IStudioUnitOfWork uow, Users.StaffManageme
             {
                 role.Active = false;
             }
-            uow.UserRoles.Update(role);
         }
         foreach (var requestRole in request.RoleIds)
         {
@@ -44,7 +43,6 @@ public class AssignRoleCommandHandler(IStudioUnitOfWork uow, Users.StaffManageme
             else
             {
                 role.Active = true;
-                uow.UserRoles.Update(role);
             }
         }
        

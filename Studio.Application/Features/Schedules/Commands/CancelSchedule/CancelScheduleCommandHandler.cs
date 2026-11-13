@@ -38,7 +38,6 @@ public class CancelScheduleCommandHandler(
         schedule.CancelTime = DateTime.Now;
         schedule.CanceledById = currentUserService.UserId;
 
-        uow.Schedules.Update(schedule);
 
         var familyTitle = await uow.Schedules
             .Where(x => x.Id == request.Id)

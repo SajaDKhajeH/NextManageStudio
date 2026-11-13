@@ -47,8 +47,6 @@ public class FailedProjectCommandHandler(
         project.FailedDesc = request.Desc;
         project.IsFailed = request.IsFailed;
 
-        uow.Projects.Update(project);
-
         var familyTitle = await uow.Projects
             .Where(x => x.Id == request.Id)
             .Select(x => x.Family.Title)

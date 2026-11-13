@@ -30,8 +30,6 @@ public class UpdateTemplateCommandHandler(IStudioUnitOfWork uow) : IRequestHandl
                 .ToList();
         }
 
-        uow.NotificationTemplates.Update(tmp);
-
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
         {

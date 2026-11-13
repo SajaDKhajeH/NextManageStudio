@@ -108,8 +108,6 @@
             item.StepKey = stepKey;
             item.Color = request.Color;
 
-            uow.ProjectStatuses.Update(item);
-
             var res = await uow.SaveChangesAsync(ct);
 
             if (!res.Success)

@@ -34,9 +34,6 @@ public class CheckListDoneCommandHandler(IStudioUnitOfWork uow,ICurrentUserServi
             item.DoneTime = now;
         }
 
-        uow.Projects.Update(project);
-
-     
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
             return Result.Failed(result.Message);

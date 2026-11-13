@@ -144,7 +144,6 @@ internal sealed class UpdateScheduleCommandHandler(
             isScheduleTimeChanged = true;
         }
         schedule.ProjectId = request.ProjectId;
-        uow.Schedules.Update(schedule);
 
         // Sync ProjectTime if ProjectId is provided
         if (schedule.ProjectId.HasValue)
@@ -197,8 +196,6 @@ internal sealed class UpdateScheduleCommandHandler(
                         }
                     }
                 }
-
-                uow.ProjectTimes.Update(existingProjectTime);
             }
             else
             {
