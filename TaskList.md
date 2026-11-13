@@ -667,7 +667,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 - **Tests.** `Validation/ValidatorRegistrationTests`: exactly one validator for each invoice and cost command, and no request type with more than one validator. Suite: 286.
 - **Frontend impact (minor).** Invalid `Invoice/Update` payloads now get a validation failure.
 
-- [ ] **[APP-304]**: Changing an invoice's family leaves its ledger rows on the old family
+- [x] **[APP-304]**: Changing an invoice's family leaves its ledger rows on the old family
   - **Priority & Layer**: HIGH — Application (Invoices)
   - **Files & Lines**: `Invoices/Commands/UpdateInvoice/UpdateInvoiceCommandHandler.cs` L103 (`invoice.FamilyId = request.FamilyId`), L167-201 (payments updated without `FamilyId`)
   - **Problem Analysis**: Update overwrites `invoice.FamilyId`, but the existing `InvoicePrice`/`InvoiceDiscount` transactions (and any customer payments linked to the invoice) keep the old `FamilyId`. Balances are always computed as `Family.Transactions.Sum(Bed - Bes)` (e.g. `GetInvoicesQueryHandler` L53-54, `CustomerCreateOnlinePayment` L34). After the edit, the old family still owes the invoice and the new family owes nothing, and the SMS shows the wrong family's balance. `request.ProjectId` is silently ignored on update, unlike Create.
@@ -677,6 +677,12 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     3. Put this in an `Invoice.ChangeFamily(newFamilyId)` domain method that updates its owned `Payments`.
     4. Either apply `ProjectId` on update (with validation that the project belongs to the family) or document that it is immutable.
   - **Web Forms Frontend Impact**: None (Internal refactor); Breaking Change only if a family change with existing customer payments becomes a 409.
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- New domain method `Invoice.ChangeFamily(newFamilyId)` moves the invoice together with its InvoicePrice and InvoiceDiscount ledger rows, in the same `SaveChangesAsync`.
+- `UpdateInvoice` refuses the change (`Conflict`) when any other payment row is linked to the invoice. Money one family paid can't silently move to another family.
+- `UpdateInvoice` now uses `FirstOrDefaultAsync` for the invoice and the family, returning `NotFound`. Before, `SingleAsync` made the null check unreachable.
+- `ProjectId` is documented as fixed at creation, so it is still ignored on update.
+- Tests: `Invoices/InvoiceChangeFamilyTests` (2). Suite: 288.
 
 - [ ] **[APP-306]**: Payment initiation is check-then-act, so the same debt can be paid twice through parallel sessions
   - **Priority & Layer**: HIGH — Application (Transactions)

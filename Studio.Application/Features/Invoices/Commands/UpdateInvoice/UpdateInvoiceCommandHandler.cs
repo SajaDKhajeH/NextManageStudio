@@ -49,11 +49,11 @@ public class UpdateInvoiceCommandHandler(
             .Include(x => x.InvoiceChanges)
             .Include(x => x.Payments)
             .Where(x => x.Id == request.Id)
-            .SingleAsync(ct);
+            .FirstOrDefaultAsync(ct);
 
         if (invoice == null)
         {
-            return Result<long>.Failed("فاکتور یافت نشد!");
+            return Result<long>.NotFound("فاکتور یافت نشد!");
         }
 
         var family = await uow.Families
@@ -66,10 +66,19 @@ public class UpdateInvoiceCommandHandler(
                 FatherMobile = x.Father == null ? "" : x.Father.Mobile,
                 MotherMobile = x.Mother == null ? "" : x.Mother.Mobile,
                 DebitPrice = x.Transactions.Sum(y => y.BedPrice - y.BesPrice)
-            }).SingleAsync(ct);
+            }).FirstOrDefaultAsync(ct);
+        if (family == null)
+        {
+            return Result<long>.NotFound("خانواده یافت نشد!");
+        }
 
-
-        invoice.FamilyId = request.FamilyId;
+        // APP-304: the ledger rows move with the invoice (refused when real payments are linked). The project of an
+        // invoice is fixed at creation; request.ProjectId is ignored on update.
+        var familyChange = invoice.ChangeFamily(request.FamilyId);
+        if (familyChange != null)
+        {
+            return Result<long>.Conflict(familyChange);
+        }
         invoice.Date = new PersianDate(request.Date).Date;
         invoice.DetailCount = request.DetailCount;
         invoice.DiscountPercent = request.DiscountPercent;
