@@ -927,7 +927,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 - **Tests:** `Payments/ZarinpalContractTests` (7) use recorded v4 request and response shapes through a fake `HttpMessageHandler`. Suite: 302.
 - **Still needs confirmation:** which tenants use `PaymentGatewayName = Zarinpal`. Not run against the live gateway (needs a merchant id).
 
-- [ ] **[INFRA-05]**: BirthdaySmsSenderWorker spins in a tight loop after any exception
+- [x] **[INFRA-05]**: BirthdaySmsSenderWorker spins in a tight loop after any exception
   - **Priority & Layer**: HIGH — Infrastructure (BackgroundServices)
   - **Files & Lines**: `Studio.Infrastructure/BackgroundServices/Notifications/BirthdaySmsSenderWorker.cs` L44-220
   - **Problem Analysis**: The only delays are inside the `try` (L50, L58, L208). The `catch (Exception)` at L216 logs and goes straight back to the `while`. During a database outage or with a persistent bad row, the worker retries with no back-off, hammering SQL Server and flooding the logs. The Minutely worker delays at the top of its loop, so it is not affected.
@@ -935,6 +935,13 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     1. Move `await Task.Delay(delay, stoppingToken)` into a `finally`, or use a `PeriodicTimer`.
     2. Add exponential back-off on consecutive failures.
   - **Web Forms Frontend Impact**: None (Internal refactor)
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- `BirthdaySmsSenderWorker`'s `catch` now waits before retrying, with exponential back-off over consecutive failures: 5, 10, 20, 40 minutes, capped at the normal 1-hour delay.
+- The error log includes the failure count and the wait (named placeholders).
+- A successful run resets the counter.
+- A cancellation during the back-off wait is a graceful shutdown.
+- Before, the loop retried immediately and hammered SQL Server during an outage.
+- Verified by build only: the worker is disabled in DEBUG (`#if DEBUG return`).
 
 - [ ] **[INFRA-06]**: SMS workers send at least once with no dedupe or instance lock, and auto-cancel races with deposit payment
   - **Priority & Layer**: HIGH — Infrastructure (BackgroundServices)

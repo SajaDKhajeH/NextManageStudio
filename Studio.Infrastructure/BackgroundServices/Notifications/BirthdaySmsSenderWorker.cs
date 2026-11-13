@@ -40,6 +40,7 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
          return;
  #endif
         var delay = TimeSpan.FromHours(1);
+        var consecutiveFailures = 0;
         await Task.Delay(delay, stoppingToken);
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -205,6 +206,7 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
                     skipDay = DateTime.Now.Date;
                 }
 
+                consecutiveFailures = 0;
                 await Task.Delay(delay, stoppingToken);
                 continue;
 
@@ -215,7 +217,20 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "BirthdaySmsSenderWorker loop error.");
+                // INFRA-05: back off (5 min, 10, 20, … capped at the normal hourly delay) instead of retrying at once —
+                // the loop used to spin during a DB outage or on a persistent bad row.
+                consecutiveFailures++;
+                var backoff = TimeSpan.FromMinutes(Math.Min(delay.TotalMinutes, 5 * Math.Pow(2, Math.Min(consecutiveFailures - 1, 10))));
+                _logger.LogError(ex, "BirthdaySmsSenderWorker loop error ({Failures} in a row); retrying in {Backoff}",
+                    consecutiveFailures, backoff);
+                try
+                {
+                    await Task.Delay(backoff, stoppingToken);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    // graceful shutdown
+                }
             }
         }
     }
