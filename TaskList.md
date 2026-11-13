@@ -732,7 +732,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 - **Known window.** The SMS is still sent inside the transaction. A database failure after sending would roll back the link in that SMS. The outbox (MAJ-02) removes this window.
 - **Verification.** Build and suite: 288 tests.
 
-- [ ] **[APP-401]**: Bulk `CreateNotification` sends synchronously inside the HTTP request, has no recipient cap or idempotency, and reports "queued" even when everything failed
+- [x] **[APP-401]**: Bulk `CreateNotification` sends synchronously inside the HTTP request, has no recipient cap or idempotency, and reports "queued" even when everything failed
   - **Priority & Layer**: HIGH — Application (Notification / Families service)
   - **Files & Lines**: `Features/Notification/Commands/CreateNotification/CreateNotificationCommandHandler.cs:16-39`; `CreateNotificationCommandValidator.cs`; `Features/Families/Services/SendNotificationService.cs:20-166` (`SendAllAsync`; `SendAsync` throws `NotImplementedException`)
   - **Problem Analysis**: The message "پیام ها به صف ارسال اضافه شدند" ("added to the send queue") is false. `SendAllAsync` loops over every father and mother and, for each one, runs SaveChanges, then a Kavenegar HTTP call, then another SaveChanges, all on the request thread. `FamilyIds` is unbounded in the validator, so sending to hundreds of families runs past the IIS/HTTP timeout. When the client aborts, `ct` cancels partway: some SMS are sent, the rest are not, and a rows stays with `SentTime = FailedTime = null` ("ارسال نشده"). It is never retried because `RetrySend` only selects `FailedTime != null`. When the user resubmits, the families that already got the SMS get it again. Per-recipient failures are swallowed because the handler only checks `res.Success`. `SendAsync` is a public method that throws `NotImplementedException`.
@@ -741,6 +741,15 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     2. Until that exists, add `RuleFor(x => x.FamilyIds.Length).LessThanOrEqualTo(N)` and `Text.MaximumLength(...)`, return the per-recipient failures (`Result<Result[]>`) instead of a fixed success message, and do the sending with `CancellationToken.None` after the batch insert.
     3. Remove `ISendNotificationService.SendAsync` or implement it.
   - **Web Forms Frontend Impact**: None (Internal refactor) as long as the envelope stays `{success,message,data}`. If `data` changes from `[ {message} ]` to a count, check the bulk-SMS page that calls `Notification/Create`.
+  - **Status**: ✅ **Resolved 2026-11-13 (interim; full outbox = MAJ-02).**
+- **Bounds:** the validator caps a bulk send at 200 distinct families (`CreateNotificationCommandHandler.MaxFamilies`) and the text at 1000 characters.
+- **No cut-off mid-send:** the handler checks cancellation once before it starts, then sends with `CancellationToken.None`. Every recipient therefore ends up sent or failed. Before, a client abort left rows "not sent" that were never retried, and a resubmit sent duplicates.
+- **Honest response:** instead of the fixed "added to the queue", the response says "sent to X of Y recipients" followed by each failure (same `{success, message, data: [ {message} ]}` envelope). If no recipient got the SMS, it returns `Failed` with the reasons.
+- **Removed:** `ISendNotificationService.SendAsync`, which was public and threw `NotImplementedException`.
+- **Still open:**
+  - Sending still happens on the request thread (bounded now). Moving it to a pending queue plus a worker is MAJ-02.
+  - No idempotency key.
+- **Verified:** build, suite 288.
 
 - [ ] **[APP-402]**: The track list handlers load every track of the tenant with all details into memory, then filter and paginate there
   - **Priority & Layer**: HIGH — Application (Tracks)

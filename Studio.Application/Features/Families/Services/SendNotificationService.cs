@@ -168,8 +168,5 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
         return Result<Result[]>.Ok(errors.ToArray());
     }
 
-    public Task<Result> SendAsync(long familyId, CancellationToken cancellationToken)
-    {
-        throw new NotImplementedException();
-    }
+
 }

@@ -4,7 +4,6 @@ namespace Studio.Application.Features.Families.Services;
 
 public interface ISendNotificationService
 {
-    Task<Result> SendAsync(long familyId, CancellationToken ct);
     Task<Result<Result[]>> SendAllAsync(
         long[] familyIds,
         bool sendToMother, 
