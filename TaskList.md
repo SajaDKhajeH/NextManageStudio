@@ -508,12 +508,22 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 
 ### Application — Schedules, Shifts, Holidays, Families
 
-- [ ] **[APP-200]**: Un-cancelling a schedule re-occupies a slot without lock/availability check and sends a "cancelled" SMS
+- [x] **[APP-200]**: Un-cancelling a schedule re-occupies a slot without lock/availability check and sends a "cancelled" SMS
   - **Priority & Layer**: HIGH — Application
   - **Files & Lines**: `Studio.Application/Features/Schedules/Commands/CancelSchedule/CancelScheduleCommandHandler.cs` (`Handle`, L25-64); `Events/CancelScheduleEventHandler.cs`
   - **Problem Analysis**: `CancelScheduleCommand(IsCanceled=false)` restores a cancelled schedule. Cancelled schedules are excluded by `ScheduleAvailability.Overlapping`, so the slot may already have been rebooked; restoring it is a "move into a slot" path that bypasses `ScheduleBookingLock` + `IsSlotTakenAsync`/`FamilyHasOverlapAsync` → double booking (CRIT-06 regression on this path). On restore it also overwrites `CancelTime`/`CanceledById`, keeps the old `CancelCauseId` when sent, and still raises `CancelScheduleEvent` → cancel SMS sent and reminder deleted on a *restore*. Also loads the row twice (second query for `Family.Title`) and uses `DateTime.Now`.
   - **Exact Refactoring Plan**: 1. Split into `CancelScheduleCommand` and `RestoreScheduleCommand` (or branch explicitly). 2. Restore path: `BeginTransactionAsync` → `AcquireExclusiveLockAsync(ScheduleBookingLock.For(tenant, schedule.Date))` → `IsSlotTakenAsync`/`FamilyHasOverlapAsync(excludeScheduleId)` → `Result.Conflict` on overlap → clear cancel fields → commit → raise a restore/`CreateScheduleEvent` (re-create reminder). 3. Raise `CancelScheduleEvent` only on actual cancel. 4. Project `Family.Title` in the initial load; return `Result.NotFound` when missing.
   - **Web Forms Frontend Impact**: None (Internal refactor) — same route/shape; restore may now return a conflict failure.
+  - **Status**: ✅ **Resolved 2026-11-13.** `CancelScheduleCommandHandler` has two explicit paths. The route and command shape are unchanged.
+- **Cancel:** no reason → `Invalid`; already cancelled → `Conflict`; schedule missing → `NotFound`. The family title is loaded with the schedule (one query). `CancelScheduleEvent` is raised only here.
+- **Restore** runs in `ExecuteInTransactionAsync`:
+  - it takes the `ScheduleBookingLock` for the schedule's day and re-reads the schedule;
+  - not cancelled → `Conflict`;
+  - `IsSlotTakenAsync` and `FamilyHasOverlapAsync` (excluding itself) → `Conflict`;
+  - otherwise it clears all cancel fields.
+- **After the commit,** a `CreateScheduleEvent` (`IsReserv=false`) re-creates the reminder that the cancel removed. No SMS is sent; before, the cancel SMS went out on a restore.
+- **`CancelTime`** stays local time (`DateTime.Now`), as the SMS worker writes it and the Excel export and SMS text show it.
+- **Verified:** build plus suite (251).
 
 - [ ] **[APP-201]**: UpdateSchedule validates against the requested hall but never changes the schedule's hall, and the working-hours check is inverted
   - **Priority & Layer**: HIGH — Application
