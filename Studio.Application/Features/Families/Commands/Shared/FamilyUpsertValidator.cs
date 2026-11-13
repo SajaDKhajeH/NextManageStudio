@@ -12,22 +12,27 @@ public class FamilyUpsertValidator<T> : BaseAbstractValidator<T> where T : IFami
      .Must(CheckTitleEmpty)
      .WithMessage(localizer["Title is required."]);
 
-        RuleFor(x => x.Father)
-            .Must(CheckPersonName)
-            .WithMessage("لطفاً نام و نام خانوادگی پدر را بدرستی وارد نمایید")
-            .Must(CheckDate)
-            .WithMessage("لطفاً تاریخ تولد پدر را بدرستی وارد نمایید");
+        // APP-206: parents are optional — every parent rule runs only when the parent is sent (was a
+        // NullReferenceException), and the always-true name rule is gone.
+        When(x => x.Father != null, () =>
+        {
+            RuleFor(x => x.Father)
+                .Must(CheckDate)
+                .WithMessage("لطفاً تاریخ تولد پدر را بدرستی وارد نمایید");
+            RuleFor(x => x.Father.Mobile).Must(CheckMobile)
+                .WithMessage("لطفا شماره همراه پدر را بدرستی وارد کنید");
+            RuleFor(x => x.Father.Id).GreaterThan(0).When(x => x.Father.Id.HasValue);
+        });
 
-        RuleFor(x => x.Mother).Must(CheckPersonName)
-            .WithMessage("لطفاً نام و نام خانوادگی مادر را بدرستی وارد نمایید")
-            .Must(CheckDate)
-            .WithMessage("لطفاً تاریخ تولد مادر را بدرستی وارد نمایید");
-
-        RuleFor(x => x.Father.Mobile).Must(CheckMobile)
-            .WithMessage("لطفا شماره همراه پدر را بدرستی وارد کنید");
-
-        RuleFor(x => x.Mother.Mobile).Must(CheckMobile)
-            .WithMessage("لطفا شماره همراه مادر را بدرستی وارد کنید");
+        When(x => x.Mother != null, () =>
+        {
+            RuleFor(x => x.Mother)
+                .Must(CheckDate)
+                .WithMessage("لطفاً تاریخ تولد مادر را بدرستی وارد نمایید");
+            RuleFor(x => x.Mother.Mobile).Must(CheckMobile)
+                .WithMessage("لطفا شماره همراه مادر را بدرستی وارد کنید");
+            RuleFor(x => x.Mother.Id).GreaterThan(0).When(x => x.Mother.Id.HasValue);
+        });
 
         RuleForEach(f => f.Children).ChildRules(child =>
         {
@@ -53,13 +58,6 @@ public class FamilyUpsertValidator<T> : BaseAbstractValidator<T> where T : IFami
                 return false;
             }
         }
-        return true;
-    }
-    private bool CheckPersonName(PersonDto person)
-    {
-        if (!person.HasData())
-            return true;
-
         return true;
     }
 }

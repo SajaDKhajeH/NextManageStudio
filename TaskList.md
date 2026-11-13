@@ -607,12 +607,21 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 - **Data check.** The local dev DB has no duplicate Person mobiles.
 - **Tests.** `Security/MobileNormalizationTests` (+7 cases). Suite: 280.
 
-- [ ] **[APP-206]**: UpdateFamilyWithDetails lets the caller overwrite/delete any Person by id and crashes on null collections
+- [x] **[APP-206]**: UpdateFamilyWithDetails lets the caller overwrite/delete any Person by id and crashes on null collections
   - **Priority & Layer**: HIGH — Application
   - **Files & Lines**: `Families/Commands/UpdateFamilyWithDetails/UpdateFamilyWithDetailsCommandHandler.cs` L36-41, L71-75, L98-103, L133-138, L143-147, L190-195; `Families/Commands/Shared/FamilyUpsertValidator.cs` L15-30
   - **Problem Analysis**: `request.Father.Id` / `request.Mother.Id` are loaded and updated (or `Remove`d when the DTO is empty) without verifying they are this family's `FatherId`/`MotherId` — within a tenant any person (another family's parent) can be rewritten, re-linked or deleted. The family itself is loaded only *after* those writes with `SingleAsync` (not-found → exception). `request.Children` is dereferenced without a null check (Create checks it). Validator: `RuleFor(x => x.Father.Mobile)` / `HasData()` throw `NullReferenceException` when `Father`/`Mother` is omitted; `CheckPersonName` always returns true (dead rule). Update writes `Desc/Phone/Address` as null while Create coalesces to `""` (drift).
   - **Exact Refactoring Plan**: 1. Load the family first (`FirstOrDefaultAsync` → `Result.NotFound`). 2. Accept parent ids only if they equal `family.FatherId/MotherId`; otherwise `Result.Forbidden`/`Invalid`. 3. `request.Children ?? []`. 4. Validator: `.When(x => x.Father != null)`, `SetValidator` for `PersonDto`, remove/implement `CheckPersonName`. 5. Same coalescing as Create. 6. Single `SaveChangesAsync` (navigation-based parent creation).
   - **Web Forms Frontend Impact**: None (Internal refactor).
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- **Load first.** `UpdateFamilyWithDetails` loads the family first, with its parents and children; a missing family returns `NotFound` (was `SingleAsync` after the writes).
+- **Parent ids.** A sent parent id must equal the family's own `FatherId`/`MotherId`, otherwise `Invalid`. Before, any person of the tenant could be rewritten, re-linked or deleted by id.
+- **Parent upsert.** Parents are updated in place, or created through the navigation when the family had none. A parent sent without data is unlinked, not deleted: persons outlive families, are referenced by notifications and logins, and only linked parents count for APP-205.
+- **Single save.** The handler now does one `SaveChangesAsync`.
+- **Other fixes.** `Children` defaults to an empty list (was a NullReferenceException). `Desc`, `Phone` and `Address` are coalesced to `""`, and parent names to `"-"`, as in Create.
+- **Validator.** Parent rules run only when the parent is sent (`When(Father != null)`, which was a NullReferenceException), parent ids must be > 0, and the always-true `CheckPersonName` was removed.
+- **Behaviour change.** Clearing a parent no longer deletes the Person row.
+- **Tests.** `Families/FamilyUpsertValidatorTests` (2); the suite is at 282.
 
 ### Application — Invoices, Transactions, Costs, Products, Project Workers
 
