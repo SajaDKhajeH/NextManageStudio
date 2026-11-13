@@ -39,10 +39,15 @@ internal sealed class UpdateScheduleCommandHandler(
         }
         var hallId = schedule.HallId;
 
+        // APP-203: a given but unparseable time is an error, not "no time" (which skipped every availability check).
         TimeSpan? time = null;
-        if (TimeSpan.TryParse(request.Time, out _))
+        if (!string.IsNullOrWhiteSpace(request.Time))
         {
-            time = TimeSpan.Parse(request.Time);
+            if (!ScheduleTimeRules.TryParseTime(request.Time, out var parsedTime))
+            {
+                return Result<long>.Invalid("ساعت نوبت معتبر نیست");
+            }
+            time = parsedTime;
         }
 
         if (time.HasValue)

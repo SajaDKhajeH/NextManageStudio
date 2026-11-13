@@ -9,7 +9,7 @@ public class OnlineBookingTests
 
     private static CreateApointmentCommand ValidCommand() => new()
     {
-        Date = "1405/01/15",
+        Date = "1410/01/15", // APP-203: online bookings must not be in the past
         Title = "خانواده تست",
         Mobile = "09132391801",
         Duration = 30

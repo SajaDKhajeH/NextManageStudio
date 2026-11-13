@@ -141,6 +141,16 @@ public class CreateApointmentHandler(
                     await transaction.RollbackAsync(ct);
                     return Result<long>.Conflict("برای این خانواده در این بازه زمانی، نوبت دیگری ثبت شده!");
                 }
+
+                // APP-203: the tenant's work hours / slot interval apply to online bookings too (no hall → no shifts).
+                var workingTime = await ScheduleAvailability.ValidateWorkingTimeAsync(
+                    uow, currentTenantService.CurrentTenant.TenantId, hallId: null, persianDate.MiladiDateOnly,
+                    requestStart, requestEnd, request.Duration, ct);
+                if (!workingTime.Success)
+                {
+                    await transaction.RollbackAsync(ct);
+                    return workingTime.Failed<long>();
+                }
             }
 
 

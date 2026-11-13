@@ -555,12 +555,25 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 - **Duration changes** still don't count as a time change. The reminder and the "time changed" SMS depend only on the start date and time.
 - **Tests:** `Schedules/ReminderTimeTests` (2). Suite: 253.
 
-- [ ] **[APP-203]**: Zero/negative durations and unparseable times skip the overlap check → double booking
+- [x] **[APP-203]**: Zero/negative durations and unparseable times skip the overlap check → double booking
   - **Priority & Layer**: HIGH — Application (validators)
   - **Files & Lines**: `Schedules/Commands/CreateSchedule/CreateScheduleCommandValidator.cs`; `CreateSchedule/CreateScheduleCommandHandler.cs` L30-34; `UpdateSchedule/UpdateScheduleCommandHandler.cs` L30-34; `CreateApointment/CreateApointmentValidator.cs`; `ScheduleAvailability.Overlapping` (`x.Time < end && x.EndTime > start`); `Persistence/Configuration/ScheduleConfig.cs` (`EndTime` computed `CAST(... AS time)`)
   - **Problem Analysis**: No validator checks `Duration > 0`, `Time` format or the date. With `Duration = 0` the request range is empty (`end == start`), so a booking exactly at an existing schedule's start (`x.Time == start`, not `< start`) is not seen → same-slot double booking; negative durations behave the same. `TimeSpan.TryParse` failure (e.g. Persian digits, "10.30") silently stores a schedule with no time and skips every availability check; `TimeSpan.TryParse("10")` yields 10 days. Bookings crossing midnight get a wrapped `EndTime` (computed `time`), so overlaps are missed and `requestEnd > 24h` overflows the `time(0)` parameter. An invalid date makes `persianDate.MiladiDate.Value` throw (500) after the lock is taken. The public `CreateApointment` also has no work-hours/shift/holiday/past-date checks.
   - **Exact Refactoring Plan**: 1. Validators (Create/Update/CreateApointment): `Duration` in (0, 24h], `Time` matches `^\d{2}:\d{2}$` and parses with `TimeSpan.TryParseExact("hh\:mm")`, `Time + Duration <= 24:00`, `Date` valid via `PersianDate.IsValidDate`, not in the past for the public endpoint. 2. Handler: return `Result.Invalid` when time is given but unparseable, not a silent null. 3. Apply the shared working-time validation (APP-201) to CreateApointment. 4. Tests for zero-duration and boundary overlaps.
   - **Web Forms Frontend Impact**: None (Internal refactor) — invalid payloads now get 400 instead of being saved.
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- **New `Schedules/ScheduleTimeRules`.**
+  - `TryParseTime` accepts only `H:mm`, `HH:mm` or `HH:mm:ss`, with Persian or Arabic digits normalized, and the result must be under 24 h. "10" is no longer read as 10 days.
+  - `FitsInDay` requires a duration above 0 and at most 24 h, with the booking ending by midnight.
+- **Validators.**
+  - New shared base `ScheduleCommandValidator<T>`, used by `CreateScheduleCommandValidator` and the new `UpdateScheduleCommandValidator` (rescheduling had no validator).
+  - Rules: valid Persian date, duration within 0–1440, a given time must parse, and a timed booking must fit in the day. Update also requires `Id > 0`.
+  - `CreateApointmentValidator` adds: no past date, duration and time ranges, and fits-in-day.
+- **Handlers.**
+  - `CreateSchedule` and `UpdateSchedule` return `Invalid` when a time is given but unparseable. Before, the time was silently dropped and every availability check was skipped.
+  - `CreateApointment` now applies the shared working-time rule (tenant hours and slot interval; no hall, so no shifts).
+- **Tests.** `Schedules/ScheduleTimeRulesTests` (19 cases, including the zero-duration boundary that the overlap rule cannot see). The `OnlineBookingTests` fixture date was moved to the future. Suite: 272.
+- **Frontend impact.** Invalid payloads (zero duration with a time, malformed time, past online date) now get a validation failure instead of being saved.
 
 - [ ] **[APP-204]**: Post-commit failures are reported as failures (or crash on rollback) although data was committed; exception text returned to clients
   - **Priority & Layer**: HIGH — Application
