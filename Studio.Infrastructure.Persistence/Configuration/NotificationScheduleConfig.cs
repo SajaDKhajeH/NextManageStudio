@@ -30,6 +30,15 @@ public class NotificationScheduleConfig : IEntityTypeConfiguration<NotificationS
             .HasMaxLength(4000)
             .IsRequired(false);
 
+        // INFRA-01: worker retry bookkeeping.
+        entity.Property(e => e.FailCount)
+            .HasDefaultValue(0)
+            .IsRequired();
+
+        entity.Property(e => e.LastError)
+            .HasMaxLength(1000)
+            .IsRequired(false);
+
         entity.Property(e => e.CancelDesc)
             .HasMaxLength(4000)
             .IsRequired(false);

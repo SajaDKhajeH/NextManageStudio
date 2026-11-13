@@ -21,6 +21,11 @@ public class NotificationSchedule : BaseEntity
     public DateTime? SentAt { get; set; }
     public long? PersonId { get; set; }
 
+    /// <summary>Failed processing attempts of the SMS worker (INFRA-01); the row is cancelled after the last one.</summary>
+    public int FailCount { get; set; }
+    /// <summary>Last processing error (internal; never shown to customers).</summary>
+    public string LastError { get; set; }
+
     public bool Canceled { get; set; }
     public long? CanceledById { get; set; }
     public User CanceledBy { get; set; }

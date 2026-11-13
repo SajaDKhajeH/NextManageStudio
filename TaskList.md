@@ -872,7 +872,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 
 ### Infrastructure
 
-- [ ] **[INFRA-01]**: MinutelySmsSenderWorker: one bad row aborts the batch every minute and blocks notifications for all tenants
+- [x] **[INFRA-01]**: MinutelySmsSenderWorker: one bad row aborts the batch every minute and blocks notifications for all tenants
   - **Priority & Layer**: HIGH — Infrastructure (BackgroundServices)
   - **Files & Lines**: `Studio.Infrastructure/BackgroundServices/Notifications/MinutelySmsSenderWorker.cs` L60-72 (`OrderBy(SendAt).Take(100)`), L97 (`templates.Single(...)`), L131-137 (`schedule.PhotoTopic.Title`), L400/L421 (`invoice.Family.FatherId` with no `Include(Family)`), L549-552
   - **Problem Analysis**: The whole batch runs in one try/catch. `templates` is filtered to `Deleted == false`, so a `NotificationSchedule` whose template was soft-deleted makes `Single` throw. A schedule with a null `PhotoTopic`, or any `Invoice` schedule, throws `NullReferenceException`: the project has no lazy loading and `Family` is not included. Needs confirmation whether Invoice schedules are currently produced; the invoice SMS is sent from `CreateOrUpdateInvoiceEventHandler`. The failing row is never marked sent or canceled. On the next tick it is again first (oldest `SendAt`), so every later due reminder, deposit reminder, deposit-expiry cancel and project SMS for every tenant waits behind it indefinitely. This violates the CLAUDE.md rule that exceptions are for exceptional failures.
@@ -881,6 +881,13 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     2. Replace `Single` with a lookup. If the template is missing or deleted, call `SetCanceledAsync(n, "template deleted")`.
     3. Include `Family` (and use `PhotoTopic?.Title`) in the Invoice and Schedule queries, or project to DTOs.
   - **Web Forms Frontend Impact**: None (Internal refactor)
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- **Per-row isolation.** `MinutelySmsSenderWorker` processes each due row in its own DI scope and try/catch. The row is reloaded in that scope and skipped if it was cancelled or sent meanwhile. One bad row no longer aborts the batch, and a failed `SaveChanges` can no longer poison the change tracker for the next row.
+- **Bounded retries.** A failure is logged with `NotificationScheduleId` and recorded in a fresh scope: `FailCount++` and `LastError` (internal, at most 1000 characters). After 5 attempts the row is cancelled with a reason, so it can't sit at the head of the queue (oldest `SendAt` first) for every tenant.
+- **Missing template.** A deleted or missing template cancels the row ("template deleted"). The old `Single` threw.
+- **Missing navigations.** Invoice schedules now `Include(Family)`; there is no lazy loading, so `invoice.Family` was always null. `schedule.PhotoTopic?.Title` is null-safe.
+- **Migration.** `20261113072630_NotificationScheduleFailCount` adds `FailCount` (default 0) and `LastError` to `NotificationSchedule`; it is applied to the local DB.
+- **Verification.** Build and suite (295) only. The worker is disabled in DEBUG (`#if DEBUG return`), so it was not run live.
 
 - [ ] **[INFRA-02]**: Tenant Excel export always throws when any project has a time; the frontend hides the failure as "already exported today"
   - **Priority & Layer**: HIGH — Infrastructure (Export) / Api
