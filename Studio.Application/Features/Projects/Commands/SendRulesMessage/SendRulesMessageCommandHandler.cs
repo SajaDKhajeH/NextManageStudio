@@ -123,7 +123,7 @@ public class SendRulesMessageCommandHandler(
             {
                 ProjectId = projectId,
                 CustomerId = person.Id
-            }, ShortUrlTypes.RulesAcceptance, null, ct);
+            }, ShortUrlTypes.RulesAcceptance, projectId, ct); // APP-102: the link records its project (rules-SMS marker)
 
             var values = new Dictionary<NotificationPlaceholder, string>()
             {
