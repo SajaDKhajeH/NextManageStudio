@@ -86,7 +86,7 @@ IStudioUnitOfWork uow
 
             var paymentGatewayResult = await paymentGateway.VerifyAsync(new Common.Models.Payments.PGVerifyRequest
             {
-                Amount = (long)onlinePayment.Price,
+                Amount = onlinePayment.GatewayAmountRial(), // APP-302: was Price unscaled (Toman) ≠ the Rial amount begun
                 Authority = onlinePayment.Authority ?? ""
             }, tct);
             onlinePayment.VerifiedSuccess = paymentGatewayResult.Success && paymentGatewayResult.Data.FinalSuccess;

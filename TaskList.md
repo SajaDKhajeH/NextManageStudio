@@ -625,7 +625,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 
 ### Application — Invoices, Transactions, Costs, Products, Project Workers
 
-- [ ] **[APP-302]**: For Toman tenants, the amount sent to Zarinpal verify does not match the amount charged, the `IsToman` flag is never saved, and no gateway checks the confirmed amount
+- [x] **[APP-302]**: For Toman tenants, the amount sent to Zarinpal verify does not match the amount charged, the `IsToman` flag is never saved, and no gateway checks the confirmed amount
   - **Priority & Layer**: HIGH — Application (Transactions) / Domain (OnlinePayment)
   - **Files & Lines**: `Transactions/Commands/CreateOnlinePayment/CreateOnlinePaymentCommandHandler.cs` L152 (`Amount = json.IsToman ? Price*10 : Price`); `CustomerCreateOnlinePayment/CustomerCreateOnlinePaymentCommandHandler.cs` L150; `OnlinePaymentSetResult/OnlinePaymentSetResultCommandHandler.cs` L77 (`Amount = (long)onlinePayment.Price`); `Studio.Domain/Entities/OnlinePayment.cs` ctor (sets `PriceUnit` but never `IsToman`); `Studio.Infrastructure/Services/Payments/PG/NovinArian/NovinPaymentGateway.cs` `VerifyAsync` (amount not sent or compared)
   - **Problem Analysis**: `BeginAsync` sends the amount in Rial (`Price*10` for Toman tenants), but `VerifyAsync` sends `onlinePayment.Price` unscaled (Toman). Zarinpal v4 rejects a verify whose amount differs from the request (-50/-51). So for Zarinpal + `IsToman=1` tenants every payment is captured but never verified, and the customer is charged and then auto-refunded after 72h. `OnlinePayment.IsToman` is never assigned in the constructor, so the column is always `false` and the verify step cannot recover the unit. The Novin path never compares the confirmed amount with `onlinePayment.Price`. The ledger credits `BesPrice = onlinePayment.Price` without checking what the gateway confirmed. Needs confirmation: which tenants run Zarinpal with `IsToman=1`.
@@ -636,6 +636,17 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     4. Backfill `IsToman` from `PriceUnit = 'IRT'` in a data migration.
   - **Web Forms Frontend Impact**: None (Internal refactor)
   - **Related**: APP-301
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- **Unit saved:** the `OnlinePayment` constructor now sets `IsToman`. Before, only `PriceUnit` was set.
+- **One amount rule:** new domain method `GatewayAmountRial()` returns `Price × 10` for Toman, otherwise `Price`. Both begin paths (`CreateOnlinePayment`, `CustomerCreateOnlinePayment`) and `OnlinePaymentSetResult` verify use it. Verify used to send `Price` unscaled. Zarinpal rejects a verify whose amount differs from the request, so Toman payments were captured, never verified, then auto-refunded.
+- **Backfill:** data migration `20261113070415_BackfillOnlinePaymentIsToman` sets `IsToman = 1` where `PriceUnit = 'IRT'`. No schema change; applied to the local dev DB.
+- **No `GatewayAmount` column:** `Price` and `IsToman` are stored and fixed after begin, so verify recomputes exactly the begin value.
+- **Not done (needs confirmation):** comparing a confirmed amount from the gateway.
+  - Zarinpal v4 verify returns no amount; it checks the sent amount itself (-50/-51).
+  - Novin's `confirm` uses only the token, which is bound to the amount at begin. Its documented response (`Status`, `RRN`, `Token`) has no amount field.
+  - Adding `ConfirmedAmount` would mean inventing fields.
+- **Still to confirm:** which tenants run Zarinpal with `IsToman=1`.
+- **Tests:** `Payments/GatewayAmountTests` (2). Suite: 284.
 
 - [ ] **[APP-303]**: `UpdateInvoiceCommand` has no validator because its validator targets the wrong type, so the client can control `SumPrice`; Create validators run twice
   - **Priority & Layer**: HIGH — Application (Invoices, Costs)

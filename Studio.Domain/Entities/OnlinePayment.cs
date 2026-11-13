@@ -24,7 +24,15 @@ public class OnlinePayment : BaseTenantEntity
         ClientJsonInfo = clientJsonInfo;
         ClientPlatform = clientPlatform;
         PriceUnit = isToman ? "IRT" : "IRR";
+        IsToman = isToman; // APP-302: was never set, so verify could not recover the unit
     }
+
+    /// <summary>
+    /// The amount the gateway works with, in Rial (APP-302). <see cref="Price"/> is in the tenant's unit (Toman when
+    /// <see cref="IsToman"/>). Begin and verify must send the same value — Zarinpal rejects a verify whose amount differs
+    /// from the request (-50/-51), so Toman payments were captured but never verified (auto-refunded after 72 h).
+    /// </summary>
+    public long GatewayAmountRial() => (long)(IsToman ? Price * 10 : Price);
     public Guid Guid { get; set; }
     public long FamilyId { get; set; }
     public Family Family { get; set; }

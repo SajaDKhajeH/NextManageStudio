@@ -149,7 +149,7 @@ IStudioUnitOfWork uow
 
         var paymentGatewayResult = await paymentGateway.BeginAsync(new Common.Models.Payments.PGBeginRequest
         {
-            Amount = (long)(json.IsToman ? (json.Price * 10) : json.Price),
+            Amount = op.GatewayAmountRial(), // APP-302: one conversion for begin and verify
             CallbackUrl = callbackUrl,
             Description = sbDesc.ToString(),
             PayerMobile = person.Mobile,

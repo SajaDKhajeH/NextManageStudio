@@ -147,7 +147,7 @@ ICurrentUserService currentUserService
 
         var paymentGatewayResult = await paymentGateway.BeginAsync(new Common.Models.Payments.PGBeginRequest
         {
-            Amount = (long)(isToman ? (family.DebitPrice * 10) : family.DebitPrice),
+            Amount = op.GatewayAmountRial(), // APP-302: one conversion for begin and verify
             CallbackUrl = callbackUrl,
             Description = sbDesc.ToString(),
             PayerMobile = person.Mobile,
