@@ -65,6 +65,7 @@ public static class ConfigureServices
         services.AddScoped<ISettingRepo, SettingRepo>();
         services.AddScoped<IOtpChallengeStore, OtpChallengeStore>();
         services.AddScoped<ICaptchaStore, CaptchaStore>();
+        services.AddScoped<IEntityUsageChecker, EntityUsageChecker>(); // APP-403
         services.AddScoped<IFamilyEventsReader, FamilyEventsReader>();
         services.AddSingleton<IUserDisplayNameReader, UserDisplayNameReader>();
 

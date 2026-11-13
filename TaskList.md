@@ -768,7 +768,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 - **Not done:** the optional denormalized `LastDetailId` column (plan step 3).
 - **Tests:** opt-in, read-only `Integration/TrackQueriesIntegrationTests` (2), passing on the local SQL Server. They cover translation and that the grid count equals the tenant's tracks. Suite: 288.
 
-- [ ] **[APP-403]**: `DeleteItem` only checks usage for 5 categories, so soft-deleting a referenced project type, step or track type silently hides dependent rows
+- [x] **[APP-403]**: `DeleteItem` only checks usage for 5 categories, so soft-deleting a referenced project type, step or track type silently hides dependent rows
   - **Priority & Layer**: HIGH — Application (BasicInfo)
   - **Files & Lines**: `Features/BasicInfo/Commands/DeleteItem/DeleteItemCommandHandler.cs:7-76` (`CheckCanDeleteAsync`)
   - **Problem Analysis**: The usage checks cover only ExpenseType, PayType, ScheduleCancelationReason, Hall and Location. `ProjectType` (`Schedule.PhotoTopicId` is a required `long`, plus `ProjectProjectTypes`), DesignerSteps, EditorSteps, AlbumSteps, TrackType, TrackFailureReason, HospitalOfBirth, album sizes and others can be deleted while in use. `SoftDeleteInterceptor` turns this into `Deleted = true`, and the `Item` query filter then hides the row. Where the relationship is required (for example `Schedule.PhotoTopic`), EF inner-joins the filtered principal, so the schedules or projects that use it **disappear** from lists (the known EF "required end of relationship has a global filter" pitfall). The cloned `NotificationTemplate` created in `CreateItem` for that item is left orphaned and active. Needs confirmation: the exact list of required FKs to `Item` per category (see `ScheduleConfig`, `ProjectConfig`, `TrackConfig`).
@@ -777,6 +777,11 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     2. When the delete is allowed, also soft-delete or deactivate `item.NotificationTemplate`, `PreStepNotificationTemplate` and the `ProjectTypeNotificationTemplate` overrides in the same SaveChanges.
     3. Restore the `Category.IsSystemic` guard, which is commented out (lines 18-21), or delete the comment.
   - **Web Forms Frontend Impact**: None (Internal refactor). `BasicData.aspx` already shows the `message` from a failed delete.
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- **New port.** `IEntityUsageChecker` (Application), implemented by `Persistence/Repositories/EntityUsageChecker`. It walks the EF model's referencing foreign keys of `Item` and runs one `AnyAsync` per FK, so every relationship is covered: project types, steps, track types and reasons, hospitals, halls (`DefaultProjectTypeId`, `ParentId`) and FKs added later. Query filters apply, so only live rows of the tenant count.
+- **`DeleteItem`.** Keeps its five specific messages. All usage failures now return `Conflict`; the generic in-use check suggests deactivating the item instead. The item's `ProjectTypeNotificationTemplate` overrides are removed with it. Its own cloned templates, when no other item uses them, are deactivated rather than deleted, which keeps the history of sent notifications. A missing item returns `NotFound`.
+- **IsSystemic guard.** The commented-out `IsSystemic` guard was removed rather than restored. It is a per-category flag and would block deleting user-created items in system categories.
+- **Tests.** Opt-in `Integration/EntityUsageCheckerIntegrationTests` passes on the local DB: a used project type is referenced and an unknown id is not. Suite: 291.
 
 ### Persistence
 
