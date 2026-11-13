@@ -486,7 +486,7 @@ IDs: `SEC-*` security (suffix letter = area where found: A core/auth, D domain, 
 
 Verified by build and the suite (247 green). The opt-in integration DB was not used here.
 
-- [ ] **[APP-106]**: Project status state machine is inconsistent across `FailedProject` and `ChangeProjectStatus`
+- [x] **[APP-106]**: Project status state machine is inconsistent across `FailedProject` and `ChangeProjectStatus`
   - **Priority & Layer**: HIGH — Application / Domain (business rule)
   - **Files & Lines**: `FailedProject/FailedProjectComnandHandler.cs` lines 22-41; `ChangeProjectStatus/ChangeProjectStatusCommandHandler.cs` lines 13-47
   - **Problem Analysis**: (a) `FailedProject` with `IsFailed = false` (un-fail) still sets `StatusId` to the FailedFinished status, while setting `IsFailed = false` and `FailedReasonId = null`: an inconsistent state. (b) `ChangeProjectStatus` can move a project *into* FailedFinished without a reason, or out of it without clearing `IsFailed`/`FailedReasonId`. Afterwards `FailedProject` says "already failed" forever. It can also move to an inactive status, and it has no transition rules (for example SuccessFinished with an open debt). (c) Both use `SingleAsync` on the status lookup. A wrong or foreign `StatusId`, or a tenant without a FailedFinished status, gives `InvalidOperationException` → 500 instead of `Result.NotFound/Invalid`. (d) `ChangeProjectStatus` writes an activity log row for a project id that does not exist, and logs a not-found as `Result.Failed`. Business rules belong in the Domain entity (CLAUDE.md "Separation of concerns").
@@ -496,6 +496,15 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     3. ChangeStatus: reject FailedFinished (use `/Project/Failed`) and inactive statuses; when leaving FailedFinished, clear the failed fields.
     4. Replace `SingleAsync` with `SingleOrDefaultAsync` plus `Result.NotFound`. Add validators (`Id > 0`, `StatusId > 0`, `Desc` max length).
   - **Web Forms Frontend Impact**: None for the current `ManageProject.aspx` flows (they always send `isFailed: true`). Dragging a card onto the "failed" column through ChangeStatus would start returning a validation message.
+  - **Status**: ✅ **Resolved 2026-11-13.** New domain methods on `Project`: `MarkFailed(failedStatus, reasonId, desc)`, `ReopenFromFailed(status)` and `ChangeStatus(status)`. Each returns null on success or the business-rule message, and the failed fields always change together with the FailedFinished status.
+- **FailedProject, un-fail (`IsFailed=false`):** moves the project to the first active, non-failed status by priority, and clears the reason and description. It no longer leaves the project in FailedFinished with `IsFailed=false`.
+- **FailedProject, fail:** without a reason → `Invalid`. Already failed → `Conflict`. A tenant without a FailedFinished status → `Invalid`; this was a `SingleAsync` 500.
+- **ChangeProjectStatus:** an unknown status → `NotFound` (was a `SingleAsync` 500). FailedFinished, an inactive status, or the same status → `Invalid`. Leaving the failed state clears the failed fields.
+- **Not-found project:** returns `NotFound` and no longer writes an activity-log row.
+- **New validators:** `Id`/`StatusId` > 0, `FailedReasonId` > 0, `Desc` ≤ 2000.
+- **Not added:** a "SuccessFinished with open debt" rule. It is a business decision that the code base doesn't define.
+- **Tests:** `Projects/ProjectStatusTransitionTests` (4). Suite: 251 green.
+- **Frontend:** the ManageProject flows always send `isFailed: true`, so they are unchanged. Moving a card to the failed column through ChangeStatus now gets a message.
 
 ### Application — Schedules, Shifts, Holidays, Families
 

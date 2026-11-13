@@ -25,27 +25,47 @@ public class FailedProjectCommandHandler(
 
         if (project == null)
         {
-            return Result.Failed("پروژه ای با این شناسه یافت نشد");
+            return Result.NotFound("پروژه ای با این شناسه یافت نشد");
         }
 
-        if (request.IsFailed && project.IsFailed)
+        // APP-106: the transitions and their invariants live on the entity.
+        if (!request.IsFailed)
         {
-            return Result.Failed("این پروژه قبلاً ناموفق شده");
+            // Un-fail: back to the first active, non-failed status (was: left in FailedFinished with IsFailed = false).
+            var reopenStatus = await uow.ProjectStatuses
+                .Where(x => x.Active && x.StepKey != Domain.Enums.ProjectStatuses.FailedFinished)
+                .OrderBy(x => x.Priority)
+                .FirstOrDefaultAsync(ct);
+            if (reopenStatus == null)
+                return Result.Invalid("لطفاً ابتدا وضعیت های پروژه را تعریف کنید!");
+
+            var reopenError = project.ReopenFromFailed(reopenStatus);
+            if (reopenError != null)
+                return Result.Invalid(reopenError);
+
+            var reopened = await uow.SaveChangesAsync(ct);
+            return reopened.Success ? Result.Ok() : reopened;
         }
 
-        if (request.IsFailed && !request.FailedReasonId.HasValue)
+        if (!request.FailedReasonId.HasValue)
         {
-            return Result.Failed("لطفاً ابتدا علت عدم موفقیت پروژه را مشخص کنید");
+            return Result.Invalid("لطفاً ابتدا علت عدم موفقیت پروژه را مشخص کنید");
         }
 
-        project.StatusId = await uow.ProjectStatuses
+        var failedStatus = await uow.ProjectStatuses
             .Where(x => x.StepKey == Domain.Enums.ProjectStatuses.FailedFinished)
-            .Select(x => x.Id)
-            .SingleAsync(ct);
+            .OrderBy(x => x.Priority)
+            .FirstOrDefaultAsync(ct);
+        if (failedStatus == null)
+        {
+            return Result.Invalid("وضعیت «پایان ناموفق» برای پروژه‌ها تعریف نشده است");
+        }
 
-        project.FailedReasonId = request.FailedReasonId;
-        project.FailedDesc = request.Desc;
-        project.IsFailed = request.IsFailed;
+        var failError = project.MarkFailed(failedStatus, request.FailedReasonId.Value, request.Desc);
+        if (failError != null)
+        {
+            return Result.Conflict(failError);
+        }
 
         var familyTitle = await uow.Projects
             .Where(x => x.Id == request.Id)

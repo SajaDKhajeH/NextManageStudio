@@ -25,25 +25,29 @@ public class ChangeProjectStatusCommandHandler(
 
         if (project == null)
         {
-            var msg = "پروژه‌ای با این شناسه یافت نشد";
-            await LogAsync(request.Id, msg, false, ct);
-            return Result.Failed(msg);
+            // APP-106: no activity-log row for a project that does not exist.
+            return Result.NotFound("پروژه‌ای با این شناسه یافت نشد");
         }
 
-        if (project.StatusId == request.StatusId)
-        {
-            var msg = "پروژه در همین وضعیت است";
-            await LogAsync(request.Id, msg, false, ct);
-            return Result.Failed(msg);
-        }
-
-        project.StatusId = request.StatusId;
-
-        var newStatusTitle = await uow.ProjectStatuses
+        var status = await uow.ProjectStatuses
             .Where(x => x.Id == request.StatusId)
-            .Select(x => x.Title)
-            .SingleAsync(ct);
-        
+            .SingleOrDefaultAsync(ct);
+        if (status == null)
+        {
+            return Result.NotFound("وضعیت انتخاب‌شده یافت نشد");
+        }
+
+        // APP-106: same-status, FailedFinished (needs a reason → /Project/Failed) and inactive targets are refused by
+        // the entity; leaving the failed state clears the failed fields.
+        var transitionError = project.ChangeStatus(status);
+        if (transitionError != null)
+        {
+            await LogAsync(request.Id, transitionError, false, ct);
+            return Result.Invalid(transitionError);
+        }
+
+        var newStatusTitle = status.Title;
+
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
         {
