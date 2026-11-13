@@ -218,6 +218,36 @@ internal sealed class UpdateScheduleCommandHandler(
             }
         }
 
+        // APP-202: the reminder moves with the schedule, in the same transaction and SaveChanges (was: changed after
+        // the commit and never saved, with the sign flipped so it fired AFTER the session; schedules without a
+        // reminder never got one).
+        if (isScheduleTimeChanged && !schedule.IsCanceled)
+        {
+            var d = persianDate.MiladiDate.Value;
+            var t = time ?? new TimeSpan(09, 00, 00);
+            var scheduleTime = new DateTime(d.Year, d.Month, d.Day, t.Hours, t.Minutes, t.Seconds);
+
+            var projectTypeIds = await uow.GetProjectTypeIdsAsync(request.Id, null, ct);
+            var notificationTemplate = await uow.ResolveNotificationTemplateAsync(NotificationTemplateKeys.ScheduleReminder, projectTypeIds, onlyActive: true, ct);
+            if (notificationTemplate != null)
+            {
+                var reminderNotif = await uow.NotificationSchedules
+                    .Where(x => x.EntityName == nameof(Schedule) && x.EntityId == request.Id)
+                    .FirstOrDefaultAsync(ct);
+                if (reminderNotif != null)
+                {
+                    reminderNotif.Reschedule(scheduleTime, notificationTemplate.SendHoursToEvent);
+                }
+                else
+                {
+                    uow.NotificationSchedules.Add(new NotificationSchedule(
+                        nameof(Schedule), schedule.Id,
+                        NotificationSchedule.ReminderTime(scheduleTime, notificationTemplate.SendHoursToEvent),
+                        notificationTemplate.Id));
+                }
+            }
+        }
+
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
             return result.Failed<long>();
@@ -227,25 +257,6 @@ internal sealed class UpdateScheduleCommandHandler(
 
         if (isScheduleTimeChanged)
         {
-            var d = persianDate.MiladiDate.Value;
-            var t = time ?? new TimeSpan(09, 00, 00);
-            #region Reminder
-            var reminderNotif = await uow.NotificationSchedules
-                .Where(x => x.EntityName == nameof(Schedule) && x.EntityId == request.Id)
-                .SingleOrDefaultAsync(ct);
-            if (reminderNotif != null)
-            {
-                var projectTypeIds = await uow.GetProjectTypeIdsAsync(request.Id, null, ct);
-                var notificationTemplate = await uow.ResolveNotificationTemplateAsync(NotificationTemplateKeys.ScheduleReminder, projectTypeIds, onlyActive: true, ct);
-
-                if (notificationTemplate != null)
-                {
-                    var scheduleTime = new DateTime(d.Year, d.Month, d.Day, t.Hours, t.Minutes, t.Seconds);
-                    reminderNotif.SendAt = scheduleTime.AddHours(notificationTemplate.SendHoursToEvent);
-                }
-            }
-            #endregion
-
             #region TimeChangeNotify
             var family = await uow.Families
                 .Where(x => x.Id == request.FamilyId)

@@ -542,12 +542,18 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 - **Linking to a project.** A new ProjectTime requires the schedule's hall and takes its location from `schedule.LocationId`, or else the hall's parent. Missing either returns `Invalid` (was `.Value` on a null → 500).
 - **Not done.** `CreateApointment` (online booking, no hall) has no shift model and was left as it is. No unit tests for the working-time rule: the test project has no in-memory or SQLite EF provider. Verified by build and suite (251).
 
-- [ ] **[APP-202]**: Rescheduling moves the reminder to AFTER the appointment, and the change is usually never saved
+- [x] **[APP-202]**: Rescheduling moves the reminder to AFTER the appointment, and the change is usually never saved
   - **Priority & Layer**: HIGH — Application
   - **Files & Lines**: `Studio.Application/Features/Schedules/Commands/UpdateSchedule/UpdateScheduleCommandHandler.cs` (L275-294); compare `Events/CreateScheduleEventHandler.cs` `GetNotificationScheduleAsync` L149
   - **Problem Analysis**: Creation sets `SendAt = scheduleTime.AddHours(SendHoursToEvent * -1)`; update sets `SendAt = scheduleTime.AddHours(notificationTemplate.SendHoursToEvent)` — sign flipped, so the reminder fires N hours after the session. The edit happens after `transaction.CommitAsync` and no `SaveChangesAsync` follows; it is only persisted by accident if the time-change event handler later saves a notification (SMS path active). Otherwise the reminder keeps the old time. A schedule that had no reminder (e.g. no time before) never gets one. Also `isScheduleTimeChanged` ignores `Duration` changes.
   - **Exact Refactoring Plan**: 1. Move reminder recalculation inside the transaction before the single `SaveChangesAsync`. 2. Put the `SendAt` calculation in one place (domain method on `NotificationSchedule`, e.g. `Reschedule(DateTime eventTime, int hoursBefore)`) used by create and update. 3. Create the reminder when missing. 4. Unit test: reminder after reschedule equals event time minus `SendHoursToEvent`.
   - **Web Forms Frontend Impact**: None (Internal refactor).
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- **One calculation.** `NotificationSchedule.ReminderTime(eventTime, hoursBefore)` (event time minus the hours) is now used by both `CreateScheduleEventHandler` and `UpdateSchedule`. The update path had the sign flipped, so the reminder fired after the session.
+- **`NotificationSchedule.Reschedule`** moves a reminder and clears `SentAt`, so a reminder already sent for the old time is sent again. A cancelled reminder stays where it is.
+- **`UpdateSchedule`** now recalculates the reminder inside the transaction, before the single `SaveChangesAsync`. Before, the change was made after the commit and never saved. It also creates the reminder when the schedule had none, unless the schedule is cancelled.
+- **Duration changes** still don't count as a time change. The reminder and the "time changed" SMS depend only on the start date and time.
+- **Tests:** `Schedules/ReminderTimeTests` (2). Suite: 253.
 
 - [ ] **[APP-203]**: Zero/negative durations and unparseable times skip the overlap check → double booking
   - **Priority & Layer**: HIGH — Application (validators)

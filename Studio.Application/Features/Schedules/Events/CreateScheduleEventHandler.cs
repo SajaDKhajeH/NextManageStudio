@@ -146,7 +146,7 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
             (
                 nameof(Schedule),
                 schedule.ScheduleId,
-                scheduleTime.AddHours(notificationTemplate.SendHoursToEvent * -1),
+                NotificationSchedule.ReminderTime(scheduleTime, notificationTemplate.SendHoursToEvent),
                 notificationTemplate.Id
             );
     }

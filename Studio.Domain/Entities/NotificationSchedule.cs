@@ -27,6 +27,21 @@ public class NotificationSchedule : BaseEntity
     public DateTime? CanceledTime { get; set; }
     public string CancelDesc { get; set; }
 
+    /// <summary>When a reminder for an event at <paramref name="eventTime"/> is sent: <paramref name="hoursBefore"/> earlier (APP-202).</summary>
+    public static DateTime ReminderTime(DateTime eventTime, int hoursBefore) => eventTime.AddHours(-hoursBefore);
+
+    /// <summary>
+    /// Moves the reminder to the event's new time (APP-202). A cancelled reminder stays cancelled; a reminder already
+    /// sent for the old time is sent again for the new one.
+    /// </summary>
+    public void Reschedule(DateTime eventTime, int hoursBefore)
+    {
+        if (Canceled)
+            return;
+        SendAt = ReminderTime(eventTime, hoursBefore);
+        SentAt = null;
+    }
+
     public void SetCancel(long canceledById)
     {
         Canceled = true;
