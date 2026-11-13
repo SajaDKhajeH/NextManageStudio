@@ -848,7 +848,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 - **Error mapping:** `StudioUnitOfWork.SaveChangesAsync` maps unique violations (SqlException 2601/2627) to `Result.Conflict` with a "duplicate" message and logs a warning. Before, they were a generic failure. This is the part of PERSIST-08 that PERSIST-05 needs.
 - **Tests:** opt-in `Integration/UniqueBusinessKeyIntegrationTests`; a duplicate Setting key is rolled back and returns `Conflict`. Integration 19/19, suite 293.
 
-- [ ] **[PERSIST-06]**: `usp_FamilyChild_LunarCalendar` applies `DAY()`/`MONTH()` to Shamsi strings and drops single-parent families
+- [x] **[PERSIST-06]**: `usp_FamilyChild_LunarCalendar` applies `DAY()`/`MONTH()` to Shamsi strings and drops single-parent families
   - **Priority & Layer**: HIGH (Needs confirmation) — Persistence (SQL)
   - **Files & Lines**: deployed definition in `Migrations/20250910084351_InitScripts.cs`, mirrored in `Studio.Infrastructure.Persistence/Scripts/Scripts.cs` L51-55, L68, L109-110, L157-160; caller `Readers/FamilyEventsReader.cs`
   - **Problem Analysis**: `@TodaySh`, `@NextNDaysSh` and `Child.BirthDate` are Shamsi strings (`1404/08/19`). `DAY(...)`/`MONTH(...)` implicitly convert them to a Gregorian date. Shamsi day 31 in months 2, 4 and 6 (e.g. `1403/02/31`) is not a valid Gregorian date, and the result also depends on `SET DATEFORMAT` and year range. A single child with such a birth date can make the whole procedure fail for the tenant. Needs confirmation: run it on a DB that has such a row. The final `SELECT` also uses `INNER JOIN` on both `mother` and `father`, so families missing either parent never get birthday or month-anniversary events. Tenant predicates are present on the Child CTEs, which is correct.
@@ -858,6 +858,17 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     3. Change the parent joins to `LEFT JOIN` and handle a NULL mobile.
     4. Ship this as a new migration (`ALTER PROCEDURE`). Never edit `InitScripts`.
   - **Web Forms Frontend Impact**: None (Internal refactor). More events appear for single-parent families.
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- **Reproduced on the local DB.** With `@TodaySh='1405/02/31'`, the procedure failed: "Conversion failed when converting date and/or time from character string" (Msg 241).
+- **Fix: new migration `20261113072240_FixLunarCalendarShamsiParts`.** It uses `CREATE OR ALTER`, so `InitScripts` stays untouched, and `Down` restores the old definition.
+  - **Date parts:** the Shamsi day and month come from string positions with `TRY_CONVERT(INT, SUBSTRING(...))`, for the parameters and in `ORDER BY` (which also used `DAY()` on the Shamsi string). Before, `DAY()`/`MONTH()` converted the string as a Gregorian date.
+  - **Malformed dates:** child birth dates must match `yyyy/MM/dd` (`LIKE`).
+  - **Parents:** both parents are now `LEFT JOIN`ed. A family is kept when at least one parent exists; a missing parent gives ids `0` and empty names, which the non-nullable DTO needs. Before, single-parent families got no events.
+  - **Also fixed, same procedure:**
+    - A birthday window inside one month matched every earlier day of that month.
+    - A month-anniversary window crossing a month end (28 → 04) matched nothing.
+- **Verified:** after migrating, the same call returns rows, and a single-parent family now appears.
+- **Tests:** opt-in `Integration/LunarCalendarProcedureIntegrationTests` (2 windows). Integration 21/21, suite 295.
 
 ### Infrastructure
 
