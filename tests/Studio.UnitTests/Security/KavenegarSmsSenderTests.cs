@@ -91,7 +91,7 @@ public class KavenegarSmsSenderTests
     }
 
     [Theory]
-    [InlineData("09132391801", "0912****567")]
+    [InlineData("09132391801", "0913****801")]
     [InlineData("123", "***")]
     [InlineData(null, "***")]
     public void Phone_numbers_are_masked_in_logs(string? mobile, string expected)

@@ -7,9 +7,9 @@ public class MobileNormalizationTests
 {
     [Theory]
     [InlineData("09132391801", "09132391801")]
-    [InlineData("9121234567", "09132391801")]
-    [InlineData("+989121234567", "09132391801")]
-    [InlineData("00989121234567", "09132391801")]
+    [InlineData("9132391801", "09132391801")]
+    [InlineData("+989132391801", "09132391801")]
+    [InlineData("00989132391801", "09132391801")]
     [InlineData("  09132391801 ", "09132391801")]
     public void Accepted_forms_normalize_to_09(string input, string expected)
         => Assert.Equal(expected, input.NormalizeMobile());
