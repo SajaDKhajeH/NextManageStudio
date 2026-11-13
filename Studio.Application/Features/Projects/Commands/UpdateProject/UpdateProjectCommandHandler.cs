@@ -146,12 +146,8 @@ public class UpdateProjectCommandHandler(
                 teamUserRoles,
                 isToman);
             
-            // APP-100: iterate a copy — removing from the tracked collection while enumerating it threw
-            // "Collection was modified" on every edit that deleted a time.
-            foreach (var oldTime in project.ProjectTimes.Where(o => newTimes.All(n => n.Id != o.Id)).ToList())
-            {
-                project.ProjectTimes.Remove(oldTime);
-            }
+            // APP-100: removing while enumerating the tracked collection threw "Collection was modified".
+            ProjectTimeSync.RemoveMissing(project.ProjectTimes, newTimes);
             foreach (var newTime in newTimes)
             {
                 if (newTime.Id == 0)
