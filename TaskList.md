@@ -466,7 +466,7 @@ IDs: `SEC-*` security (suffix letter = area where found: A core/auth, D domain, 
   - **Web Forms Frontend Impact**: None (new conflict messages only in the edge cases).
   - **Status**: ✅ **Resolved 2026-11-13.** Linking a schedule to a project is now serialized and validated. New `Projects/Commands/Shared/ScheduleProjectLock.For(tenantId, shamsiDate)` names one `sp_getapplock` per tenant and day, which both create paths take inside their transaction. `CreateProject.PersistAsync` takes the lock, then re-reads the schedule and refuses it before anything is written: `Conflict` if it already has a project, `Invalid` if it was cancelled or belongs to another family. `CreateProjectsForDaySchedules` takes the same lock and re-checks which candidates are still free (`ProjectId == null && !IsCanceled`, a no-tracking scalar re-query). It skips schedules that were linked meanwhile, and returns `Conflict` if none are left. No unique index on `Schedule.ProjectId`: a project may own several schedules, one per session. Verified by build and the existing suite (247 green). The lock primitive itself is covered by earlier integration work; no new automated race test.
 
-- [ ] **[APP-105]**: `CreateProjectsForDaySchedules`: manual transaction rolls back after commit, leaks `ex.Message`, and runs N+1 queries per schedule
+- [x] **[APP-105]**: `CreateProjectsForDaySchedules`: manual transaction rolls back after commit, leaks `ex.Message`, and runs N+1 queries per schedule
   - **Priority & Layer**: HIGH — Application (transaction / perf)
   - **Files & Lines**: `CreateProjectsForDaySchedulesCommand.cs` `Handle` lines 80-210
   - **Problem Analysis**: (a) Domain events are dispatched inside the same `try` after `CommitAsync`. If a handler throws (see APP-111), the `catch` calls `RollbackAsync` on a committed transaction, which throws again. Otherwise the user gets `Result.Failed(ex.Message)` although the projects were created, and raw exception text reaches the client (CLAUDE.md: "Never return exception.Message"; "Exceptions … converted … by a single global IExceptionHandler"). (b) It uses `BeginTransactionAsync` plus two `SaveChangesAsync` per schedule instead of `ExecuteInTransactionAsync` (drift from CreateProject / CRIT-07). (c) For every schedule, the shift list (`StudioWorkDays…SelectMany(Shifts)`) and `DataPermissions` are queried again, and `hasShiftToday` duplicates the same query. (d) After commit, `uow.Projects.Where(projectIds…)` re-queries entities that are already tracked.
@@ -476,6 +476,15 @@ IDs: `SEC-*` security (suffix letter = area where found: A core/auth, D domain, 
     3. Dispatch events after the transaction call returns, outside any rollback path, using the in-memory project list.
     4. Remove the `try/catch(Exception)`; let the global handler deal with infrastructure failures.
   - **Web Forms Frontend Impact**: None.
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- `Handle` now runs `uow.ExecuteInTransactionAsync` with a single `SaveChangesAsync`, and the APP-104 day lock plus re-check run inside it.
+- Projects are linked through navigations: `schedule.Project`, `deposit.Project`, and also `ProjectTime.Schedule`, as CreateProject does.
+- The `try/catch(Exception)`, the rollback after commit and the `ex.Message` leak are gone; infrastructure failures go to the global handler.
+- Events are dispatched after the commit, from the in-memory projects, so there is no re-query.
+- The day's shifts (with staff) are loaded once (`AsNoTracking`), replacing `hasShiftToday` and the per-schedule query.
+- The SEC-P03 project-type access check now runs once for the batch's distinct `PhotoTopicId`s, before the transaction.
+
+Verified by build and the suite (247 green). The opt-in integration DB was not used here.
 
 - [ ] **[APP-106]**: Project status state machine is inconsistent across `FailedProject` and `ChangeProjectStatus`
   - **Priority & Layer**: HIGH — Application / Domain (business rule)
