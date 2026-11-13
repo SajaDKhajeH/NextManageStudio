@@ -71,11 +71,20 @@ public class OnlineBookingIntegrationTests
             var uow = new StudioUnitOfWork(db, NullLogger<StudioUnitOfWork>.Instance);
             var handler = new CreateApointmentHandler(uow, tenant, new NoEvents());
 
+            // APP-203: online bookings respect the tenant's work hours and slot interval — book at the start of the
+            // working day for one interval.
+            var workStart = await ScalarAsync<string>(
+                "SELECT TOP 1 [Value] FROM base.Setting WHERE TenantId = @t AND [Key] = N'WorkStartTime'", ("@t", tenantId));
+            var interval = await ScalarAsync<string>(
+                "SELECT TOP 1 [Value] FROM base.Setting WHERE TenantId = @t AND [Key] = N'SlotIntervalMinutes'", ("@t", tenantId));
+            var start = TimeSpan.TryParse(workStart, out var ws) ? ws : new TimeSpan(10, 0, 0);
+            var duration = int.TryParse(interval, out var iv) && iv > 0 ? iv : 60;
+
             var result = await handler.Handle(new CreateApointmentCommand
             {
                 Date = "1410/12/28",                  // far future, outside real bookings
-                Time = new TimeSpan(5, 17, 0),
-                Duration = 1,
+                Time = start,
+                Duration = duration,
                 Title = "SEC-S01 integration test",
                 Mobile = mobile,
                 DepositPrice = 987_654_321

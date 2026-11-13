@@ -104,7 +104,8 @@ public class CustomerPanelPaymentIntegrationTests
             new DbContextOptionsBuilder<StudioDbContext>().UseSqlServer(ConnectionString).Options,
             TestStudioDbContext.NoUserService, tenant);
         var uow = new StudioUnitOfWork(db, NullLogger<StudioUnitOfWork>.Instance);
-        var handler = new OnlinePaymentSetResultCommandHandler(new NoEvents(), tenant, gateway, uow);
+        var handler = new OnlinePaymentSetResultCommandHandler(new NoEvents(), tenant, gateway, uow,
+            NullLogger<OnlinePaymentSetResultCommandHandler>.Instance);
         return await handler.Handle(new OnlinePaymentSetResultCommand { Transaction = guid.ToString() }, default);
     }
 

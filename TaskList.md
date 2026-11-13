@@ -684,7 +684,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 - `ProjectId` is documented as fixed at creation, so it is still ignored on update.
 - Tests: `Invoices/InvoiceChangeFamilyTests` (2). Suite: 288.
 
-- [ ] **[APP-306]**: Payment initiation is check-then-act, so the same debt can be paid twice through parallel sessions
+- [x] **[APP-306]**: Payment initiation is check-then-act, so the same debt can be paid twice through parallel sessions
   - **Priority & Layer**: HIGH — Application (Transactions)
   - **Files & Lines**: `Transactions/Commands/CreateOnlinePayment/CreateOnlinePaymentCommandHandler.cs` L83-90 (`isPaid` per short URL, no lock); `CustomerCreateOnlinePayment/CustomerCreateOnlinePaymentCommandHandler.cs` L78-87 (`isPaid = false` TODO stub); `OnlinePaymentSetResult/OnlinePaymentSetResultCommandHandler.cs` (never re-checks whether the short URL / debt is already settled)
   - **Problem Analysis**: Each call to `PaymentGateway/Create` with the same token opens a new `OnlinePayment` and gateway session. The only guard is "a verified payment already exists for this short URL", which is checked before the gateway redirect and never again at verify time. Two tabs or a double-click give two open sessions, both can be paid, and both are credited (`BesPrice = Price`), so the customer is charged twice. The customer-panel flow has no guard at all (`isPaid` hard-coded `false`). Each session uses the full current `DebitPrice`, so paying in two tabs doubles the payment.
@@ -693,6 +693,15 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     2. At verify (inside the APP-301 lock), if the short URL already has a verified payment, or the family debt is already ≤ 0, still record the money: a verified gateway payment must be credited. Flag the row as overpayment (`NeedsRefund`) and alert staff.
     3. Implement the customer `isPaid` check (pending/verified sessions for the family within N minutes).
   - **Web Forms Frontend Impact**: None (Internal refactor); the second click returns a "payment already in progress" message on `r.aspx` / CustomerPanel.
+  - **Status**: ✅ **Resolved 2026-11-13.** New `Transactions/OnlinePaymentGuard`.
+- **Begin:** both begin handlers (`CreateOnlinePayment` for short links, `CustomerCreateOnlinePayment` for the customer panel) now run check plus begin in `ExecuteInTransactionAsync`, under `sp_getapplock("online-payment-family:{tenant}:{family}")`. The gateway call is included, so a parallel request sees the new session's authority.
+- **Refusal:** begin returns `Conflict` ("a payment is in progress") while the family has a session that reached the gateway (`Authority != null`) and is not verified, within a 3-minute window. The window is short so a customer who closed the gateway page can retry soon.
+- **Customer panel:** the `isPaid = false` TODO is replaced. The debt is re-read under the lock, and `≤ 0` → "already paid".
+- **Verify:** a verified payment is always credited, since the money was received. If the same short link already has another verified payment, a `LogWarning` "Possible double payment" with payment, family and short-link ids flags it for staff.
+- **Not done:** no `NeedsRefund` column or staff UI. The structured log warning is the alert.
+- **Tests and fixtures:** the integration test constructor now passes a logger. The `OnlineBookingIntegrationTests` fixture now books inside the tenant's work hours, because APP-203 applies them to online bookings.
+- **Verified:** suite 288 and integration tests 14/14 on the local SQL Server.
+- **Frontend impact:** a second click or tab within 3 minutes gets the "payment in progress" message.
 
 ### Application — Notifications, Templates, ShortUrl, Tags, Tracks, BasicInfo, Dashboard
 

@@ -1,4 +1,5 @@
-﻿using Studio.Application.Common.Interfaces;
+﻿using Microsoft.Extensions.Logging;
+using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Transactions.Events;
 using Studio.Domain.Entities;
 using Studio.Domain.Events;
@@ -23,7 +24,8 @@ public class OnlinePaymentSetResultCommandHandler(
         IDomainEventDispatcher domainEventDispatcher,
 ICurrentTenantService currentTenantService,
 IPaymentGatewaySelector paymentGatewaySelector,
-IStudioUnitOfWork uow
+IStudioUnitOfWork uow,
+ILogger<OnlinePaymentSetResultCommandHandler> logger
 ) : IRequestHandler<OnlinePaymentSetResultCommand, Result<OnlinePaymentSetResultDto>>
 {
     private const string LedgerDelayedMessage =
@@ -116,6 +118,16 @@ IStudioUnitOfWork uow
             if (!paymentGatewayResult.Data.FinalSuccess)
             {
                 return Result<OnlinePaymentSetResultDto>.Ok(SetData(onlinePayment, paymentGatewayResult.Data.FinalMessage, false));
+            }
+
+            // APP-306: money the gateway confirmed is always credited; a second verified payment for the same link is
+            // flagged for staff (refund/settlement) instead of being dropped.
+            if (onlinePayment.ShortUrlId.HasValue && await uow.OnlinePayments.AnyAsync(x =>
+                    x.ShortUrlId == onlinePayment.ShortUrlId && x.Id != onlinePayment.Id && x.VerifiedSuccess, tct))
+            {
+                logger.LogWarning(
+                    "Possible double payment: online payment {OnlinePaymentId} of family {FamilyId} was verified although short URL {ShortUrlId} already has a verified payment",
+                    onlinePayment.Id, onlinePayment.FamilyId, onlinePayment.ShortUrlId);
             }
 
             credited = await CreditAsync(onlinePayment, tct);
