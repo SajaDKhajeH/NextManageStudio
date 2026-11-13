@@ -143,138 +143,165 @@ public class CreatePaymentNotificationHandler(
             .Select(x => x.Value)
             .SingleOrDefaultAsync(ct)) == "1";
 
-        if (request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
+        // APP-400: one transaction; for a deposit link, under a per-schedule lock so a double click cannot send two
+        // links and two sets of reminders/expiries (the "already sent" check is repeated under the lock). The SMS is
+        // sent inside the transaction — a later database failure would leave an SMS whose link was rolled back; the
+        // outbox (MAJ-02) removes that window.
+        return await uow.ExecuteInTransactionAsync<Result>(async ct =>
         {
-            var paidRow = await uow.Transactions
-                .Where(x => x.ScheduleId == scheduleId)
-                .Where(x => x.PayRegard == PayRegards.ScheduleDeposit)
-                .Select(x => new { x.Date })
-                .FirstOrDefaultAsync(ct);
-
-            if (paidRow != null)
+            if (request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
             {
-                return Result<List<Result>>.Failed($"برای این نوبت در تاریخ {paidRow.Date} بیعانه پرداخت شده");
+                await uow.AcquireExclusiveLockAsync($"deposit-link:{tenantId}:{scheduleId}", ct);
             }
 
-            var now = DateTime.Now;
-            var hasActiveUrl = await uow.ShortUrls
-                .Where(x => x.ShortUrlType == ShortUrlTypes.ScheduleDeposit)
-                .Where(x => x.TypeEntityId == scheduleId)
-                .Where(x => x.IsActive)
-                .Where(x => x.ExpiresAt == null || x.ExpiresAt > now)
-                .AnyAsync(ct);
-
-            if (hasActiveUrl)
+            if (request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
             {
-                return Result<List<Result>>.Failed("لینک پرداخت بیعانه قبلا برای این مشتری ارسال شده");
+                var paidRow = await uow.Transactions
+                    .Where(x => x.ScheduleId == scheduleId)
+                    .Where(x => x.PayRegard == PayRegards.ScheduleDeposit)
+                    .Select(x => new { x.Date })
+                    .FirstOrDefaultAsync(ct);
+
+                if (paidRow != null)
+                {
+                    return Result<List<Result>>.Failed($"برای این نوبت در تاریخ {paidRow.Date} بیعانه پرداخت شده");
+                }
+
+                var now = DateTime.Now;
+                var hasActiveUrl = await uow.ShortUrls
+                    .Where(x => x.ShortUrlType == ShortUrlTypes.ScheduleDeposit)
+                    .Where(x => x.TypeEntityId == scheduleId)
+                    .Where(x => x.IsActive)
+                    .Where(x => x.ExpiresAt == null || x.ExpiresAt > now)
+                    .AnyAsync(ct);
+
+                if (hasActiveUrl)
+                {
+                    return Result<List<Result>>.Failed("لینک پرداخت بیعانه قبلا برای این مشتری ارسال شده");
+                }
             }
-        }
-        DateOnly remindDateOnly = default;
-        string remindTime = default;
-        DateOnly expireDateOnly = default;
-        string expireTime = default;
-        if (request.SendRemindSms && request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
-        {
-            var remindDate = new PersianDate(request.RemindDate);
-            if (!remindDate.HasDate || !remindDate.IsValidDate)
+            DateOnly remindDateOnly = default;
+            string remindTime = default;
+            DateOnly expireDateOnly = default;
+            string expireTime = default;
+            if (request.SendRemindSms && request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
             {
-                return Result<List<Result>>.Failed("تاریخ یادآوری معتبر نیست!");
-            }
-            remindDateOnly = DateOnly.FromDateTime(remindDate.MiladiDate.Value);
-            remindTime = request.RemindTime.ToEnglishNumber();
-            var remindDateTime = remindDateOnly.ToDateTime(TimeOnly.Parse(remindTime));
+                var remindDate = new PersianDate(request.RemindDate);
+                if (!remindDate.HasDate || !remindDate.IsValidDate)
+                {
+                    return Result<List<Result>>.Failed("تاریخ یادآوری معتبر نیست!");
+                }
+                remindDateOnly = DateOnly.FromDateTime(remindDate.MiladiDate.Value);
+                remindTime = request.RemindTime.ToEnglishNumber();
+                var remindDateTime = remindDateOnly.ToDateTime(TimeOnly.Parse(remindTime));
 
-            var expireDate = new PersianDate(request.ExpireDate);
-            if (!expireDate.HasDate || !expireDate.IsValidDate)
+                var expireDate = new PersianDate(request.ExpireDate);
+                if (!expireDate.HasDate || !expireDate.IsValidDate)
+                {
+                    return Result<List<Result>>.Failed("تاریخ لغو معتبر نیست!");
+                }
+
+                expireDateOnly = DateOnly.FromDateTime(expireDate.MiladiDate.Value);
+                expireTime = request.ExpireTime.ToEnglishNumber();
+                var expireDateTime = expireDateOnly.ToDateTime(TimeOnly.Parse(expireTime));
+
+                if (expireDateTime < remindDateTime)
+                {
+                    return Result<List<Result>>.Failed("تاریخ و ساعت لغو نباید کوچکتر از تایم یادآوری باشد!");
+                }
+            }
+
+            var shortUrlPaymentInfo = new ShortUrlPaymentInfo
             {
-                return Result<List<Result>>.Failed("تاریخ لغو معتبر نیست!");
-            }
-
-            expireDateOnly = DateOnly.FromDateTime(expireDate.MiladiDate.Value);
-            expireTime = request.ExpireTime.ToEnglishNumber();
-            var expireDateTime = expireDateOnly.ToDateTime(TimeOnly.Parse(expireTime));
-
-            if (expireDateTime < remindDateTime)
+                IsToman = isToman,
+                FamilyId = familyId,
+                InvoiceId = request.InvoiceId,
+                Price = request.Price,
+                ProjectId = projectId <= 0 ? null : projectId,
+                AcceptRulesBeforePay = request.AcceptRulesBeforePay,
+                ShortUrlPaymentType = request.ShortUrlPaymentType,
+                ScheduleId = scheduleId <= 0 ? null : scheduleId
+            };
+            string text = request.Text;
+            if (shortUrlPaymentInfo.ScheduleId.HasValue)
             {
-                return Result<List<Result>>.Failed("تاریخ و ساعت لغو نباید کوچکتر از تایم یادآوری باشد!");
+                var schedule = await uow.Schedules
+                    .Where(x => x.Id == shortUrlPaymentInfo.ScheduleId)
+                    .Select(x => new { x.Date, x.Time })
+                    .SingleOrDefaultAsync(ct);
+
+                if (schedule != null)
+                {
+                    text = PayUrl.GenerateSchedulePayUrlText(
+                        text,
+                        schedule.Date,
+                        schedule.Time?.ToTime()
+                        );
+                }
             }
-        }
 
-        var shortUrlPaymentInfo = new ShortUrlPaymentInfo
-        {
-            IsToman = isToman,
-            FamilyId = familyId,
-            InvoiceId = request.InvoiceId,
-            Price = request.Price,
-            ProjectId = projectId <= 0 ? null : projectId,
-            AcceptRulesBeforePay = request.AcceptRulesBeforePay,
-            ShortUrlPaymentType = request.ShortUrlPaymentType,
-            ScheduleId = scheduleId <= 0 ? null : scheduleId
-        };
-        string text = request.Text;
-        if (shortUrlPaymentInfo.ScheduleId.HasValue)
-        {
-            var schedule = await uow.Schedules
-                .Where(x => x.Id == shortUrlPaymentInfo.ScheduleId)
-                .Select(x => new { x.Date, x.Time })
-                .SingleOrDefaultAsync(ct);
-
-            if (schedule != null)
-            {
-                text = PayUrl.GenerateSchedulePayUrlText(
-                    text,
-                    schedule.Date,
-                    schedule.Time?.ToTime()
-                    );
-            }
-        }
-
-        var res = await sendNotificationService.SendAllAsync(
-            familyIds.ToArray(),
-            request.SendToMother,
-            request.SendToFather,
-            text,
-            request.Price,
-            request.ScheduleId,
-            shortUrlPaymentInfo,
-            ct);
-
-        if (request.SendRemindSms && request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
-        {
-            var reminders = await GetNotificationDepositPaymentReminderAsync(
-                request.SendToFather,
+            var res = await sendNotificationService.SendAllAsync(
+                familyIds.ToArray(),
                 request.SendToMother,
+                request.SendToFather,
+                text,
+                request.Price,
+                request.ScheduleId,
                 shortUrlPaymentInfo,
-                remindDateOnly,
-                remindTime,
-                request.RemindNotifText,
                 ct);
 
-            if (reminders != null)
-                uow.NotificationSchedules.AddRange(reminders);
-
-            var expires = await GetNotificationDepositPaymentExpireAsync(
-                request.SendToFather,
-                request.SendToMother,
-                shortUrlPaymentInfo,
-                expireDateOnly,
-                expireTime,
-                request.ExpireNotifText,
-                ct);
-
-            if (expires != null)
-                uow.NotificationSchedules.AddRange(expires);
-        }
-
-        await uow.SaveChangesAsync(ct);
-
-        return Result<List<Result>>.Ok(new List<Result>()
-        {
-            new Result
+            // APP-400: no recipient → failure; every send failed → failure (rolled back: no live link, no auto-cancel).
+            if (!res.Success)
             {
-                Message = "پیام ها به صف ارسال اضافه شدند.",
+                return res;
             }
-        });
+            var reached = res.Data.OfType<PersonSendResult>().Where(x => x.Success).ToList();
+            if (reached.Count == 0)
+            {
+                return Result.Failed(string.Join(" ", res.Data.Select(x => x.Message)));
+            }
+
+            if (request.SendRemindSms && request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
+            {
+                // Only for recipients who got the link — an expiry for someone never reached would auto-cancel the booking.
+                var reminders = await GetNotificationDepositPaymentReminderAsync(
+                    request.SendToFather,
+                    request.SendToMother,
+                    shortUrlPaymentInfo,
+                    remindDateOnly,
+                    remindTime,
+                    request.RemindNotifText,
+                    reached,
+                    ct);
+
+                if (reminders != null)
+                    uow.NotificationSchedules.AddRange(reminders);
+
+                var expires = await GetNotificationDepositPaymentExpireAsync(
+                    request.SendToFather,
+                    request.SendToMother,
+                    shortUrlPaymentInfo,
+                    expireDateOnly,
+                    expireTime,
+                    request.ExpireNotifText,
+                    reached,
+                    ct);
+
+                if (expires != null)
+                    uow.NotificationSchedules.AddRange(expires);
+            }
+
+            // APP-400: the result of this save was discarded.
+            var saved = await uow.SaveChangesAsync(ct);
+            if (!saved.Success)
+            {
+                return saved;
+            }
+
+            var messages = new List<Result> { new() { Message = "پیام ها به صف ارسال اضافه شدند." } };
+            messages.AddRange(res.Data.Where(x => !x.Success));
+            return Result<List<Result>>.Ok(messages);
+        }, ct);
     }
     private async Task<List<NotificationSchedule>> GetNotificationDepositPaymentReminderAsync(
         bool sendToFather,
@@ -283,6 +310,7 @@ public class CreatePaymentNotificationHandler(
         DateOnly remindDate,
         string remindTime,
         string notifyText,
+        IReadOnlyCollection<PersonSendResult> reached,
         CancellationToken ct)
     {
         var projectTypeIds = await uow.GetProjectTypeIdsAsync(
@@ -347,15 +375,11 @@ public class CreatePaymentNotificationHandler(
 
         foreach (var person in persons)
         {
-            shortUrlPaymentInfo.PersonId = person.Id;
-            var shortUrlType = shortUrlPaymentInfo.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit ?
-                ShortUrlTypes.ScheduleDeposit :
-                ShortUrlTypes.Payment;
-
-            var url = await shortUrlRepo.GenerateUrlAsync(shortUrlPaymentInfo,
-                shortUrlType,
-                shortUrlPaymentInfo.ScheduleId,
-                ct);
+            // APP-400: the reminder repeats the link this person already received (was: a new active payment link per
+            // reminder — 2–4 live links per booking); recipients the first SMS did not reach get no reminder.
+            var url = reached.FirstOrDefault(x => x.PersonId == person.Id)?.Url;
+            if (url == null)
+                continue;
 
             var money = new IranianMoney(shortUrlPaymentInfo.Price, shortUrlPaymentInfo.IsToman);
 
@@ -388,6 +412,7 @@ public class CreatePaymentNotificationHandler(
     DateOnly expireDate,
     string expireTime,
     string notifyText,
+    IReadOnlyCollection<PersonSendResult> reached,
     CancellationToken ct)
     {
         var projectTypeIds = await uow.GetProjectTypeIdsAsync(
@@ -449,7 +474,7 @@ public class CreatePaymentNotificationHandler(
 
         var expireDateTime = expireDate.ToDateTime(TimeOnly.Parse(expireTime));
 
-        foreach (var person in persons)
+        foreach (var person in persons.Where(p => reached.Any(r => r.PersonId == p.Id)))
         {
             schedules.Add(new NotificationSchedule
         (

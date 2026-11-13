@@ -705,7 +705,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 
 ### Application — Notifications, Templates, ShortUrl, Tags, Tracks, BasicInfo, Dashboard
 
-- [ ] **[APP-400]**: `CreatePaymentNotification` ignores the send result and the final save result, so it schedules automatic cancellation of an appointment whose deposit link never reached the customer
+- [x] **[APP-400]**: `CreatePaymentNotification` ignores the send result and the final save result, so it schedules automatic cancellation of an appointment whose deposit link never reached the customer
   - **Priority & Layer**: HIGH — Application (Notification)
   - **Files & Lines**: `Features/Notification/Commands/CreatePaymentNotification/CreatePaymentNotificationHandler.cs` — `Handle` lines 146-170 (duplicate guard), 232-240 (`res` from `SendAllAsync` never checked), 242-269 (reminder and expiry schedules added, `SaveChangesAsync` result discarded), 279-383 (`GetNotificationDepositPaymentReminderAsync` creates another short URL per person); `Features/Families/Services/SendNotificationService.cs:89-165`
   - **Problem Analysis**:
@@ -720,6 +720,17 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     3. Restructure the handler: under `uow.AcquireExclusiveLockAsync($"deposit-link:{scheduleId}")` inside `ExecuteInTransactionAsync`, re-check `hasActiveUrl`, insert the ShortUrls, the `Notification` rows (status pending) and the `NotificationSchedule`s, then commit **once**. Send the SMS after commit, either inline (then update the status) or, better, let the worker pick up pending notifications (outbox, MAJ-02).
     4. Reuse the URL that was generated for the person's first SMS in the reminder text instead of generating a new token.
   - **Web Forms Frontend Impact**: None (Internal refactor). Failures now return `success:false` with a message, which the frontend already handles.
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- **One transaction.** `CreatePaymentNotificationHandler` now runs in a single `ExecuteInTransactionAsync`. For a deposit link it also holds `sp_getapplock("deposit-link:{tenant}:{schedule}")`, and the "already paid" and "link already sent" checks run under that lock. A double click therefore sends one link, with one set of reminders and expiries.
+- **Send outcome is checked.**
+  - If `SendAllAsync` fails (for example, no recipient), the handler returns that failure.
+  - If every per-person send failed, it returns `Failed` with their messages. Everything is rolled back: no live link, no automatic cancellation.
+  - Reminder and expiry schedules are created only for recipients the first SMS actually reached. Before, an expiry for an unreached customer cancelled the booking.
+- **Final save result.** The result of the final `SaveChangesAsync` is checked and returned on failure; it used to be discarded.
+- **Link reuse.** The reminder repeats the link the person already received. Before, every reminder created a new active `ScheduleDeposit` link.
+- **Per-recipient results.** `SendNotificationService` returns `PersonSendResult` (`PersonId`, `Url`) per recipient. The type is still `Result`, so the bulk `CreateNotification` caller is unchanged. Partial failures are added to the OK message list.
+- **Known window.** The SMS is still sent inside the transaction. A database failure after sending would roll back the link in that SMS. The outbox (MAJ-02) removes this window.
+- **Verification.** Build and suite: 288 tests.
 
 - [ ] **[APP-401]**: Bulk `CreateNotification` sends synchronously inside the HTTP request, has no recipient cap or idempotency, and reports "queued" even when everything failed
   - **Priority & Layer**: HIGH — Application (Notification / Families service)
