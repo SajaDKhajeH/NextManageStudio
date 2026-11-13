@@ -1,4 +1,5 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Projects.Commands.Shared;
 using Studio.Application.Features.Projects.Events;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
@@ -82,6 +83,21 @@ public class CreateProjectsForDaySchedulesHandler(
 
         try
         {
+            // APP-104: serialize with other batches and with CreateProject for this day, then keep only the schedules
+            // that are still free. (Scalar projection: a tracked re-query would return the stale instances.)
+            await uow.AcquireExclusiveLockAsync(ScheduleProjectLock.For(schedulesWithoutProject[0].TenantId, shamsiDate), ct);
+            var candidateIds = schedulesWithoutProject.Select(x => x.Id).ToList();
+            var stillFreeIds = (await uow.Schedules.AsNoTracking()
+                .Where(x => candidateIds.Contains(x.Id) && x.ProjectId == null && !x.IsCanceled)
+                .Select(x => x.Id)
+                .ToListAsync(ct)).ToHashSet();
+            schedulesWithoutProject = schedulesWithoutProject.Where(x => stillFreeIds.Contains(x.Id)).ToList();
+            if (schedulesWithoutProject.Count == 0)
+            {
+                await transaction.RollbackAsync(ct);
+                return Result<string>.Conflict("نوبت‌های این روز همزمان به پروژه متصل شدند؛ لطفاً صفحه را بارگذاری مجدد کنید.");
+            }
+
             foreach (var schedule in schedulesWithoutProject)
             {
 

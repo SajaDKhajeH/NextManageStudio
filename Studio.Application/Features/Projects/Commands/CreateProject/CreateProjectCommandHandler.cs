@@ -131,6 +131,31 @@ public class CreateProjectCommandHandler(
 
     private async Task<Result<long>> PersistAsync(Project project, long? scheduleId, CancellationToken ct)
     {
+        if (scheduleId.HasValue)
+        {
+            // APP-104: linking a schedule is check-then-act; serialize it with the day batch (same lock name) and
+            // validate the schedule before anything is written.
+            var target = await uow.Schedules.AsNoTracking()
+                .Where(x => x.Id == scheduleId.Value)
+                .Select(x => new { x.TenantId, x.Date })
+                .SingleOrDefaultAsync(ct);
+            if (target is null)
+                return Result<long>.NotFound("نوبت انتخاب‌شده یافت نشد!");
+
+            await uow.AcquireExclusiveLockAsync(ScheduleProjectLock.For(target.TenantId, target.Date), ct);
+
+            var state = await uow.Schedules.AsNoTracking()
+                .Where(x => x.Id == scheduleId.Value)
+                .Select(x => new { x.ProjectId, x.IsCanceled, x.FamilyId })
+                .SingleAsync(ct);
+            if (state.ProjectId != null)
+                return Result<long>.Conflict("برای این نوبت قبلاً پروژه ثبت شده است");
+            if (state.IsCanceled)
+                return Result<long>.Invalid("نوبت انتخاب‌شده لغو شده است");
+            if (state.FamilyId != project.FamilyId)
+                return Result<long>.Invalid("نوبت انتخاب‌شده متعلق به این خانواده نیست");
+        }
+
         uow.Projects.Add(project);
 
         // First save generates project.Id (needed by the schedule/deposit links below).
