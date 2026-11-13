@@ -889,7 +889,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 - **Migration.** `20261113072630_NotificationScheduleFailCount` adds `FailCount` (default 0) and `LastError` to `NotificationSchedule`; it is applied to the local DB.
 - **Verification.** Build and suite (295) only. The worker is disabled in DEBUG (`#if DEBUG return`), so it was not run live.
 
-- [ ] **[INFRA-02]**: Tenant Excel export always throws when any project has a time; the frontend hides the failure as "already exported today"
+- [x] **[INFRA-02]**: Tenant Excel export always throws when any project has a time; the frontend hides the failure as "already exported today"
   - **Priority & Layer**: HIGH — Infrastructure (Export) / Api
   - **Files & Lines**: `Studio.Infrastructure/Services/Export/ExcelExportService.cs` `AddProjectsSheetAsync` L171-191; `Studio.Domain/Entities/Projects/ProjectTime.cs` (`Staffs`, `Photos` have no initializer); frontend `MasPage.Master` L3311-3325
   - **Problem Analysis**: The query includes `ProjectTimes` but not `ProjectTimes.Photos`/`Staffs`, and those collections are null when not loaded. `p.ProjectTimes.SelectMany(x => x.Photos)` therefore throws `ArgumentNullException` for any tenant with at least one project time, so `TenantController.ExportData` returns 500 every time. The frontend error callback always shows "شما امروز یکبار خروجی گرفته‌اید", so users believe a backup exists when none was made. The computed `files`/`beneficiaries` are not even used, since the cell writes are commented out (TODO).
@@ -898,6 +898,11 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     2. Add a unit test with a project that has a time.
     3. Frontend: show the server message or status instead of the hard-coded text. That needs a coordinated change and is noted here only.
   - **Web Forms Frontend Impact**: None (Internal refactor). The existing download flow starts working.
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- **Cause.** `AddProjectsSheetAsync` computed `files` and `beneficiaries` with `SelectMany(Photos)` and `SelectMany(Staffs)` on collections that were never loaded (null). The export threw `ArgumentNullException` for any tenant with a project time. The results were never used anyway, since their cell writes were commented out.
+- **Fix.** I removed that computation and the always-empty columns 10–15. Each project now gets one row. The query is `AsNoTracking`, and the start dates are ordered and null-safe.
+- **Test.** Opt-in `Integration/TenantExportIntegrationTests` runs the full workbook against the local DB. It fails on the old code and passes now. Suite: 295.
+- **Not done (frontend).** `MasPage.Master` still shows the hard-coded "شما امروز یکبار خروجی گرفته‌اید" for every error. It should show the server message; that needs a coordinated frontend change.
 
 - [ ] **[INFRA-03]**: Zarinpal adapter does not match the v4 API: wrong JSON casing and an `errors: []` deserialization failure
   - **Priority & Layer**: HIGH — Infrastructure (Payments)

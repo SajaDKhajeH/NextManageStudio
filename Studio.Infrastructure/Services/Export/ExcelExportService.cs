@@ -159,16 +159,12 @@ public class ExcelExportService : IExportService
         ws.Cells[1, 7].Value = "طراح";
         ws.Cells[1, 8].Value = "ادیتور";
         ws.Cells[1, 9].Value = "وضعیت";
-
-        ws.Cells[1, 10].Value = "نوع فایل";
-        ws.Cells[1, 11].Value = "عنوان فایل";
-        ws.Cells[1, 12].Value = "توضیحات فایل";
-
-        ws.Cells[1, 13].Value = "ذی‌نفع";
-        ws.Cells[1, 14].Value = "مبلغ";
-        ws.Cells[1, 15].Value = "توضیحات";
+        // INFRA-02: the file/beneficiary columns (10-15) were never filled — their computation, which read the
+        // unloaded ProjectTime.Photos/Staffs collections (null → ArgumentNullException for any project with a time),
+        // made the whole export fail. One row per project.
 
         var projects = await _uow.Projects
+            .AsNoTracking()
             .IgnoreQueryFilters()
             //.Include(x => x.ProjectType)//TODO:
             .Include(x => x.Family)
@@ -186,37 +182,14 @@ public class ExcelExportService : IExportService
 
         foreach (var p in projects)
         {
-            var files = p.ProjectTimes.SelectMany(x => x.Photos).ToList();
-            var beneficiaries = p.ProjectTimes.SelectMany(x => x.Staffs)
-                .ToList();
-
-            int maxRows = Math.Max(files.Count, beneficiaries.Count);
-            maxRows = Math.Max(maxRows, 1);
-
             int startRow = row;
-
-            for (int i = 0; i < maxRows; i++)
-            {
-                //TODO:
-                var file = i < files.Count ? files[i] : null;
-                var ben = i < beneficiaries.Count ? beneficiaries[i] : null;
-
-                //ws.Cells[row, 10].Value = file?.ProjectFileType.ToString();
-                //ws.Cells[row, 11].Value = file?.Title;
-                //ws.Cells[row, 12].Value = file?.Description;
-
-                //ws.Cells[row, 13].Value = ben?.Title;
-                //ws.Cells[row, 14].Value = ben?.Price;
-                //ws.Cells[row, 15].Value = ben?.Description;
-
-                row++;
-            }
+            row++;
 
             // Fill project main info (merged)
             ws.Cells[startRow, 1].Value = p.Id;
             ws.Cells[startRow, 2].Value = p.Title;
             //ws.Cells[startRow, 3].Value = p.ProjectType?.Title;//TODO:
-            ws.Cells[startRow, 4].Value = string.Join("-", p.ProjectTimes.Select(x => x.Date));//TODO: ?
+            ws.Cells[startRow, 4].Value = string.Join("-", (p.ProjectTimes ?? []).OrderBy(x => x.Date).Select(x => x.Date));
             ws.Cells[startRow, 5].Value = "-";//TODO: ?
             ws.Cells[startRow, 6].Value = p.Family?.Title;
             //TODO: ?
