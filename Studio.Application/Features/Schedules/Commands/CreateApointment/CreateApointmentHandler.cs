@@ -45,7 +45,8 @@ public class CreateApointmentHandler(
         await uow.AcquireExclusiveLockAsync(
             ScheduleBookingLock.For(currentTenantService.CurrentTenant.TenantId, persianDate.Date), ct);
 
-        try
+        // APP-204: no catch-all — infrastructure failures reach the global exception handler (never ex.Message to the
+        // client); an exception before the commit rolls the transaction back when it is disposed.
         {
             Result saveResult;
             Family family = null;
@@ -201,11 +202,6 @@ public class CreateApointmentHandler(
 
             return Result<long>.Ok(schedule.Id);
 
-        }
-        catch (Exception ex)
-        {
-            await transaction.RollbackAsync(ct);
-            return Result<long>.Failed(ex.Message);
         }
     }
 }

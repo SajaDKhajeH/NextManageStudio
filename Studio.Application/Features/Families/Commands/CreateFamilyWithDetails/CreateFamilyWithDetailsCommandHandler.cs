@@ -19,7 +19,8 @@ public class CreateFamilyWithDetailsCommandHandler(
     {
         await using var transaction = await uow.BeginTransactionAsync(ct);
 
-        try
+        // APP-204: no catch-all — infrastructure failures reach the global exception handler (never ex.Message to the
+        // client); an exception before the commit rolls the transaction back when it is disposed.
         {
             Result saveResult;
 
@@ -227,10 +228,6 @@ public class CreateFamilyWithDetailsCommandHandler(
             family.ClearDomainEvents();
 
             return Result<long>.Ok(family.Id);
-        }
-        catch (Exception ex)
-        {
-            return Result<long>.Failed(ex.Message);
         }
     }
 }

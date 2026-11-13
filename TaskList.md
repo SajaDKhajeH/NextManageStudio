@@ -575,12 +575,19 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 - **Tests.** `Schedules/ScheduleTimeRulesTests` (19 cases, including the zero-duration boundary that the overlap rule cannot see). The `OnlineBookingTests` fixture date was moved to the future. Suite: 272.
 - **Frontend impact.** Invalid payloads (zero duration with a time, malformed time, past online date) now get a validation failure instead of being saved.
 
-- [ ] **[APP-204]**: Post-commit failures are reported as failures (or crash on rollback) although data was committed; exception text returned to clients
+- [x] **[APP-204]**: Post-commit failures are reported as failures (or crash on rollback) although data was committed; exception text returned to clients
   - **Priority & Layer**: HIGH — Application
   - **Files & Lines**: `Schedules/Commands/CreateApointment/CreateApointmentHandler.cs` L184-244 (`catch (Exception ex) { await transaction.RollbackAsync(ct); return Failed(ex.Message); }` wraps dispatch after `CommitAsync`); `Families/Commands/CreateFamilyWithDetails/CreateFamilyWithDetailsCommandHandler.cs` L224-234; `Families/Commands/UpdateFamilyWithDetails/UpdateFamilyWithDetailsCommandHandler.cs` L230-233; `Families/Events/FamilyRegisterEventHandler.cs` L25-27 (`SingleAsync` on template key)
   - **Problem Analysis**: Domain events are dispatched after commit but inside the `try`. Any exception from an event handler (e.g. `FamilyRegisterEventHandler` `SingleAsync` when the tenant has no welcome template, SMS/DB errors, cancellation) lands in `catch`: CreateApointment calls `RollbackAsync` on an already-committed transaction (throws → unhandled 500), CreateFamilyWithDetails returns `Failed(ex.Message)` for a family that exists — the user retries and gets "duplicate mobile". All three handlers return raw `ex.Message` (e.g. "Sequence contains more than one element"), violating "never return exception.Message" and "no exceptions for control flow". Same issue already noted under MAJ-02 (outbox) — this is the concrete per-handler impact.
   - **Exact Refactoring Plan**: 1. Remove the broad `catch` blocks; let unexpected exceptions reach the global `IExceptionHandler`. 2. Dispatch events outside the transaction scope and swallow+log handler failures (or move to outbox, MAJ-02) so a committed write always returns `Ok`. 3. `FamilyRegisterEventHandler`: `FirstOrDefaultAsync` and return when no template. 4. Prefer `uow.ExecuteInTransactionAsync` over manual begin/rollback.
   - **Web Forms Frontend Impact**: None (Internal refactor) — error messages become generic ProblemDetails text.
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- `DomainEventDispatcher` runs only after commit. A failing handler is now logged (`LogError` with the event type) and the remaining events still run. If the request was cancelled after the commit, the dispatcher logs that and skips the events. Either way, a committed write always returns its normal result. Durable delivery is still the outbox, MAJ-02.
+- `CreateApointment`, `CreateFamilyWithDetails` and `UpdateFamilyWithDetails` no longer have a `catch (Exception)` that returned `ex.Message`; for CreateApointment, the catch also called `RollbackAsync` after the commit. Unexpected failures now reach the global `IExceptionHandler` (ProblemDetails). An exception before the commit rolls back through the disposed transaction.
+- `FamilyRegisterEventHandler` uses `FirstOrDefaultAsync`: a tenant without a welcome template gets no SMS. Before, `SingleAsync` threw.
+- Not done: the move to `ExecuteInTransactionAsync` for these handlers (plan step 4). They have many early returns that use the dispose-rollback pattern, which behaves correctly now.
+- Test: `Events/DomainEventDispatcherTests`. Suite: 273.
+- Frontend impact: unexpected errors show generic ProblemDetails text instead of exception text.
 
 - [ ] **[APP-205]**: Duplicate-mobile protection is broken on family update and missing at DB level, which breaks online booking for that mobile
   - **Priority & Layer**: HIGH — Application / Persistence
