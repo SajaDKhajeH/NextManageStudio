@@ -37,7 +37,6 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
         optionsBuilder.AddInterceptors(new SoftDeleteInterceptor(currentUserService));
         optionsBuilder.AddInterceptors(new CreationInfoInterceptor(currentUserService));
         optionsBuilder.AddInterceptors(new ModifyInfoInterceptor(currentUserService));
-        optionsBuilder.AddInterceptors(new InvoiceNumberInterceptor());
         if (!_tenantExplicitlySet && tenantService.CurrentTenant != null)
             CurrentTenantId = tenantService.CurrentTenant.TenantId;
     }

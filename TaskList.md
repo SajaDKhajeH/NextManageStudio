@@ -785,7 +785,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 
 ### Persistence
 
-- [ ] **[PERSIST-02]**: `InvoiceNumberInterceptor` can issue duplicate invoice numbers (soft-deleted rows ignored, query filter applied, race condition, batch inserts)
+- [x] **[PERSIST-02]**: `InvoiceNumberInterceptor` can issue duplicate invoice numbers (soft-deleted rows ignored, query filter applied, race condition, batch inserts)
   - **Priority & Layer**: HIGH — Persistence (Interceptors)
   - **Files & Lines**: `Studio.Infrastructure.Persistence/Interceptors/InvoiceNumberInterceptor.cs` L16-31; `Configuration/Invoices/InvoiceConfig.cs` (no unique index on `TenantId, InvoiceNumber`, confirmed in snapshot)
   - **Problem Analysis**:
@@ -803,6 +803,17 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
   - **Web Forms Frontend Impact**: None (Internal refactor)
   - **Merged duplicates**: also reported as APP-305.
   - **Merged detail**: Also from APP-305: invoice creation relies on this interceptor with no lock; serialize numbering with `AcquireExclusiveLockAsync("invoice-number:{tenantId}")` inside the create transaction (or a per-tenant sequence table) and add a unique `(TenantId, InvoiceNumber)` index.
+  - **Status**: ✅ **Resolved 2026-11-13** (also closes APP-305).
+- **Numbering moved out of the interceptor.** `InvoiceNumberInterceptor` is deleted. New `Application/Features/Invoices/InvoiceNumbering.AssignAsync` replaces it. `CreateInvoice` calls it inside `ExecuteInTransactionAsync`, together with the insert.
+- **How the number is chosen.** Under `sp_getapplock("invoice-number:{tenant}")`, the next number is `MAX(InvoiceNumber)+1` with `IgnoreQueryFilters` and an explicit tenant, so soft-deleted invoices keep their numbers.
+  - Fixes (a): numbers were reissued after a soft delete.
+  - Fixes (b): system scope gave every invoice number 1.
+  - Fixes (c): no more race between concurrent creates.
+  - Fixes (f): the sync `SaveChanges` path is gone with the interceptor.
+  - (d) cannot occur: one invoice is created per command.
+- **Database backstop.** Migration `20261113071806_UniqueInvoiceNumberPerTenant` adds unique `UX_Invoice_TenantId_InvoiceNumber`. It first renumbers duplicate numbers: the live, then oldest, invoice of each group keeps its number, and the others get numbers above the tenant max.
+- **Verified on the local DB.** It had exactly bug (a): soft-deleted #3 had been reissued to a live invoice. After migrating, the live invoice kept 3 and the deleted one became 4.
+- **Tests.** Opt-in `Integration/InvoiceNumberingIntegrationTests` (rolled back). Integration 18/18, suite 292.
 
 - [x] **[PERSIST-03]**: `ChangeValues` combined with `CreationInfoInterceptor` overwrites creation audit data (`CreatedById`, `CreationTime`) on every update
   - **Priority & Layer**: HIGH — Persistence (UoW + Interceptors)

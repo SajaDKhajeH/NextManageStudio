@@ -163,9 +163,13 @@ public class CreateInvoiceCommandHandler(
             payment.PriceUnit = priceUnit;
         }
 
-        uow.Invoices.Add(invoice);
-
-        var result = await uow.SaveChangesAsync(ct);
+        // PERSIST-02: number + insert in one transaction under the per-tenant numbering lock.
+        var result = await uow.ExecuteInTransactionAsync(async txCt =>
+        {
+            await InvoiceNumbering.AssignAsync(uow, invoice, tenantService.CurrentTenant.TenantId, txCt);
+            uow.Invoices.Add(invoice);
+            return await uow.SaveChangesAsync(txCt);
+        }, ct);
 
         if (!result.Success)
         {

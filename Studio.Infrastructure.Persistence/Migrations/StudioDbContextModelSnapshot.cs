@@ -697,6 +697,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProjectId");
 
+                    b.HasIndex("TenantId", "InvoiceNumber")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Invoice_TenantId_InvoiceNumber");
+
                     b.ToTable("Invoice", "base");
                 });
 
