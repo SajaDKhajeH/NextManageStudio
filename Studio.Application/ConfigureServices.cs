@@ -2,7 +2,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Studio.Application.Common.Behaviours;
 using Studio.Application.Common.Interfaces.Logging;
-using Studio.Application.Features.Costs.Commands.UpdateCost;
 using Studio.Application.Features.Families.Services;
 using Studio.Application.Notifications.Rendering;
 using Studio.Application.Services.Logging;
@@ -21,7 +20,6 @@ public static class ConfigureServices
             cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly());
             cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(ValidationBehaviour<,>));
         });
-        services.AddTransient<IValidator<UpdateCostCommand>, UpdateCostCommandValidator>();
         services.AddLocalization(options => options.ResourcesPath = "Resources");
 
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();

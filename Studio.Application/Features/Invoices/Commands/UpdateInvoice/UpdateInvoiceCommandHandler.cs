@@ -28,6 +28,12 @@ public class UpdateInvoiceCommandHandler(
                 FullName = $"{x.FirstName} {x.LastName}"
             }).SingleAsync(ct);
 
+        // APP-303: an invoice has items, and its total is always computed from them (never the client's SumPrice).
+        if (request.InvoiceDetails == null || request.InvoiceDetails.Count == 0)
+        {
+            return Result<long>.Invalid("فاکتور باید حداقل یک قلم داشته باشد");
+        }
+
         if (request.InvoiceDetails.Any(x => x.Count == 0))
         {
             return Result<long>.Failed("لطفا تعداد تمامی اقلام فاکتور را مشخص کنید");
@@ -65,7 +71,6 @@ public class UpdateInvoiceCommandHandler(
 
         invoice.FamilyId = request.FamilyId;
         invoice.Date = new PersianDate(request.Date).Date;
-        invoice.SumPrice = request.SumPrice;
         invoice.DetailCount = request.DetailCount;
         invoice.DiscountPercent = request.DiscountPercent;
         invoice.DiscountPrice = request.DiscountPrice;
@@ -80,8 +85,7 @@ public class UpdateInvoiceCommandHandler(
             invoice.InvoiceDetails.Add(invoiceDetail);
         }
 
-        if (invoice.InvoiceDetails.Any())
-            invoice.SumPrice = invoice.InvoiceDetails.Sum(x => x.SumPrice);
+        invoice.SumPrice = invoice.InvoiceDetails.Sum(x => x.SumPrice);
 
         invoice.SumDiscount = InvoiceDiscountPolicy.DiscountAmount(invoice.SumPrice, request.DiscountPercent, request.DiscountPrice);
 

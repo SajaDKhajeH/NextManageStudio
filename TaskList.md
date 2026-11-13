@@ -648,7 +648,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 - **Still to confirm:** which tenants run Zarinpal with `IsToman=1`.
 - **Tests:** `Payments/GatewayAmountTests` (2). Suite: 284.
 
-- [ ] **[APP-303]**: `UpdateInvoiceCommand` has no validator because its validator targets the wrong type, so the client can control `SumPrice`; Create validators run twice
+- [x] **[APP-303]**: `UpdateInvoiceCommand` has no validator because its validator targets the wrong type, so the client can control `SumPrice`; Create validators run twice
   - **Priority & Layer**: HIGH — Application (Invoices, Costs)
   - **Files & Lines**: `Invoices/Commands/UpdateInvoice/UpdateInvoiceCommandValidator.cs` L7 (`AbstractValidator<CreateInvoiceCommand>`); `Costs/Commands/UpdateCost/UpdateCostCommandValidator.cs` L8 (same mistake, patched by manual registration in `Studio.Application/ConfigureServices.cs` L24); `UpdateInvoiceCommandHandler.cs` L31-39, L105, L120-121
   - **Problem Analysis**: `AddValidatorsFromAssembly` registers `UpdateInvoiceCommandValidator` as `IValidator<CreateInvoiceCommand>`. MS DI does not resolve contravariant generics, so `ValidationBehaviour<UpdateInvoiceCommand,…>` gets no validators. `Invoice/Update` therefore accepts negative `DiscountPrice`/`DiscountPercent`, an empty or null `InvoiceDetails` (null → `NullReferenceException` at L31 → 500), and an empty date. With empty details, `invoice.SumPrice = request.SumPrice` (L105) stays client-supplied, because the recompute only runs `if (InvoiceDetails.Any())`. The client can then set any invoice total and ledger debit. Meanwhile `CreateInvoiceCommand` and `CreateCostCommand` each run two validators, which duplicates error messages. `UpdateCost` was fixed by a one-off manual registration rather than by fixing the generic type. This breaks CLAUDE.md "FluentValidation validators auto-registered … executed by ValidationBehaviour".
@@ -658,6 +658,14 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     3. Handlers: always compute `SumPrice` from the details and ignore `request.SumPrice`. Reject an empty details list in the domain.
     4. Add a unit test that resolves `IEnumerable<IValidator<T>>` for each command and asserts count == 1.
   - **Web Forms Frontend Impact**: Breaking Change (minor) — invalid `Invoice/Update` payloads that were accepted before now return 400 `ValidationProblemDetails`; duplicate error messages on Create disappear.
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- **Validators target their own commands.** `UpdateInvoiceCommandValidator` and `UpdateCostCommandValidator` now target `UpdateInvoiceCommand`/`UpdateCostCommand`. Each one is `Include(Create…Validator)` plus `Id > 0`.
+  - The manual `IValidator<UpdateCostCommand>` registration is gone.
+  - Invoice updates are validated for the first time. The 0–100 discount-percent rule now applies there too (update had only ≥ 0).
+  - Creates no longer run two validators, so error messages are no longer duplicated.
+- **Invoice totals.** Both invoice handlers reject a null or empty `InvoiceDetails` with `Invalid` (was a NullReferenceException). They always compute `SumPrice` from the items: update had `invoice.SumPrice = request.SumPrice`, which a client could set when it sent no items.
+- **Tests.** `Validation/ValidatorRegistrationTests`: exactly one validator for each invoice and cost command, and no request type with more than one validator. Suite: 286.
+- **Frontend impact (minor).** Invalid `Invoice/Update` payloads now get a validation failure.
 
 - [ ] **[APP-304]**: Changing an invoice's family leaves its ledger rows on the old family
   - **Priority & Layer**: HIGH — Application (Invoices)
