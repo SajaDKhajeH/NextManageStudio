@@ -54,26 +54,28 @@ public class ZarinpalPaymentGateway : IPaymentGateway
             var url = $"{_options.ApiBaseUrl}/pg/v4/payment/request.json";
 
             var response = await _http.PostAsJsonAsync(url, payload, ct);
+            // INFRA-03: Zarinpal answers errors with 4xx AND a JSON body — read it either way.
+            var content = await response.Content.ReadAsStringAsync(ct);
+            var envelope = ZarinpalEnvelope.Parse(content);
 
-            if (!response.IsSuccessStatusCode)
-                return Result<PGResponseData>.Failed("خطا در ارتباط با زرین‌پال");
-
-            var data = await response.Content.ReadFromJsonAsync<ZarinpalBeginResponse>(cancellationToken: ct);
-
-            if (data?.Data == null)
-                return Result<PGResponseData>.Failed(data?.Errors?.Message ?? "خطای نامشخص");
-
-            var d = data.Data;
-
-            bool success = d.Code == 100 || d.Code == 101;
+            var code = envelope.DataInt("code");
+            var authority = envelope.DataString("authority");
+            if (!envelope.HasData || code != 100 || string.IsNullOrEmpty(authority))
+            {
+                _logger.LogWarning("Zarinpal payment request refused: HTTP {StatusCode}, code {Code}, error {ErrorCode}",
+                    (int)response.StatusCode, code, envelope.ErrorCode);
+                // INFRA-03: was Ok(...) with an unusable URL whenever data existed, whatever the code.
+                return Result<PGResponseData>.Failed(envelope.FailureMessage(
+                    response.IsSuccessStatusCode ? "پرداخت توسط زرین‌پال پذیرفته نشد" : "خطا در ارتباط با زرین‌پال"));
+            }
 
             return Result<PGResponseData>.Ok(new PGResponseData
             {
-                Code = d.Code,
-                Authority = d.Authority,
-                Fee = d.Fee,
-                Url = $"{_options.GatewayBaseUrl}/{d.Authority}",
-                ResponseContent = System.Text.Json.JsonSerializer.Serialize(data),
+                Code = code.Value,
+                Authority = authority,
+                Fee = envelope.DataInt("fee") ?? 0,
+                Url = $"{_options.GatewayBaseUrl}/{authority}",
+                ResponseContent = content,
             });
         }
         catch (PaymentGatewayException ex)
@@ -105,25 +107,36 @@ public class ZarinpalPaymentGateway : IPaymentGateway
             var url = $"{_options.ApiBaseUrl}/pg/v4/payment/verify.json";
 
             var response = await _http.PostAsJsonAsync(url, payload, ct);
+            var content = await response.Content.ReadAsStringAsync(ct);
+            var envelope = ZarinpalEnvelope.Parse(content);
 
-            if (!response.IsSuccessStatusCode)
-                return Result<PGVerifyResponseData>.Failed("خطا در ارتباط با زرین‌پال");
+            if (!envelope.HasData)
+            {
+                // A definitive gateway answer (not paid / amount mismatch / expired) is a final "not successful";
+                // only a transport problem without a parseable answer is a failure the caller may retry.
+                if (envelope.ErrorCode.HasValue)
+                {
+                    return Result<PGVerifyResponseData>.Ok(new PGVerifyResponseData
+                    {
+                        Code = envelope.ErrorCode.Value.ToString(),
+                        ResponseContent = content,
+                        FinalSuccess = false,
+                        FinalMessage = envelope.FailureMessage("پرداخت ناموفق")
+                    });
+                }
+                return Result<PGVerifyResponseData>.Failed(envelope.FailureMessage("خطا در ارتباط با زرین‌پال"));
+            }
 
-            var data = await response.Content.ReadFromJsonAsync<ZarinpalVerifyResponse>(cancellationToken: ct);
-
-            if (data?.Data == null)
-                return Result<PGVerifyResponseData>.Failed(data?.Errors?.Message ?? "پرداخت ناموفق");
-
-            var d = data.Data;
-
-            bool success = d.Code == 100 || d.Code == 101;
+            var code = envelope.DataInt("code");
+            bool success = code == 100 || code == 101; // 101 = already verified
 
             return Result<PGVerifyResponseData>.Ok(new PGVerifyResponseData
             {
-                Code = d.Code.ToString(),
-                RefId = d.RefId.ToString(),
-                ResponseContent = System.Text.Json.JsonSerializer.Serialize(data),
+                Code = code?.ToString(),
+                RefId = envelope.DataLong("ref_id")?.ToString(), // INFRA-03: was always 0 (RefId never bound)
+                ResponseContent = content,
                 FinalSuccess = success,
+                FinalMessage = success ? null : envelope.FailureMessage("پرداخت ناموفق")
             });
         }
         catch (PaymentGatewayException ex)

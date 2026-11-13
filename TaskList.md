@@ -904,7 +904,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 - **Test.** Opt-in `Integration/TenantExportIntegrationTests` runs the full workbook against the local DB. It fails on the old code and passes now. Suite: 295.
 - **Not done (frontend).** `MasPage.Master` still shows the hard-coded "شما امروز یکبار خروجی گرفته‌اید" for every error. It should show the server message; that needs a coordinated frontend change.
 
-- [ ] **[INFRA-03]**: Zarinpal adapter does not match the v4 API: wrong JSON casing and an `errors: []` deserialization failure
+- [x] **[INFRA-03]**: Zarinpal adapter does not match the v4 API: wrong JSON casing and an `errors: []` deserialization failure
   - **Priority & Layer**: HIGH — Infrastructure (Payments)
   - **Files & Lines**: `Studio.Infrastructure/Services/Payments/PG/ZarrinpalPG/ZarinpalPaymentGateway.cs` L45-77, L98-127; `ZarrinpalPG/Models/*.cs`
   - **Problem Analysis**: `PostAsJsonAsync` uses web defaults (camelCase), so it sends `merchantId`/`callbackUrl`. Zarinpal v4 requires `merchant_id`/`callback_url`, so the request is rejected. Zarinpal returns `"errors": []` on success and `"data": []` on failure; deserializing an array into the object-typed `ZarinpalError`/`Data` throws `JsonException`, which surfaces as the generic "خطای سیستمی". `ref_id` never binds to `RefId`, so it is always 0. In BeginAsync the `success` flag is computed but ignored, so a non-100 code returns `Ok` with an unusable URL. Needs confirmation of which tenants have `PaymentGatewayName = Zarinpal`. Zarinpal checkout is effectively broken for them.
@@ -914,6 +914,18 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     3. Return `Result.Failed` when `Code` is not 100/101 in BeginAsync.
     4. Add contract tests with recorded sample responses.
   - **Web Forms Frontend Impact**: None (Internal refactor)
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- **Requests:** request models now carry snake_case `[JsonPropertyName]` (`merchant_id`, `callback_url`, …). Before, the web defaults sent camelCase.
+- **Responses:** the typed response models are replaced by `ZarinpalEnvelope`, a `JsonDocument` parser. `data` and `errors` can each be an object or an empty array. The typed models had thrown `JsonException`, which surfaced as "خطای سیستمی".
+  - The body is read even on HTTP 4xx, so Zarinpal's own message and code reach the user.
+  - `ResponseContent` stores the raw body.
+- **Begin:** `BeginAsync` returns `Ok` only for `code == 100` with an authority; any other code is a failure. Before, it returned `Ok` with an unusable URL.
+- **Verify:**
+  - `100` and `101` (already verified) count as success, and `ref_id` is read (it was always 0).
+  - A definitive gateway refusal, such as -50 amount mismatch, is `Ok` with `FinalSuccess = false` and Zarinpal's message.
+  - Only an answer that can't be parsed is a failure the caller may retry.
+- **Tests:** `Payments/ZarinpalContractTests` (7) use recorded v4 request and response shapes through a fake `HttpMessageHandler`. Suite: 302.
+- **Still needs confirmation:** which tenants use `PaymentGatewayName = Zarinpal`. Not run against the live gateway (needs a merchant id).
 
 - [ ] **[INFRA-05]**: BirthdaySmsSenderWorker spins in a tight loop after any exception
   - **Priority & Layer**: HIGH — Infrastructure (BackgroundServices)
