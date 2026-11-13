@@ -1,15 +1,21 @@
-﻿using Studio.Domain.Entities;
+﻿using Studio.Application.Common.Interfaces;
+using Studio.Domain.Entities;
 using Studio.Domain.Entities.Tags;
 using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Families.Commands.UpdateFamilyWithDetails;
 
-public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
+public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow, ICurrentTenantService currentTenantService)
     : IRequestHandler<UpdateFamilyWithDetailsCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(UpdateFamilyWithDetailsCommand request, CancellationToken ct)
     {
         await using var transaction = await uow.BeginTransactionAsync(ct);
+
+        // APP-205: canonical mobiles, locked for the check-then-write below.
+        if (request.Father != null) request.Father.Mobile = FamilyMobileGuard.Normalize(request.Father.Mobile);
+        if (request.Mother != null) request.Mother.Mobile = FamilyMobileGuard.Normalize(request.Mother.Mobile);
+        await FamilyMobileGuard.LockAsync(uow, currentTenantService, ct, request.Father?.Mobile, request.Mother?.Mobile);
 
         // APP-204: no catch-all — infrastructure failures reach the global exception handler (never ex.Message to the
         // client); an exception before the commit rolls the transaction back when it is disposed.
@@ -17,20 +23,12 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
             long? fatherId = null;
             if (request.Father.HasData())
             {
-                if (!string.IsNullOrEmpty(request.Father.Mobile))
+                // APP-205: any other family, whether or not the parent is new (was: only for existing parents, and it
+                // compared the wrong person when the match was on the mother).
+                if (!string.IsNullOrEmpty(request.Father.Mobile)
+                    && await FamilyMobileGuard.IsUsedByAnotherFamilyAsync(uow, request.Father.Mobile, request.Id, ct))
                 {
-                    var duplicateFatherMobileId = await uow.Families
-                        .Where(x => x.Father.Mobile == request.Father.Mobile || x.Mother.Mobile == request.Father.Mobile)
-                        .Select(x => x.FatherId)
-                        .FirstOrDefaultAsync(ct);
-
-                    if (duplicateFatherMobileId != 0 && request.Father.Id.HasValue)
-                    {
-                        if (duplicateFatherMobileId != request.Father.Id)
-                        {
-                            return Result<long>.Failed("شماره موبایل پدر قبلا در سیستم ذخیره شده!");
-                        }
-                    }
+                    return Result<long>.Conflict("شماره موبایل پدر قبلا در سیستم ذخیره شده!");
                 }
 
                 Person father = null;
@@ -77,20 +75,10 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow)
             long? motherId = null;
             if (request.Mother.HasData())
             {
-                if (!string.IsNullOrEmpty(request.Mother.Mobile))
+                if (!string.IsNullOrEmpty(request.Mother.Mobile)
+                    && await FamilyMobileGuard.IsUsedByAnotherFamilyAsync(uow, request.Mother.Mobile, request.Id, ct))
                 {
-                    var duplicateMotherMobileId = await uow.Families
-                        .Where(x => x.Father.Mobile == request.Mother.Mobile || x.Mother.Mobile == request.Mother.Mobile)
-                        .Select(x => x.MotherId)
-                        .FirstOrDefaultAsync(ct);
-
-                    if (duplicateMotherMobileId != 0 && request.Mother.Id.HasValue)
-                    {
-                        if (duplicateMotherMobileId != request.Mother.Id)
-                        {
-                            return Result<long>.Failed("شماره موبایل مادر قبلا در سیستم ذخیره شده!");
-                        }
-                    }
+                    return Result<long>.Conflict("شماره موبایل مادر قبلا در سیستم ذخیره شده!");
                 }
 
                 Person mother = null;

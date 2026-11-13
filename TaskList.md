@@ -589,12 +589,23 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 - Test: `Events/DomainEventDispatcherTests`. Suite: 273.
 - Frontend impact: unexpected errors show generic ProblemDetails text instead of exception text.
 
-- [ ] **[APP-205]**: Duplicate-mobile protection is broken on family update and missing at DB level, which breaks online booking for that mobile
+- [x] **[APP-205]**: Duplicate-mobile protection is broken on family update and missing at DB level, which breaks online booking for that mobile
   - **Priority & Layer**: HIGH — Application / Persistence
   - **Files & Lines**: `Families/Commands/UpdateFamilyWithDetails/UpdateFamilyWithDetailsCommandHandler.cs` L19-33, L81-95; `CreateFamilyWithDetails/CreateFamilyWithDetailsCommandHandler.cs` L29-43, L70-83; `Schedules/Commands/CreateApointment/CreateApointmentHandler.cs` L66-70 (`SingleOrDefaultAsync` by mobile); `Persistence/Configuration/PersonConfig.cs` (no index on `Mobile`); `Shared/Extentions/PhoneExtentions.IsValidMobile`
   - **Problem Analysis**: Update runs the check only when `request.Father.Id.HasValue` (a newly added parent with an existing mobile passes), selects `x.FatherId` even when the match was on `Mother.Mobile` (wrong person compared), does not exclude the current family, and compares `long?` with `0`. Create is check-then-insert without a lock or unique index (race). `IsValidMobile` only checks `StartsWith("09") && Length == 11` (accepts non-digits, no Persian-digit/`+98` normalization), so the same number can be stored in different forms. Once two families share a mobile, `CreateApointment`'s `SingleOrDefaultAsync` throws → online booking fails for that customer (ex.Message leaked, see APP-204).
   - **Exact Refactoring Plan**: 1. Normalize mobiles (Persian/Arabic digits → ASCII, `+98`/`0098` → `0`) in one Shared helper used by validators and handlers; regex `^09\d{9}$`. 2. Update: `AnyAsync(p => p.Mobile == m && p.Id != request.X.Id && !belongsToThisFamily)` for both parents regardless of `Id`. 3. Add a filtered unique index `(TenantId, Mobile) WHERE Mobile IS NOT NULL AND Deleted = 0` on Person (migration; clean duplicates first) and map the violation to `Result.Conflict`. 4. CreateApointment: handle multiple matches deterministically instead of `SingleOrDefault`.
   - **Web Forms Frontend Impact**: None (Internal refactor) — duplicates now consistently rejected.
+  - **Status**: ✅ **Resolved 2026-11-13.**
+- **Normalization (`NormalizeMobile`).** Now also accepts Persian or Arabic-Indic digits, spaces and dashes.
+- **Validity checks.** `IsValidMobile` is strict: `09` followed by 9 ASCII digits. Before, it accepted any 11 characters starting with "09". `CheckMobile` in validators accepts any spelling that normalizes, and handlers store the canonical form.
+- **New `Families/FamilyMobileGuard`.** A mobile belongs to one non-deleted family. Persons are kept when their family is deleted (see the handler comment), so this can't be a unique index on `Person` without breaking re-registration. Instead every check-then-write on a mobile runs under `sp_getapplock("family-mobile:{tenant}:{mobile}")` inside the caller's transaction (CLAUDE.md "unique index, rowversion **or locking**").
+- **`UpdateFamilyWithDetails`.** Checks both parents against any **other** family (excluding `request.Id`), whether the parent is new or existing. Before:
+  - only parents with an `Id` were checked;
+  - when the match was on the mother, it compared `FatherId`.
+- **`CreateFamilyWithDetails`.** Same lock and check; duplicates → `Conflict`.
+- **`CreateApointment`.** Normalizes the mobile and takes the same lock. The family lookup is `OrderBy(Id).FirstOrDefault`, so legacy duplicates no longer throw.
+- **Data check.** The local dev DB has no duplicate Person mobiles.
+- **Tests.** `Security/MobileNormalizationTests` (+7 cases). Suite: 280.
 
 - [ ] **[APP-206]**: UpdateFamilyWithDetails lets the caller overwrite/delete any Person by id and crashes on null collections
   - **Priority & Layer**: HIGH — Application

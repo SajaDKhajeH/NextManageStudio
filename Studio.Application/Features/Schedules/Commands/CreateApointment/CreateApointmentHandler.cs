@@ -45,13 +45,17 @@ public class CreateApointmentHandler(
         await uow.AcquireExclusiveLockAsync(
             ScheduleBookingLock.For(currentTenantService.CurrentTenant.TenantId, persianDate.Date), ct);
 
+        // APP-205: canonical mobile and the family-mobile lock (same as staff registration) before find-or-create.
+        var mobile = Families.FamilyMobileGuard.Normalize(request.Mobile);
+        await Families.FamilyMobileGuard.LockAsync(uow, currentTenantService, ct, mobile);
+
         // APP-204: no catch-all — infrastructure failures reach the global exception handler (never ex.Message to the
         // client); an exception before the commit rolls the transaction back when it is disposed.
         {
             Result saveResult;
             Family family = null;
             //check from family because family delete is checking but person not checks (not delete when family delete)
-            if (string.IsNullOrEmpty(request.Mobile))
+            if (string.IsNullOrEmpty(mobile))
             {
                 family = new Family()
                 {
@@ -69,17 +73,19 @@ public class CreateApointmentHandler(
             }
             else
             {
+                // Deterministic when legacy data has several families with this mobile (SingleOrDefault threw).
                 family = await uow.Families
                     .Where(x =>
-                                x.Father.Mobile == request.Mobile ||
-                                x.Mother.Mobile == request.Mobile)
-                    .SingleOrDefaultAsync(ct);
+                                x.Father.Mobile == mobile ||
+                                x.Mother.Mobile == mobile)
+                    .OrderBy(x => x.Id)
+                    .FirstOrDefaultAsync(ct);
 
                 if (family == null)
                 {
                     var mother = new Person
                     {
-                        Mobile = request.Mobile,
+                        Mobile = mobile,
                         Gender = Domain.Enums.Gender.Female
                     };
                     uow.Persons.Add(mother);
