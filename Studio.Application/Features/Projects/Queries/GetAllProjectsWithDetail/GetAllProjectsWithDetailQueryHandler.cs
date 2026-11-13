@@ -132,7 +132,7 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
         if (r.RulesNotAgreed)
             q = q.WhereRulesSmsSent(uow).WhereRulesNotAgreed(uow);
         else if (r.RulesSmsNotSent)
-            q = q.WhereRulesSmsSent(uow);
+            q = q.WhereRulesSmsNotSent(uow); // APP-103: was WhereRulesSmsSent (inverted)
 
         return q;
     }

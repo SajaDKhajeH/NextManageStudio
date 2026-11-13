@@ -34,4 +34,41 @@ public class RulesSmsSpecificationTests
 
         Assert.Contains("[ShortUrlType]", sql);
     }
+
+    [Fact]
+    public void Not_sent_is_the_negation_of_sent()
+    {
+        using var context = TestStudioDbContext.Create(requestTenant: 2);
+        var uow = new StudioUnitOfWork(context, NullLogger<StudioUnitOfWork>.Instance);
+
+        var sql = context.Set<Project>().WhereRulesSmsNotSent(uow).ToQueryString();
+
+        Assert.Contains("NOT EXISTS", sql);  // APP-103: the filter used the "sent" predicate
+        Assert.Contains("[ShortUrlType]", sql);
+    }
+
+    /// <summary>Opt-in (STUDIO_INTEGRATION_DB), read-only: sent + not sent = all projects of the tenant.</summary>
+    [Fact]
+    public async Task Sent_and_not_sent_partition_the_projects()
+    {
+        var cs = Environment.GetEnvironmentVariable("STUDIO_INTEGRATION_DB");
+        if (string.IsNullOrWhiteSpace(cs))
+            return;
+
+        await using var db = new Studio.Infrastructure.Persistence.StudioDbContext(
+            new DbContextOptionsBuilder<Studio.Infrastructure.Persistence.StudioDbContext>().UseSqlServer(cs).Options,
+            TestStudioDbContext.NoUserService, new FixedTenantForTests(2));
+        var uow = new StudioUnitOfWork(db, NullLogger<StudioUnitOfWork>.Instance);
+
+        var all = await db.Set<Project>().CountAsync();
+        var sent = await db.Set<Project>().WhereRulesSmsSent(uow).CountAsync();
+        var notSent = await db.Set<Project>().WhereRulesSmsNotSent(uow).CountAsync();
+
+        Assert.Equal(all, sent + notSent);
+    }
+
+    private sealed class FixedTenantForTests(int id) : Studio.Application.Common.Interfaces.ICurrentTenantService
+    {
+        public Studio.Shared.Tenancy.TenantContext CurrentTenant { get; } = new() { TenantId = id };
+    }
 }
