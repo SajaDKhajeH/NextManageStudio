@@ -97,6 +97,7 @@ jobs:
           ACTOR: ${{ github.actor }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_MESSAGE_THREAD_ID: ${{ secrets.TELEGRAM_MESSAGE_THREAD_ID }}
         run: |
           # Telegram legacy Markdown: escape _ * ` [ in free text (an unpaired "_" such as in "sp_getapplock" broke the message).
           function Escape-Md([string]$value) { return ($value -replace '([_*`\[])', '\$1') }
@@ -121,9 +122,10 @@ jobs:
           "@
 
           $body = @{
-            chat_id    = $env:TELEGRAM_CHAT_ID
-            text       = $text
-            parse_mode = "Markdown"
+            chat_id             = $env:TELEGRAM_CHAT_ID
+            message_thread_id   = $env:TELEGRAM_MESSAGE_THREAD_ID
+            text                = $text
+            parse_mode          = "Markdown"
           }
           Invoke-RestMethod -Uri "https://api.telegram.org/bot$env:TELEGRAM_BOT_TOKEN/sendMessage" -Method Post -Body $body
 
@@ -138,6 +140,7 @@ jobs:
           ACTOR: ${{ github.actor }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_MESSAGE_THREAD_ID: ${{ secrets.TELEGRAM_MESSAGE_THREAD_ID }}
         run: |
           function Escape-Md([string]$value) { return ($value -replace '([_*`\[])', '\$1') }
 
@@ -161,8 +164,9 @@ jobs:
           "@
 
           $body = @{
-            chat_id    = $env:TELEGRAM_CHAT_ID
-            text       = $text
-            parse_mode = "Markdown"
+            chat_id             = $env:TELEGRAM_CHAT_ID
+            message_thread_id   = $env:TELEGRAM_MESSAGE_THREAD_ID
+            text                = $text
+            parse_mode          = "Markdown"
           }
           Invoke-RestMethod -Uri "https://api.telegram.org/bot$env:TELEGRAM_BOT_TOKEN/sendMessage" -Method Post -Body $body
