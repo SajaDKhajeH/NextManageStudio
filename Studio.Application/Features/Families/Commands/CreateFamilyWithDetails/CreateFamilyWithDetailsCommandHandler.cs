@@ -102,7 +102,7 @@ public class CreateFamilyWithDetailsCommandHandler(
                     var firstConfig = fastRegisterConfig.OrderBy(x => x.Priority).First();
                     if (firstConfig.Name.ToLower() == SettingKeys.JsonKeys.FastRegister.Child)
                     {
-                        var firstChild = request.Children.FirstOrDefault();
+                        var firstChild = request.Children?.FirstOrDefault();
                         familyTitle = firstChild?.FirstName;
                         if (!string.IsNullOrEmpty(firstChild?.LastName))
                         {
