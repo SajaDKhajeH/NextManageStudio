@@ -25,13 +25,18 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore
 
-      # Step 4: Build the ASP.NET project
+      # Step 4: Build the solution
       - name: Build project
-        run: dotnet build --configuration Release
+        run: dotnet build --configuration Release --no-restore
 
-      # Step 5: Publish the ASP.NET project
+      # Step 4b: Unit tests gate the deployment (no database needed)
+      - name: Run unit tests
+        run: dotnet test --configuration Release --no-build
+
+      # Step 5: Publish ONLY the API (publishing the solution also published the test project: xunit, testhost,
+      # CodeCoverage, Linux/macOS binaries). Framework-dependent: the server has the .NET 8 Hosting Bundle.
       - name: Publish project
-        run: dotnet publish --configuration Release --runtime win-x64 --no-self-contained --output ./publish
+        run: dotnet publish Studio.Api/Studio.Api.csproj --configuration Release --runtime win-x64 --self-contained false --output ./publish
 
      # Step 6: Upload published files to FTP server.
       - name: Take site offline
@@ -43,7 +48,10 @@ jobs:
           protocol: ftp
           timeout: 600000
           local-dir: ./app_offline_folder/   # فقط شامل app_offline.htm
-          remote-dir: /
+          server-dir: ./
+          # Own sync state: with the shared default state this step "synced" the server to a folder containing only
+          # app_offline.htm — it deleted the whole site, and the next step re-uploaded everything on every push.
+          state-name: .ftp-deploy-offline-state.json
 
       - name: Deploy via FTP
         uses: SamKirkland/FTP-Deploy-Action@4.3.3
@@ -54,29 +62,13 @@ jobs:
           protocol: ftp
           timeout: 600000
           local-dir:  ./publish/
-          remote-dir: /
+          server-dir: ./
+          # Only changed files are uploaded (hash-based sync state on the server). Package DLLs are NOT excluded any
+          # more: excluding them meant NuGet updates (EF Core, SqlClient, ...) never reached the server.
           exclude: |
-            **/Azure.Core.dll
-            **/Azure.Identity.dll
-            **/Dapper.dll
-            **/EPPlus.dll
-            **/EPPlus.Interfaces.dll
-            **/FluentFTP.dll
-            **/Newtonsoft.Json.dll
-            **/FluentValidation.DependencyInjectionExtensions.dll
-            **/FluentValidation.dll
-            **/MediatR.Contracts.dll
-            **/MediatR.dll
-            **/Polly.Core.dll
-            **/Polly.dll
-            **/Serilog.dll
-            **/Serilog.*.dll
-            **/Microsoft.*.dll
-            **/System.*.dll
-            **/Swashbuckle.*.dll
             **/*.pdb
-            **/runtimes/**
             **/logs/**
+            app_offline.htm
 
       - name: Bring site back online
         uses: SamKirkland/FTP-Deploy-Action@4.3.3
@@ -87,9 +79,11 @@ jobs:
           protocol: ftp
           timeout: 600000
           local-dir:  ./empty/
-          server-dir: /
-          exclude: "**/*"
-          delete: true
+          server-dir: ./
+          # Same state as "Take site offline": app_offline.htm is in that state and not in ./empty, so it is removed.
+          state-name: .ftp-deploy-offline-state.json
+          exclude: |
+            e.txt
 
       # Step 7: Send Telegram notification on success
       - name: Notify via Telegram (success)
