@@ -15,7 +15,7 @@ namespace Studio.Api.Controllers;
 
 // SEC-A02: one per-IP budget for every login / captcha / OTP action.
 [EnableRateLimiting(RateLimitPolicies.Auth)]
-public class AuthenticationController(JwtTokenHelper _jwtTokenHelper) : BaseController
+public class AuthenticationController : BaseController
 {
     [HttpPatch]
     [Authorize]
@@ -24,22 +24,8 @@ public class AuthenticationController(JwtTokenHelper _jwtTokenHelper) : BaseCont
 
     [HttpPost]
     [AllowAnonymous]
-    public async Task<ActionResult<Result>> Login([FromBody] LoginQuery loginQuery,
-        CancellationToken ct)
-    {
-        var res = await Mediator.Send(loginQuery, ct);
-        if (res.Success)
-        {
-            var user = res.Data;
-            if (user.Roles.Count == 1)
-            {
-                var token = _jwtTokenHelper.GenerateToken(user, user.Roles.Single());
-                res.Data.Token = token;
-            }
-
-        }
-        return res;
-    }
+    public async Task<ActionResult<Result>> Login([FromBody] LoginQuery loginQuery, CancellationToken ct)
+        => await Mediator.Send(loginQuery, ct); // API-01: the handler issues the token
 
     [HttpPost]
     [AllowAnonymous]
@@ -68,18 +54,5 @@ public class AuthenticationController(JwtTokenHelper _jwtTokenHelper) : BaseCont
     [HttpPost]
     [AllowAnonymous]
     public async Task<ActionResult<Result<LoginUserDto>>> VerifyOTP([FromBody] VerifyOTPCommand command, CancellationToken ct)
-    {
-        var res = await Mediator.Send(command, ct);
-        if (res.Success)
-        {
-            var user = res.Data;
-            if (user.Roles.Count == 1)
-            {
-                var token = _jwtTokenHelper.GenerateToken(user, user.Roles.Single());
-                res.Data.Token = token;
-                res.Data.Roles = null;
-            }
-        }
-        return res;
-    }
+        => await Mediator.Send(command, ct); // API-01: the handler issues the token
 }

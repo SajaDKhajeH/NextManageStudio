@@ -4,7 +4,7 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Authentication.Commands.VerifyOTP;
 
-public class VerifyOTPCommandHandler(IStudioUnitOfWork uow, IOtpChallengeStore otpStore)
+public class VerifyOTPCommandHandler(IStudioUnitOfWork uow, IOtpChallengeStore otpStore, ITokenIssuer tokenIssuer)
     : IRequestHandler<VerifyOTPCommand, Result<LoginUserDto>>
 {
     /// <summary>
@@ -66,6 +66,9 @@ public class VerifyOTPCommandHandler(IStudioUnitOfWork uow, IOtpChallengeStore o
                     }
                 }
         };
+        // API-01: issued here, not in the controller (customers have exactly one role; roles are not returned).
+        loginUserDto.Token = tokenIssuer.IssueToken(loginUserDto, loginUserDto.Roles[0]);
+        loginUserDto.Roles = null;
         return Result<LoginUserDto>.Ok(loginUserDto);
     }
 }

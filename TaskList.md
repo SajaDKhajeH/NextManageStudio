@@ -969,7 +969,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 
 ### Api
 
-- [ ] **[API-01]**: Users with more than one role never receive a JWT, so the multi-role login flow cannot work
+- [x] **[API-01]**: Users with more than one role never receive a JWT, so the multi-role login flow cannot work
   - **Priority & Layer**: HIGH — Api (AuthenticationController)
   - **Files & Lines**: `Studio.Api/Controllers/AuthenticationController.cs` `Login` L25-36; frontend `Login.aspx` L200-232
   - **Problem Analysis**: The token is issued only when `user.Roles.Count == 1`. Login.aspx shows a role-selector modal for several roles and then calls `redirectPageByRole`, but `res.data.token` is undefined and no endpoint issues a token for a chosen role (`GenerateToken` is called only here and in VerifyOTP). Every following `ajaxAuthCall` sends `Bearer undefined` and gets 401. Choosing the role is token-issuance business logic, and it sits in the controller (CLAUDE.md: thin controllers).
@@ -979,6 +979,17 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     3. Move the `Roles.Count == 1` logic into the handler.
     4. Frontend: call the new endpoint from the role-selector buttons.
   - **Web Forms Frontend Impact**: `Breaking Change` (additive) — new `Authentication/SelectRole` route; the Login.aspx role-selector must call it.
+  - **Status**: ✅ **Resolved 2026-11-13** (premise corrected).
+- **The multi-role flow already works.** `Login.aspx` calls `redirectPageByRole` without a token, stores `selectedRole` and logs in again. `LoginQuery.SelectedRole` narrows the roles to that one, and a token is issued. No new `SelectRole` route is needed, so there is no breaking change.
+- **What changed:**
+  - Token issuance moved out of the controller (thin controllers). New Application port `ITokenIssuer` is implemented by `Api/Helpers/JwtTokenHelper` and registered as a singleton that forwards to the existing helper.
+  - `AuthenticationQueryHandler` issues the token when exactly one role remains.
+  - `VerifyOTPCommandHandler` issues the customer token and clears `Roles`, as the controller did.
+  - The `Login` and `VerifyOTP` actions now only send the request.
+- **Verified:**
+  - Build passes, suite 303.
+  - Live API in Development, on the tenant origin: `Login` with bad credentials returns the `Unauthorized` envelope and `VerifyOTP` returns the `Validation` envelope. Both handlers resolve with the new port.
+  - A successful login wasn't exercised; no known dev password.
 
 - [ ] **[API-02]**: Upload/CreateDesignerPhotoForProject always throws NRE, and both upload actions orphan their files
   - **Priority & Layer**: HIGH — Api (UploadController)

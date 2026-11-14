@@ -104,5 +104,6 @@ public static class ConfigureServices
         services.AddAuthorization(StudioPolicies.Configure);
 
         services.AddSingleton<JwtTokenHelper>();
+        services.AddSingleton<Studio.Application.Common.Interfaces.ITokenIssuer>(sp => sp.GetRequiredService<JwtTokenHelper>()); // API-01
     }
 }

@@ -12,11 +12,14 @@ namespace Studio.Api.Helpers;
 
 /// <summary>Issues access tokens. Stateless singleton; lifetime comes from <see cref="JwtOptions.ExpiryMinutes"/>.</summary>
 public sealed class JwtTokenHelper(IOptions<JwtOptions> options, TimeProvider timeProvider, ICurrentTenantService tenantService)
+    : ITokenIssuer
 {
     private readonly JwtOptions _options = options.Value;
     private readonly SigningCredentials _signingCredentials = new(
         new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.Value.Secret)),
         SecurityAlgorithms.HmacSha256);
+
+    public string IssueToken(LoginUserDto user, LoginUserRoleDto role) => GenerateToken(user, role);
 
     public string GenerateToken(LoginUserDto user, LoginUserRoleDto role)
     {

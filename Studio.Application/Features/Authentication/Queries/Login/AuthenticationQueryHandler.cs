@@ -6,6 +6,7 @@ namespace Studio.Application.Features.Authentication.Queries.Login;
 public class AuthenticationQueryHandler(
     IStudioUnitOfWork uow,
     IPasswordHasher passwordHasher,
+    ITokenIssuer tokenIssuer,
     ILogger<AuthenticationQueryHandler> logger)
     : IRequestHandler<LoginQuery, Result<LoginUserDto>>
 {
@@ -61,13 +62,20 @@ public class AuthenticationQueryHandler(
         if (verification == PasswordVerificationOutcome.SuccessRehashNeeded)
             await UpgradePasswordHashAsync(user.Id, request.Password, cancellationToken);
 
-        return Result<LoginUserDto>.Ok(new LoginUserDto
+        var loginUser = new LoginUserDto
         {
             Id = user.Id,
             UserName = request.Username,
             FullName = $"{user.FirstName} {user.LastName}",
             Roles = user.Roles
-        });
+        };
+
+        // API-01: a token is bound to exactly one role. With several roles the client shows a role selector and logs in
+        // again with SelectedRole (the roles above are then narrowed to that one) — Login.aspx redirectPageByRole.
+        if (loginUser.Roles.Count == 1)
+            loginUser.Token = tokenIssuer.IssueToken(loginUser, loginUser.Roles[0]);
+
+        return Result<LoginUserDto>.Ok(loginUser);
     }
 
     /// <summary>Replaces a legacy (plaintext / outdated) password value with a current hash. Never blocks login.</summary>
