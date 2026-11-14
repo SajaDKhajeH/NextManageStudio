@@ -1,4 +1,5 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Projects.Commands.Shared;
 using Studio.Application.Features.Projects.Events;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
@@ -15,7 +16,8 @@ public record CreateProjectsForDaySchedulesCommand(
 public class CreateProjectsForDaySchedulesHandler(
     IStudioUnitOfWork uow,
         IDomainEventDispatcher domainEventDispatcher,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+    Features.Projects.IProjectAccessService projectAccess)
     : IRequestHandler<CreateProjectsForDaySchedulesCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(
@@ -66,50 +68,62 @@ public class CreateProjectsForDaySchedulesHandler(
             return Result<string>.Failed("نوبت بدون پروژه برای امروز و این سالن وجود ندارد!");
         }
 
-        var hasShiftToday = await uow.StudioWorkDays
-                .Include(x => x.Shifts).ThenInclude(x => x.Staffs)
-                .Where(x => x.HallId == request.HallId)
-                .Where(x => x.MiladiDate == dateOnly)
-                .AnyAsync(ct);
-
-
-
-        Result saveResult;
-
-        var projectIds = new List<long>();
-        await using var transaction = await uow.BeginTransactionAsync(ct);
-
-        try
+        // SEC-P03: project TYPE ids, checked once for the whole batch (all-or-nothing, as before).
+        var access = await projectAccess.CanUseProjectTypesAsync(
+            schedulesWithoutProject.Select(x => x.PhotoTopicId).Distinct().ToList(), ct);
+        if (!access.Success)
         {
-            foreach (var schedule in schedulesWithoutProject)
-            {
+            return access.Failed<string>();
+        }
 
+        // APP-105: the day's shifts (with staff) are loaded once, not once per schedule.
+        var shifts = await uow.StudioWorkDays
+            .AsNoTracking()
+            .Where(x => x.HallId == request.HallId)
+            .Where(x => x.MiladiDate == dateOnly)
+            .SelectMany(x => x.Shifts)
+            .Include(x => x.Staffs)
+            .ToListAsync(ct);
+
+        var projects = new List<Project>();
+        // APP-105: one transaction, one SaveChanges; links through navigations; no catch-all (the global handler
+        // deals with infrastructure failures, and nothing is rolled back after a commit).
+        var persisted = await uow.ExecuteInTransactionAsync(async txCt =>
+        {
+            // APP-104: serialize with other batches and with CreateProject for this day, then keep only the
+            // schedules that are still free. (Scalar projection: a tracked re-query would return the stale instances.)
+            await uow.AcquireExclusiveLockAsync(ScheduleProjectLock.For(schedulesWithoutProject[0].TenantId, shamsiDate), txCt);
+            var candidateIds = schedulesWithoutProject.Select(x => x.Id).ToList();
+            var stillFreeIds = (await uow.Schedules.AsNoTracking()
+                .Where(x => candidateIds.Contains(x.Id) && x.ProjectId == null && !x.IsCanceled)
+                .Select(x => x.Id)
+                .ToListAsync(txCt)).ToHashSet();
+            var schedules = schedulesWithoutProject.Where(x => stillFreeIds.Contains(x.Id)).ToList();
+            if (schedules.Count == 0)
+            {
+                return Result.Conflict("نوبت‌های این روز همزمان به پروژه متصل شدند؛ لطفاً صفحه را بارگذاری مجدد کنید.");
+            }
+
+            foreach (var schedule in schedules)
+            {
                 var pt = new ProjectTime
                 {
                     Date = schedule.Date,
                     Time = schedule.Time,
                     HallId = request.HallId,
                     LocationId = locationId,
-                    LocationRentalCost = IranianMoney.Empty
+                    LocationRentalCost = IranianMoney.Empty,
+                    Schedule = schedule
                 };
 
-                if (hasShiftToday)
+                var shift = shifts.SingleOrDefault(x => x.StartTime <= schedule.Time && x.EndTime >= schedule.Time);
+                if (shift != null)
                 {
-                    var shifts = await uow.StudioWorkDays
-                        .Include(x => x.Shifts).ThenInclude(x => x.Staffs)
-                        .Where(x => x.HallId == request.HallId)
-                        .Where(x => x.MiladiDate == dateOnly)
-                        .SelectMany(x => x.Shifts)
-                        .ToListAsync(ct);
-                    var shift = shifts.SingleOrDefault(x => x.StartTime <= schedule.Time && x.EndTime >= schedule.Time);
-                    if (shift != null)
+                    pt.Staffs = shift.Staffs.Select(x => new ProjectStaff
                     {
-                        pt.Staffs = shift.Staffs.Select(x => new ProjectStaff
-                        {
-                            Fee = IranianMoney.Empty,
-                            StaffUserRoleId = x.StaffUserRoleId
-                        }).ToList();
-                    }
+                        Fee = IranianMoney.Empty,
+                        StaffUserRoleId = x.StaffUserRoleId
+                    }).ToList();
                 }
 
                 var project = new Project
@@ -117,96 +131,48 @@ public class CreateProjectsForDaySchedulesHandler(
                     Code = null,
                     FamilyId = schedule.FamilyId,
                     StatusId = projectStatusId,
-                    ProjectTimes = new List<ProjectTime>
-                {
-                    pt
-                },
+                    ProjectTimes = new List<ProjectTime> { pt },
                     ProjectProjectTypes = new List<ProjectProjectType>
-                {
-                    new ProjectProjectType
                     {
-                        ProjectTypeId = schedule.PhotoTopicId
+                        new ProjectProjectType { ProjectTypeId = schedule.PhotoTopicId }
                     }
-                }
                 };
 
-                #region CheckPermission
-
-                if (currentUserService.Role != Domain.Enums.Roles.Admin)
-                {
-                    var userRoleId = currentUserService.UserRoleId;
-                    var projectTypesHasAccess = await uow.DataPermissions
-                        .AsNoTracking()
-                        .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
-                        .Select(x => new { x.RowId, x.CanView, x.DiscountPercent })
-                        .ToListAsync(ct);
-
-                    var projectTypeAccess = projectTypesHasAccess
-                        .Where(x => project.ProjectProjectTypes.Select(x => x.Id).Contains(x.RowId))
-                        .ToList();
-
-                    if (projectTypeAccess.Any(x => !x.CanView))
-                    {
-                        await transaction.RollbackAsync(ct);
-                        return Result<string>.Failed($"شما مجوز ایجاد این نوع پروژه(ها) را ندارید!");
-                    }
-                }
-
-                #endregion
-
                 uow.Projects.Add(project);
-
-                saveResult = await uow.SaveChangesAsync(ct);
-                if (!saveResult.Success)
+                schedule.Project = project;
+                foreach (var deposit in schedule.Transactions.Where(x => x.PayRegard == PayRegards.ScheduleDeposit && x.ProjectId == null))
                 {
-                    await transaction.RollbackAsync(ct);
-                    return Result<string>.Failed(saveResult.Message);
+                    deposit.Project = project;
                 }
-                schedule.ProjectId = project.Id;
-
-                var scheduleDeposits = schedule.Transactions.Where(x => x.PayRegard == PayRegards.ScheduleDeposit && x.ProjectId == null).ToList();
-                foreach (var scheduleDeposit in scheduleDeposits)
-                {
-                    scheduleDeposit.ProjectId = project.Id;
-                }
-                projectIds.Add(project.Id);
-
-                saveResult = await uow.SaveChangesAsync(ct);
-                if (!saveResult.Success)
-                {
-                    await transaction.RollbackAsync(ct);
-                    return Result<string>.Failed(saveResult.Message);
-                }
+                projects.Add(project);
             }
 
+            return await uow.SaveChangesAsync(txCt);
+        }, ct);
 
-            await transaction.CommitAsync(ct);
-
-            var projects = await uow.Projects
-                .Where(x => projectIds.Contains(x.Id))
-                .ToListAsync(ct);
-            foreach (var project in projects)
-            {
-                project.AddDomainEvent(new CreateOrUpdateProjectEvent
-                {
-                    IsCreate = true,
-                    ProjectId = project.Id,
-                    ProjectStartDates = project.ProjectTimes.Select(x => new ProjectStartDateChangesEvent
-                    {
-                        IsStartDateChanged = true,
-                        StartDate = x.Date
-                    }).ToList()
-                });
-
-                await domainEventDispatcher.DispatchEventsAsync(project.DomainEvents, ct);
-                project.ClearDomainEvents();
-            }
-        }
-        catch (Exception ex)
+        if (!persisted.Success)
         {
-            await transaction.RollbackAsync(ct);
-            return Result<string>.Failed(ex.Message);
+            return persisted.Failed<string>();
         }
-        return Result<string>.Ok(string.Join(",", projectIds));
+
+        // MAJ-02: events only after a successful commit, from the in-memory projects.
+        foreach (var project in projects)
+        {
+            project.AddDomainEvent(new CreateOrUpdateProjectEvent
+            {
+                IsCreate = true,
+                ProjectId = project.Id,
+                ProjectStartDates = project.ProjectTimes.Select(x => new ProjectStartDateChangesEvent
+                {
+                    IsStartDateChanged = true,
+                    StartDate = x.Date
+                }).ToList()
+            });
+
+            await domainEventDispatcher.DispatchEventsAsync(project.DomainEvents, ct);
+            project.ClearDomainEvents();
+        }
+
+        return Result<string>.Ok(string.Join(",", projects.Select(x => x.Id)));
     }
 }

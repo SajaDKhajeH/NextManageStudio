@@ -154,15 +154,20 @@ public class GetProjectQueryHandler(
 
         #region ProjectRules
 
+        // APP-102: projects have several types since the multi-type refactor — ProjectTypeId was never filled, so the
+        // rules section was dead. The rule is the first active type (by priority) that has rules text.
+        var projectTypeIds = project.ProjectTypeIds ?? [];
         var projectTypeRule = await uow.Items
-            .Where(x => x.Id == project.ProjectTypeId)
-            .Where(x => x.Active)
+            .Where(x => projectTypeIds.Contains(x.Id))
+            .Where(x => x.Active && x.Desc != null && x.Desc != "")
+            .OrderBy(x => x.Priority)
             .Select(x => new
             {
                 x.Id,
                 x.NotificationTemplateId,
                 x.Desc
-            }).SingleOrDefaultAsync(ct);
+            }).FirstOrDefaultAsync(ct);
+        project.ProjectTypeId = projectTypeRule?.Id ?? projectTypeIds.FirstOrDefault();
 
         project.HasRule = !string.IsNullOrEmpty(projectTypeRule?.Desc);
 
@@ -178,8 +183,9 @@ public class GetProjectQueryHandler(
                 {
                     project.RulesNotifText = ruleNotifTemp.TemplateText;
                     project.RulesNotifKeywords = ruleNotifTemp.Keywords;
-                    var sentRuleNotification = await uow.Notifications
-                        .Where(x => x.ProjectId == request.Id && x.SentTime != null && x.FailedTime == null)
+                    // APP-102: the rules SMS, not any successful SMS of the project.
+                    var sentRuleNotification = await Specifications.ProjectSpecifications.RulesSmsNotifications(uow, request.Id)
+                        .OrderByDescending(x => x.SendAt)
                         .Select(x => new { x.SendAt, x.CreatedBy })
                         .FirstOrDefaultAsync(ct);
 
@@ -251,6 +257,17 @@ public class GetProjectQueryHandler(
         #endregion
 
         #region Show Steps Buttons
+        // APP-102: the assigned workers come from the active parts of the times (these ids were never filled, so no
+        // steps button was ever shown).
+        project.DesignerId = p.ProjectTimes.Where(t => t.PhotosActive).SelectMany(t => t.Photos)
+            .Select(x => x.DesignerId).FirstOrDefault(x => x != null);
+        project.EditorId = p.ProjectTimes.Where(t => t.VideosActive).SelectMany(t => t.Videos)
+            .Select(x => x.EditorId).FirstOrDefault(x => x != null);
+        project.AlbumDesignerId = p.ProjectTimes.Where(t => t.AlbumActive).SelectMany(t => t.Albums)
+            .Select(x => x.DesignerId).FirstOrDefault(x => x != null);
+        project.ScheduleId = p.ProjectTimes.OrderBy(t => t.Date).Select(t => t.ScheduleId).FirstOrDefault(x => x != null);
+        project.TagIds = await uow.ProjectTags.Where(x => x.ProjectId == p.Id).Select(x => x.TagId).ToListAsync(ct);
+
         if ((project.DesignerId ?? 0) > 0)
         {
             //project.StatusIdForChangeWorkerStep = await uow.ProjectStatuses

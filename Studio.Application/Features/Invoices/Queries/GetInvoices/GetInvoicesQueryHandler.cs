@@ -34,7 +34,7 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork uow)
             invoiceQuery = invoiceQuery.Where(x => x.FamilyId == familyId);
         }
 
-        var totalCount = await invoiceQuery.CountAsync();
+        var totalCount = await invoiceQuery.CountAsync(cancellationToken);
         var items = await invoiceQuery
         .OrderByDescending(x => x.CreationTime)
         .Skip(request.PageIndex * request.PageSize)

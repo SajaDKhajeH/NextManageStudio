@@ -1,85 +1,54 @@
 ﻿using Studio.Application.Features.Authentication.Queries.Login;
-using Studio.Domain.Entities;
+using Studio.Application.Common.Interfaces;
+using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Authentication.Commands.VerifyOTP;
 
-public class VerifyOTPCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<VerifyOTPCommand, Result<LoginUserDto>>
+public class VerifyOTPCommandHandler(IStudioUnitOfWork uow, IOtpChallengeStore otpStore, ITokenIssuer tokenIssuer)
+    : IRequestHandler<VerifyOTPCommand, Result<LoginUserDto>>
 {
+    /// <summary>
+    /// The only failure answer (SEC-A05): unknown number, no code sent, used, expired, wrong or out of attempts all look
+    /// the same, so verify cannot be used to tell which numbers are customers.
+    /// </summary>
+    internal const string InvalidCodeMessage = "رمز یکبار مصرف نامعتبر یا منقضی شده است. در صورت نیاز کد جدید درخواست کنید.";
+
     public async Task<Result<LoginUserDto>> Handle(VerifyOTPCommand request, CancellationToken ct)
     {
-        string fullName = "";
-        var father = await uow.Families
-                      .Include(x => x.Father)
-                      .Where(x => x.Father.Mobile == request.MobileNumber)
-                      .Select(x => new
-                      {
-                          x.FatherId,
-                          x.TenantId,
-                          x.Father.FirstName,
-                          x.Father.LastName
-                      }).FirstOrDefaultAsync(ct);
-
-        int tenantId = 0;
-        long personId = 0;
-        if (father == null)
+        // Same normalization and person resolution as SendCustomerOTP, so both always mean the same customer.
+        var customer = await CustomerByMobile.FindAsync(uow, request.MobileNumber.NormalizeMobile(), ct);
+        if (customer == null)
         {
-            var mother = await uow.Families
-                .Include(x => x.Mother)
-                .Where(x => x.Mother.Mobile == request.MobileNumber)
-                .Select(x => new
-                {
-                    x.MotherId,
-                    x.TenantId,
-                    x.Mother.FirstName,
-                    x.Mother.LastName
-                }).FirstOrDefaultAsync(ct);
-
-            if (mother != null)
-            {
-                fullName = $"{mother.FirstName} {mother.LastName}";
-                tenantId = mother.TenantId;
-                personId = mother.MotherId ?? 0;
-            }
+            return Result<LoginUserDto>.Invalid(InvalidCodeMessage);
         }
-        else
-        {
-            fullName = $"{father.FirstName} {father.LastName}";
-            tenantId = father.TenantId;
-            personId = father.FatherId ?? 0;
-        }
+        var tenantId = customer.TenantId;
+        var personId = customer.PersonId;
+        var fullName = customer.FullName;
 
-        if (tenantId == 0)
-        {
-            return Result<LoginUserDto>.Failed("شماره موبایل شما در سیستم ثبت نشده!");
-        }
-
-        var notification = await uow.Notifications
-             .Where(x => x.PersonId == personId)
-             .Where(x => x.OTPCode != null)
+        // SEC-A02: read-only lookup; every state change below is a single conditional UPDATE (IOtpChallengeStore),
+        // so parallel guesses cannot exceed MaxVerifyAttempts and a code cannot be redeemed twice.
+        var otp = await uow.Notifications
+             .AsNoTracking()
+             .Where(x => x.TenantId == tenantId && x.PersonId == personId && x.OTPCode != null)
              .OrderByDescending(x => x.Id)
+             .Select(x => new { x.Id, x.SentTime, x.Canceled, x.OTPCode, x.OTPVerifyAttempts })
              .FirstOrDefaultAsync(ct);
-        if (notification?.SentTime == null)
+        if (otp?.SentTime == null
+            || otp.Canceled
+            || (DateTime.Now - otp.SentTime.Value).TotalSeconds > OtpPolicy.LifetimeSeconds)
         {
-            return Result<LoginUserDto>.Failed("رمزیکبار مصرف تاکنون برای شما ارسال نشده!");
+            return Result<LoginUserDto>.Invalid(InvalidCodeMessage);
         }
-        if (notification.Canceled)
+        if (otp.OTPVerifyAttempts >= OtpPolicy.MaxVerifyAttempts
+            || !await otpStore.TryRegisterAttemptAsync(tenantId, otp.Id, OtpPolicy.MaxVerifyAttempts, ct))
         {
-            return Result<LoginUserDto>.Failed("رمزیکبار مصرف قبلاً استفاده شده!");
+            return Result<LoginUserDto>.Invalid(InvalidCodeMessage);
         }
-        if ((DateTime.Now - notification.SentTime.Value).TotalSeconds > 120)
+        if (otp.OTPCode.Value != request.Code
+            || !await otpStore.TryConsumeAsync(tenantId, otp.Id, personId, DateTime.Now, ct))
         {
-            return Result<LoginUserDto>.Failed("رمزیکبار مصرف منقضی شده!");
+            return Result<LoginUserDto>.Invalid(InvalidCodeMessage);
         }
-        if (notification.OTPCode.Value != request.Code)
-        {
-            return Result<LoginUserDto>.Failed("رمزیکبار مصرف وارد شده نامعتبر است!");
-        }
-        notification.Canceled = true;
-        notification.CanceledById = personId;
-        notification.CanceledTime = DateTime.Now;
-        var result = await uow.SaveChangesAsync(ct);
-        if (!result.Success)
-            return Result<LoginUserDto>.Failed(result.Message);
 
         var loginUserDto = new LoginUserDto
         {
@@ -97,6 +66,9 @@ public class VerifyOTPCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<Ve
                     }
                 }
         };
+        // API-01: issued here, not in the controller (customers have exactly one role; roles are not returned).
+        loginUserDto.Token = tokenIssuer.IssueToken(loginUserDto, loginUserDto.Roles[0]);
+        loginUserDto.Roles = null;
         return Result<LoginUserDto>.Ok(loginUserDto);
     }
 }

@@ -4,19 +4,31 @@ using Studio.Domain.NotifyHelper;
 
 namespace Studio.Application.Features.Tenants.SeedData;
 
-public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
+public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPasswordHasher _passwordHasher, int tenantId)
 {
+    /// <summary>User name of the tenant's first Admin.</summary>
+    public const string AdminUserName = "admin";
+
+    /// <summary>
+    /// One-time password of the tenant's first Admin (SEC-A07): random per tenant, returned once by CreateTenant and
+    /// stored only as a hash. Replaces the shared default "1".
+    /// </summary>
+    public string AdminPassword { get; } = TenantAdminPassword.New();
+
     private readonly DateTime _creationTime = DateTime.Now;
     private readonly long _creationBy = Constants.SeedConstants.AdminId;
 
-    public async Task InsertAllAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Stages and saves the tenant's seed data inside the caller's transaction (APP-004): returns a failed
+    /// <see cref="Result"/> instead of throwing, and opens no transaction of its own — the caller commits or rolls back.
+    /// </summary>
+    public async Task<Result> InsertAllAsync(CancellationToken cancellationToken)
     {
         #region Users
 
+        // Only the Admin is seeded; the Admin creates the rest of the staff (SEC-A07: no default secretary account).
         var admin = InsertAdmin();
-        var secretary = GetSecretary();
         _uow.Users.Add(admin);
-        _uow.Users.Add(secretary);
 
         #endregion
 
@@ -134,70 +146,39 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
 
         #endregion
 
-        await using var transaction = await _uow.BeginTransactionAsync(cancellationToken);
+        var result = await _uow.SaveChangesAsync(cancellationToken);
+        if (!result.Success)
+            return result;
 
-        try
-        {
-            var result = await _uow.SaveChangesAsync(cancellationToken);
-            if (!result.Success)
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                throw new Exception("Seeding failed:" + result.Message);
-            }
-
-            result = await SetProjectTypeDefaultNotificationTemplateAsync(cancellationToken);
-            if (!result.Success)
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                throw new Exception("Seeding failed:" + result.Message);
-            }
-
-            result = await _uow.SaveChangesAsync(cancellationToken);
-
-            if (!result.Success)
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                throw new Exception("Seeding failed:" + result.Message);
-            }
-
-            await transaction.CommitAsync(cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            throw new Exception("Seeding failed catch:" + ex.Message);
-        }
+        await StageProjectTypeRuleTemplatesAsync(cancellationToken);
+        return await _uow.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task<Result> SetProjectTypeDefaultNotificationTemplateAsync(CancellationToken cancellationToken)
+
+    /// <summary>
+    /// Each project type gets its own copy of the base "project rules" template, linked through the navigation so it is
+    /// saved with the rest (was: the base template re-queried and one save per project type).
+    /// </summary>
+    private async Task StageProjectTypeRuleTemplatesAsync(CancellationToken cancellationToken)
     {
         var projectTypes = await _uow.Items
             .Where(x => x.TenantId == tenantId)
             .Where(x => x.CategoryId == (short)Domain.Enums.Categories.ProjectType)
             .ToListAsync(cancellationToken);
+        if (projectTypes.Count == 0)
+            return;
+
+        var template = await _uow.NotificationTemplates
+            .Where(x => x.TenantId == tenantId && x.Key == ProjectRules.ProjectRulesKey && x.IsBaseTemplate)
+            .SingleAsync(cancellationToken);
 
         foreach (var projectType in projectTypes)
         {
-            var template = await _uow.NotificationTemplates
-                .Where(x => x.Key == ProjectRules.ProjectRulesKey && x.IsBaseTemplate)
-                .SingleAsync(cancellationToken);
-
-            var notification = Domain.NotifyHelper.Notification.CloneTemplate(template);
-            notification.Title += $"({projectType.Title})";
-            _uow.NotificationTemplates.Add(notification);
-            var res = await _uow.SaveChangesAsync(cancellationToken);
-
-            if (res.Success)
-            {
-                projectType.NotificationTemplateId = notification.Id;
-            }
-            else
-            {
-                return res;
-            }
+            var copy = Domain.NotifyHelper.Notification.CloneTemplate(template);
+            copy.Title += $"({projectType.Title})";
+            _uow.NotificationTemplates.Add(copy);
+            projectType.NotificationTemplate = copy;
         }
-
-        return Result.Ok();
     }
 
     #region Users
@@ -209,8 +190,8 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
             FirstName = "مدیر",
             LastName = "سیستم",
             Active = true,
-            UserName = "admin",
-            Password = "1",
+            UserName = AdminUserName,
+            Password = _passwordHasher.Hash(AdminPassword),
             Gender = Domain.Enums.Gender.Male,
             CreatedById = _creationBy,
             TenantId = tenantId,
@@ -230,33 +211,6 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, int tenantId)
         return admin;
     }
 
-    private User GetSecretary()
-    {
-        var sec = new User
-        {
-            FirstName = "منشی",
-            LastName = "سیستم",
-            Active = true,
-            UserName = "m",
-            Password = "1",
-            Gender = Domain.Enums.Gender.Female,
-            CreatedById = _creationBy,
-            TenantId = tenantId,
-            CreationTime = _creationTime
-        };
-        sec.UserRoles =
-        [
-            new UserRole
-            {
-                RoleId = (byte)Domain.Enums.Roles.Secretary,
-                CreatedById = _creationBy,
-                TenantId = tenantId,
-                CreationTime = _creationTime,
-                Active = true
-            },
-        ];
-        return sec;
-    }
 
     #endregion
 

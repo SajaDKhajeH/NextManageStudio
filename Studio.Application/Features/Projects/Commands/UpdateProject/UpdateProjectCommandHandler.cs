@@ -18,7 +18,8 @@ public class UpdateProjectCommandHandler(
     IProjectActivityLogger activityLogger,
     ISender mediator,
     ICurrentUserService currentUserService,
-    IDomainEventDispatcher domainEventDispatcher
+    IDomainEventDispatcher domainEventDispatcher,
+    Features.Projects.IProjectAccessService projectAccess
 ) : IRequestHandler<UpdateProjectCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(UpdateProjectCommand request, CancellationToken ct)
@@ -72,26 +73,27 @@ public class UpdateProjectCommandHandler(
 
         #region CheckPermission
 
+        // SEC-P04: the project's current types AND the requested ones — moving a project away from a type is a use
+        // of that type, so a user denied the current type cannot "switch it" to an allowed one.
+        var currentProjectTypeIds = await uow.ProjectProjectTypes
+            .Where(x => x.ProjectId == request.Id)
+            .Select(x => x.ProjectTypeId)
+            .ToListAsync(ct);
+        var access = await projectAccess.CanUseProjectTypesAsync(currentProjectTypeIds.Concat(request.ProjectTypeIds ?? []), ct);
+        if (!access.Success)
+            return access.Failed<long>();
+
         if (currentUserService.Role != Domain.Enums.Roles.Admin)
         {
+            // Existing invoices must stay within the discount allowance of the new types.
             var userRoleId = currentUserService.UserRoleId;
-            var projectTypesHasAccess = await uow.DataPermissions
+            var newProjectTypeMaxDiscountPercent = (await uow.DataPermissions
                 .AsNoTracking()
                 .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
-                .Select(x => new { x.RowId, x.CanView, x.DiscountPercent })
-                .ToListAsync(ct);
-
-            var projectTypeAccess = projectTypesHasAccess
-              .Where(x => request.ProjectTypeIds.Contains(x.RowId))
-              .ToList();
-
-
-            if (projectTypeAccess.Any(x => !x.CanView))
-            {
-                return Result<long>.Failed($"شما مجوز ایجاد این نوع پروژه(ها) را ندارید!");
-            }
-
-            var newProjectTypeMaxDiscountPercent = projectTypeAccess.Max(x => x.DiscountPercent) ?? 0;
+                .Where(x => (request.ProjectTypeIds ?? new List<long>()).Contains(x.RowId))
+                .Select(x => x.DiscountPercent)
+                .ToListAsync(ct))
+                .Max() ?? 0;
 
             if (await uow.Invoices
                     .Where(x => x.ProjectId == request.Id)
@@ -144,11 +146,8 @@ public class UpdateProjectCommandHandler(
                 teamUserRoles,
                 isToman);
             
-            foreach (var oldTime in project.ProjectTimes)
-            {
-                if (!newTimes.Any(x => x.Id == oldTime.Id))
-                    project.ProjectTimes.Remove(oldTime);
-            }
+            // APP-100: removing while enumerating the tracked collection threw "Collection was modified".
+            ProjectTimeSync.RemoveMissing(project.ProjectTimes, newTimes);
             foreach (var newTime in newTimes)
             {
                 if (newTime.Id == 0)
@@ -157,7 +156,9 @@ public class UpdateProjectCommandHandler(
                 }
                 else
                 {
-                    var oldTime = project.ProjectTimes.Single(x => x.Id == newTime.Id);
+                    var oldTime = project.ProjectTimes.FirstOrDefault(x => x.Id == newTime.Id);
+                    if (oldTime == null)
+                        return Result<long>.Invalid("زمان پروژه ارسال شده متعلق به این پروژه نیست");
 
                     if (!newTime.Equals(oldTime))
                     {

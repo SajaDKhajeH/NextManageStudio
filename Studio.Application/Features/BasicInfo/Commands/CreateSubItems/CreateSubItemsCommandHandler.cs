@@ -47,12 +47,20 @@ namespace Studio.Application.Features.BasicInfo.Commands.CreateSubItems
                 }
             }
 
-            foreach (var deactiveSubItem in item.SubItems.Where(x => !x.Active))
+            // Remove deactivated sub-items no project check list refers to. Materialize first: removing from
+            // item.SubItems while enumerating a lazy Where over it threw "Collection was modified".
+            var deactivated = item.SubItems.Where(x => !x.Active).ToList();
+            var deactivatedIds = deactivated.Select(x => x.Id).ToList();
+            var usedIds = (await uow.ProjectCheckListItems
+                    .Where(x => deactivatedIds.Contains(x.ItemId))
+                    .Select(x => x.ItemId)
+                    .Distinct()
+                    .ToListAsync(cancellationToken))
+                .ToHashSet();
+
+            foreach (var deactiveSubItem in deactivated.Where(x => !usedIds.Contains(x.Id)))
             {
-                if (!uow.ProjectCheckListItems.Any(x => x.ItemId == deactiveSubItem.Id))
-                {
-                    item.SubItems.Remove(deactiveSubItem);
-                }
+                item.SubItems.Remove(deactiveSubItem);
             }
 
             var res = await uow.SaveChangesAsync(cancellationToken);

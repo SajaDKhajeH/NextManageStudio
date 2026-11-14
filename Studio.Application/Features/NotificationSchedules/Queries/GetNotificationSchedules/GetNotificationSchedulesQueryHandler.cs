@@ -43,7 +43,7 @@ public class GetNotificationSchedulesQueryHandler(
         var totalCount = await notifQuery.CountAsync(ct);
 
         var data = await notifQuery
-            .OrderBy(f => f.SendAt)
+            .OrderByDescending(f => f.SendAt)
             .Skip(request.PageIndex * request.PageSize)
             .Take(request.PageSize)
             .Select(x => new
@@ -55,16 +55,30 @@ public class GetNotificationSchedulesQueryHandler(
                 x.Template.Title
             }).ToListAsync(ct);
 
+        // One query for all project titles on this page (instead of a blocking query per row).
+        var projectIds = data
+            .Where(x => x.EntityName == "Project")
+            .Select(x => x.EntityId)
+            .Distinct()
+            .ToList();
+        var projectTitles = await uow.Projects
+            .AsNoTracking()
+            .Where(p => projectIds.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, p => p.Title, ct);
+
+        // "(label)" suffix; omitted entirely when there is nothing to show.
+        string TitleSuffix(string entityName, long entityId)
+        {
+            var label = entityName == "Project" ? projectTitles.GetValueOrDefault(entityId) : entityName;
+            return string.IsNullOrEmpty(label) ? "" : $"({label})";
+        }
+
         var notifications = data.Select(x => new GetNotificationSchedulesDto
         {
             Id = x.Id,
             SendAtDate = x.SendAt.ToShamsi() +
                          (x.SendAt.TimeOfDay == TimeSpan.Zero ? "" : "-" + x.SendAt.TimeOfDay.ToTime()),
-            Title = x.Title +
-                    $"({(x.EntityName == "Project" ? uow.Projects
-                        .Where(y => y.Id == x.EntityId)
-                        .Select(y => y.Title)
-                        .SingleOrDefault() : x.EntityName)})"
+            Title = x.Title + TitleSuffix(x.EntityName, x.EntityId)
         }).ToList();
 
         return new PaginatedResultDto<GetNotificationSchedulesDto>

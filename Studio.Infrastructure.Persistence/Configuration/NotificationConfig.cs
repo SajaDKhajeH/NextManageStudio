@@ -41,5 +41,9 @@ public class NotificationConfig : IEntityTypeConfiguration<Notification>
             .HasMaxLength(20)
             .IsUnicode(false)
             .IsRequired(false);
+
+        // SEC-A02: attempt counter for OTP codes (existing rows start at 0).
+        entity.Property(e => e.OTPVerifyAttempts)
+            .IsRequired();
     }
 }

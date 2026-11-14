@@ -12,6 +12,13 @@ public class UserConfig : IEntityTypeConfiguration<User>
     {
         entity.SetBaseEntityConfig();
 
+        // PERSIST-05: a login name is unique among the live users of a tenant (Person/User share the table — TPH).
+        // Users without a login name (empty) are not constrained.
+        entity.HasIndex(x => new { x.TenantId, x.UserName })
+            .IsUnique()
+            .HasDatabaseName("UX_User_TenantId_UserName")
+            .HasFilter("[Discriminator] = N'User' AND [Deleted] = 0 AND [UserName] IS NOT NULL AND [UserName] <> N''");
+
         entity.Property(x => x.FirstName)
             .HasMaxLength(59)
             .IsRequired();
@@ -25,7 +32,7 @@ public class UserConfig : IEntityTypeConfiguration<User>
             .IsRequired();
 
         entity.Property(x => x.Password)
-            .HasMaxLength(59)
+            .HasMaxLength(256) // PBKDF2 (Identity v3) hash = 84 chars; headroom for future algorithms
             .IsRequired();
 
         entity.Property(p => p.Phone)

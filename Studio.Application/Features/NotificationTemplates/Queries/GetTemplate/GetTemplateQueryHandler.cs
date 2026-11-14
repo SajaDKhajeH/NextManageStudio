@@ -14,7 +14,13 @@ public class GetTemplateQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
             : await uow.NotificationTemplates
                 .Include(x => x.Users)
                 .AsNoTracking()
-                .ResolveAsync(request.TemplateKey, [request.ProjectTypeId ?? 0], onlyActive: false, cancellationToken);
+                .Where(x => x.Key == request.TemplateKey)
+                .OrderBy(x => x.Priority)
+                .ThenBy(x => x.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+
+        if (notification != null && request.Id == null && request.ProjectTypeId is > 0)
+            await uow.ApplyProjectTypeOverrideAsync(notification, [request.ProjectTypeId.Value], cancellationToken);
 
         if (notification == null)
         {

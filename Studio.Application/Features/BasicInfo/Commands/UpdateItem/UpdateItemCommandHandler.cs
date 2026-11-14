@@ -4,7 +4,8 @@ public class UpdateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<U
 {
     public async Task<Result<long>> Handle(UpdateItemCommand request, CancellationToken ct)
     {
-        var item = await uow.Items.SingleOrDefaultAsync(x => x.Id == request.Id, ct);
+        var item = await uow.Items
+            .SingleOrDefaultAsync(x => x.Id == request.Id, ct);
         if (item == null)
         {
             return Result<long>.Failed("شناسه ارسالی یافت نشد!");
@@ -59,8 +60,6 @@ public class UpdateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<U
         item.CustomerAgreement = request.CustomerAgreement;
         item.ParentId = request.ParentId;
         item.DefaultProjectTypeId = request.DefaultProjectTypeId;
-
-        uow.Items.Update(item);
 
         var res = await uow.SaveChangesAsync(ct);
 

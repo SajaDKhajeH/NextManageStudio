@@ -4,16 +4,15 @@ using Studio.Application.Features.Invoices.Commands.CreateInvoice;
 
 namespace Studio.Application.Features.Invoices.Commands.UpdateInvoice;
 
-public class UpdateInvoiceCommandValidator : AbstractValidator<CreateInvoiceCommand>
+/// <summary>
+/// APP-303: targets <see cref="UpdateInvoiceCommand"/> (was AbstractValidator&lt;CreateInvoiceCommand&gt;, so DI never ran
+/// it for updates and ran it twice for creates). Same rules as create, plus the id.
+/// </summary>
+public class UpdateInvoiceCommandValidator : AbstractValidator<UpdateInvoiceCommand>
 {
     public UpdateInvoiceCommandValidator(IStringLocalizer<SharedResource> localizer)
     {
-        RuleFor(i => i.FamilyId).NotEmpty().WithMessage(localizer["FamilyIdRequired"]);
-        RuleFor(i => i.Date).NotEmpty().WithMessage(localizer["DateRequired"]);
-        RuleFor(i => i.SumPrice).GreaterThanOrEqualTo(0).WithMessage(localizer["SumPricePositive"]);
-        RuleFor(i => i.DiscountPrice).GreaterThanOrEqualTo(0).WithMessage("مبلغ تخفیف نمی تواند کمتر از صفر باشد");
-        RuleFor(i => i.DiscountPercent).GreaterThanOrEqualTo(0).WithMessage("درصد تخفیف نمی تواند کمتر از صفر باشد");
-        RuleFor(i => i.InvoiceDetails).NotEmpty().WithMessage(localizer["InvoiceDetailsRequired"]);
-        RuleForEach(i => i.InvoiceDetails).SetValidator(new InvoiceDetailValidator(localizer));
+        Include(new CreateInvoiceCommandValidator(localizer));
+        RuleFor(i => i.Id).GreaterThan(0);
     }
 }

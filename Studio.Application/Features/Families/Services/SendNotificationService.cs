@@ -89,7 +89,9 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
         var errors = new List<Result>();
         foreach (var person in persons)
         {
-            var res = new Result();
+            // APP-400: the result names its recipient and link, so callers act only on recipients actually reached.
+            var res = new PersonSendResult { PersonId = person.Id };
+            string url = null;
             Dictionary<NotificationPlaceholder, string> values;
             if (shortUrlPaymentInfo == null)
             {
@@ -107,7 +109,7 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
                     ShortUrlTypes.ScheduleDeposit :
                     ShortUrlTypes.Payment;
 
-                var url = await shortUrlRepo.GenerateUrlAsync(shortUrlPaymentInfo,
+                url = await shortUrlRepo.GenerateUrlAsync(shortUrlPaymentInfo,
                     shortUrlType,
                     typeEntityId,
                     ct);
@@ -152,21 +154,19 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
                 else
                 {
                     notif.SetFailed(sendSMSRes.Message);
-                    res = new Result() { Success = false, Message = $"عدم ارسال برای خانواده {person.FamilyTitle} به علت: {sendSMSRes.Message}" };
+                    res = new PersonSendResult { PersonId = person.Id, Success = false, Message = $"عدم ارسال برای خانواده {person.FamilyTitle} به علت: {sendSMSRes.Message}" };
                 }
                 await uow.SaveChangesAsync(ct);
             }
             else
             {
-                res = new Result() { Success = false, Message = $"عدم ارسال برای خانواده {person.FamilyTitle} به علت: {notifSaveRes.Message}" };
+                res = new PersonSendResult { PersonId = person.Id, Success = false, Message = $"عدم ارسال برای خانواده {person.FamilyTitle} به علت: {notifSaveRes.Message}" };
             }
+            res.Url = url;
             errors.Add(res);
         }
         return Result<Result[]>.Ok(errors.ToArray());
     }
 
-    public Task<Result> SendAsync(long familyId, CancellationToken cancellationToken)
-    {
-        throw new NotImplementedException();
-    }
+
 }

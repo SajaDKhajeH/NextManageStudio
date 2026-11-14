@@ -11,7 +11,11 @@ public class DataPermissionConfig : IEntityTypeConfiguration<DataPermission>
     {
         entity.SetBaseEntityConfig();
 
-        entity.HasIndex(e => new { e.UserRoleId, e.RowId })
-        .IsUnique();
+        // APP-002 / PERSIST-11: RowId refers to a different table per Category, and removed rows are soft-deleted, so the
+        // uniqueness is per tenant + user-role + category + row among live rows.
+        entity.HasIndex(e => new { e.TenantId, e.UserRoleId, e.Category, e.RowId })
+            .IsUnique()
+            .HasFilter("[Deleted] = 0")
+            .HasDatabaseName("UX_DataPermission_TenantId_UserRoleId_Category_RowId");
     }
 }

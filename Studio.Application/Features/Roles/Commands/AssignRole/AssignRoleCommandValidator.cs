@@ -13,13 +13,11 @@ public class AssignRoleCommandValidator : AbstractValidator<AssignRoleCommand>
         .WithMessage("نقشی انتخاب نشده!") // General validation for null/empty array
         .Must(AllRolesAreValid).WithMessage("نقش ها معتبر نیستند!"); // Custom validation for invalid roles
     }
+    /// <summary>Every entry must be a defined role name other than Unknown (was: always true — SEC-A03).</summary>
     private bool AllRolesAreValid(string[] roles)
-    {
-        //if (roles == null || roles.Length == 0)
-        //    return false;
-
-        //var validRoles = Enum.GetNames(typeof(Domain.Enums.Roles));
-        //return roles.All(role => validRoles.Contains(role));
-        return true;
-    }
+        => roles != null && roles.All(role =>
+            !int.TryParse(role, out _)
+            && Enum.TryParse<Domain.Enums.Roles>(role, ignoreCase: false, out var parsed)
+            && Enum.IsDefined(parsed)
+            && parsed != Domain.Enums.Roles.Unknown);
 }

@@ -16,7 +16,8 @@ public class CreateProjectCommandHandler(
     ISender mediator,
     ICurrentUserService currentUserService,
     IDomainEventDispatcher domainEventDispatcher,
-    ICurrentTenantService currentTenantService
+    ICurrentTenantService currentTenantService,
+    Features.Projects.IProjectAccessService projectAccess
 ) : IRequestHandler<CreateProjectCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(CreateProjectCommand request, CancellationToken ct)
@@ -63,28 +64,10 @@ public class CreateProjectCommandHandler(
             return Result<long>.Failed("لطفاً ابتدا وضعیت های پروژه را تعریف کنید!");
         }
 
-        #region CheckPermission
-
-        if (currentUserService.Role != Domain.Enums.Roles.Admin)
-        {
-            var userRoleId = currentUserService.UserRoleId;
-            var projectTypesHasAccess = await uow.DataPermissions
-                .AsNoTracking()
-                .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
-                .Select(x => new { x.RowId, x.CanView, x.DiscountPercent })
-                .ToListAsync(ct);
-
-            var projectTypeAccess = projectTypesHasAccess
-                .Where(x => request.ProjectTypeIds.Contains(x.RowId))
-                .ToList();
-
-            if (projectTypeAccess.Any(x => !x.CanView))
-            {
-                return Result<long>.Failed($"شما مجوز ایجاد این نوع پروژه(ها) را ندارید!");
-            }
-        }
-
-        #endregion
+        // SEC-P04: shared project-type access rule.
+        var access = await projectAccess.CanUseProjectTypesAsync(request.ProjectTypeIds ?? [], ct);
+        if (!access.Success)
+            return access.Failed<long>();
 
         var project = new Project
         {
@@ -113,50 +96,23 @@ public class CreateProjectCommandHandler(
                 ? new List<UserRole>()
                 : await uow.UserRoles.Where(x => teamUserIds.Contains(x.UserId)).ToListAsync(ct);
             project.ProjectTimes = ProjectTimeBuilder.Build(
-                0,
-                0,
+                projectId: 0, // new project: EF fixes ProjectId up through the ProjectTimes navigation on save
+                tenantId: currentTenantService.CurrentTenant.TenantId,
                 request.ProjectTimes,
                 teamUserRoles,
                 isToman);
         }
 
 
-        uow.Projects.Add(project);
-
-
-        var saveResult = await uow.SaveChangesAsync(ct);
-        if (!saveResult.Success)
+        // CRIT-07 / MAJ-07: project + schedule/deposit linkage are committed together or not at all.
+        var persisted = await uow.ExecuteInTransactionAsync(txCt => PersistAsync(project, request.ScheduleId, txCt), ct);
+        if (!persisted.Success)
         {
-            return saveResult.Failed<long>();
+            project.ClearDomainEvents();
+            return persisted;
         }
 
-        if (request.ScheduleId.HasValue)
-        {
-            var schedule = await uow.Schedules
-                .Include(x => x.Transactions)
-                .Where(x => x.Id == request.ScheduleId.Value)
-                .SingleAsync(ct);
-
-            if (project.ProjectTimes != null)
-            {
-                var time = project.ProjectTimes.FirstOrDefault(x => x.Date == schedule.Date && x.Time == schedule.Time);
-                if (time != null)
-                {
-                    time.ScheduleId = schedule.Id;
-                }
-            }
-
-            schedule.ProjectId = project.Id;
-
-            var scheduleDeposits = schedule.Transactions
-                .Where(x => x.PayRegard == PayRegards.ScheduleDeposit && x.ProjectId == null)
-                .ToList();
-            foreach (var scheduleDeposit in scheduleDeposits)
-            {
-                scheduleDeposit.ProjectId = project.Id;
-            }
-        }
-
+        // MAJ-02: events only after a successful commit.
         project.AddDomainEvent(new CreateOrUpdateProjectEvent
         {
             IsCreate = true,
@@ -167,19 +123,69 @@ public class CreateProjectCommandHandler(
                 StartDate = x.Date
             }).ToList()
         });
-
-
-        saveResult = await uow.SaveChangesAsync(ct);
-
-        if (!saveResult.Success)
-        {
-            project.ClearDomainEvents();
-            return saveResult.Failed<long>();
-        }
-
         await domainEventDispatcher.DispatchEventsAsync(project.DomainEvents, ct);
         project.ClearDomainEvents();
 
         return Result<long>.Ok(project.Id);
+    }
+
+    private async Task<Result<long>> PersistAsync(Project project, long? scheduleId, CancellationToken ct)
+    {
+        if (scheduleId.HasValue)
+        {
+            // APP-104: linking a schedule is check-then-act; serialize it with the day batch (same lock name) and
+            // validate the schedule before anything is written.
+            var target = await uow.Schedules.AsNoTracking()
+                .Where(x => x.Id == scheduleId.Value)
+                .Select(x => new { x.TenantId, x.Date })
+                .SingleOrDefaultAsync(ct);
+            if (target is null)
+                return Result<long>.NotFound("نوبت انتخاب‌شده یافت نشد!");
+
+            await uow.AcquireExclusiveLockAsync(ScheduleProjectLock.For(target.TenantId, target.Date), ct);
+
+            var state = await uow.Schedules.AsNoTracking()
+                .Where(x => x.Id == scheduleId.Value)
+                .Select(x => new { x.ProjectId, x.IsCanceled, x.FamilyId })
+                .SingleAsync(ct);
+            if (state.ProjectId != null)
+                return Result<long>.Conflict("برای این نوبت قبلاً پروژه ثبت شده است");
+            if (state.IsCanceled)
+                return Result<long>.Invalid("نوبت انتخاب‌شده لغو شده است");
+            if (state.FamilyId != project.FamilyId)
+                return Result<long>.Invalid("نوبت انتخاب‌شده متعلق به این خانواده نیست");
+        }
+
+        uow.Projects.Add(project);
+
+        // First save generates project.Id (needed by the schedule/deposit links below).
+        var saveResult = await uow.SaveChangesAsync(ct);
+        if (!saveResult.Success)
+            return saveResult.Failed<long>();
+
+        if (!scheduleId.HasValue)
+            return Result<long>.Ok(project.Id);
+
+        var schedule = await uow.Schedules
+            .Include(x => x.Transactions)
+            .Where(x => x.Id == scheduleId.Value)
+            .SingleOrDefaultAsync(ct);
+        if (schedule is null)
+            return Result<long>.NotFound("نوبت انتخاب‌شده یافت نشد!");
+
+        var time = project.ProjectTimes?.FirstOrDefault(x => x.Date == schedule.Date && x.Time == schedule.Time);
+        if (time != null)
+            time.ScheduleId = schedule.Id;
+
+        schedule.ProjectId = project.Id;
+
+        foreach (var scheduleDeposit in schedule.Transactions
+                     .Where(x => x.PayRegard == PayRegards.ScheduleDeposit && x.ProjectId == null))
+        {
+            scheduleDeposit.ProjectId = project.Id;
+        }
+
+        saveResult = await uow.SaveChangesAsync(ct);
+        return saveResult.Success ? Result<long>.Ok(project.Id) : saveResult.Failed<long>();
     }
 }

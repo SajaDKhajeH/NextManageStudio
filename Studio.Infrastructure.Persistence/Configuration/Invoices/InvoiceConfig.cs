@@ -11,6 +11,11 @@ public class InvoiceConfig : IEntityTypeConfiguration<Invoice>
     {
         entity.SetBaseEntityConfig();
 
+        // PERSIST-02: invoice numbers are unique per tenant (soft-deleted invoices keep theirs).
+        entity.HasIndex(i => new { i.TenantId, i.InvoiceNumber })
+            .IsUnique()
+            .HasDatabaseName("UX_Invoice_TenantId_InvoiceNumber");
+
         entity.Property(i => i.Date)
         .HasMaxLength(10)
         .IsFixedLength()

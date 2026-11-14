@@ -12,34 +12,31 @@ namespace Studio.Application.Features.Families.Commands.CreateFamilyWithDetails;
 public class CreateFamilyWithDetailsCommandHandler(
     ISettingRepo settingRepo,
     IStudioUnitOfWork uow,
-    IDomainEventDispatcher domainEventDispatcher
+    IDomainEventDispatcher domainEventDispatcher,
+    Studio.Application.Common.Interfaces.ICurrentTenantService currentTenantService
 ) : IRequestHandler<CreateFamilyWithDetailsCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(CreateFamilyWithDetailsCommand request, CancellationToken ct)
     {
         await using var transaction = await uow.BeginTransactionAsync(ct);
 
-        try
+        // APP-205: canonical mobiles, locked so two concurrent registrations cannot both pass the duplicate check.
+        if (request.Father != null) request.Father.Mobile = FamilyMobileGuard.Normalize(request.Father.Mobile);
+        if (request.Mother != null) request.Mother.Mobile = FamilyMobileGuard.Normalize(request.Mother.Mobile);
+        await FamilyMobileGuard.LockAsync(uow, currentTenantService, ct, request.Father?.Mobile, request.Mother?.Mobile);
+
+        // APP-204: no catch-all — infrastructure failures reach the global exception handler (never ex.Message to the
+        // client); an exception before the commit rolls the transaction back when it is disposed.
         {
             Result saveResult;
 
             long? fatherId = null;
             if (request.Father.HasData())
             {
-                if (!string.IsNullOrEmpty(request.Father.Mobile))
+                if (!string.IsNullOrEmpty(request.Father.Mobile)
+                    && await FamilyMobileGuard.IsUsedByAnotherFamilyAsync(uow, request.Father.Mobile, null, ct))
                 {
-                    //check from family because family delete is checking but person not checks (not delete when family delete)
-                    var isDuplicateFatherMobile = await uow.Families
-                        .Where(x =>
-                                    x.Father.Mobile == request.Father.Mobile ||
-                                    x.Mother.Mobile == request.Father.Mobile
-                               )
-                        .AnyAsync(ct);
-
-                    if (isDuplicateFatherMobile)
-                    {
-                        return Result<long>.Failed("شماره موبایل پدر قبلا در سیستم ذخیره شده!");
-                    }
+                    return Result<long>.Conflict("شماره موبایل پدر قبلا در سیستم ذخیره شده!");
                 }
                 var fatherBirthDate = new PersianDate(request.Father.BirthDate);
                 fatherId = 0;
@@ -67,19 +64,10 @@ public class CreateFamilyWithDetailsCommandHandler(
             long? motherId = null;
             if (request.Mother.HasData())
             {
-                if (!string.IsNullOrEmpty(request.Mother.Mobile))
+                if (!string.IsNullOrEmpty(request.Mother.Mobile)
+                    && await FamilyMobileGuard.IsUsedByAnotherFamilyAsync(uow, request.Mother.Mobile, null, ct))
                 {
-                    //check from family because family delete is checking but person not checks (not delete when family delete)
-                    var isDuplicateMotherMobile = await uow.Families
-                        .Where(x =>
-                                    x.Father.Mobile == request.Mother.Mobile ||
-                                    x.Mother.Mobile == request.Mother.Mobile)
-                        .AnyAsync();
-
-                    if (isDuplicateMotherMobile)
-                    {
-                        return Result<long>.Failed("شماره موبایل مادر قبلا در سیستم ذخیره شده!");
-                    }
+                    return Result<long>.Conflict("شماره موبایل مادر قبلا در سیستم ذخیره شده!");
                 }
                 var motherBirthDate = new PersianDate(request.Mother.BirthDate);
                 motherId = 0;
@@ -227,10 +215,6 @@ public class CreateFamilyWithDetailsCommandHandler(
             family.ClearDomainEvents();
 
             return Result<long>.Ok(family.Id);
-        }
-        catch (Exception ex)
-        {
-            return Result<long>.Failed(ex.Message);
         }
     }
 }

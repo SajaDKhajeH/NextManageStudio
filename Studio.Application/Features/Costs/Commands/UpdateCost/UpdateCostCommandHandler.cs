@@ -21,8 +21,6 @@ public class UpdateCostCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<U
         cost.PayToId = request.PayToId;
         cost.Description = request.Desc;
 
-        uow.Costs.Update(cost);
-
         var result = await uow.SaveChangesAsync(cancellationToken);
         if (!result.Success)
         {

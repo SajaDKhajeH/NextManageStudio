@@ -1,135 +1,109 @@
-﻿using Dapper;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using Studio.Application.Common.Interfaces;
-using System.Data;
+using Studio.Api.Cors;
+using Studio.Api.ExceptionHandling;
+using Studio.Api.Filter;
+using Studio.Api.Helpers;
+using Studio.Api.Options;
 using System.Text;
 
 namespace Studio.Api;
 
 public static class ConfigureServices
 {
-    public static IServiceCollection RegisterApiServices(
-        this IServiceCollection services,
-        IConfiguration configuration)
+    /// <summary>
+    /// Presentation-layer registrations. Performs no I/O and never builds a service provider;
+    /// anything that needs data (CORS origins) or validated settings (JWT) is resolved lazily at runtime.
+    /// </summary>
+    public static IServiceCollection RegisterApiServices(this IServiceCollection services)
     {
-        SetCORSOrigins(services);
-
         services.AddHttpContextAccessor();
+        services.TryAddSingleton(TimeProvider.System);
 
-        AddAuthorization(services, configuration);
+        services.AddOptions<SecurityOptions>().BindConfiguration(SecurityOptions.SectionName);
+        services.AddOtpDelivery();
+
+        services.AddApiErrorHandling();
+        AddResultHttpMapping(services);
+        AddTenantCors(services);
+        AddJwtAuthentication(services);
 
         return services;
     }
 
-    private static void SetCORSOrigins(IServiceCollection services)
+    /// <summary>
+    /// SEC-D04: returning OTPs in API responses is a local-testing switch; startup fails if it is enabled outside the
+    /// Development environment.
+    /// </summary>
+    public static IServiceCollection AddOtpDelivery(this IServiceCollection services)
     {
-        using var scope = services.BuildServiceProvider().CreateScope();
-        var connectionFactory = scope.ServiceProvider.GetRequiredService<ISqlConnectionFactory>();
-        var sql = "SELECT DomainName FROM base.Tenant WHERE Active=1";
-        var db = connectionFactory.CreateOpenConnectionAsync(default).GetAwaiter().GetResult();
-        var origins = db.Query<string>(sql).ToArray();//never be async
-        var l = origins.ToList();
-#if DEBUG
-        l.Add("localhost:57706");
-#endif
-        var listValidOrigins = GetValidOrigins(l.ToArray());
-
-        sql = "SELECT WebsiteUrl FROM base.Tenant WHERE Active=1";
-        origins = db.Query<string>(sql).ToArray();//never be async
-        listValidOrigins.AddRange(GetValidOrigins(l.ToArray()));
-
-        listValidOrigins = listValidOrigins.Distinct().ToList();
-
-
-        services.AddCors(options =>
-        {
-            options.AddPolicy("TenantCORS",
-                //never be async
-                builder =>
-                {
-
-                    builder.WithOrigins(listValidOrigins.ToArray())
-                           .AllowAnyHeader()
-                           .AllowAnyMethod()
-                           .AllowCredentials(); //if working with cookie
-                });
-        });
-
-
+        services.AddOptions<Studio.Application.Features.Authentication.OtpDeliveryOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.OtpDeliveryOptions.SectionName)
+            .Validate<IHostEnvironment>(
+                (o, env) => !o.ReturnCodeInResponse || env.IsDevelopment(),
+                "Authentication:Otp:ReturnCodeInResponse may only be enabled in the Development environment.")
+            .ValidateOnStart();
+        return services;
     }
 
-    private static List<string> GetValidOrigins(string[] origins)
+    private static void AddResultHttpMapping(IServiceCollection services)
     {
-        origins = origins.Select(NormalizeDomain).ToArray();
-        var o = new List<string>();
-
-        o.AddRange(origins.Select(x => $"http://{x}").ToArray());
-        o.AddRange(origins.Select(x => $"https://{x}").ToArray());
-
-        o.AddRange(origins.Select(x => $"http://www.{x}").ToArray());
-        o.AddRange(origins.Select(x => $"https://www.{x}").ToArray());
-
-        return o;
+        services.AddOptions<ApiResponseOptions>().BindConfiguration(ApiResponseOptions.SectionName);
+        services.Configure<MvcOptions>(options => options.Filters.Add<ResultHttpStatusFilter>());
     }
 
-    private static string NormalizeDomain(string url)
+    private static void AddTenantCors(IServiceCollection services)
     {
-        try
-        {
-            if (url.Contains("localhost"))
-                return url;
+        services.AddOptions<TenantCorsOptions>()
+            .BindConfiguration(TenantCorsOptions.SectionName)
+            .Validate(o => o.AdditionalOrigins.All(x => Uri.TryCreate(x, UriKind.Absolute, out _)),
+                $"{TenantCorsOptions.SectionName}:{nameof(TenantCorsOptions.AdditionalOrigins)} must contain absolute origins (e.g. http://localhost:57706).")
+            .ValidateOnStart();
 
-            var uri = new Uri(url);
-            return uri.Host;
-        }
-        catch
-        {
-            return url;
-        }
+        services.AddCors();
+        services.Replace(ServiceDescriptor.Singleton<ICorsPolicyProvider, TenantCorsPolicyProvider>());
     }
 
-    private static void AddAuthorization(IServiceCollection services, IConfiguration configuration)
+    private static void AddJwtAuthentication(IServiceCollection services)
     {
-        var jwtSettings = configuration.GetSection("JwtSettings");
-        var secretKey = jwtSettings["Secret"];
+        services.AddOptions<JwtOptions>()
+            .BindConfiguration(JwtOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         services.AddAuthentication(options =>
-        {
-            options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-            options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-        })
-.AddJwtBearer(options =>
-{
-    //options.Events = new JwtBearerEvents
-    //{
-    //    OnAuthenticationFailed = context =>
-    //    {
-    //        Console.WriteLine($"Authentication failed: {context.Exception.Message}");
-    //        return Task.CompletedTask;
-    //    },
-    //    OnTokenValidated = context =>
-    //    {
-    //        Console.WriteLine($"Token validated: {context.SecurityToken}");
-    //        return Task.CompletedTask;
-    //    }
-    //};
-    options.TokenValidationParameters = new TokenValidationParameters
-    {
-        ValidateIssuer = true,
-        ValidateAudience = true,
-        ValidateLifetime = true,
-        ValidateIssuerSigningKey = true,
-        ValidIssuer = jwtSettings["Issuer"],
-        ValidAudience = jwtSettings["Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey))
-    };
-});
-        services.AddAuthorization(options =>
-        {
-            options.AddPolicy("Admin", policy =>
-                policy.RequireRole("Admin"));
-        });
-        services.AddSingleton<Helpers.JwtTokenHelper>();
+            {
+                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+            })
+            .AddJwtBearer();
+
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<IOptions<JwtOptions>>((bearer, jwt) =>
+            {
+                var settings = jwt.Value;
+                bearer.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    RequireExpirationTime = true,
+                    ValidIssuer = settings.Issuer,
+                    ValidAudience = settings.Audience,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.Secret)),
+                    ClockSkew = TimeSpan.FromMinutes(1)
+                };
+            });
+
+        // SEC-01: staff-only by default (fallback + default policy); public and customer endpoints opt out explicitly.
+        services.AddAuthorization(StudioPolicies.Configure);
+
+        services.AddSingleton<JwtTokenHelper>();
+        services.AddSingleton<Studio.Application.Common.Interfaces.ITokenIssuer>(sp => sp.GetRequiredService<JwtTokenHelper>()); // API-01
     }
 }

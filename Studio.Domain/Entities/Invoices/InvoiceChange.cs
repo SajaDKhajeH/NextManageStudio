@@ -1,6 +1,6 @@
 ﻿namespace Studio.Domain.Entities.Invoices;
 
-public class InvoiceChange : CreateableEntity
+public class InvoiceChange : BaseTenantEntity // DOM-01: TenantId backfilled from the invoice
 {
     public long InvoiceId { get; set; }
     public Invoice Invoice { get; set; }

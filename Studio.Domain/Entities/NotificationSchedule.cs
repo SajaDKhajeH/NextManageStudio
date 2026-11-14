@@ -21,11 +21,31 @@ public class NotificationSchedule : BaseEntity
     public DateTime? SentAt { get; set; }
     public long? PersonId { get; set; }
 
+    /// <summary>Failed processing attempts of the SMS worker (INFRA-01); the row is cancelled after the last one.</summary>
+    public int FailCount { get; set; }
+    /// <summary>Last processing error (internal; never shown to customers).</summary>
+    public string LastError { get; set; }
+
     public bool Canceled { get; set; }
     public long? CanceledById { get; set; }
     public User CanceledBy { get; set; }
     public DateTime? CanceledTime { get; set; }
     public string CancelDesc { get; set; }
+
+    /// <summary>When a reminder for an event at <paramref name="eventTime"/> is sent: <paramref name="hoursBefore"/> earlier (APP-202).</summary>
+    public static DateTime ReminderTime(DateTime eventTime, int hoursBefore) => eventTime.AddHours(-hoursBefore);
+
+    /// <summary>
+    /// Moves the reminder to the event's new time (APP-202). A cancelled reminder stays cancelled; a reminder already
+    /// sent for the old time is sent again for the new one.
+    /// </summary>
+    public void Reschedule(DateTime eventTime, int hoursBefore)
+    {
+        if (Canceled)
+            return;
+        SendAt = ReminderTime(eventTime, hoursBefore);
+        SentAt = null;
+    }
 
     public void SetCancel(long canceledById)
     {

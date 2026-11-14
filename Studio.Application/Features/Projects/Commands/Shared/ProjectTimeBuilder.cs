@@ -10,6 +10,10 @@ public static class ProjectTimeBuilder
     /// <summary>
     /// تبدیل تایم‌های ورودی به موجودیت ProjectTime همراه با فرزندان (تیم اجرایی، تجهیزات، عکس، ویدیو، سند)
     /// </summary>
+    /// <param name="projectId">Id of an existing project; <c>0</c> for a new project — the times must then be attached
+    /// through <c>Project.ProjectTimes</c> so EF sets <c>ProjectId</c> by relationship fix-up. Child entities
+    /// (staff, equipment, photos, videos, albums) are attached through the time's collections for the same reason.</param>
+    /// <param name="tenantId">Tenant of the project (required; the tenant interceptor only validates/fills as a safety net).</param>
     /// <param name="times">تایم‌های ورودی</param>
     /// <param name="userRoles">لیست نقش‌های کاربران برای resolve ذینفعان (UserId,RoleId)->UserRoleId</param>
     public static List<ProjectTime> Build(
@@ -19,6 +23,8 @@ public static class ProjectTimeBuilder
         IReadOnlyCollection<UserRole> userRoles,
         bool isToman)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tenantId);
+
         var result = new List<ProjectTime>();
         if (times == null)
             return result;

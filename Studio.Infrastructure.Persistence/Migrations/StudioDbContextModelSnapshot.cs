@@ -19,7 +19,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("base")
-                .HasAnnotation("ProductVersion", "9.0.4")
+                .HasAnnotation("ProductVersion", "8.0.33")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -697,6 +697,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProjectId");
 
+                    b.HasIndex("TenantId", "InvoiceNumber")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Invoice_TenantId_InvoiceNumber");
+
                     b.ToTable("Invoice", "base");
                 });
 
@@ -723,6 +727,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<long>("InvoiceId")
                         .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -976,6 +983,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int?>("OTPCode")
                         .HasColumnType("int");
 
+                    b.Property<int>("OTPVerifyAttempts")
+                        .HasColumnType("int");
+
                     b.Property<long?>("PersonId")
                         .HasColumnType("bigint");
 
@@ -1078,6 +1088,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("FailCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<long?>("ModifiedById")
                         .HasColumnType("bigint");
@@ -1339,6 +1358,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long?>("ShortUrlId")
                         .HasColumnType("bigint");
 
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
                     b.Property<string>("VerifiedMessage")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
@@ -1437,8 +1459,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CreatedById");
 
-                    b.HasIndex("UserRoleId", "RowId")
-                        .IsUnique();
+                    b.HasIndex("UserRoleId");
+
+                    b.HasIndex("TenantId", "UserRoleId", "Category", "RowId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DataPermission_TenantId_UserRoleId_Category_RowId")
+                        .HasFilter("[Deleted] = 0");
 
                     b.ToTable("DataPermission", "base");
                 });
@@ -1825,6 +1851,84 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("Product", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.ProjectTypeNotificationTemplate", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Active")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<long?>("DeletedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(31)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(31)");
+
+                    b.Property<long?>("ModifiedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long>("ProjectTypeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("SendToFather")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("SendToMother")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("TemplateText")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("ProjectTypeId");
+
+                    b.HasIndex("TenantId", "ProjectTypeId", "Key")
+                        .IsUnique()
+                        .HasFilter("[Deleted] = 0");
+
+                    b.ToTable("ProjectTypeNotificationTemplate", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Projects.CustomerFileReaction", b =>
                 {
                     b.Property<long>("Id")
@@ -2181,6 +2285,14 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<byte>("CheckListCategory")
                         .HasColumnType("tinyint");
 
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
                     b.Property<string>("Description")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
@@ -2206,12 +2318,17 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("ProjectId")
                         .HasColumnType("bigint");
 
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
 
                     b.HasIndex("DoneById");
 
@@ -2220,6 +2337,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProjectId", "ItemId")
                         .IsUnique()
                         .HasDatabaseName("IX_ProjectCheckListItem_ProjectId_ItemId");
+
+                    b.HasIndex("ProjectId", "ParentId")
+                        .HasDatabaseName("IX_ProjectCheckListItem_ProjectId_ParentId");
 
                     b.ToTable("ProjectCheckListItem", "base");
                 });
@@ -2247,6 +2367,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<long>("ProjectId")
                         .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -2366,7 +2489,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CreatedById");
 
-                    b.HasIndex("ProjectId");
+                    b.HasIndex("ProjectId", "CreationTime");
 
                     b.ToTable("ProjectLog", "base");
                 });
@@ -2379,7 +2502,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.PrimitiveCollection<string>("Codes")
+                    b.Property<string>("Codes")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<long>("CreatedById")
@@ -2474,6 +2597,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<long>("ProjectTypeId")
                         .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -3044,6 +3170,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("TenantId", "Key")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Setting_TenantId_Key");
+
                     b.ToTable("Setting", "base");
                 });
 
@@ -3118,6 +3248,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("StudioWorkDayId")
                         .HasColumnType("bigint");
 
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("StudioWorkDayId");
@@ -3138,6 +3271,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<long>("StudioWorkShiftId")
                         .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -3206,6 +3342,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedById");
+
+                    b.HasIndex("Token")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ShortUrl_Token");
 
                     b.ToTable("ShortUrl", "base");
                 });
@@ -3474,6 +3614,14 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(59)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ApiKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Tenant_ApiKey");
+
+                    b.HasIndex("DomainName")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Tenant_DomainName");
 
                     b.ToTable("Tenant", "base");
 
@@ -3751,6 +3899,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("InvoiceId");
 
+                    b.HasIndex("OnlinePaymentId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Transaction_OnlinePaymentId")
+                        .HasFilter("[OnlinePaymentId] IS NOT NULL");
+
                     b.HasIndex("PayTypeId");
 
                     b.HasIndex("ProjectId");
@@ -3881,8 +4034,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Password")
                         .IsRequired()
-                        .HasMaxLength(59)
-                        .HasColumnType("nvarchar(59)");
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
                     b.Property<string>("Phone")
                         .HasMaxLength(59)
@@ -3892,6 +4045,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(59)
                         .HasColumnType("nvarchar(59)");
+
+                    b.HasIndex("TenantId", "UserName")
+                        .IsUnique()
+                        .HasDatabaseName("UX_User_TenantId_UserName")
+                        .HasFilter("[Discriminator] = N'User' AND [Deleted] = 0 AND [UserName] IS NOT NULL AND [UserName] <> N''");
 
                     b.HasDiscriminator().HasValue("User");
 
@@ -4374,6 +4532,25 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Group");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.ProjectTypeNotificationTemplate", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Item", "ProjectType")
+                        .WithMany()
+                        .HasForeignKey("ProjectTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("ProjectType");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Projects.CustomerFileReaction", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
@@ -4543,6 +4720,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectCheckListItem", b =>
                 {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
                     b.HasOne("Studio.Domain.Entities.User", "DoneBy")
                         .WithMany()
                         .HasForeignKey("DoneById");
@@ -4559,6 +4742,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("CreatedBy");
 
                     b.Navigation("DoneBy");
 
@@ -5111,6 +5296,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasOne("Studio.Domain.Entities.Invoices.Invoice", "Invoice")
                         .WithMany("Payments")
                         .HasForeignKey("InvoiceId");
+
+                    b.HasOne("Studio.Domain.Entities.OnlinePayment", null)
+                        .WithMany()
+                        .HasForeignKey("OnlinePaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Transaction_OnlinePayment_OnlinePaymentId");
 
                     b.HasOne("Studio.Domain.Entities.Item", "PayType")
                         .WithMany()

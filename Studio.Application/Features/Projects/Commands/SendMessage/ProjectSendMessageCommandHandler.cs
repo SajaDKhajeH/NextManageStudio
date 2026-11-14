@@ -8,11 +8,20 @@ public class ProjectSendMessageCommandHandler(
     IStudioUnitOfWork uow,
     ISender mediator,
     ICurrentTenantService currentTenant,
-    ISettingRepo settingRepo)
+    ISettingRepo settingRepo,
+    Features.Projects.IProjectAccessService projectAccess)
     : IRequestHandler<ProjectSendMessageCommand, Result<List<Result>>>
 {
     public async Task<Result<List<Result>>> Handle(ProjectSendMessageCommand request, CancellationToken ct)
     {
+        // SEC-P04: project-type access (explicit deny, Admins unrestricted) — same rule for every project command.
+        foreach (var projectId in (request.ProjectIds ?? []).Distinct())
+        {
+            var access = await projectAccess.CanAccessProjectAsync(projectId, ct);
+            if (!access.Success)
+                return access.Failed<List<Result>>();
+        }
+
         var tenantId = currentTenant.CurrentTenant.TenantId;
         var hasSmsService = await settingRepo.HasSmsConfigAsync(tenantId, ct);
         if (!hasSmsService)

@@ -33,6 +33,11 @@ public class Notification : BaseEntity
     public bool IsSms { get; set; }
     public bool IsEmail { get; set; }
     public int? OTPCode { get; set; }
+    /// <summary>
+    /// Verification attempts made against <see cref="OTPCode"/> (right or wrong). Incremented atomically by
+    /// <c>IOtpChallengeStore.TryRegisterAttemptAsync</c>; once it reaches the limit the code can no longer be redeemed (SEC-A02).
+    /// </summary>
+    public int OTPVerifyAttempts { get; private set; }
     public bool Canceled { get; set; }
     public long? CanceledById { get; set; }
     public DateTime? CanceledTime { get; set; }

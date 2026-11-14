@@ -40,6 +40,7 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
          return;
  #endif
         var delay = TimeSpan.FromHours(1);
+        var consecutiveFailures = 0;
         await Task.Delay(delay, stoppingToken);
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -58,6 +59,14 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
                         await Task.Delay(delay, stoppingToken);
                         continue;
                     }
+                }
+
+                // INFRA-06: one instance per tick (overlapped recycling / second instance would send twice).
+                await using var instanceLock = await WorkerInstanceLock.TryAcquireAsync(_sp, "birthday-sms", _logger, stoppingToken);
+                if (instanceLock == null)
+                {
+                    await Task.Delay(delay, stoppingToken);
+                    continue;
                 }
 
                 using var scope = _sp.CreateScope();
@@ -205,6 +214,7 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
                     skipDay = DateTime.Now.Date;
                 }
 
+                consecutiveFailures = 0;
                 await Task.Delay(delay, stoppingToken);
                 continue;
 
@@ -215,7 +225,20 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "BirthdaySmsSenderWorker loop error.");
+                // INFRA-05: back off (5 min, 10, 20, … capped at the normal hourly delay) instead of retrying at once —
+                // the loop used to spin during a DB outage or on a persistent bad row.
+                consecutiveFailures++;
+                var backoff = TimeSpan.FromMinutes(Math.Min(delay.TotalMinutes, 5 * Math.Pow(2, Math.Min(consecutiveFailures - 1, 10))));
+                _logger.LogError(ex, "BirthdaySmsSenderWorker loop error ({Failures} in a row); retrying in {Backoff}",
+                    consecutiveFailures, backoff);
+                try
+                {
+                    await Task.Delay(backoff, stoppingToken);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    // graceful shutdown
+                }
             }
         }
     }
@@ -225,9 +248,13 @@ public sealed class BirthdaySmsSenderWorker : BackgroundService
         int counter = 0;
         foreach (var person in persons)
         {
+            // Runs outside any request (tenant scope 0): bypass the tenant filter and scope explicitly (SEC-DB01).
+            // Soft-deleted notifications still count as sent, so a deleted log row never causes a second SMS.
             bool exists = await _uow.Notifications
+                                .IgnoreQueryFilters()
                                 .AnyAsync(x =>
-                                 x.PersonId == person.Id &&//this is unique for add tenants then not need check tenant
+                                 x.TenantId == person.TenantId &&
+                                 x.PersonId == person.Id &&
                                  x.SendAt.Date == DateTime.Now.Date &&
                                  x.TemplateId != null &&
                                  x.TemplateId == templateId &&

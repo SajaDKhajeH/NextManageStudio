@@ -3,7 +3,7 @@ namespace Studio.Domain.Entities;
 /// <summary>
 /// Entity for tracking OTP request attempts and enforcing rate limits
 /// </summary>
-public class OTPRateLimit
+public class OTPRateLimit : ITenantOwned // DOM-01: written by anonymous requests, so no CreatedById
 {
     /// <summary>
     /// Mobile number requesting OTP

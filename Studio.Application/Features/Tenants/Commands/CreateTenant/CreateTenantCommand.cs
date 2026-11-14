@@ -6,4 +6,4 @@ public record CreateTenantCommand(
     string DomainName,
     string BusinessName,
     string WebsiteUrl
-    ) : IRequest<Result<int>>;
+    ) : IRequest<Result<CreateTenantResultDto>>;

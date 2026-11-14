@@ -1,6 +1,6 @@
-﻿using Studio.Application.Features.Families.Events;
+using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Families.Events;
 using Studio.Application.Features.Schedules.Events;
-using Studio.Application.Features.Transactions.Events;
 using Studio.Domain.Entities;
 using Studio.Domain.Enums;
 using Studio.Domain.Events;
@@ -9,8 +9,15 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Schedules.Commands.CreateApointment;
 
+/// <summary>
+/// Public (tenant website, <c>x-api-key</c>) booking. SEC-S01: the caller is trusted to book, not to post money — the
+/// claimed deposit is recorded on the booking as an unverified note and never written to the ledger; staff confirm
+/// payments through the normal Pay flow (or our verified gateway link). Bookings attach to an existing family by mobile
+/// without ownership proof, so they are labelled as unverified online bookings.
+/// </summary>
 public class CreateApointmentHandler(
     IStudioUnitOfWork uow,
+    ICurrentTenantService currentTenantService,
     IDomainEventDispatcher domainEventDispatcher
 ) : IRequestHandler<CreateApointmentCommand, Result<long>>
 {
@@ -34,13 +41,21 @@ public class CreateApointmentHandler(
         }
 
         await using var transaction = await uow.BeginTransactionAsync(ct);
+        // CRIT-06: serialize online bookings for this tenant/day (public endpoint, highest concurrency).
+        await uow.AcquireExclusiveLockAsync(
+            ScheduleBookingLock.For(currentTenantService.CurrentTenant.TenantId, persianDate.Date), ct);
 
-        try
+        // APP-205: canonical mobile and the family-mobile lock (same as staff registration) before find-or-create.
+        var mobile = Families.FamilyMobileGuard.Normalize(request.Mobile);
+        await Families.FamilyMobileGuard.LockAsync(uow, currentTenantService, ct, mobile);
+
+        // APP-204: no catch-all — infrastructure failures reach the global exception handler (never ex.Message to the
+        // client); an exception before the commit rolls the transaction back when it is disposed.
         {
             Result saveResult;
             Family family = null;
             //check from family because family delete is checking but person not checks (not delete when family delete)
-            if (string.IsNullOrEmpty(request.Mobile))
+            if (string.IsNullOrEmpty(mobile))
             {
                 family = new Family()
                 {
@@ -58,17 +73,19 @@ public class CreateApointmentHandler(
             }
             else
             {
+                // Deterministic when legacy data has several families with this mobile (SingleOrDefault threw).
                 family = await uow.Families
                     .Where(x =>
-                                x.Father.Mobile == request.Mobile ||
-                                x.Mother.Mobile == request.Mobile)
-                    .SingleOrDefaultAsync(ct);
+                                x.Father.Mobile == mobile ||
+                                x.Mother.Mobile == mobile)
+                    .OrderBy(x => x.Id)
+                    .FirstOrDefaultAsync(ct);
 
                 if (family == null)
                 {
                     var mother = new Person
                     {
-                        Mobile = request.Mobile,
+                        Mobile = mobile,
                         Gender = Domain.Enums.Gender.Female
                     };
                     uow.Persons.Add(mother);
@@ -117,29 +134,29 @@ public class CreateApointmentHandler(
                 var requestStart = request.Time.Value;
                 var requestEnd = requestStart.Add(TimeSpan.FromMinutes(request.Duration));
 
-                var isReservedQuery = uow.Schedules
-                  .Where(x => x.IsCanceled == false)
-                  .Where(x => x.Date == persianDate.Date)
-                  .Where(x => x.Time < requestEnd && x.EndTime > requestStart);
-
-                var isReserved = await isReservedQuery.AnyAsync(ct);
+                var isReserved = await uow.Schedules.IsSlotTakenAsync(persianDate.Date, requestStart, requestEnd, hallId: null, ct);
                 if (isReserved)
                 {
                     await transaction.RollbackAsync(ct);
-                    return Result<long>.Failed("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
+                    return Result<long>.Conflict("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
                 }
 
-                var hasScheduleInThisTime = await uow.Schedules
-                    .Where(x => x.IsCanceled == false)
-                    .Where(x => x.Date == persianDate.Date)
-                    .Where(x => x.Time < requestEnd && x.EndTime > requestStart)
-                    .Where(x => x.FamilyId == family.Id)
-                    .AnyAsync(ct);
+                var hasScheduleInThisTime = await uow.Schedules.FamilyHasOverlapAsync(persianDate.Date, requestStart, requestEnd, family.Id, ct);
 
                 if (hasScheduleInThisTime)
                 {
                     await transaction.RollbackAsync(ct);
-                    return Result<long>.Failed("برای این خانواده در این بازه زمانی، نوبت دیگری ثبت شده!");
+                    return Result<long>.Conflict("برای این خانواده در این بازه زمانی، نوبت دیگری ثبت شده!");
+                }
+
+                // APP-203: the tenant's work hours / slot interval apply to online bookings too (no hall → no shifts).
+                var workingTime = await ScheduleAvailability.ValidateWorkingTimeAsync(
+                    uow, currentTenantService.CurrentTenant.TenantId, hallId: null, persianDate.MiladiDateOnly,
+                    requestStart, requestEnd, request.Duration, ct);
+                if (!workingTime.Success)
+                {
+                    await transaction.RollbackAsync(ct);
+                    return workingTime.Failed<long>();
                 }
             }
 
@@ -148,7 +165,7 @@ public class CreateApointmentHandler(
             {
                 Date = persianDate.Date,
                 MiladiDate = persianDate.MiladiDate.Value,
-                Description = request.Desc ?? "",
+                Description = OnlineBookingNote.Describe(request.Desc, request.DepositPrice),
                 Duration = request.Duration,
                 FamilyId = family.Id,
                 Time = request.Time,
@@ -158,28 +175,6 @@ public class CreateApointmentHandler(
             uow.Schedules.Add(schedule);
 
             saveResult = await uow.SaveChangesAsync(ct);
-            if (!saveResult.Success)
-            {
-                await transaction.RollbackAsync(ct);
-                return Result<long>.Failed(saveResult.Message);
-            }
-
-            var pay = new Transaction
-            {
-                FamilyId = family.Id,
-                ScheduleId = schedule.Id,
-                BesPrice = request.DepositPrice,
-                Date = DateTime.Now.ToShamsi(),
-                MiladiDate = DateTime.Now,
-                PayRegard = Domain.Enums.PayRegards.ScheduleDeposit,
-                CreatedById = Constants.SeedConstants.AdminId,
-                Description = "ثبت خودکار از طریق وب سایت "
-            };
-
-            uow.Transactions.Add(pay);
-
-            saveResult = await uow.SaveChangesAsync(ct);
-
             if (!saveResult.Success)
             {
                 await transaction.RollbackAsync(ct);
@@ -202,37 +197,9 @@ public class CreateApointmentHandler(
             });
 
 
-            var payEvent = new CreateTransactionEvent
-            {
-                Date = pay.Date,
-                FamilyTitle = family.Title,
-                MotherMobile = request.Mobile,
-                MotherId = family.MotherId,
-                FatherId = family.FatherId,
-                Price = request.DepositPrice.ToFinanPrice(),
-                //family.DebitPrice.ToFinanPrice(),
-                Time = pay.MiladiDate.TimeOfDay.ToTime(),
-                PayRegard = pay.PayRegard,
-                ScheduleId = pay.ScheduleId,
-                InvoiceId = pay.InvoiceId,
-                ProjectId = pay.ProjectId,
-            };
-            //if (request.IsCustomerOnlinePayment ?? false)
-            //{
-            //    payEvent.Receiver = currentTenantService.CurrentTenant.TenantName;
-            //}
-            //else
-            //{
-            //    payEvent.Receiver = await currentUserService.GetFullNameAsync(ct);
-            //}
-            pay.AddDomainEvent(payEvent);
-
             #region Dispatch events
             await domainEventDispatcher.DispatchEventsAsync(family.DomainEvents, ct);
             family.ClearDomainEvents();
-
-            await domainEventDispatcher.DispatchEventsAsync(pay.DomainEvents, ct);
-            pay.ClearDomainEvents();
 
             await domainEventDispatcher.DispatchEventsAsync(schedule.DomainEvents, ct);
             schedule.ClearDomainEvents();
@@ -241,11 +208,6 @@ public class CreateApointmentHandler(
 
             return Result<long>.Ok(schedule.Id);
 
-        }
-        catch (Exception ex)
-        {
-            await transaction.RollbackAsync(ct);
-            return Result<long>.Failed(ex.Message);
         }
     }
 }

@@ -1,22 +1,28 @@
 ﻿using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
-using System.Data;
+using Studio.Infrastructure.Persistence.Options;
+using System.Data.Common;
 
 namespace Studio.Infrastructure.Persistence;
 
-public class SqlConnectionFactory : ISqlConnectionFactory
+/// <summary>Stateless, thread-safe factory (registered as singleton). Connections are pooled by SqlClient.</summary>
+internal sealed class SqlConnectionFactory(IOptions<DatabaseOptions> options) : ISqlConnectionFactory
 {
-    private readonly string _connectionString;
+    private readonly string _connectionString = options.Value.ConnectionString;
 
-    public SqlConnectionFactory(string cs)
+    public async Task<DbConnection> CreateOpenConnectionAsync(CancellationToken cancellationToken)
     {
-        _connectionString = cs;
-    }
-
-    public async Task<IDbConnection> CreateOpenConnectionAsync(CancellationToken ct)
-    {
-        var con = new SqlConnection(_connectionString);
-        await con.OpenAsync(ct);
-        return con;
+        var connection = new SqlConnection(_connectionString);
+        try
+        {
+            await connection.OpenAsync(cancellationToken);
+            return connection;
+        }
+        catch
+        {
+            await connection.DisposeAsync();
+            throw;
+        }
     }
 }

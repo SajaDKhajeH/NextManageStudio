@@ -24,9 +24,10 @@ internal sealed class FamilyRegisterEventHandler : INotificationHandler<FamilyRe
     {
         var welcomeNotif = await _uow.NotificationTemplates
             .Where(x => x.Key == Welcome.WelcomeFamilyAfterRegisterKey)
-            .SingleAsync(ct);
+            .FirstOrDefaultAsync(ct);
 
-        if (!welcomeNotif.Active)
+        // APP-204: a tenant without a welcome template simply gets no welcome SMS.
+        if (welcomeNotif == null || !welcomeNotif.Active)
         {
             return;
         }

@@ -15,11 +15,20 @@ public class SendRulesMessageCommandHandler(
     INotificationTemplateRenderer renderer,
     IShortUrlRepo shortUrlRepo,
     ICurrentTenantService currentTenant,
-    ISettingRepo settingRepo)
+    ISettingRepo settingRepo,
+    Features.Projects.IProjectAccessService projectAccess)
     : IRequestHandler<SendRulesMessageCommand, Result<List<Result>>>
 {
     public async Task<Result<List<Result>>> Handle(SendRulesMessageCommand request, CancellationToken ct)
     {
+        // SEC-P04: project-type access (explicit deny, Admins unrestricted) — same rule for every project command.
+        foreach (var accessProjectId in (request.ProjectIds ?? []).Distinct())
+        {
+            var access = await projectAccess.CanAccessProjectAsync(accessProjectId, ct);
+            if (!access.Success)
+                return access.Failed<List<Result>>();
+        }
+
         var tenantId = currentTenant.CurrentTenant.TenantId;
         var hasSmsService = await settingRepo.HasSmsConfigAsync(tenantId, ct);
         if (!hasSmsService)
@@ -114,7 +123,7 @@ public class SendRulesMessageCommandHandler(
             {
                 ProjectId = projectId,
                 CustomerId = person.Id
-            }, ShortUrlTypes.RulesAcceptance, null, ct);
+            }, ShortUrlTypes.RulesAcceptance, projectId, ct); // APP-102: the link records its project (rules-SMS marker)
 
             var values = new Dictionary<NotificationPlaceholder, string>()
             {

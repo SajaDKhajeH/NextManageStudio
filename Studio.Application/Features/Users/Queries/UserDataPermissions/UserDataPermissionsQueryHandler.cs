@@ -8,6 +8,9 @@ namespace Studio.Application.Features.Users.Queries.UserDataPermissions
         public async Task<Result<List<UserDataPermissionsDto>>> Handle(UserDataPermissionsQuery request,
                                              CancellationToken cancellationToken)
         {
+            if (request.PermissionCategory is not { } category)
+                return Result<List<UserDataPermissionsDto>>.Invalid("دسته بندی دسترسی مشخص نشده است");
+
             var dataCategory = (short)request.DataCategory;
             List<ItemComboBoxDto> items;
             if (request.PermissionCategory == Domain.Enums.DataPermissionCategories.ProjectStatus)
@@ -32,17 +35,26 @@ namespace Studio.Application.Features.Users.Queries.UserDataPermissions
                 }).ToListAsync(cancellationToken);
             }
 
-            var userPermissions = await uow.DataPermissions
-                .Where(x => request.UserRoleId != null && x.UserRoleId == request.UserRoleId)
-                .Select(x => new
-                {
-                    x.Id,
-                    x.RowId,
-                    x.CanView,
-                    x.CanGoNext,
-                    x.CanGoPre,
-                    x.DiscountPercent
-                }).ToListAsync(cancellationToken);
+            // APP-002: RowId points at a different table per category (items vs. project statuses), so the category must be
+            // part of the lookup. One entry per row (the newest if legacy data has more).
+            var userPermissions = request.UserRoleId is not { } userRoleId
+                ? []
+                : (await uow.DataPermissions
+                    .AsNoTracking()
+                    .Where(x => x.UserRoleId == userRoleId && x.Category == category)
+                    .Select(x => new
+                    {
+                        x.Id,
+                        x.RowId,
+                        x.CanView,
+                        x.CanGoNext,
+                        x.CanGoPre,
+                        x.DiscountPercent
+                    }).ToListAsync(cancellationToken))
+                    .GroupBy(x => x.RowId)
+                    .Select(g => g.OrderByDescending(x => x.Id).First())
+                    .ToList();
+            var byRow = userPermissions.ToDictionary(x => x.RowId);
 
             var data = new List<UserDataPermissionsDto>();
             foreach (var item in items)
@@ -52,8 +64,7 @@ namespace Studio.Application.Features.Users.Queries.UserDataPermissions
                     RowId = item.Id,
                     Title = item.Title
                 };
-                var userPermission = userPermissions.SingleOrDefault(x => x.RowId == item.Id);
-                if (userPermission != null)
+                if (byRow.TryGetValue(item.Id, out var userPermission))
                 {
                     d.Id = userPermission.Id;
                     d.CanView = userPermission.CanView;

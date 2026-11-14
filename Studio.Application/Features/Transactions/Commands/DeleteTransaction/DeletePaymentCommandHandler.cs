@@ -1,19 +1,49 @@
-﻿namespace Studio.Application.Features.Transactions.Commands.DeletePayment;
+﻿using Studio.Application.Common.Interfaces;
+using Studio.Domain.Enums;
 
-public class DeletePaymentCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<DeletePaymentCommand, Result>
+namespace Studio.Application.Features.Transactions.Commands.DeletePayment;
+
+/// <summary>
+/// Deletes a manual ledger entry (SEC-F02). Rules:
+/// <list type="bullet">
+/// <item>Admin only — financial records are not deleted by other roles. Enforced here (a <c>Result.Forbidden</c>
+/// envelope the pages display) rather than by an API attribute, whose bare 403 would log the user out.</item>
+/// <item>Invoice price / discount rows belong to their invoice and change only through it.</item>
+/// <item>Gateway-verified online payments cannot be deleted by anyone: the money was received; correct it with a
+/// counter-entry.</item>
+/// <item>The delete is a soft delete stamped with who and when (<c>SoftDeleteInterceptor</c>) — the row, amount and
+/// family stay in the table as the audit trail.</item>
+/// </list>
+/// </summary>
+public class DeletePaymentCommandHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService)
+    : IRequestHandler<DeletePaymentCommand, Result>
 {
     public async Task<Result> Handle(DeletePaymentCommand request, CancellationToken cancellationToken)
     {
-        var pay = await uow.Transactions.FindAsync(request.Id, cancellationToken);
-
+        var pay = await uow.Transactions.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
         if (pay == null)
-        {
-            return Result.Failed("Pay not found.");
-        }
+            return Result.NotFound("پرداخت یافت نشد");
+
+        var rule = PaymentDeletionRules.Check(currentUserService.Role == Domain.Enums.Roles.Admin, pay.PayRegard, pay.OnlinePaymentId != null);
+        if (!rule.Success)
+            return rule;
 
         uow.Transactions.Remove(pay);
+        return await uow.SaveChangesAsync(cancellationToken);
+    }
+}
 
-        var result = await uow.SaveChangesAsync(cancellationToken);
-        return result;
+/// <summary>Pure rules for <see cref="DeletePaymentCommandHandler"/> (SEC-F02).</summary>
+public static class PaymentDeletionRules
+{
+    public static Result Check(bool actorIsAdmin, PayRegards payRegard, bool isOnlinePayment)
+    {
+        if (!actorIsAdmin)
+            return Result.Forbidden("حذف پرداخت فقط توسط مدیر سیستم امکان‌پذیر است");
+        if (payRegard is PayRegards.InvoicePrice or PayRegards.InvoiceDiscount)
+            return Result.Conflict("این ردیف مربوط به فاکتور است و فقط از طریق ویرایش یا حذف فاکتور تغییر می‌کند");
+        if (isOnlinePayment)
+            return Result.Conflict("پرداخت آنلاین تأییدشده توسط درگاه قابل حذف نیست؛ برای اصلاح، ردیف اصلاحی ثبت کنید");
+        return Result.Ok();
     }
 }

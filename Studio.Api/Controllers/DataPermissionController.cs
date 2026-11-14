@@ -1,11 +1,14 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Features.DataPermission.Commands.AssignDataPermission;
 
 namespace Studio.Api.Controllers;
 
-[Authorize]
+// SEC-A03 / SEC-A01: assigning step / project-type / status permissions (incl. discount) is staff management —
+// Admin and Secretary only (was any staff token). The handler adds the hierarchy rules (StaffManagementGuard).
+[Authorize(Roles = AuthRolesConstants.CoreStaffs)]
 public class DataPermissionController : BaseController
 {
     [HttpPost]

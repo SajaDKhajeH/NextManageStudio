@@ -28,6 +28,12 @@ public class UpdateInvoiceCommandHandler(
                 FullName = $"{x.FirstName} {x.LastName}"
             }).SingleAsync(ct);
 
+        // APP-303: an invoice has items, and its total is always computed from them (never the client's SumPrice).
+        if (request.InvoiceDetails == null || request.InvoiceDetails.Count == 0)
+        {
+            return Result<long>.Invalid("فاکتور باید حداقل یک قلم داشته باشد");
+        }
+
         if (request.InvoiceDetails.Any(x => x.Count == 0))
         {
             return Result<long>.Failed("لطفا تعداد تمامی اقلام فاکتور را مشخص کنید");
@@ -43,48 +49,11 @@ public class UpdateInvoiceCommandHandler(
             .Include(x => x.InvoiceChanges)
             .Include(x => x.Payments)
             .Where(x => x.Id == request.Id)
-            .SingleAsync(ct);
+            .FirstOrDefaultAsync(ct);
 
         if (invoice == null)
         {
-            return Result<long>.Failed("فاکتور یافت نشد!");
-        }
-
-        if (request.DiscountPercent > 0)
-        {
-            #region CheckPermission
-            if (currentUserService.Role != Domain.Enums.Roles.Admin)
-            {
-                if (invoice.ProjectId != null)
-                {
-                    var projectTypeIds = await uow.ProjectProjectTypes
-                       .Where(x => x.ProjectId == invoice.ProjectId)
-                       .Select(x => x.ProjectTypeId)
-                       .ToListAsync(ct);
-
-                    var userRoleId = currentUserService.UserRoleId;
-                    var projectTypesHasAccess = await uow.DataPermissions
-                        .AsNoTracking()
-                        .Where(x => x.UserRoleId == userRoleId && x.Category == DataPermissionCategories.ProjectType)
-                        .Select(x => new { x.RowId, x.CanView, x.DiscountPercent })
-                        .ToListAsync(ct);
-
-                    var projectTypeAccess = projectTypesHasAccess
-                        .Where(x => projectTypeIds.Contains(x.RowId))
-                        .ToList();
-
-                    if (projectTypeAccess.Any(x => !x.CanView))
-                    {
-                        return Result<long>.Failed("شما مجوز ویرایش فاکتور برای این نوع پروژه را ندارید!");
-                    }
-                    var maxDiscountPercentAllowed = projectTypeAccess.Max(x => x.DiscountPercent) ?? 0;
-                    if (request.DiscountPercent > maxDiscountPercentAllowed)
-                    {
-                        return Result<long>.Failed($"حداکثر اعمال تخفیف مجاز برای شما {maxDiscountPercentAllowed}% می باشد");
-                    }
-                }
-            }
-            #endregion
+            return Result<long>.NotFound("فاکتور یافت نشد!");
         }
 
         var family = await uow.Families
@@ -97,12 +66,20 @@ public class UpdateInvoiceCommandHandler(
                 FatherMobile = x.Father == null ? "" : x.Father.Mobile,
                 MotherMobile = x.Mother == null ? "" : x.Mother.Mobile,
                 DebitPrice = x.Transactions.Sum(y => y.BedPrice - y.BesPrice)
-            }).SingleAsync(ct);
+            }).FirstOrDefaultAsync(ct);
+        if (family == null)
+        {
+            return Result<long>.NotFound("خانواده یافت نشد!");
+        }
 
-
-        invoice.FamilyId = request.FamilyId;
+        // APP-304: the ledger rows move with the invoice (refused when real payments are linked). The project of an
+        // invoice is fixed at creation; request.ProjectId is ignored on update.
+        var familyChange = invoice.ChangeFamily(request.FamilyId);
+        if (familyChange != null)
+        {
+            return Result<long>.Conflict(familyChange);
+        }
         invoice.Date = new PersianDate(request.Date).Date;
-        invoice.SumPrice = request.SumPrice;
         invoice.DetailCount = request.DetailCount;
         invoice.DiscountPercent = request.DiscountPercent;
         invoice.DiscountPrice = request.DiscountPrice;
@@ -117,17 +94,23 @@ public class UpdateInvoiceCommandHandler(
             invoice.InvoiceDetails.Add(invoiceDetail);
         }
 
-        if (invoice.InvoiceDetails.Any())
-            invoice.SumPrice = invoice.InvoiceDetails.Sum(x => x.SumPrice);
+        invoice.SumPrice = invoice.InvoiceDetails.Sum(x => x.SumPrice);
 
-        if (request.DiscountPercent > 0)
+        invoice.SumDiscount = InvoiceDiscountPolicy.DiscountAmount(invoice.SumPrice, request.DiscountPercent, request.DiscountPrice);
+
+        // SEC-F01: one policy for percent and absolute discounts, checked against the computed total.
+        var maxAllowedPercent = 100m;
+        var isAdmin = currentUserService.Role == Domain.Enums.Roles.Admin;
+        if (!isAdmin && InvoiceDiscountPolicy.DiscountAmount(invoice.SumPrice, request.DiscountPercent, request.DiscountPrice) > 0)
         {
-            invoice.SumDiscount = invoice.SumPrice * request.DiscountPercent / 100;
+            var allowance = await InvoiceDiscountPolicy.MaxAllowedPercentAsync(uow, currentUserService.UserRoleId, invoice.ProjectId, ct);
+            if (!allowance.Success)
+                return allowance.Failed<long>();
+            maxAllowedPercent = allowance.Data;
         }
-        else
-        {
-            invoice.SumDiscount = request.DiscountPrice;
-        }
+        var discountCheck = InvoiceDiscountPolicy.Check(invoice.SumPrice, request.DiscountPercent, request.DiscountPrice, isAdmin, maxAllowedPercent);
+        if (!discountCheck.Success)
+            return discountCheck.Failed<long>();
 
         var tenantId = tenantService.CurrentTenant.TenantId;
         byte taxPercent = 0;

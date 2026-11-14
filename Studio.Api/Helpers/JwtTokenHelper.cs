@@ -1,45 +1,52 @@
-﻿using Microsoft.IdentityModel.Tokens;
+﻿using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using Studio.Api.Options;
+using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Authentication.Queries.Login;
+using Studio.Shared.Constants;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 
 namespace Studio.Api.Helpers;
 
-public class JwtTokenHelper
+/// <summary>Issues access tokens. Stateless singleton; lifetime comes from <see cref="JwtOptions.ExpiryMinutes"/>.</summary>
+public sealed class JwtTokenHelper(IOptions<JwtOptions> options, TimeProvider timeProvider, ICurrentTenantService tenantService)
+    : ITokenIssuer
 {
-    private readonly IConfiguration _configuration;
+    private readonly JwtOptions _options = options.Value;
+    private readonly SigningCredentials _signingCredentials = new(
+        new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.Value.Secret)),
+        SecurityAlgorithms.HmacSha256);
 
-    public JwtTokenHelper(IConfiguration configuration)
-    {
-        _configuration = configuration;
-    }
+    public string IssueToken(LoginUserDto user, LoginUserRoleDto role) => GenerateToken(user, role);
+
     public string GenerateToken(LoginUserDto user, LoginUserRoleDto role)
     {
-        var jwtSettings = _configuration.GetSection("JwtSettings");
-        var secretKey = jwtSettings["Secret"];
-        var issuer = jwtSettings["Issuer"];
-        var audience = jwtSettings["Audience"];
-        var expiryMinutes = Convert.ToInt32(jwtSettings["ExpiryMinutes"]);
-
         var claims = new List<Claim>
         {
-            new Claim("UserId", user.Id.ToString()),
-            new Claim(ClaimTypes.Role, role.Name),
-            new Claim("UserRoleId", role.UserRoleId.ToString()),
-            new Claim(JwtRegisteredClaimNames.NameId, user.UserName)
+            new(StudioClaimTypes.UserId, user.Id.ToString()),
+            new(ClaimTypes.Role, role.Name),
+            new(StudioClaimTypes.UserRoleId, role.UserRoleId.ToString()),
+            new(StudioClaimTypes.FullName, user.FullName ?? string.Empty),
+            new(JwtRegisteredClaimNames.NameId, user.UserName),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
         };
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
-        var tokenDescriptor = new JwtSecurityToken(
-            issuer: issuer,
-            audience: audience,
+        // Bind the token to the tenant it was issued for (MAJ-10): enforced by UserValidationMiddleware.
+        if (tenantService.CurrentTenant is { TenantId: > 0 } tenant)
+            claims.Add(new Claim(StudioClaimTypes.TenantId, tenant.TenantId.ToString()));
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        var token = new JwtSecurityToken(
+            issuer: _options.Issuer,
+            audience: _options.Audience,
             claims: claims,
-            expires: DateTime.Now.AddYears(1),
-            signingCredentials: credentials);
+            notBefore: now,
+            expires: now.AddMinutes(_options.ExpiryMinutes),
+            signingCredentials: _signingCredentials);
 
-        return new JwtSecurityTokenHandler().WriteToken(tokenDescriptor);
+        return new JwtSecurityTokenHandler().WriteToken(token);
     }
-
 }

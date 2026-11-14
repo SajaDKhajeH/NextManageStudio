@@ -2,54 +2,74 @@ using Studio.Application.Common.Interfaces;
 
 namespace Studio.Application.Features.Tracks.Queries.GetMyFollowupsForCurrentUser;
 
+/// <summary>
+/// APP-402: "my follow-ups due today or earlier" is filtered in SQL on the last detail of each open track (was: every
+/// open track with every detail loaded on each dashboard load).
+/// </summary>
 public class GetMyFollowupsForCurrentUserQueryHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService)
     : IRequestHandler<GetMyFollowupsForCurrentUserQuery, Result<List<MyFollowupItemDto>>>
 {
     public async Task<Result<List<MyFollowupItemDto>>> Handle(GetMyFollowupsForCurrentUserQuery request, CancellationToken ct)
     {
-        if (currentUserService.UserId <= 0)
+        var userId = currentUserService.UserId;
+        if (userId <= 0)
             return Result<List<MyFollowupItemDto>>.Failed("کاربر واردشده معتبر نیست");
 
         var today = DateTime.Today;
+        var tomorrow = today.AddDays(1);
 
-        var tracks = await uow.Tracks
+        var rows = await uow.Tracks
+            .AsNoTracking()
             .Where(x => !x.IsCaseClosed)
-            .Include(x => x.Type)
-            .Include(x => x.Family)
-                .ThenInclude(f => f.Father)
-            .Include(x => x.Details)
-                .ThenInclude(d => d.NextTrackBy)
-            .ToListAsync(ct);
-
-        var items = tracks
-            .Select(x => new
+            .Select(t => new
             {
-                Track = x,
-                Last = x.Details.OrderByDescending(d => d.Id).FirstOrDefault()
+                t.Id,
+                t.FamilyId,
+                FamilyTitle = t.Family.Title,
+                TypeTitle = t.Type.Title,
+                FatherPhone = t.Family.Father.Mobile,
+                Last = t.Details
+                    .OrderByDescending(d => d.Id)
+                    .Select(d => new
+                    {
+                        d.Id,
+                        d.NextDate,
+                        d.NextTime,
+                        d.NextMiladiDate,
+                        d.NextTrackById,
+                        d.Desc,
+                        d.CreatedById,
+                        NextTrackByFirstName = d.NextTrackBy.FirstName,
+                        NextTrackByLastName = d.NextTrackBy.LastName
+                    })
+                    .FirstOrDefault()
             })
             .Where(x => x.Last != null &&
-                        x.Last.NextTrackById == currentUserService.UserId &&
-                        x.Last.NextMiladiDate.HasValue &&
-                        x.Last.NextMiladiDate.Value.Date <= today)
+                        x.Last.NextTrackById == userId &&
+                        x.Last.NextMiladiDate != null &&
+                        x.Last.NextMiladiDate < tomorrow)
             .OrderBy(x => x.Last.NextMiladiDate)
-            .Select(x => new MyFollowupItemDto
-            {
-                TrackId = x.Track.Id,
-                FamilyId = x.Track.FamilyId,
-                FamilyTitle = x.Track.Family == null ? "" : x.Track.Family.Title,
-                TypeTitle = x.Track.Type == null ? "" : x.Track.Type.Title,
-                DetailId = x.Last.Id,
-                NextDate = x.Last.NextDate,
-                NextTime = x.Last.NextTime,
-                NextTrackByName = x.Last.NextTrackBy == null ? "" : $"{x.Last.NextTrackBy.FirstName} {x.Last.NextTrackBy.LastName}",
-                FatherPhone = x.Track.Family == null || x.Track.Family.Father == null ? "" : x.Track.Family.Father.Mobile,
-                Desc = x.Last.Desc,
-                LastTrackBy = x.Last.CreatedById,
-                IsToday = x.Last.NextMiladiDate.Value.Date == today,
-                IsOverdue = x.Last.NextMiladiDate.Value.Date < today,
-                IsCompleted = false
-            })
-            .ToList();
+            .ToListAsync(ct);
+
+        var items = rows.Select(x => new MyFollowupItemDto
+        {
+            TrackId = x.Id,
+            FamilyId = x.FamilyId,
+            FamilyTitle = x.FamilyTitle ?? "",
+            TypeTitle = x.TypeTitle ?? "",
+            DetailId = x.Last.Id,
+            NextDate = x.Last.NextDate,
+            NextTime = x.Last.NextTime,
+            NextTrackByName = x.Last.NextTrackByFirstName == null && x.Last.NextTrackByLastName == null
+                ? ""
+                : $"{x.Last.NextTrackByFirstName} {x.Last.NextTrackByLastName}",
+            FatherPhone = x.FatherPhone ?? "",
+            Desc = x.Last.Desc,
+            LastTrackBy = x.Last.CreatedById,
+            IsToday = x.Last.NextMiladiDate.Value.Date == today,
+            IsOverdue = x.Last.NextMiladiDate.Value.Date < today,
+            IsCompleted = false
+        }).ToList();
 
         return Result<List<MyFollowupItemDto>>.Ok(items);
     }

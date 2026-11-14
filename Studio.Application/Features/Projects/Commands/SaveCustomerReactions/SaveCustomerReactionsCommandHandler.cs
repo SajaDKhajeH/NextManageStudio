@@ -10,29 +10,30 @@ public class SaveCustomerReactionsCommandHandler(
 {
     public async Task<Result> Handle(SaveCustomerReactionsCommand request, CancellationToken ct)
     {
-        // Validate project exists
-        var project = await uow.Projects
-            .Where(p => p.Id == request.ProjectId)
-            .FirstOrDefaultAsync(ct);
-
-        if (project == null)
-            return Result.Failed("پروژه یافت نشد");
-
-        // Get current user (customer)
         var customerId = currentUserService.UserId;
         if (customerId == 0)
-            return Result.Failed("کاربر احراز هویت نشده است");
+            return Result.Unauthorized("کاربر احراز هویت نشده است");
 
-        // Verify customer is associated with the project family
-        var person = await uow.Persons
-            .Where(p => p.Id == customerId)
+        // SEC-P02: the project must belong to the caller's own family (father or mother). Same answer as a missing
+        // project, so project ids cannot be probed.
+        var owner = await uow.Projects
+            .Where(p => p.Id == request.ProjectId
+                        && (p.Family.FatherId == customerId || p.Family.MotherId == customerId))
+            .Select(p => new
+            {
+                p.Family.RequireSettlementForMediaApproval,
+                Debit = p.Family.Transactions.Sum(t => (decimal?)(t.BedPrice - t.BesPrice)) ?? 0
+            })
             .FirstOrDefaultAsync(ct);
+        if (owner == null)
+            return Result.NotFound("پروژه یافت نشد");
 
-        if (person == null)
-            return Result.Failed("اطلاعات مشتری یافت نشد");
+        // Same rule as GetCustomerProjects: media of a family that must settle first cannot be reviewed while in debt.
+        if (owner.RequireSettlementForMediaApproval && owner.Debit > 0)
+            return Result.Forbidden("پیش از بررسی تصاویر، لطفاً بدهی خود را تسویه کنید");
 
-        // Get all project files for validation
-        var projectFileIds = request.Approved.Concat(request.Rejected.Select(r => r.Id)).ToList();
+        // Get all project files for validation (duplicates are rejected by the validator)
+        var projectFileIds = request.Approved.Concat(request.Rejected.Select(r => r.Id)).Distinct().ToList();
         var projectPhotos = await uow.ProjectPhotos
             .Where(pf => pf.ProjectTime.ProjectId == request.ProjectId && projectFileIds.Contains(pf.Id))
             .ToListAsync(ct);
@@ -66,7 +67,6 @@ public class SaveCustomerReactionsCommandHandler(
                 RejectionReason = null,
                 OverallNote = request.OverallNote,
                 ReactionTime = reactionTime,
-                TenantId = person.TenantId,
                 CreationTime = reactionTime,
                 CreatedById = customerId
             };
@@ -85,7 +85,6 @@ public class SaveCustomerReactionsCommandHandler(
                 RejectionReason = rejectedFile.Reason,
                 OverallNote = request.OverallNote,
                 ReactionTime = reactionTime,
-                TenantId = person.TenantId,
                 CreationTime = reactionTime,
                 CreatedById = customerId
             };

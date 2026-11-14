@@ -2,11 +2,19 @@
 
 namespace Studio.Application.Features.Roles.Commands.AssignRole;
 
-public class AssignRoleCommandHandler(IStudioUnitOfWork uow)
+public class AssignRoleCommandHandler(IStudioUnitOfWork uow, Users.StaffManagement.IStaffManagementGuard guard)
 : IRequestHandler<AssignRoleCommand, Result>
 {
     public async Task<Result> Handle(AssignRoleCommand request, CancellationToken ct)
     {
+        // The validator guarantees defined role names.
+        var requestedRoles = request.RoleIds.Select(Enum.Parse<Domain.Enums.Roles>).Distinct().ToList();
+
+        // SEC-A03: no self, a Secretary cannot touch or grant Admin/Secretary, keep one active Admin.
+        var allowed = await guard.CanAssignRolesAsync(request.UserId, requestedRoles, ct);
+        if (!allowed.Success)
+            return allowed;
+
         var user = await uow.Users
             .Include(x => x.UserRoles)
             .Where(x => x.Id == request.UserId)
@@ -18,7 +26,6 @@ public class AssignRoleCommandHandler(IStudioUnitOfWork uow)
             {
                 role.Active = false;
             }
-            uow.UserRoles.Update(role);
         }
         foreach (var requestRole in request.RoleIds)
         {
@@ -36,7 +43,6 @@ public class AssignRoleCommandHandler(IStudioUnitOfWork uow)
             else
             {
                 role.Active = true;
-                uow.UserRoles.Update(role);
             }
         }
        

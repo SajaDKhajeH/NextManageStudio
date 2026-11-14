@@ -31,6 +31,6 @@ public class BaseAbstractValidator<T> : AbstractValidator<T>
     {
         if (string.IsNullOrEmpty(mobile))
             return true;
-        return mobile.IsValidMobile();
+        return mobile.NormalizeMobile() != null; // APP-205: handlers store the canonical form
     }
 }

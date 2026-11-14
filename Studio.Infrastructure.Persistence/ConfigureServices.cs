@@ -1,13 +1,14 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Families;
 using Studio.Domain.Repositories;
 using Studio.Infrastructure.Persistence.Context;
 using Studio.Infrastructure.Persistence.Interceptors;
+using Studio.Infrastructure.Persistence.Options;
 using Studio.Infrastructure.Persistence.Readers;
 using Studio.Infrastructure.Persistence.Repositories;
 using System.Diagnostics;
@@ -18,31 +19,55 @@ public static class ConfigureServices
 {
     public static IServiceCollection RegisterPersistenceServices(this IServiceCollection services, IConfiguration configuration)
     {
-        string connectionString = configuration.GetConnectionString("StudioConnectionString") ?? "";
+        services.AddOptions<DatabaseOptions>()
+            .BindConfiguration(DatabaseOptions.SectionName)
+            .Configure<IConfiguration>((options, config) =>
+                options.ConnectionString = config.GetConnectionString(DatabaseOptions.ConnectionStringName) ?? string.Empty)
+            .Validate(o => !string.IsNullOrWhiteSpace(o.ConnectionString),
+                $"ConnectionStrings:{DatabaseOptions.ConnectionStringName} is required.")
+            .ValidateOnStart();
 
-        services.AddScoped<ISqlConnectionFactory>(provider =>
-            new SqlConnectionFactory(connectionString));
+        services.AddOptions<TenantUrlOptions>()
+            .BindConfiguration(TenantUrlOptions.SectionName)
+            .Validate(o => o.DefaultScheme is "http" or "https",
+                $"{TenantUrlOptions.SectionName}:{nameof(TenantUrlOptions.DefaultScheme)} must be \"http\" or \"https\".")
+            .ValidateOnStart();
+
+        services.AddOptions<TenancyCacheOptions>()
+            .BindConfiguration(TenancyCacheOptions.SectionName)
+            .Validate(o => o.Duration > TimeSpan.Zero && o.NotFoundDuration >= TimeSpan.Zero,
+                $"{TenancyCacheOptions.SectionName} durations must be positive.")
+            .ValidateOnStart();
+
+        services.AddMemoryCache();
+        services.AddSingleton<ISqlConnectionFactory, SqlConnectionFactory>();
+        services.AddSingleton<ITenantDirectory, TenantDirectory>();
 
         services.AddScoped<AuditableEntityInterceptor>();
+        // Single shared EF model: tenant isolation is done by per-query parameterized filters
+        // (see StudioDbContext.QueryFilters.cs), not by a per-tenant model cache key.
         services.AddDbContext<StudioDbContext>((provider, options) =>
-             options.UseSqlServer(connectionString,
-                 builder => builder.MigrationsAssembly(typeof(StudioDbContext).Assembly.FullName))
-
+        {
+            options.UseSqlServer(provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString,
+                builder => builder.MigrationsAssembly(typeof(StudioDbContext).Assembly.FullName));
 #if DEBUG
-            //.LogTo(Console.WriteLine, Microsoft.Extensions.Logging.LogLevel.Information)
-            .LogTo(
-        message => Debug.WriteLine(message),
-        new[] { DbLoggerCategory.Database.Command.Name },
-        Microsoft.Extensions.Logging.LogLevel.Information)
-           .EnableSensitiveDataLogging()
-           .EnableDetailedErrors()
+            options.LogTo(
+                    message => Debug.WriteLine(message),
+                    new[] { DbLoggerCategory.Database.Command.Name },
+                    Microsoft.Extensions.Logging.LogLevel.Information)
+                .EnableSensitiveDataLogging()
+                .EnableDetailedErrors();
 #endif
-           .ReplaceService<IModelCacheKeyFactory, TenantModelCacheKeyFactory>());
+        });
 
         services.AddScoped<IStudioUnitOfWork, StudioUnitOfWork>();
         services.AddScoped<IShortUrlRepo, ShortUrlRepo>();
         services.AddScoped<ISettingRepo, SettingRepo>();
+        services.AddScoped<IOtpChallengeStore, OtpChallengeStore>();
+        services.AddScoped<ICaptchaStore, CaptchaStore>();
+        services.AddScoped<IEntityUsageChecker, EntityUsageChecker>(); // APP-403
         services.AddScoped<IFamilyEventsReader, FamilyEventsReader>();
+        services.AddSingleton<IUserDisplayNameReader, UserDisplayNameReader>();
 
         return services;
     }

@@ -15,7 +15,7 @@ public static class ApplicationBuilderExtensions
         {
             context.Response.ContentType = MediaTypeNames.Application.Json;
             await context.Response.WriteAsync(JsonSerializer.Serialize(new { status = "ok" }));
-        }).WithMetadata(new AllowAnonymousTenantAttribute());
+        }).WithMetadata(new AllowAnonymousTenantAttribute()).AllowAnonymous();
     }
     public static void UseHealthCheck(this WebApplication app)
     {
@@ -47,6 +47,6 @@ public static class ApplicationBuilderExtensions
                     await context.Response.WriteAsync($"Bad Health Check : {e.Message}");
                 }
             }
-        }).WithMetadata(new AllowAnonymousTenantAttribute());
+        }).WithMetadata(new AllowAnonymousTenantAttribute()).AllowAnonymous();
     }
 }

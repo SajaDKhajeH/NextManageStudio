@@ -1,106 +1,61 @@
-using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Localization;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi.Models;
 using Serilog;
 using Studio.Api;
+using Studio.Api.Cors;
 using Studio.Api.Extensions;
 using Studio.Api.Extentions;
 using Studio.Api.Middlewares;
+using Studio.Api.Options;
 using Studio.Infrastructure.Middlewares;
+using Studio.Infrastructure.Persistence.Extensions;
 using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
+// ===== Services (composition only — each layer owns its registrations) =====
 builder.Services.AddControllers();
-{
-    builder.Services.RegisterApplicationServices()
-                    .RegisterInfrastructureServices(builder.Configuration)
-                    .RegisterPersistenceServices(builder.Configuration)
-                    .RegisterApiServices(builder.Configuration);
-}
-// Add Localization Services
-//builder.Services.AddLocalization(options => options.ResourcesPath = "Resources"); // Resource files location
-
+builder.Services
+    .RegisterApplicationServices()
+    .RegisterInfrastructureServices(builder.Configuration)
+    .RegisterPersistenceServices(builder.Configuration)
+    .RegisterApiServices();
 
 builder.Services.AddEndpointsApiExplorer();
-//builder.Services.AddSwaggerGen();
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo { Title = "Studio Core API", Version = "v1" });
     c.SwaggerDoc("public", new OpenApiInfo { Title = "Studio Public API", Version = "v1" });
 
     c.DocInclusionPredicate((docName, apiDesc) =>
-    {
-        if (docName == "public")
-            return apiDesc.GroupName == "public";
-
-        return apiDesc.GroupName != "public";
-    });
+        docName == "public" ? apiDesc.GroupName == "public" : apiDesc.GroupName != "public");
 });
 
 builder.Services.AddHealthChecks();
 builder.Services.AddCustomRateLimiting();
 
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+
 builder.Host.UseSerilog((context, services, configuration) => configuration
     .ReadFrom.Configuration(context.Configuration)
-    .ReadFrom.Services(services)
-);
-
+    .ReadFrom.Services(services));
 
 var app = builder.Build();
 
+// Gated by Database:MigrateOnStartup; throws (fail-fast) if a migration fails.
+await app.Services.ApplyDatabaseMigrationsAsync();
+
+// ===== HTTP pipeline (order matters) =====
 app.UseSerilogRequestLogging();
+app.UseExceptionHandler();              // IExceptionHandler chain → ProblemDetails (Studio.Api/ExceptionHandling)
 
-// Apply EF Core migrations automatically on startup
-await ApplyMigrationsAsync(app);
+if (!app.Environment.IsDevelopment())
+    app.UseHsts();
+if (app.Services.GetRequiredService<IOptions<SecurityOptions>>().Value.EnforceHttpsRedirection)
+    app.UseHttpsRedirection();
 
-//if (builder.Environment.IsDevelopment())
-//{
-//    app.Use(async (context, next) =>
-//    {
-//        // First middleware debug point
-//        var path = context.Request.Path;
-//        var method = context.Request.Method;
-//
-//        Debugger.Break();
-//
-//        await next();
-//    });
-//}
-
-
-// Global exception handling middleware
-app.UseExceptionHandler(errorApp =>
-{
-    errorApp.Run(async context =>
-    {
-        context.Response.StatusCode = 500; // or another appropriate status code
-        context.Response.ContentType = "application/json";
-
-        var exceptionHandlerPathFeature = context.Features.Get<IExceptionHandlerPathFeature>();
-        if (exceptionHandlerPathFeature != null)
-        {
-            // Log the exception (using your logging framework of choice)
-            var exception = exceptionHandlerPathFeature.Error;
-            // Example: logger.LogError(exception, "An unhandled exception occurred.");
-
-            // Return a custom error response (could be more detailed if desired)
-            //TODO::
-            //Production:
-            //await context.Response.WriteAsJsonAsync(new { error = "Sorry, something went wrong." });
-            //Development:
-            await context.Response.WriteAsJsonAsync(new { error = exception.Message });
-        }
-    });
-});
-
-
-//should be before
-app.UseCors("TenantCORS");
-
+app.UseSecurityHeaders();
 
 var supportedCultures = new[] { new CultureInfo("en"), new CultureInfo("fa") };
 app.UseRequestLocalization(new RequestLocalizationOptions
@@ -110,12 +65,9 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     SupportedUICultures = supportedCultures
 });
 
-
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    //app.UseSwaggerUI();
     app.UseSwaggerUI(c =>
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "Studio Staff APIs");
@@ -123,69 +75,16 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseLiveness();
-app.UseHealthCheck();
-
-
 app.UseRouting();
-
-// ConfigureInfrastructureMiddlewares must use after UseRouting
-// because used context.GetEndpoint(); in TenantValidationMiddleware
-app.ConfigureInfrastructureMiddlewares();
-//must be after UseRouting
-app.UseRateLimiter();
-//app.UseHttpsRedirection();
+app.UseCors(TenantCorsPolicyProvider.PolicyName); // after routing; answers preflights before tenant/auth checks
+app.UseRateLimiter();                              // before tenant resolution so DB lookups are throttled too
+app.ConfigureInfrastructureMiddlewares();          // tenant resolution — needs endpoint metadata (after UseRouting)
 app.UseAuthentication();
 app.UseAuthorization();
-
 app.UseMiddleware<UserValidationMiddleware>();
 
+app.UseLiveness();
+app.UseHealthCheck();
 app.MapControllers();
+
 app.Run();
-
-// ===== Automatic Migration Helper =====
-static async Task ApplyMigrationsAsync(WebApplication app)
-{
-    using var scope = app.Services.CreateScope();
-    var services = scope.ServiceProvider;
-    var logger = services.GetRequiredService<ILogger<Program>>();
-
-    try
-    {
-        // Optional: only run in Development/Staging environments
-        // Remove or modify this condition as needed
-        //if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
-        //{
-        var dbContext = services.GetRequiredService<StudioDbContext>();
-
-        logger.LogInformation("Checking for pending EF Core migrations...");
-        var pendingMigrations = await dbContext.Database.GetPendingMigrationsAsync();
-
-        if (pendingMigrations.Any())
-        {
-            logger.LogInformation("Applying {Count} pending migrations: {Migrations}",
-                pendingMigrations.Count(), string.Join(", ", pendingMigrations));
-
-            await dbContext.Database.MigrateAsync();
-
-            logger.LogInformation("Migrations applied successfully.");
-        }
-        else
-        {
-            logger.LogInformation("No pending migrations. Database is up to date.");
-        }
-        //}
-        //else
-        //{
-        //    logger.LogInformation("Skipping automatic migrations in {Environment} environment.", app.Environment.EnvironmentName);
-        //}
-    }
-    catch (Exception ex)
-    {
-        logger.LogError(ex, "An error occurred while applying database migrations.");
-
-        // Optional: fail fast in development, or continue in production
-        // Uncomment the next line to crash the app on migration failure:
-        // throw;
-    }
-}

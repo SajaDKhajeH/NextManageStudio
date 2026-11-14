@@ -1,112 +1,70 @@
-﻿using Dapper;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.DependencyInjection;
-using Serilog;
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Studio.Application.Common.Interfaces;
 using Studio.Infrastructure.Tenancy;
 using Studio.Shared.Attributes;
 using Studio.Shared.Tenancy;
 
-namespace Studio.Infrastructure.Middlewares
+namespace Studio.Infrastructure.Middlewares;
+
+/// <summary>
+/// Resolves the tenant for the request and attaches it to <c>HttpContext.Items["TenantContext"]</c>.
+/// Must run after <c>UseRouting</c> (reads endpoint metadata for <see cref="AllowAnonymousTenantAttribute"/>).
+/// </summary>
+public sealed class TenantValidationMiddleware(RequestDelegate next, ILogger<TenantValidationMiddleware> logger)
 {
-    public class TenantValidationMiddleware
+    public const string TenantContextItemKey = "TenantContext";
+
+    public async Task InvokeAsync(HttpContext context, ITenantDirectory tenantDirectory, IProblemDetailsService problemDetailsService)
     {
-        private readonly RequestDelegate _next;
-        private readonly ILogger _logger;
-        private readonly IMemoryCache _memoryCache;
-        private readonly IServiceProvider _serviceProvider;
-        private readonly TimeSpan _cacheExpiration = TimeSpan.FromMinutes(5);
-
-        public TenantValidationMiddleware(RequestDelegate next, ILogger logger, IMemoryCache memoryCache, IServiceProvider serviceProvider)
+        if (context.GetEndpoint()?.Metadata.GetMetadata<AllowAnonymousTenantAttribute>() is not null)
         {
-            _next = next;
-            _logger = logger;
-            _memoryCache = memoryCache;
-            _serviceProvider = serviceProvider;
+            await next(context);
+            return;
         }
 
-        public async Task Invoke(HttpContext context)
+        var resolved = TenantResolver.ResolveTenant(context, logger);
+        if (resolved is null || string.IsNullOrWhiteSpace(resolved.Value))
         {
-            var endpoint = context.GetEndpoint();
-            var allowAnonymousTenant = endpoint?.Metadata.GetMetadata<AllowAnonymousTenantAttribute>() != null;
-
-            if (allowAnonymousTenant)
-            {
-                await _next(context);
-                return;
-            }
-
-            var resolvedTenant = new TenantResolver().ResolveTenant(context, _logger);
-            if (resolvedTenant == null || string.IsNullOrWhiteSpace(resolvedTenant.Value))
-            {
-                _logger.Warning("Invalid or missing tenant identifier.");
-                context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                await context.Response.WriteAsync("Invalid or missing tenant");
-                return;
-            }
-
-            var cacheKey = $"tenant:{(resolvedTenant.Type == TenantResolveType.ApiKey ? "key" : "domain")}:{resolvedTenant.Value}";
-
-            if (!_memoryCache.TryGetValue(cacheKey, out TenantContext? tenantContext))
-            {
-                tenantContext = await FetchTenantFromDatabase(resolvedTenant);
-                if (tenantContext == null)
-                {
-                    _logger.Warning("Tenant not found or inactive for {Type}: {Identifier}", resolvedTenant.Type, resolvedTenant.Value);
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    await context.Response.WriteAsync("Tenant not found or inactive");
-                    return;
-                }
-
-                _memoryCache.Set(cacheKey, tenantContext, _cacheExpiration);
-            }
-
-            context.Items["TenantContext"] = tenantContext; // Attach tenant to HttpContext for later use
-            await _next(context); // Continue to the next middleware
+            logger.LogWarning("Tenant resolution failed: no usable tenant identifier on {Method} {Path} from {RemoteIp}",
+                context.Request.Method, context.Request.Path, context.Connection.RemoteIpAddress);
+            await WriteForbiddenAsync(context, problemDetailsService);
+            return;
         }
 
-        private async Task<TenantContext?> FetchTenantFromDatabase(TenantResolutionResult resolvedTenant)
+        var ct = context.RequestAborted;
+        var tenant = resolved.Type == TenantResolveType.ApiKey
+            ? await tenantDirectory.FindActiveByApiKeyAsync(resolved.Value, ct)
+            : await tenantDirectory.FindActiveByDomainAsync(resolved.Value, ct);
+
+        if (tenant is null)
         {
-            //resolvedTenant = new TenantResolutionResult
-            //(
-            //    TenantResolveType.Domain,
-            //    "panel.racoonstudio.art"
-            //);//TODO:: DEBUG
-            using var scope = _serviceProvider.CreateScope();
-            var connectionFactory = scope.ServiceProvider.GetRequiredService<ISqlConnectionFactory>();
-            var db = connectionFactory.CreateOpenConnectionAsync(default).GetAwaiter().GetResult();
-
-            var sql = resolvedTenant.Type switch
-            {
-                TenantResolveType.ApiKey => @"SELECT Id AS TenantId, BusinessName AS TenantName, DomainName AS Domain 
-                                              FROM base.Tenant 
-                                              WHERE ApiKey = @identifier AND Active = 1",
-
-                _ => @"SELECT Id AS TenantId, BusinessName AS TenantName, DomainName AS Domain 
-                       FROM base.Tenant 
-                       WHERE DomainName = @identifier AND Active = 1"
-            };
-
-            var item = await db.QueryFirstOrDefaultAsync<TenantContext>(sql, new
-            {
-                identifier = resolvedTenant.Value
-            });
-
-
-
-            if (item != null)
-            {
-                const string settingSql = "SELECT [Value] FROM base.setting WHERE [TenantId] = @TenantId AND [key] = @Key";
-
-                item.EnamadId = await db.QueryFirstOrDefaultAsync<string>(settingSql, new { item.TenantId, Key = "EnamadId" });
-                item.EnamadCode = await db.QueryFirstOrDefaultAsync<string>(settingSql, new { item.TenantId, Key = "EnamadCode" });
-
-                if (!string.IsNullOrEmpty(item.Domain))
-                    item.Domain = $"{item.Protocol}{item.Domain}";
-            }
-
-            return item;
+            // Never log the raw API key.
+            logger.LogWarning("Tenant not found or inactive for {ResolveType} {Identifier} on {Path} from {RemoteIp}",
+                resolved.Type,
+                resolved.Type == TenantResolveType.ApiKey ? "<redacted>" : resolved.Value,
+                context.Request.Path, context.Connection.RemoteIpAddress);
+            await WriteForbiddenAsync(context, problemDetailsService);
+            return;
         }
+
+        context.Items[TenantContextItemKey] = tenant;
+        await next(context);
+    }
+
+    private static async Task WriteForbiddenAsync(HttpContext context, IProblemDetailsService problemDetailsService)
+    {
+        // Deliberately generic: do not reveal whether the identifier was missing, unknown or inactive.
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        await problemDetailsService.WriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = context,
+            ProblemDetails = new ProblemDetails
+            {
+                Status = StatusCodes.Status403Forbidden,
+                Title = "Forbidden"
+            }
+        });
     }
 }

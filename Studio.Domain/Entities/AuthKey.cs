@@ -3,7 +3,7 @@ namespace Studio.Domain.Entities;
 /// <summary>
 /// Entity for storing Captcha authentication keys
 /// </summary>
-public class AuthKey
+public class AuthKey : ITenantOwned // DOM-01: written by anonymous requests, so no CreatedById
 {
     public long Id { get; set; }
     public int TenantId { get; set; }

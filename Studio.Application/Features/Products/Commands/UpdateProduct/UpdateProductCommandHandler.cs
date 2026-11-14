@@ -33,8 +33,6 @@ public class UpdateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
         product.Priority = request.Priority;
         product.CheckInventory = request.CheckInventory;
 
-        uow.Products.Update(product);
-
         var result = await uow.SaveChangesAsync(cancellationToken);
         if (!result.Success)
         {

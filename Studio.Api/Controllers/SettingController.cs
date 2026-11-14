@@ -13,7 +13,7 @@ namespace Studio.Api.Controllers;
 public class SettingController(ICurrentTenantService tenantService) : BaseController
 {
     [HttpGet]
-    [Authorize]
+    [Authorize(Policy = StudioPolicies.StaffOrCustomer)]
     public async Task<ActionResult<bool>> IsToman(CancellationToken ct)
     {
         var isToman = await Mediator.Send(new GetSettingQuery(SettingKeys.IsToman), ct);

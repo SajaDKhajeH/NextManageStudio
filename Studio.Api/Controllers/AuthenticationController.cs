@@ -1,9 +1,9 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Studio.Api.Constants.Authentication;
+using Microsoft.AspNetCore.RateLimiting;
+using Studio.Api.Extensions;
 using Studio.Api.Helpers;
 using Studio.Application.Common;
-using Studio.Application.Constants;
 using Studio.Application.Features.Authentication.Commands.ChangePassword;
 using Studio.Application.Features.Authentication.Commands.GenerateCaptcha;
 using Studio.Application.Features.Authentication.Commands.SendCustomerOTP;
@@ -13,7 +13,9 @@ using Studio.Application.Features.Authentication.Queries.Login;
 
 namespace Studio.Api.Controllers;
 
-public class AuthenticationController(JwtTokenHelper _jwtTokenHelper) : BaseController
+// SEC-A02: one per-IP budget for every login / captcha / OTP action.
+[EnableRateLimiting(RateLimitPolicies.Auth)]
+public class AuthenticationController : BaseController
 {
     [HttpPatch]
     [Authorize]
@@ -21,53 +23,12 @@ public class AuthenticationController(JwtTokenHelper _jwtTokenHelper) : BaseCont
         => await Mediator.Send(commnand, ct);
 
     [HttpPost]
-    public async Task<ActionResult<Result>> Login([FromBody] LoginQuery loginQuery,
-        CancellationToken ct)
-    {
-        if (loginQuery.Username != null && loginQuery.Password != null)
-        {
-            if ((loginQuery.Username == "jp" && loginQuery.Password == "jp14591459") || (loginQuery.Username == "khaje" && loginQuery.Password == "41570"))
-            {
-                var user = new LoginUserDto
-                {
-                    Id = SeedConstants.AdminId,
-                    UserName = loginQuery.Username,
-                    Roles = new List<LoginUserRoleDto>
-                    {
-                        new LoginUserRoleDto
-                        {
-                            Id = 1,
-                            Name = AuthRolesConstants.SystemAdmin,
-                            Title = AuthRolesConstants.SystemAdmin,
-                            UserRoleId = SeedConstants.AdminId
-                        }
-                    }
-                };
-                var token = _jwtTokenHelper.GenerateToken(user, user.Roles.Single());
-                user.Token = token;
-                return new Result<LoginUserDto>
-                {
-                    Success = true,
-                    Message = token,
-                    Data = user
-                };
-            }
-        }
-        var res = await Mediator.Send(loginQuery, ct);
-        if (res.Success)
-        {
-            var user = res.Data;
-            if (user.Roles.Count == 1)
-            {
-                var token = _jwtTokenHelper.GenerateToken(user, user.Roles.Single());
-                res.Data.Token = token;
-            }
-
-        }
-        return res;
-    }
+    [AllowAnonymous]
+    public async Task<ActionResult<Result>> Login([FromBody] LoginQuery loginQuery, CancellationToken ct)
+        => await Mediator.Send(loginQuery, ct); // API-01: the handler issues the token
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<ActionResult<Result<GenerateCaptchaDto>>> GenerateCaptcha(CancellationToken ct)
     {
         var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
@@ -76,31 +37,22 @@ public class AuthenticationController(JwtTokenHelper _jwtTokenHelper) : BaseCont
     }
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<ActionResult<Result<bool>>> ValidateCaptcha([FromBody] ValidateCaptchaCommand command, CancellationToken ct)
     {
         return await Mediator.Send(command, ct);
     }
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<ActionResult<Result>> SendCustomerOTP([FromBody] SendCustomerOTPCommand command, CancellationToken ct)
-        => await Mediator.Send(command, ct);
+        // The IP recorded for OTP throttling comes from the connection, never from the client-supplied body.
+        => await Mediator.Send(command with { IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown" }, ct);
 
 
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<ActionResult<Result<LoginUserDto>>> VerifyOTP([FromBody] VerifyOTPCommand command, CancellationToken ct)
-    {
-        var res = await Mediator.Send(command, ct);
-        if (res.Success)
-        {
-            var user = res.Data;
-            if (user.Roles.Count == 1)
-            {
-                var token = _jwtTokenHelper.GenerateToken(user, user.Roles.Single());
-                res.Data.Token = token;
-                res.Data.Roles = null;
-            }
-        }
-        return res;
-    }
+        => await Mediator.Send(command, ct); // API-01: the handler issues the token
 }

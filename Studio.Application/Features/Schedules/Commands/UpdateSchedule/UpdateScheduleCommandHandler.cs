@@ -21,100 +21,67 @@ internal sealed class UpdateScheduleCommandHandler(
     public async Task<Result<long>> Handle(UpdateScheduleCommand request, CancellationToken ct)
     {
         var persianDate = new PersianDate(request.Date);
-        if (request.Time.HasValue)
+
+        // CRIT-06 / CRIT-07: same booking lock as CreateSchedule for the target day; early returns roll back.
+        await using var transaction = await uow.BeginTransactionAsync(ct);
+        await uow.AcquireExclusiveLockAsync(
+            ScheduleBookingLock.For(currentTenantService.CurrentTenant.TenantId, persianDate.Date), ct);
+
+        // APP-201: load first (NotFound instead of a SingleAsync 500). The hall is not changed by an update (the client
+        // sends the hall selected in the page header, not the schedule's), so availability is checked against the hall
+        // the schedule actually occupies — the check used request.HallId and could double-book the real hall.
+        var schedule = await uow.Schedules
+            .Include(x => x.PhotoTopic)
+            .FirstOrDefaultAsync(x => x.Id == request.Id, ct);
+        if (schedule == null)
         {
-            var requestStart = request.Time.Value;
+            return Result<long>.NotFound("نوبتی با این شناسه یافت نشد");
+        }
+        var hallId = schedule.HallId;
+
+        // APP-203: a given but unparseable time is an error, not "no time" (which skipped every availability check).
+        TimeSpan? time = null;
+        if (!string.IsNullOrWhiteSpace(request.Time))
+        {
+            if (!ScheduleTimeRules.TryParseTime(request.Time, out var parsedTime))
+            {
+                return Result<long>.Invalid("ساعت نوبت معتبر نیست");
+            }
+            time = parsedTime;
+        }
+
+        if (time.HasValue)
+        {
+            var requestStart = time.Value;
             var requestEnd = requestStart.Add(TimeSpan.FromMinutes(request.Duration));
 
-            var isReservedQuery = uow.Schedules
-                .Where(x => !x.IsCanceled)
-                .Where(x => x.Id != request.Id)
-                .Where(x => x.Date == persianDate.Date)
-                .Where(x => x.Time < requestEnd && x.EndTime > requestStart);
-
-            if (request.HallId.HasValue)
-            {
-                isReservedQuery = isReservedQuery.Where(x => x.HallId == request.HallId);
-            }
-            var isReserved = await isReservedQuery.AnyAsync(ct);
+            var isReserved = await uow.Schedules.IsSlotTakenAsync(
+                persianDate.Date, requestStart, requestEnd, hallId, ct, excludeScheduleId: request.Id);
             if (isReserved)
             {
-                return Result<long>.Failed("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
+                return Result<long>.Conflict("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
             }
 
-            var isShiftValidated = false;
-
-            if (request.HallId.HasValue && persianDate.MiladiDate.HasValue)
+            // Same family rule as booking (was missing on reschedule).
+            var familyHasOverlap = await uow.Schedules.FamilyHasOverlapAsync(
+                persianDate.Date, requestStart, requestEnd, request.FamilyId, ct, excludeScheduleId: request.Id);
+            if (familyHasOverlap)
             {
-                var miladiDateOnly = persianDate.MiladiDateOnly;
-
-                var workDay = await uow.StudioWorkDays
-                    .Include(x => x.Shifts)
-                    .FirstOrDefaultAsync(x => x.HallId == request.HallId.Value && x.MiladiDate == miladiDateOnly, ct);
-
-                if (workDay != null)
-                {
-                    if (workDay.IsOff)
-                    {
-                        return Result<long>.Failed("سالن در این تاریخ تعطیل می‌باشد");
-                    }
-
-                    if (workDay.Shifts != null && workDay.Shifts.Any())
-                    {
-                        var matchedShift = workDay.Shifts.FirstOrDefault(s =>
-                            requestStart >= s.StartTime && requestEnd <= s.EndTime);
-
-                        if (matchedShift == null)
-                        {
-                            return Result<long>.Failed("ساعت انتخابی خارج از بازه شیفت‌های کاری تعریف‌شده برای این سالن است");
-                        }
-
-                        if (matchedShift.SlotDuration > 0 && request.Duration % matchedShift.SlotDuration != 0)
-                        {
-                            return Result<long>.Failed($"مدت زمان انتخابی باید مضربی از {matchedShift.SlotDuration} دقیقه باشد");
-                        }
-
-                        isShiftValidated = true;
-                    }
-                }
+                return Result<long>.Conflict("برای این خانواده در این بازه زمانی، نوبت دیگری ثبت شده!");
             }
-            if (isShiftValidated)
+
+            // APP-201: the same working-time rule as CreateSchedule (the inverted "if (isShiftValidated)" applied the
+            // tenant hours only after a shift had matched, and never when no shift was configured).
+            var workingTime = await ScheduleAvailability.ValidateWorkingTimeAsync(
+                uow, currentTenantService.CurrentTenant.TenantId, hallId,
+                persianDate.MiladiDate.HasValue ? persianDate.MiladiDateOnly : null,
+                requestStart, requestEnd, request.Duration, ct);
+            if (!workingTime.Success)
             {
-
-                var tenantId = currentTenantService.CurrentTenant.TenantId;
-
-                var settings = await uow.Settings
-                    .Where(x => x.TenantId == tenantId &&
-                        (x.Key == SettingKeys.WorkStartTime ||
-                         x.Key == SettingKeys.WorkEndTime ||
-                         x.Key == SettingKeys.SlotIntervalMinutes))
-                    .ToDictionaryAsync(x => x.Key, x => x.Value, ct);
-
-                settings.TryGetValue(SettingKeys.WorkStartTime, out var start);
-                settings.TryGetValue(SettingKeys.WorkEndTime, out var end);
-                settings.TryGetValue(SettingKeys.SlotIntervalMinutes, out var interval);
-
-                if (TimeSpan.TryParse(start, out var workStart) && TimeSpan.TryParse(end, out var workEnd))
-                {
-                    if (requestStart < workStart || requestEnd > workEnd)
-                    {
-                        return Result<long>.Failed("ساعت انتخابی خارج از بازه کاری است");
-                    }
-                }
-
-                if (int.TryParse(interval, out var slotMinutes) && slotMinutes > 0)
-                {
-                    if (request.Duration % slotMinutes != 0)
-                    {
-                        return Result<long>.Failed($"مدت زمان نوبت باید مضربی از {slotMinutes} دقیقه باشد");
-                    }
-                }
+                return workingTime.Failed<long>();
             }
         }
         bool isScheduleTimeChanged = false;
-        var schedule = await uow.Schedules
-            .Include(x => x.PhotoTopic)
-            .SingleAsync(x => x.Id == request.Id, ct);
         if (schedule.Date != persianDate.Date)
         {
             schedule.Date = persianDate.Date;
@@ -125,15 +92,14 @@ internal sealed class UpdateScheduleCommandHandler(
         schedule.Duration = request.Duration;
         schedule.FamilyId = request.FamilyId;
         schedule.RequiredGetDeposit = request.RequiredGetDeposit;
-        //schedule.HallId = request.HallId;
+        // The hall is kept (see above).
         schedule.PhotoTopicId = request.PhotoTopicId.Value;
-        if (schedule.Time?.ToTime() != request.Time?.ToTime())
+        if (schedule.Time?.ToTime() != time?.ToTime())
         {
-            schedule.Time = request.Time;
+            schedule.Time = time;
             isScheduleTimeChanged = true;
         }
         schedule.ProjectId = request.ProjectId;
-        uow.Schedules.Update(schedule);
 
         // Sync ProjectTime if ProjectId is provided
         if (schedule.ProjectId.HasValue)
@@ -186,19 +152,22 @@ internal sealed class UpdateScheduleCommandHandler(
                         }
                     }
                 }
-
-                uow.ProjectTimes.Update(existingProjectTime);
             }
             else
             {
 
-                long? locationId = null;
-                if (request.HallId.HasValue)
+                // APP-201: a project time needs a hall and its location (was locationId.Value / request.HallId.Value → 500).
+                if (!schedule.HallId.HasValue)
                 {
-                    locationId = await uow.Items
-                        .Where(x => x.Id == request.HallId.Value)
-                        .Select(x => x.ParentId)
-                        .SingleAsync(ct);
+                    return Result<long>.Invalid("برای اتصال نوبت به پروژه، سالن نوبت باید مشخص باشد");
+                }
+                var locationId = schedule.LocationId ?? await uow.Items
+                    .Where(x => x.Id == schedule.HallId.Value)
+                    .Select(x => x.ParentId)
+                    .FirstOrDefaultAsync(ct);
+                if (!locationId.HasValue)
+                {
+                    return Result<long>.Invalid("لوکیشنی برای سالن این نوبت یافت نشد!");
                 }
 
                 // Create new ProjectTime if not exists
@@ -210,7 +179,7 @@ internal sealed class UpdateScheduleCommandHandler(
                     Date = schedule.Date,
                     Time = schedule.Time,
                     LocationId = locationId.Value,
-                    HallId = request.HallId.Value,
+                    HallId = schedule.HallId.Value,
                     LocationRentalCost = new IranianMoney(0),
                     StaffsActive = true,
                     Staffs = new List<ProjectStaff>()
@@ -254,34 +223,45 @@ internal sealed class UpdateScheduleCommandHandler(
             }
         }
 
+        // APP-202: the reminder moves with the schedule, in the same transaction and SaveChanges (was: changed after
+        // the commit and never saved, with the sign flipped so it fired AFTER the session; schedules without a
+        // reminder never got one).
+        if (isScheduleTimeChanged && !schedule.IsCanceled)
+        {
+            var d = persianDate.MiladiDate.Value;
+            var t = time ?? new TimeSpan(09, 00, 00);
+            var scheduleTime = new DateTime(d.Year, d.Month, d.Day, t.Hours, t.Minutes, t.Seconds);
+
+            var projectTypeIds = await uow.GetProjectTypeIdsAsync(request.Id, null, ct);
+            var notificationTemplate = await uow.ResolveNotificationTemplateAsync(NotificationTemplateKeys.ScheduleReminder, projectTypeIds, onlyActive: true, ct);
+            if (notificationTemplate != null)
+            {
+                var reminderNotif = await uow.NotificationSchedules
+                    .Where(x => x.EntityName == nameof(Schedule) && x.EntityId == request.Id)
+                    .FirstOrDefaultAsync(ct);
+                if (reminderNotif != null)
+                {
+                    reminderNotif.Reschedule(scheduleTime, notificationTemplate.SendHoursToEvent);
+                }
+                else
+                {
+                    uow.NotificationSchedules.Add(new NotificationSchedule(
+                        nameof(Schedule), schedule.Id,
+                        NotificationSchedule.ReminderTime(scheduleTime, notificationTemplate.SendHoursToEvent),
+                        notificationTemplate.Id));
+                }
+            }
+        }
+
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
-            return Result<long>.Failed(result.Message);
+            return result.Failed<long>();
 
+        await transaction.CommitAsync(ct);
 
 
         if (isScheduleTimeChanged)
         {
-            var d = persianDate.MiladiDate.Value;
-            var t = request.Time ?? new TimeSpan(09, 00, 00);
-            #region Reminder
-            var reminderNotif = await uow.NotificationSchedules
-                .Where(x => x.EntityName == nameof(Schedule) && x.EntityId == request.Id)
-                .SingleOrDefaultAsync(ct);
-            if (reminderNotif != null)
-            {
-                var projectTypeIds = await uow.GetProjectTypeIdsAsync(request.Id, null, ct);
-                var notificationTemplate = await uow.NotificationTemplates
-                    .ResolveAsync(NotificationTemplateKeys.ScheduleReminder, projectTypeIds, onlyActive: true, ct);
-
-                if (notificationTemplate != null)
-                {
-                    var scheduleTime = new DateTime(d.Year, d.Month, d.Day, t.Hours, t.Minutes, t.Seconds);
-                    reminderNotif.SendAt = scheduleTime.AddHours(notificationTemplate.SendHoursToEvent);
-                }
-            }
-            #endregion
-
             #region TimeChangeNotify
             var family = await uow.Families
                 .Where(x => x.Id == request.FamilyId)

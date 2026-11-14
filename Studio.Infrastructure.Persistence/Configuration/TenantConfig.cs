@@ -21,6 +21,11 @@ public class TenantConfig : IEntityTypeConfiguration<Tenant>
             .HasMaxLength(59)
             .IsRequired();
 
+        // APP-004: one tenant per domain (the handler also compares canonical host forms under a lock).
+        entity.HasIndex(x => x.DomainName)
+            .IsUnique()
+            .HasDatabaseName("UX_Tenant_DomainName");
+
         entity.Property(x => x.WebsiteUrl)
             .HasMaxLength(59)
             .IsRequired();
@@ -28,6 +33,11 @@ public class TenantConfig : IEntityTypeConfiguration<Tenant>
         entity.Property(x => x.ApiKey)
             .HasMaxLength(255)
             .IsRequired();
+
+        // PERSIST-05: the API key identifies the tenant of public calls — it must be unique (and is looked up).
+        entity.HasIndex(x => x.ApiKey)
+            .IsUnique()
+            .HasDatabaseName("UX_Tenant_ApiKey");
 
         entity.Property(x => x.Mobile)
             .HasMaxLength(20)

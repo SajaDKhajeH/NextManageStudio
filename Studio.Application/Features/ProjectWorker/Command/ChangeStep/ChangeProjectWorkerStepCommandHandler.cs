@@ -32,7 +32,6 @@ public class ChangeProjectWorkerStepCommandHandler(
 
         if (request.TargetStepId == 0)
         {
-            await LogAsync(request.Id, "حذف مسئول از پروژه", true, ct);
             return await RemoveProjectWorkerAsync(project, request, ct);
         }
 
@@ -49,38 +48,8 @@ public class ChangeProjectWorkerStepCommandHandler(
         var targetStep = steps.Single(x => x.Id == request.TargetStepId);
         GetWorkerStepsDto currentStep = null;
 
-        List<long> workerIds;
-        if (request.Category == CheckListCategories.ProjectDesignerStep)
-        {
-            workerIds = await uow.ProjectPhotos
-            .Where(x => x.ProjectTime.ProjectId == project.Id)
-            .Where(x => x.ProjectTime.PhotosActive)
-            .Where(x => x.DesignerId != null)
-            .Select(x => x.DesignerId ?? 0)
-            .ToListAsync(ct);
-        }
-        else if (request.Category == CheckListCategories.ProjectAlbumStep)
-        {
-            workerIds = await uow.ProjectAlbums
-               .Where(x => x.ProjectTime.AlbumActive)
-               .Where(x => x.ProjectTime.ProjectId == project.Id)
-               .Where(x => x.DesignerId != null)
-               .Select(x => x.DesignerId ?? 0)
-               .ToListAsync(ct);
-        }
-        else if (request.Category == CheckListCategories.ProjectEditorStep)
-        {
-            workerIds = await uow.ProjectVideos
-                .Where(x => x.ProjectTime.VideosActive)
-                .Where(x => x.ProjectTime.ProjectId == project.Id)
-                .Where(x => x.EditorId != null)
-                .Select(x => x.EditorId ?? 0)
-                .ToListAsync(ct);
-        }
-        else
-        {
-            workerIds = new List<long>();
-        }
+        // SEC-F03: shared with WorkerCheckListDone.
+        List<long> workerIds = await ProjectStepTransition.AssignedWorkerIdsAsync(uow, project.Id, request.Category, ct);
 
         if (request.Category == CheckListCategories.ProjectDesignerStep)
         {
@@ -249,33 +218,15 @@ public class ChangeProjectWorkerStepCommandHandler(
 
             if (isGoingNext)
             {
-                var projectWorkerCheckList = await uow.ProjectCheckListItems
-                    .Where(x => x.ParentId == currentStep.Id)
-                    .ToListAsync(ct);
-
-                if (!projectWorkerCheckList.Any())
+                // SEC-D02: the checklist of THIS project for the step it is leaving (its own copy, created on first use).
+                var (projectWorkerCheckList, created) = await ProjectStepCheckList.LoadOrCreateAsync(
+                    uow, project, currentStep.Id, request.Category ?? CheckListCategories.None, ct);
+                if (created)
                 {
-                    var checkList = await uow.Items
-                        .Include(x => x.SubItems)
-                        .Where(x => x.Id == currentStep.Id)
-                        .SingleAsync(ct);
-                    projectWorkerCheckList = checkList.SubItems.Select(x => new ProjectCheckListItem
+                    var res = await uow.SaveChangesAsync(ct);
+                    if (!res.Success)
                     {
-                        ParentId = currentStep.Id,
-                        CheckListCategory = request.Category ?? CheckListCategories.None,
-                        ItemId = x.Id,
-                        Priority = x.Priority,
-                        Title = x.Title,
-                        ProjectId = project.Id
-                    }).ToList();
-                    if (projectWorkerCheckList.Any())
-                    {
-                        uow.ProjectCheckListItems.AddRange(projectWorkerCheckList);
-                        var res = await uow.SaveChangesAsync(ct);
-                        if (!res.Success)
-                        {
-                            return Result<ChangeProjectWorkerStepResult>.Failed(res.Message);
-                        }
+                        return Result<ChangeProjectWorkerStepResult>.Failed(res.Message);
                     }
                 }
 
@@ -318,7 +269,6 @@ public class ChangeProjectWorkerStepCommandHandler(
         }
 
         project.LastStepChangeTime = DateTime.Now;
-        uow.Projects.Update(project);
         var result = await uow.SaveChangesAsync(ct);
 
         if (!result.Success)
@@ -373,12 +323,15 @@ public class ChangeProjectWorkerStepCommandHandler(
             //project.AlbumDesignerId = null;
         }
 
-        uow.Projects.Update(project);
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
         {
+            await LogAsync(project.Id, $"حذف مسئول از پروژه ناموفق: {result.Message}", false, ct);
             return Result<ChangeProjectWorkerStepResult>.Failed(result.Message);
         }
+
+        // APP-001: logged only after the removal was saved (was logged before it ran).
+        await LogAsync(project.Id, "حذف مسئول از پروژه", true, ct);
 
         return Result<ChangeProjectWorkerStepResult>.Ok(
             new ChangeProjectWorkerStepResult { HasUnDoneCheckList = false });
