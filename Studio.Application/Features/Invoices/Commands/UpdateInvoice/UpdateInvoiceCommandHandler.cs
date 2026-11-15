@@ -116,11 +116,8 @@ public class UpdateInvoiceCommandHandler(
         byte taxPercent = 0;
         if (request.SetTaxPercent)
         {
-            taxPercent = byte.Parse(await uow.Settings
-                .Where(x => x.TenantId == tenantId)
-                .Where(x => x.Key == SettingKeys.TaxPercent)
-                .Select(x => x.Value)
-                .FirstOrDefaultAsync(ct) ?? "0");
+            // Settings.aspx: 0 when invoice tax is switched off.
+            taxPercent = await Studio.Application.Features.Settings.StudioSettings.StudioSettingsStore.EffectiveTaxPercentAsync(uow, tenantId, ct);
         }
 
         if (taxPercent > 0)

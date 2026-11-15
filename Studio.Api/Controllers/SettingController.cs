@@ -6,6 +6,7 @@ using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Products.Queries.GetSetting;
 using Studio.Application.Features.Settings.Commands.SetSetting;
 using Studio.Application.Features.Settings.Queries.GetWorkingHours;
+using Studio.Application.Features.Settings.StudioSettings;
 using Studio.Shared.Constants;
 
 namespace Studio.Api.Controllers;
@@ -33,13 +34,29 @@ public class SettingController(ICurrentTenantService tenantService) : BaseContro
         return await Mediator.Send(new GetSettingQuery(SettingKeys.CustomerFastRegisterPriority), ct);
     }
 
+    /// <summary>Tax percent invoices apply — 0 when tax is switched off on Settings.aspx.</summary>
     [HttpGet]
     [Authorize]
     public async Task<ActionResult<byte>> TaxPercent(CancellationToken ct)
-    {
-        var taxPercent = await Mediator.Send(new GetSettingQuery(SettingKeys.TaxPercent), ct) ?? "0";
-        return byte.Parse(taxPercent);
-    }
+        => await Mediator.Send(new GetEffectiveTaxPercentQuery(), ct);
+
+    /// <summary>Settings.aspx: read the studio settings (with version for the next save).</summary>
+    [HttpGet]
+    [Authorize(Policy = StudioPolicies.Admin)]
+    public async Task<ActionResult<Result<StudioSettingsEnvelope>>> StudioSettings(CancellationToken ct)
+        => await Mediator.Send(new GetStudioSettingsQuery(), ct);
+
+    /// <summary>Settings.aspx: save the studio settings; Conflict when they changed since <c>version</c> was read.</summary>
+    [HttpPut]
+    [Authorize(Policy = StudioPolicies.Admin)]
+    public async Task<ActionResult<Result<StudioSettingsEnvelope>>> StudioSettings([FromBody] SaveStudioSettingsCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+
+    /// <summary>Defaults applied by the staff payment / appointment modals when they open.</summary>
+    [HttpGet]
+    [Authorize]
+    public async Task<ActionResult<Result<FormDefaultsDto>>> FormDefaults(CancellationToken ct)
+        => await Mediator.Send(new GetFormDefaultsQuery(), ct);
 
     [HttpGet]
     [AllowAnonymous]

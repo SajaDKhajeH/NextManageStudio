@@ -89,7 +89,10 @@ public class CreateScheduleCommandHandler(
             PhotoTopicId = request.PhotoTopicId.Value,
             Time = time,
             ProjectId = request.ProjectId,
+            // Settings.aspx "deposit required to book": enforced here, the modal checkbox is only UX.
             RequiredGetDeposit = request.RequiredGetDeposit
+                || await Studio.Application.Features.Settings.StudioSettings.StudioSettingsStore.RequireDepositToBookAsync(
+                    uow, currentTenantService.CurrentTenant.TenantId, ct)
         };
         uow.Schedules.Add(schedule);
 

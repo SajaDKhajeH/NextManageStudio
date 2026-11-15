@@ -30,6 +30,16 @@ public static class SettingKeys
     public const string WorkEndTime = "WorkEndTime";
     public const string SlotIntervalMinutes = "SlotIntervalMinutes";
 
+    // Settings.aspx (studio settings page). Missing rows keep the legacy behaviour — see StudioSettingsStore.
+    /// <summary>"1"/"0". Missing: tax is on when <see cref="TaxPercent"/> &gt; 0 (legacy meaning).</summary>
+    public const string InvoiceTaxEnabled = "InvoiceTaxEnabled";
+    /// <summary>"online" | "inPerson" — tab opened first in the payment modal.</summary>
+    public const string DefaultPaymentTab = "DefaultPaymentTab";
+    /// <summary>Minutes preselected in the new-appointment modal; "0" = none.</summary>
+    public const string DefaultScheduleDurationMinutes = "DefaultScheduleDurationMinutes";
+    /// <summary>"1": every appointment booked by staff requires a deposit (enforced by CreateSchedule).</summary>
+    public const string RequireDepositToBook = "RequireDepositToBook";
+
     public class JsonKeys
     {
         public class FastRegister

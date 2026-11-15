@@ -1,0 +1,43 @@
+using Studio.Application.Common.Interfaces;
+
+namespace Studio.Application.Features.Settings.StudioSettings;
+
+/// <summary>Settings.aspx: the current tenant's studio settings and their version.</summary>
+public record GetStudioSettingsQuery : IRequest<Result<StudioSettingsEnvelope>>;
+
+public class GetStudioSettingsQueryHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService)
+    : IRequestHandler<GetStudioSettingsQuery, Result<StudioSettingsEnvelope>>
+{
+    public async Task<Result<StudioSettingsEnvelope>> Handle(GetStudioSettingsQuery request, CancellationToken ct)
+    {
+        var raw = await StudioSettingsStore.LoadRawAsync(uow, tenantService.CurrentTenant.TenantId, ct);
+        return Result<StudioSettingsEnvelope>.Ok(new StudioSettingsEnvelope
+        {
+            Settings = StudioSettingsStore.Map(raw),
+            Version = StudioSettingsStore.Version(raw)
+        });
+    }
+}
+
+/// <summary>Tax percent invoices apply (0 when tax is switched off).</summary>
+public record GetEffectiveTaxPercentQuery : IRequest<byte>;
+
+public class GetEffectiveTaxPercentQueryHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService)
+    : IRequestHandler<GetEffectiveTaxPercentQuery, byte>
+{
+    public Task<byte> Handle(GetEffectiveTaxPercentQuery request, CancellationToken ct)
+        => StudioSettingsStore.EffectiveTaxPercentAsync(uow, tenantService.CurrentTenant.TenantId, ct);
+}
+
+/// <summary>Defaults the staff payment / appointment modals apply when they open.</summary>
+public record GetFormDefaultsQuery : IRequest<Result<FormDefaultsDto>>;
+
+public class GetFormDefaultsQueryHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService)
+    : IRequestHandler<GetFormDefaultsQuery, Result<FormDefaultsDto>>
+{
+    public async Task<Result<FormDefaultsDto>> Handle(GetFormDefaultsQuery request, CancellationToken ct)
+    {
+        var raw = await StudioSettingsStore.LoadRawAsync(uow, tenantService.CurrentTenant.TenantId, ct);
+        return Result<FormDefaultsDto>.Ok(StudioSettingsStore.FormDefaults(raw));
+    }
+}

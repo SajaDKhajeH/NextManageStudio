@@ -1,0 +1,97 @@
+using FluentValidation;
+using Studio.Application.Common.Interfaces;
+
+namespace Studio.Application.Features.Settings.StudioSettings;
+
+/// <summary>
+/// Settings.aspx save. <paramref name="Version"/> is the value returned by the last read; when another admin saved in
+/// between, the save is refused with Conflict instead of silently overwriting their change.
+/// </summary>
+public record SaveStudioSettingsCommand(StudioSettingsDto Settings, string Version) : IRequest<Result<StudioSettingsEnvelope>>;
+
+public class SaveStudioSettingsCommandValidator : AbstractValidator<SaveStudioSettingsCommand>
+{
+    public SaveStudioSettingsCommandValidator()
+    {
+        RuleFor(x => x.Settings).NotNull().WithMessage("تنظیمات ارسال نشده است");
+        RuleFor(x => x.Version).NotEmpty().WithMessage("نسخه تنظیمات مشخص نیست؛ صفحه را مجدداً بارگذاری کنید");
+
+        When(x => x.Settings != null, () =>
+        {
+            RuleFor(x => x.Settings.Financial).NotNull().WithMessage("تنظیمات مالی ارسال نشده است");
+            RuleFor(x => x.Settings.Appointment).NotNull().WithMessage("تنظیمات نوبت‌دهی ارسال نشده است");
+            RuleFor(x => x.Settings.CustomerRegistration).NotNull().WithMessage("تنظیمات ثبت مشتری ارسال نشده است");
+
+            When(x => x.Settings.Financial != null, () =>
+            {
+                RuleFor(x => x.Settings.Financial.DepositWhenNoDebtAmount)
+                    .InclusiveBetween(0, 1_000_000_000_000)
+                    .When(x => x.Settings.Financial.DepositWhenNoDebtAmount.HasValue)
+                    .WithMessage("مبلغ بیعانه باید یک عدد صحیح و نامنفی باشد");
+                RuleFor(x => x.Settings.Financial.InvoiceTaxRatePercent)
+                    .Must(p => p >= 0 && p <= 100 && p == decimal.Truncate(p))
+                    .WithMessage("درصد مالیات باید عدد صحیحی بین ۰ تا ۱۰۰ باشد");
+                RuleFor(x => x.Settings.Financial.DefaultPaymentTab)
+                    .Must(t => t == StudioSettingsStore.PaymentTabOnline || t == StudioSettingsStore.PaymentTabInPerson)
+                    .WithMessage("تب پیش‌فرض پرداخت معتبر نیست");
+            });
+
+            When(x => x.Settings.Appointment != null, () =>
+            {
+                RuleFor(x => x.Settings.Appointment.DefaultDurationMinutes)
+                    .Must(m => StudioSettingsStore.AllowedDurations.Contains(m))
+                    .WithMessage("مدت زمان پیش‌فرض باید یکی از گزینه‌های مجاز باشد");
+            });
+
+            When(x => x.Settings.CustomerRegistration != null, () =>
+            {
+                RuleFor(x => x.Settings.CustomerRegistration.SectionOrder)
+                    .Must(o => o != null
+                               && o.Count == StudioSettingsStore.SectionNames.Length
+                               && o.Distinct().Count() == o.Count
+                               && o.All(StudioSettingsStore.SectionNames.Contains))
+                    .WithMessage("ترتیب فرم‌های ثبت مشتری معتبر نیست");
+            });
+        });
+    }
+}
+
+public class SaveStudioSettingsCommandHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService)
+    : IRequestHandler<SaveStudioSettingsCommand, Result<StudioSettingsEnvelope>>
+{
+    internal const string ConflictMessage = "تنظیمات در این فاصله توسط کاربر دیگری تغییر کرده است. صفحه را مجدداً بارگذاری کنید.";
+
+    public async Task<Result<StudioSettingsEnvelope>> Handle(SaveStudioSettingsCommand request, CancellationToken ct)
+    {
+        var tenantId = tenantService.CurrentTenant.TenantId;
+
+        // Version check and write under one lock, so two concurrent saves cannot both pass the check.
+        var conflict = false;
+        var saved = await uow.ExecuteInTransactionAsync(async tct =>
+        {
+            await uow.AcquireExclusiveLockAsync($"studio-settings:{tenantId}", tct);
+            var current = await StudioSettingsStore.LoadRawAsync(uow, tenantId, tct);
+            if (StudioSettingsStore.Version(current) != request.Version)
+            {
+                conflict = true;
+                return Result.Ok();
+            }
+            await StudioSettingsStore.ApplyAsync(uow, tenantId, request.Settings, tct);
+            return await uow.SaveChangesAsync(tct);
+        }, ct);
+
+        if (!saved.Success)
+            return saved.Failed<StudioSettingsEnvelope>();
+        if (conflict)
+            return Result<StudioSettingsEnvelope>.Conflict(ConflictMessage);
+
+        var raw = await StudioSettingsStore.LoadRawAsync(uow, tenantId, ct);
+        var result = Result<StudioSettingsEnvelope>.Ok(new StudioSettingsEnvelope
+        {
+            Settings = StudioSettingsStore.Map(raw),
+            Version = StudioSettingsStore.Version(raw)
+        });
+        result.Message = "تنظیمات ذخیره شد";
+        return result;
+    }
+}
