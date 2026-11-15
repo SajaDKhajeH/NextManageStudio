@@ -6,6 +6,8 @@ using Studio.Api.Helpers;
 using Studio.Application.Common;
 using Studio.Application.Features.Authentication.Commands.ChangePassword;
 using Studio.Application.Features.Authentication.Commands.GenerateCaptcha;
+using Studio.Application.Features.Authentication.Commands.ResetPasswordByOTP;
+using Studio.Application.Features.Authentication.Commands.SendResetPasswordOTP;
 using Studio.Application.Features.Authentication.Commands.SendCustomerOTP;
 using Studio.Application.Features.Authentication.Commands.ValidateCaptcha;
 using Studio.Application.Features.Authentication.Commands.VerifyOTP;
@@ -50,6 +52,18 @@ public class AuthenticationController : BaseController
         => await Mediator.Send(command with { IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown" }, ct);
 
 
+
+    /// <summary>Staff password recovery, step 1: SMS a verification code to the user's registered mobile.</summary>
+    [HttpPost]
+    [AllowAnonymous]
+    public async Task<ActionResult<Result>> SendResetPasswordOTP([FromBody] SendResetPasswordOTPCommand command, CancellationToken ct)
+        => await Mediator.Send(command with { IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown" }, ct);
+
+    /// <summary>Staff password recovery, step 2: redeem the code; a temporary password is sent by SMS.</summary>
+    [HttpPost]
+    [AllowAnonymous]
+    public async Task<ActionResult<Result>> ResetPasswordByOTP([FromBody] ResetPasswordByOTPCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
 
     [HttpPost]
     [AllowAnonymous]
