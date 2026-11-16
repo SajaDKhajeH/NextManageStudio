@@ -32,6 +32,8 @@ public partial class StudioDbContext
         modelBuilder.Entity<Item>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Cost>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Transaction>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Domain.Entities.Cheques.Cheque>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Domain.Entities.Cheques.ChequeHistory>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // append-only audit
         modelBuilder.Entity<Schedule>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Domain.Entities.File>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
 

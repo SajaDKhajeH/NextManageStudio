@@ -1,0 +1,121 @@
+using FluentValidation;
+using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Transactions.Commands.CreatePayment;
+using Studio.Domain.Entities;
+using Studio.Domain.Entities.Cheques;
+using Studio.Domain.Enums;
+using Studio.Domain.Events;
+
+namespace Studio.Application.Features.Cheques.Commands.ChangeChequeStatus;
+
+/// <summary>
+/// Moves a cheque through its lifecycle (<see cref="Cheque.AllowedNext"/>). Clearing records the payment — built by
+/// <see cref="PaymentBuilder"/> exactly like <c>Pay/Create</c> — in the same save as the status change, and the payment
+/// SMS is sent only after that commit. Cleared and Returned are final.
+/// </summary>
+public class ChangeChequeStatusCommand : IRequest<Result>
+{
+    public long ChequeId { get; set; }
+    public int? ExpectedVersion { get; set; }
+    public string NewStatus { get; set; }
+    public string Note { get; set; }
+    /// <summary>Required when <see cref="NewStatus"/> is Cleared.</summary>
+    public string ClearedDate { get; set; }
+    /// <summary>Account the money arrived in; required when Cleared.</summary>
+    public long? CashBankId { get; set; }
+}
+
+public class ChangeChequeStatusCommandValidator : AbstractValidator<ChangeChequeStatusCommand>
+{
+    public ChangeChequeStatusCommandValidator()
+    {
+        RuleFor(x => x.ChequeId).GreaterThan(0);
+        RuleFor(x => x.ExpectedVersion).NotNull().WithMessage("نسخه چک مشخص نیست؛ فهرست را بارگذاری مجدد کنید");
+        RuleFor(x => x.NewStatus)
+            .Must(s => ChequeRules.TryParseStatus(s, out _)).WithMessage("وضعیت جدید معتبر نیست");
+        RuleFor(x => x.Note).NotEmpty().WithMessage("دلیل تغییر وضعیت الزامی است").MaximumLength(1000);
+        When(x => x.NewStatus == nameof(ChequeStatuses.Cleared), () =>
+        {
+            RuleFor(x => x.ClearedDate)
+                .Must(d => ChequeRules.NormalizeDate(d) != null).WithMessage("تاریخ وصول معتبر نیست");
+            RuleFor(x => x.CashBankId).NotNull().WithMessage("حساب مقصد وصول را مشخص کنید");
+        });
+    }
+}
+
+public class ChangeChequeStatusCommandHandler(
+    IStudioUnitOfWork uow,
+    ICurrentTenantService tenantService,
+    ICurrentUserService currentUserService,
+    IDomainEventDispatcher domainEventDispatcher)
+    : IRequestHandler<ChangeChequeStatusCommand, Result>
+{
+    public async Task<Result> Handle(ChangeChequeStatusCommand request, CancellationToken ct)
+    {
+        ChequeRules.TryParseStatus(request.NewStatus, out var next);
+        Transaction payment = null;
+
+        var result = await ChequeWrite.RunAsync(uow, tenantService.CurrentTenant.TenantId, request.ChequeId, request.ExpectedVersion,
+            async (cheque, tct) =>
+            {
+                var before = ChequeRules.Snapshot(cheque);
+                var previous = cheque.Status;
+
+                if (next == previous)
+                    return Result.Invalid("وضعیت جدید با وضعیت فعلی یکسان است");
+                if (!Cheque.AllowedNext(previous).Contains(next))
+                    return Result.Invalid(previous is ChequeStatuses.Cleared or ChequeStatuses.Returned
+                        ? "وضعیت این چک نهایی است و قابل تغییر نیست"
+                        : "این تغییر وضعیت مجاز نیست");
+
+                if (next == ChequeStatuses.Cleared)
+                {
+                    if (!await uow.Items.AnyAsync(x => x.Id == request.CashBankId, tct))
+                        return Result.Invalid("حساب مقصد وصول یافت نشد");
+
+                    var clearedDate = ChequeRules.NormalizeDate(request.ClearedDate);
+                    var built = await PaymentBuilder.BuildAsync(uow, currentUserService, tenantService, new CreatePaymentCommand
+                    {
+                        FamilyId = cheque.FamilyId,
+                        ProjectId = cheque.ProjectId,
+                        InvoiceId = cheque.InvoiceId,
+                        ScheduleId = cheque.ScheduleId,
+                        CashBankId = request.CashBankId,
+                        PayTypeId = cheque.PayTypeId ?? 0,
+                        Price = cheque.Amount,
+                        Date = clearedDate,
+                        Time = DateTime.Now.ToString("HH:mm"),
+                        TrackingCode = cheque.CheckNumber,
+                        Desc = $"وصول چک {cheque.CheckNumber} ({cheque.BankName})"
+                               + (string.IsNullOrWhiteSpace(cheque.Description) ? "" : " - " + cheque.Description),
+                        ShortUrlPaymentType = cheque.PaymentPurpose
+                    }, tct);
+                    if (!built.Success)
+                        return built;
+
+                    payment = built.Data;
+                    cheque.TryClear(clearedDate, request.CashBankId.Value, payment);
+                }
+                else
+                {
+                    cheque.TryChangeStatus(next);
+                }
+
+                var changes = ChequeRules.Diff(before, ChequeRules.Snapshot(cheque));
+                if (next == ChequeStatuses.Cleared)
+                    changes.Add(new ChequeChangeDto { Field = "clearedDate", OldValue = null, NewValue = cheque.ClearedDate });
+                uow.ChequeHistories.Add(ChequeRules.History(cheque, ChequeHistoryActions.StatusChange, request.Note, changes));
+                return Result.Ok(next == ChequeStatuses.Cleared
+                    ? "چک وصول شد و پرداخت مشتری ثبت گردید"
+                    : "وضعیت چک تغییر کرد");
+            }, ct);
+
+        if (payment != null)
+        {
+            if (result.Success)
+                await domainEventDispatcher.DispatchEventsAsync(payment.DomainEvents, ct); // after commit only
+            payment.ClearDomainEvents();
+        }
+        return result;
+    }
+}

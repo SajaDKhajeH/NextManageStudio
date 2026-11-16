@@ -87,6 +87,17 @@ public class ProjectController : BaseController
         var updatedQuery = query with { ProjectFileType = Domain.Enums.ProjectFileTypes.Picture };
         return await Mediator.Send(updatedQuery, ct);
     }
+    /// <summary>
+    /// Albums of a project (DesignerProcessAlbum "اطلاعات آلبوم"). Same roles as the album board
+    /// (<c>ProjectWorker/GetAllProjectsWithDetailForAlbumDesigner</c>); designers see unassigned albums and their own (FE-HIGH-06).
+    /// </summary>
+    [HttpGet]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
+    public async Task<ActionResult<Result<List<GetFilesDto>>>> GetAlbums([FromQuery] GetFilesQuery query, CancellationToken ct)
+    {
+        var updatedQuery = query with { ProjectFileType = Domain.Enums.ProjectFileTypes.Album };
+        return await Mediator.Send(updatedQuery, ct);
+    }
     [HttpGet]
     [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam}")]
     public async Task<ActionResult<Result<List<GetFilesDto>>>> GetVideos([FromQuery] GetFilesQuery query, CancellationToken ct)

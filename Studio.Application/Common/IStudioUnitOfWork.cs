@@ -56,6 +56,8 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<ProjectTypeNotificationTemplate> ProjectTypeNotificationTemplates { get; }
     public DbSet<Cost> Costs { get; }
     public DbSet<Transaction> Transactions { get; }
+    public DbSet<Domain.Entities.Cheques.Cheque> Cheques { get; }
+    public DbSet<Domain.Entities.Cheques.ChequeHistory> ChequeHistories { get; }
     public DbSet<OnlinePayment> OnlinePayments { get; }
     public DbSet<ShortUrl> ShortUrls { get; }
     public DbSet<Schedule> Schedules { get; }
