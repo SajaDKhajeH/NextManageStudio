@@ -31,6 +31,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "doc", "doc", "{02EA681E-C7D
 	ProjectSection(SolutionItems) = preProject
 		CLAUDE.md = CLAUDE.md
 		CRITICAL_FIXES_TRACKER.md = CRITICAL_FIXES_TRACKER.md
+		powershellcommands.ps1 = powershellcommands.ps1
 		README.md = README.md
 		ROADMAP.md = ROADMAP.md
 		TaskList.md = TaskList.md

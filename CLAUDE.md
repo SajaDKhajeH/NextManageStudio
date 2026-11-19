@@ -96,3 +96,7 @@ Open gaps: MAJ-01 (focused repositories instead of `DbSet` exposure), transactio
 - After each fix: `dotnet build Studio.sln` must succeed with no new errors; update the tracker row (Status + Resolution Notes).
 - EF model changes require a migration in `Studio.Infrastructure.Persistence/Migrations`; never edit applied migrations.
 - Do not change public API contracts (routes, DTO shapes) without noting it in the tracker as a breaking change.
+
+## Context & Navigation
+- For deep architectural questions, complex refactoring, or dependency analysis, refer to `../graphify-out/GRAPH_REPORT.md`.
+- Use the map defined in `GRAPH_REPORT.md` to identify which files or modules are relevant to your current task before reading the full codebase.
