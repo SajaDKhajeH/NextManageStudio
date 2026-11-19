@@ -1,0 +1,14 @@
+# .NET build outputs and temporary files
+**/bin/
+**/obj/
+**/TestResults/
+.vs/
+*.user
+*.suo
+*.cache
+
+# Log files
+*.log
+
+# Publish profiles (uncomment if they contain sensitive deployment credentials)
+*.pubxml
