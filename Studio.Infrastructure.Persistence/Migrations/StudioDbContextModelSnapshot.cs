@@ -2052,7 +2052,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Icon = "<span class='menu-icon'>\r\n    <span class='svg-icon svg-icon-2'>\r\n        <!-- Icon: Management Dashboard -->\r\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\r\n            <path d='M4 9h16v2H4zM2 5v14h20V5H2zm0-3h20c1.1 0 2 .938 2 2.063v15.874C24 21.062 23.1 22 22 22H2c-1.1 0-2-.938-2-2.063V4.063C0 2.937.9 2 2 2z' fill='black'/>\r\n        </svg>\r\n    </span>\r\n</span>",
                             Name = "AdminDashboard.aspx",
                             Priority = 2,
-                            ShowOnMenu = true,
+                            ShowOnMenu = false,
                             Title = "داشبورد مدیریت"
                         },
                         new
@@ -2151,7 +2151,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Icon = "<span class='menu-icon'>\r\n    <span class='svg-icon svg-icon-2'>\r\n        <!-- Icon: Reports -->\r\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\r\n            <path d='M20 4h-3V3H7v1H4v16h16V4zm-5 4h-3V5h3v3zM7 5h3v3H7V5zm3 5H7v3h3v-3zm1 3v-3h3v3h-3zm-4 3v-3h3v3H7zm4 0v-3h3v3h-3zm4 0v-3h3v3h-3zM8 7h1v1H8V7zm4 0h1v1h-1V7zm0 3h1v1h-1v-1z' fill='black'/>\r\n        </svg>\r\n    </span>\r\n</span>",
                             Name = "Reports.aspx",
                             Priority = 110,
-                            ShowOnMenu = true,
+                            ShowOnMenu = false,
                             Title = "گزارش ها"
                         },
                         new
@@ -2193,7 +2193,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = (short)30,
-                            Icon = "<span class='menu-icon'>\n    <span class='svg-icon svg-icon-2'>\n        <!-- Icon: Survey -->\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\n        </svg>\n    </span>\n</span>",
+                            Icon = "<span class='menu-icon'>\r\n    <span class='svg-icon svg-icon-2'>\r\n        <!-- Icon: Survey -->\r\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\r\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\r\n        </svg>\r\n    </span>\r\n</span>",
                             Name = "SurveyDashboard.aspx",
                             Priority = 120,
                             ShowOnMenu = true,
@@ -2202,7 +2202,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = (short)31,
-                            Icon = "<span class='menu-icon'>\n    <span class='svg-icon svg-icon-2'>\n        <!-- Icon: Survey -->\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\n        </svg>\n    </span>\n</span>",
+                            Icon = "<span class='menu-icon'>\r\n    <span class='svg-icon svg-icon-2'>\r\n        <!-- Icon: Survey -->\r\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\r\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\r\n        </svg>\r\n    </span>\r\n</span>",
                             Name = "SurveyTemplates.aspx",
                             Priority = 121,
                             ShowOnMenu = true,
@@ -2211,7 +2211,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = (short)32,
-                            Icon = "<span class='menu-icon'>\n    <span class='svg-icon svg-icon-2'>\n        <!-- Icon: Survey -->\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\n        </svg>\n    </span>\n</span>",
+                            Icon = "<span class='menu-icon'>\r\n    <span class='svg-icon svg-icon-2'>\r\n        <!-- Icon: Survey -->\r\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\r\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\r\n        </svg>\r\n    </span>\r\n</span>",
                             Name = "SurveyRules.aspx",
                             Priority = 122,
                             ShowOnMenu = true,
@@ -2220,7 +2220,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = (short)33,
-                            Icon = "<span class='menu-icon'>\n    <span class='svg-icon svg-icon-2'>\n        <!-- Icon: Survey -->\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\n        </svg>\n    </span>\n</span>",
+                            Icon = "<span class='menu-icon'>\r\n    <span class='svg-icon svg-icon-2'>\r\n        <!-- Icon: Survey -->\r\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\r\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\r\n        </svg>\r\n    </span>\r\n</span>",
                             Name = "SurveyResponses.aspx",
                             Priority = 123,
                             ShowOnMenu = true,
@@ -2229,7 +2229,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = (short)34,
-                            Icon = "<span class='menu-icon'>\n    <span class='svg-icon svg-icon-2'>\n        <!-- Icon: Survey -->\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\n        </svg>\n    </span>\n</span>",
+                            Icon = "<span class='menu-icon'>\r\n    <span class='svg-icon svg-icon-2'>\r\n        <!-- Icon: Survey -->\r\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\r\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\r\n        </svg>\r\n    </span>\r\n</span>",
                             Name = "SurveyReports.aspx",
                             Priority = 124,
                             ShowOnMenu = true,
@@ -2238,7 +2238,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = (short)35,
-                            Icon = "<span class='menu-icon'>\n    <span class='svg-icon svg-icon-2'>\n        <!-- Icon: Survey -->\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\n        </svg>\n    </span>\n</span>",
+                            Icon = "<span class='menu-icon'>\r\n    <span class='svg-icon svg-icon-2'>\r\n        <!-- Icon: Survey -->\r\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\r\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\r\n        </svg>\r\n    </span>\r\n</span>",
                             Name = "SurveySettings.aspx",
                             Priority = 125,
                             ShowOnMenu = true,
@@ -2247,7 +2247,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = (short)36,
-                            Icon = "<span class='menu-icon'>\n    <span class='svg-icon svg-icon-2'>\n        <!-- Icon: Survey -->\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\n        </svg>\n    </span>\n</span>",
+                            Icon = "<span class='menu-icon'>\r\n    <span class='svg-icon svg-icon-2'>\r\n        <!-- Icon: Survey -->\r\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\r\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\r\n        </svg>\r\n    </span>\r\n</span>",
                             Name = "SurveyGuide.aspx",
                             Priority = 126,
                             ShowOnMenu = true,

@@ -2280,3 +2280,7 @@ Scope agreed with the owner: **phased delivery**. Decisions: project events hook
 ### Phase 3 — reporting (NOT STARTED)
 
 - [ ] **[SVY-P3-01]** Report queries (filter by version/stage/branch/score/text; breakdown by stage, photographer, version; response rate) + CSV export; server-side paging.
+
+## [FRONTEND COUNTERPART] FE-LOW-02 — menu rows for deleted frontend pages (2026-11-20)
+
+- [x] **[FE-LOW-02-BE]** `base.Page` rows 20 (`AdminDashboard.aspx`) and 12 (`Reports.aspx`) pointed at pages deleted from `../frontend`, so roles with those permissions saw 404 menu entries. Migration `HideDeletedFrontendPages` sets `ShowOnMenu = false` for both (rows and existing `Permission` rows are kept, so it is reversible); `PageSeed.cs` updated to match. **Gotcha:** `PageConfig` maps `ShowOnMenu` with `HasDefaultValue(true)`, and EF Core silently drops a seeded `false` from a model-diff migration — the two `UpdateData` calls in this migration are hand-written. Any future "hide a page" change needs the same. The migration also normalizes the Survey page icons (CRLF) so the snapshot matches the seed; no visual change. Build 0 errors, tests pass.
