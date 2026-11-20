@@ -2240,3 +2240,18 @@ Every `.cs` file outside `bin/`, `obj/` and `Migrations/` was read (the EF model
 - `07-persistence`: scope: Studio.Infrastructure.Persistence (excluding Migrations/; model snapshot consulted for indexes/precision/cascades) ; files read: 87
 - `08-infra-api`: scope: Studio.Infrastructure/** + Studio.Api/** (all .cs) + Studio.Api appsettings*.json, Studio.Api.http, Studio.Api.csproj, Studio.Infrastructure.csproj, Directory.Packages.props ; files read: 91 .cs + 6 config. Cross-controller authorization gap (no fallback policy, anonymous Dashboard/BasicData/etc., bare [Authorize] admitting customer tokens, InvoiceController L27 positional Policy) is covered by lead SEC-01 and is not repeated here.
 - Build/test/package baseline: lead (BUILD-01/02, TEST-01).
+
+---
+
+## [FEATURE] Customer Loyalty Club — backend for `Loyalty*.aspx` (2026-11-20)
+
+Scope agreed with the owner: **pages only** (no reward engine, no invoice/payment redemption, no SMS/expiry jobs). Ledger model = immutable ledger + cached balance; every family is a member (account row created lazily); reads Admin + Secretary, writes Admin only.
+
+- [x] **[LOY-01]** Domain/EF: `LoyaltyAccount`, `LoyaltyLedgerEntry` (append-only), `LoyaltyReferral`, `LoyaltyCampaign`, `LoyaltySettings`; enums in `LoyaltyEnums.cs`; configs in `Configuration/LoyaltyConfig.cs` (unique account per family, unique referral per referred family, `CHECK` balances ≥ 0); tenant/soft-delete query filters; `IStudioUnitOfWork` DbSets; migration `20261120064759_AddLoyaltyClub` (**new tables only — apply it**).
+- [x] **[LOY-02]** `LoyaltyController` (`/Loyalty/…`): `Dashboard`, `Members`, `Member`, `Transactions`, `Referrals`, `EligibleReferrers`, `Campaigns` (GET) · `CreateCampaign`, `SetCampaignActive`, `AdjustBalance`, `Settings` (PUT) — Admin policy; MediatR use cases under `Features/Loyalty/{Queries,Commands}`, FluentValidation validators, `Result<T>` everywhere, server-side paging (1-based `pageIndex`, `pageSize` ≤ 100), parent mobiles masked.
+- [x] **[LOY-03]** Balance adjustments run under `AcquireExclusiveLockAsync` in one transaction with their ledger entry; negative balances rejected (and by DB check constraint).
+- [x] **[LOY-04]** Club switch: `SettingKeys.LoyaltyClubEnabled`; `/Setting/StudioSettings` now returns/saves `settings.loyaltyClubEnabled` (`null` on save = unchanged); new `GET /Setting/LoyaltyClubEnabled` readable by any staff role. All Loyalty writes and `referredByFamilyId` return Forbidden while the club is off.
+- [x] **[LOY-05]** `CreateFamilyWithDetails` accepts optional `referredByFamilyId` → validates referrer, writes a `Pending` `LoyaltyReferral` in the same transaction. **API contract addition (non-breaking).**
+- [x] Tests: `tests/Studio.UnitTests/Loyalty/LoyaltyTests.cs`; `dotnet build` 0 errors, 348/348 tests pass.
+- [ ] **[LOY-06] Deferred (needs business rules):** reward engine (referral settled → status `Eligible/Rewarded`, award by campaign, `UsedCount`, budget/min-amount enforcement), invoice/payment credit redemption, coupon issuing, SMS sending + expiry job, loyalty settings consumption (point ratio/value). Until then referrals stay `Pending` and coupons stay empty.
+- [ ] **[LOY-07]** Integration test for `AdjustBalance` concurrency against real SQL Server (`STUDIO_INTEGRATION_DB`).

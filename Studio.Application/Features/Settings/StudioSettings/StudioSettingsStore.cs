@@ -39,7 +39,8 @@ public static class StudioSettingsStore
         SettingKeys.DefaultPaymentTab,
         SettingKeys.DefaultScheduleDurationMinutes,
         SettingKeys.RequireDepositToBook,
-        SettingKeys.CustomerFastRegisterPriority
+        SettingKeys.CustomerFastRegisterPriority,
+        SettingKeys.LoyaltyClubEnabled
     ];
 
     private static readonly JsonSerializerOptions ReadJson = new() { PropertyNameCaseInsensitive = true };
@@ -90,7 +91,8 @@ public static class StudioSettingsStore
             CustomerRegistration = new CustomerRegistrationSettingsDto
             {
                 SectionOrder = SectionOrder(Get(raw, SettingKeys.CustomerFastRegisterPriority))
-            }
+            },
+            LoyaltyClubEnabled = Get(raw, SettingKeys.LoyaltyClubEnabled) == "1"
         };
     }
 
@@ -137,6 +139,9 @@ public static class StudioSettingsStore
         Set(SettingKeys.DefaultPaymentTab, f.DefaultPaymentTab);
         Set(SettingKeys.DefaultScheduleDurationMinutes, a.DefaultDurationMinutes.ToString(CultureInfo.InvariantCulture));
         Set(SettingKeys.RequireDepositToBook, a.RequireDepositToBook ? "1" : "0");
+        // null = an older client that does not know the switch: leave the stored value alone.
+        if (settings.LoyaltyClubEnabled.HasValue)
+            Set(SettingKeys.LoyaltyClubEnabled, settings.LoyaltyClubEnabled.Value ? "1" : "0");
 
         var existingJson = rows.FirstOrDefault(x => x.Key == SettingKeys.CustomerFastRegisterPriority)?.Value;
         Set(SettingKeys.CustomerFastRegisterPriority, SectionOrderJson(existingJson, settings.CustomerRegistration.SectionOrder));

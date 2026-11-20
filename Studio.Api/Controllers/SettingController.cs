@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Studio.Api.Dto;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Loyalty.Queries.GetLoyaltyClubEnabled;
 using Studio.Application.Features.Products.Queries.GetSetting;
 using Studio.Application.Features.Settings.Commands.SetSetting;
 using Studio.Application.Features.Settings.Queries.GetWorkingHours;
@@ -33,6 +34,12 @@ public class SettingController(ICurrentTenantService tenantService) : BaseContro
     {
         return await Mediator.Send(new GetSettingQuery(SettingKeys.CustomerFastRegisterPriority), ct);
     }
+
+    /// <summary>Loyalty club on/off for the tenant; any staff role (drives the menu and the family form).</summary>
+    [HttpGet]
+    [Authorize]
+    public async Task<ActionResult<bool>> LoyaltyClubEnabled(CancellationToken ct)
+        => await Mediator.Send(new GetLoyaltyClubEnabledQuery(), ct);
 
     /// <summary>Tax percent invoices apply — 0 when tax is switched off on Settings.aspx.</summary>
     [HttpGet]

@@ -86,6 +86,11 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<StudioWorkDay> StudioWorkDays { get; }
     public DbSet<TrackDetail> TrackDetails { get; }
     public DbSet<Track> Tracks { get; }
+    public DbSet<Domain.Entities.Loyalty.LoyaltyAccount> LoyaltyAccounts { get; }
+    public DbSet<Domain.Entities.Loyalty.LoyaltyLedgerEntry> LoyaltyLedgerEntries { get; }
+    public DbSet<Domain.Entities.Loyalty.LoyaltyReferral> LoyaltyReferrals { get; }
+    public DbSet<Domain.Entities.Loyalty.LoyaltyCampaign> LoyaltyCampaigns { get; }
+    public DbSet<Domain.Entities.Loyalty.LoyaltySettings> LoyaltySettings { get; }
 
     
 

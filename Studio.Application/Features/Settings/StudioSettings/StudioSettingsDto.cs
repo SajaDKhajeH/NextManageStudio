@@ -6,6 +6,8 @@ public class StudioSettingsDto
     public FinancialSettingsDto Financial { get; set; } = new();
     public AppointmentSettingsDto Appointment { get; set; } = new();
     public CustomerRegistrationSettingsDto CustomerRegistration { get; set; } = new();
+    /// <summary>Loyalty club on/off (Settings.aspx). Always sent on read; <c>null</c> on save = leave unchanged.</summary>
+    public bool? LoyaltyClubEnabled { get; set; }
 }
 
 public class FinancialSettingsDto

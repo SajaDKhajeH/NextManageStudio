@@ -39,6 +39,8 @@ public static class SettingKeys
     public const string DefaultScheduleDurationMinutes = "DefaultScheduleDurationMinutes";
     /// <summary>"1": every appointment booked by staff requires a deposit (enforced by CreateSchedule).</summary>
     public const string RequireDepositToBook = "RequireDepositToBook";
+    /// <summary>"1"/"0": the loyalty club (باشگاه مشتریان) is switched on for the tenant. Missing = off.</summary>
+    public const string LoyaltyClubEnabled = "LoyaltyClubEnabled";
 
     public class JsonKeys
     {

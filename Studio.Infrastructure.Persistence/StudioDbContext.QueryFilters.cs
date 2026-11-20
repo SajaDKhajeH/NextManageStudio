@@ -84,5 +84,11 @@ public partial class StudioDbContext
 
         modelBuilder.Entity<Track>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<TrackDetail>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+
+        modelBuilder.Entity<Domain.Entities.Loyalty.LoyaltyAccount>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Domain.Entities.Loyalty.LoyaltyLedgerEntry>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // append-only
+        modelBuilder.Entity<Domain.Entities.Loyalty.LoyaltyReferral>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Loyalty.LoyaltyCampaign>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Domain.Entities.Loyalty.LoyaltySettings>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
     }
 }

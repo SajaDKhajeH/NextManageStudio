@@ -62,4 +62,9 @@ public partial class StudioUnitOfWork
     public DbSet<Track> Tracks => _context.Set<Track>();
     public DbSet<TrackDetail> TrackDetails => _context.Set<TrackDetail>();
     public DbSet<CustomerFileReaction> CustomerFileReactions => _context.Set<CustomerFileReaction>();
+    public DbSet<Domain.Entities.Loyalty.LoyaltyAccount> LoyaltyAccounts => _context.Set<Domain.Entities.Loyalty.LoyaltyAccount>();
+    public DbSet<Domain.Entities.Loyalty.LoyaltyLedgerEntry> LoyaltyLedgerEntries => _context.Set<Domain.Entities.Loyalty.LoyaltyLedgerEntry>();
+    public DbSet<Domain.Entities.Loyalty.LoyaltyReferral> LoyaltyReferrals => _context.Set<Domain.Entities.Loyalty.LoyaltyReferral>();
+    public DbSet<Domain.Entities.Loyalty.LoyaltyCampaign> LoyaltyCampaigns => _context.Set<Domain.Entities.Loyalty.LoyaltyCampaign>();
+    public DbSet<Domain.Entities.Loyalty.LoyaltySettings> LoyaltySettings => _context.Set<Domain.Entities.Loyalty.LoyaltySettings>();
 }

@@ -1,4 +1,6 @@
 ﻿using Studio.Application.Features.Families.Events;
+using Studio.Application.Features.Loyalty;
+using Studio.Domain.Entities.Loyalty;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Tags;
 using Studio.Domain.Events;
@@ -24,6 +26,15 @@ public class CreateFamilyWithDetailsCommandHandler(
         if (request.Father != null) request.Father.Mobile = FamilyMobileGuard.Normalize(request.Father.Mobile);
         if (request.Mother != null) request.Mother.Mobile = FamilyMobileGuard.Normalize(request.Mother.Mobile);
         await FamilyMobileGuard.LockAsync(uow, currentTenantService, ct, request.Father?.Mobile, request.Mother?.Mobile);
+
+        // Loyalty club: validate the referrer before anything is written (an early return rolls the transaction back).
+        if (request.ReferredByFamilyId.HasValue)
+        {
+            if (!await LoyaltyRules.IsEnabledAsync(uow, currentTenantService.CurrentTenant.TenantId, ct))
+                return Result<long>.Forbidden(LoyaltyRules.DisabledMessage);
+            if (!await uow.Families.AnyAsync(x => x.Id == request.ReferredByFamilyId.Value, ct))
+                return Result<long>.Invalid("معرف انتخاب‌شده پیدا نشد");
+        }
 
         // APP-204: no catch-all — infrastructure failures reach the global exception handler (never ex.Message to the
         // client); an exception before the commit rolls the transaction back when it is disposed.
@@ -191,6 +202,15 @@ public class CreateFamilyWithDetailsCommandHandler(
                     };
                     uow.Children.Add(child);
                 }
+            }
+
+            if (request.ReferredByFamilyId.HasValue)
+            {
+                uow.LoyaltyReferrals.Add(new LoyaltyReferral
+                {
+                    ReferrerFamilyId = request.ReferredByFamilyId.Value,
+                    ReferredFamilyId = family.Id
+                });
             }
 
             family.AddDomainEvent(new FamilyRegisterEvent
