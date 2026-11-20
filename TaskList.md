@@ -2255,3 +2255,28 @@ Scope agreed with the owner: **pages only** (no reward engine, no invoice/paymen
 - [x] Tests: `tests/Studio.UnitTests/Loyalty/LoyaltyTests.cs`; `dotnet build` 0 errors, 348/348 tests pass.
 - [ ] **[LOY-06] Deferred (needs business rules):** reward engine (referral settled → status `Eligible/Rewarded`, award by campaign, `UsedCount`, budget/min-amount enforcement), invoice/payment credit redemption, coupon issuing, SMS sending + expiry job, loyalty settings consumption (point ratio/value). Until then referrals stay `Pending` and coupons stay empty.
 - [ ] **[LOY-07]** Integration test for `AdjustBalance` concurrency against real SQL Server (`STUDIO_INTEGRATION_DB`).
+
+## [FEATURE] Customer Survey — backend for `Survey*.aspx` (started 2026-11-20)
+
+Scope agreed with the owner: **phased delivery**. Decisions: project events hook into `ProjectStatus` changes (SVY-P2); survey SMS reuse the existing notification queue / `INotificationAdapter` (no separate SMS table); follow-up assignee and receivers are real references (`User` id; Family mother/father mobiles), not text labels. Survey JSON enums are numeric (the API has no string-enum converter).
+
+### Phase 1 — configuration side (Settings, Templates + versions, Rules) — DONE
+
+- [x] **[SVY-01]** Domain/EF: `SurveyTemplate` (draft + `PublishedVersionId`), `SurveyTemplateVersion` (immutable snapshot, unique `(TenantId, TemplateId, Number)`), `SurveyRule`, `SurveySetting` (one row per tenant, unique `TenantId`); enums in `Studio.Domain/Enums/SurveyEnums.cs`; configs in `Configuration/Surveys/SurveyConfig.cs`; tenant + soft-delete query filters; DbSets on `IStudioUnitOfWork`. Questions are stored as JSON (`DraftQuestionsJson` / `QuestionsJson`) so a published version is a true snapshot. Migration `AddSurveyConfiguration` (only the 4 new tables).
+- [x] **[SVY-02]** `SurveySettingController` (`/SurveySetting/Get`, `PUT /SurveySetting/Save` — Save is **Admin only**, Get is Admin+Secretary). Returns defaults when no row exists; validator enforces ranges and that both SMS texts contain `{SurveyLink}`; assignee must be an existing user.
+- [x] **[SVY-03]** `SurveyTemplateController` (`GetAll`, `GetVersions?id=`, `POST SaveDraft`, `POST Publish?id=`, `PUT SetActive?id=&isActive=`; Admin+Secretary). Editing only touches the draft; `Publish` runs in one transaction under `AcquireExclusiveLockAsync("survey-publish-{id}")`, rejects an unchanged draft (409-style `Conflict`), and activates the template. Server-side questionnaire rules: ≥1 and ≤50 questions, unique ids, kinds `stars|text|choice`, choice needs ≥2 distinct options, ≤1 `isOverall` (stars only).
+- [x] **[SVY-04]** `SurveyRuleController` (`GetAll`, `POST Save` create/update; Admin+Secretary). An **active** rule must reference a published + active template. No delete endpoint (the UI has no delete action).
+- [x] **[SVY-05]** Menu: `PageSeed` pages 30–36 (`SurveyDashboard/Templates/Rules/Responses/Reports/Settings/Guide.aspx`, priorities 120–126), migration `AddSurveyPages`. **Ops note:** admins must grant these pages to roles via the permissions screen before they appear in the menu.
+- [x] Tests: `tests/Studio.UnitTests/Surveys/SurveyValidatorTests.cs`; `dotnet build` 0 errors, 361/361 tests pass.
+
+### Phase 2 — runtime (NOT STARTED, needs the pieces below)
+
+- [ ] **[SVY-P2-01]** `SurveyInvitation` (random, expiring token; `TemplateVersionId` + frozen question snapshot; status queued/manual/sent/answered/expired), `SurveyAnswer`, `SurveyFollowup`; unique `(ProjectId, RuleId)` to prevent duplicate invitations.
+- [ ] **[SVY-P2-02]** Event hook on `ProjectStatus` changes → matching active rules → invitations (delay, auto/manual-approval, `Combined|Separate|PerRule` delivery policy). **Needs owner input:** which `ProjectStatus` values mean «شروع/پایان عکاسی» and «تحویل کامل» per tenant, and where photo/film/album delivery state lives (the UI assumes per-item flags that `Project` does not have today).
+- [ ] **[SVY-P2-03]** SMS dispatch through `INotificationAdapter`/notification queue (`{SurveyLink}` substitution, consent check, reminders after `ReminderHours` for unanswered, expiry after `ExpiryDays`); receiver = Family mother/father mobile.
+- [ ] **[SVY-P2-04]** Public anonymous token endpoints under `api/public/...` (rate-limited): get questionnaire snapshot, submit answer (single use, expiry-checked, required-question validation); low overall score (≤ `LowThreshold`) + `AutoFollowup` → create `SurveyFollowup` for `FollowupAssigneeUserId`, due in `FollowupWithinHours`.
+- [ ] **[SVY-P2-05]** Staff endpoints: dashboard stats, invitations list + approve + show link, responses list/detail, follow-up status update.
+
+### Phase 3 — reporting (NOT STARTED)
+
+- [ ] **[SVY-P3-01]** Report queries (filter by version/stage/branch/score/text; breakdown by stage, photographer, version; response rate) + CSV export; server-side paging.

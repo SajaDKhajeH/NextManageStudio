@@ -5,6 +5,7 @@ using Studio.Domain.Entities.Permissions;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Entities.ShiftSchedules;
 using Studio.Domain.Entities.Tags;
+using Studio.Domain.Entities.Surveys;
 
 namespace Studio.Application.Common;
 
@@ -77,6 +78,10 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<ProjectAcceptedRule> ProjectAcceptedRules { get; }
     public DbSet<ViewFamily> ViewFamilies { get; }
     public DbSet<TagGroup> TagGroups { get; }
+    public DbSet<SurveyTemplate> SurveyTemplates { get; }
+    public DbSet<SurveyTemplateVersion> SurveyTemplateVersions { get; }
+    public DbSet<SurveyRule> SurveyRules { get; }
+    public DbSet<SurveySetting> SurveySettings { get; }
     public DbSet<Tag> Tags { get; }
     public DbSet<FamilyTag> FamilyTags { get; }
     public DbSet<ProjectTag> ProjectTags { get; }

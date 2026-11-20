@@ -5,6 +5,7 @@ using Studio.Domain.Entities.Permissions;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Entities.ShiftSchedules;
 using Studio.Domain.Entities.Tags;
+using Studio.Domain.Entities.Surveys;
 
 namespace Studio.Infrastructure.Persistence.Context;
 
@@ -53,6 +54,10 @@ public partial class StudioUnitOfWork
     public DbSet<ProjectAcceptedRule> ProjectAcceptedRules => _context.Set<ProjectAcceptedRule>();
     public DbSet<ViewFamily> ViewFamilies => _context.Set<ViewFamily>();
     public DbSet<TagGroup> TagGroups => _context.Set<TagGroup>();
+    public DbSet<SurveyTemplate> SurveyTemplates => _context.Set<SurveyTemplate>();
+    public DbSet<SurveyTemplateVersion> SurveyTemplateVersions => _context.Set<SurveyTemplateVersion>();
+    public DbSet<SurveyRule> SurveyRules => _context.Set<SurveyRule>();
+    public DbSet<SurveySetting> SurveySettings => _context.Set<SurveySetting>();
     public DbSet<Tag> Tags => _context.Set<Tag>();
     public DbSet<FamilyTag> FamilyTags => _context.Set<FamilyTag>();
     public DbSet<ProjectTag> ProjectTags => _context.Set<ProjectTag>();

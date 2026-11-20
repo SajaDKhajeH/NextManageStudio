@@ -2189,6 +2189,69 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Priority = 29,
                             ShowOnMenu = true,
                             Title = "آماده سازی آلبوم"
+                        },
+                        new
+                        {
+                            Id = (short)30,
+                            Icon = "<span class='menu-icon'>\n    <span class='svg-icon svg-icon-2'>\n        <!-- Icon: Survey -->\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\n        </svg>\n    </span>\n</span>",
+                            Name = "SurveyDashboard.aspx",
+                            Priority = 120,
+                            ShowOnMenu = true,
+                            Title = "داشبورد نظرسنجی"
+                        },
+                        new
+                        {
+                            Id = (short)31,
+                            Icon = "<span class='menu-icon'>\n    <span class='svg-icon svg-icon-2'>\n        <!-- Icon: Survey -->\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\n        </svg>\n    </span>\n</span>",
+                            Name = "SurveyTemplates.aspx",
+                            Priority = 121,
+                            ShowOnMenu = true,
+                            Title = "پرسشنامه‌ها"
+                        },
+                        new
+                        {
+                            Id = (short)32,
+                            Icon = "<span class='menu-icon'>\n    <span class='svg-icon svg-icon-2'>\n        <!-- Icon: Survey -->\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\n        </svg>\n    </span>\n</span>",
+                            Name = "SurveyRules.aspx",
+                            Priority = 122,
+                            ShowOnMenu = true,
+                            Title = "قوانین ارسال نظرسنجی"
+                        },
+                        new
+                        {
+                            Id = (short)33,
+                            Icon = "<span class='menu-icon'>\n    <span class='svg-icon svg-icon-2'>\n        <!-- Icon: Survey -->\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\n        </svg>\n    </span>\n</span>",
+                            Name = "SurveyResponses.aspx",
+                            Priority = 123,
+                            ShowOnMenu = true,
+                            Title = "پاسخ‌ها و پیگیری"
+                        },
+                        new
+                        {
+                            Id = (short)34,
+                            Icon = "<span class='menu-icon'>\n    <span class='svg-icon svg-icon-2'>\n        <!-- Icon: Survey -->\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\n        </svg>\n    </span>\n</span>",
+                            Name = "SurveyReports.aspx",
+                            Priority = 124,
+                            ShowOnMenu = true,
+                            Title = "گزارش‌های نظرسنجی"
+                        },
+                        new
+                        {
+                            Id = (short)35,
+                            Icon = "<span class='menu-icon'>\n    <span class='svg-icon svg-icon-2'>\n        <!-- Icon: Survey -->\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\n        </svg>\n    </span>\n</span>",
+                            Name = "SurveySettings.aspx",
+                            Priority = 125,
+                            ShowOnMenu = true,
+                            Title = "تنظیمات نظرسنجی"
+                        },
+                        new
+                        {
+                            Id = (short)36,
+                            Icon = "<span class='menu-icon'>\n    <span class='svg-icon svg-icon-2'>\n        <!-- Icon: Survey -->\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\n        </svg>\n    </span>\n</span>",
+                            Name = "SurveyGuide.aspx",
+                            Priority = 126,
+                            ShowOnMenu = true,
+                            Title = "راهنمای نظرسنجی"
                         });
                 });
 
@@ -3882,6 +3945,290 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("UX_ShortUrl_Token");
 
                     b.ToTable("ShortUrl", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyRule", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<int>("DelayHours")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<long?>("DeletedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<byte>("Event")
+                        .HasColumnType("tinyint");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<byte>("Mode")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long?>("ModifiedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte>("Receiver")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long>("TemplateId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("TemplateId");
+
+                    b.HasIndex("TenantId", "Event");
+
+                    b.ToTable("SurveyRule", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveySetting", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("AutoFollowup")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ConsentRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<long?>("DeletedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<byte>("DeliveryPolicy")
+                        .HasColumnType("tinyint");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ExpiryDays")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("FollowupAssigneeUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("FollowupWithinHours")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LowThreshold")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("ModifiedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<bool>("Reminder")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ReminderHours")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SmsInitialText")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SmsReminderText")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique();
+
+                    b.ToTable("SurveySetting", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyTemplate", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<long?>("DeletedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("DraftQuestionsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<long?>("ModifiedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<long?>("PublishedVersionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("Type")
+                        .HasColumnType("tinyint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("PublishedVersionId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("SurveyTemplate", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyTemplateVersion", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<long?>("DeletedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("ModifiedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("int");
+
+                    b.Property<string>("QuestionsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("TemplateId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("TemplateId");
+
+                    b.HasIndex("TenantId", "TemplateId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("SurveyTemplateVersion", "base");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Tags.FamilyTag", b =>
@@ -5820,6 +6167,73 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("CreatedBy");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyRule", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Surveys.SurveyTemplate", "Template")
+                        .WithMany()
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Template");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveySetting", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyTemplate", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Surveys.SurveyTemplateVersion", "PublishedVersion")
+                        .WithMany()
+                        .HasForeignKey("PublishedVersionId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("PublishedVersion");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyTemplateVersion", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Surveys.SurveyTemplate", "Template")
+                        .WithMany("Versions")
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Template");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Tags.FamilyTag", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
@@ -6150,6 +6564,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Studio.Domain.Entities.ShiftSchedules.StudioWorkShift", b =>
                 {
                     b.Navigation("Staffs");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyTemplate", b =>
+                {
+                    b.Navigation("Versions");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Tags.Tag", b =>
