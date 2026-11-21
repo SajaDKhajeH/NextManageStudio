@@ -14,10 +14,9 @@ namespace Studio.Application.Features.Projects.Commands.CreateProject;
 public class CreateProjectCommandHandler(
     IStudioUnitOfWork uow,
     ISender mediator,
-    ICurrentUserService currentUserService,
     IDomainEventDispatcher domainEventDispatcher,
     ICurrentTenantService currentTenantService,
-    Features.Projects.IProjectAccessService projectAccess
+    IProjectAccessService projectAccess
 ) : IRequestHandler<CreateProjectCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(CreateProjectCommand request, CancellationToken ct)
