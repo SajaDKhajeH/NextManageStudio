@@ -1,5 +1,8 @@
 ﻿using Microsoft.Extensions.Logging;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Common.Interfaces.Logging;
+using Studio.Domain.Enums;
+using RoleEnum = Studio.Domain.Enums.Roles;
 
 namespace Studio.Application.Features.Authentication.Queries.Login;
 
@@ -7,6 +10,7 @@ public class AuthenticationQueryHandler(
     IStudioUnitOfWork uow,
     IPasswordHasher passwordHasher,
     ITokenIssuer tokenIssuer,
+    ILoginAuditLogger auditLogger,
     ILogger<AuthenticationQueryHandler> logger)
     : IRequestHandler<LoginQuery, Result<LoginUserDto>>
 {
@@ -18,9 +22,11 @@ public class AuthenticationQueryHandler(
         if (!string.IsNullOrEmpty(request.SelectedRole))
         {
             if (!Enum.TryParse<Domain.Enums.Roles>(request.SelectedRole, ignoreCase: true, out var parsedRole))
-                return Result<LoginUserDto>.Invalid("نقش انتخاب‌شده معتبر نیست!");
+                return await Audit(Result<LoginUserDto>.Invalid("نقش انتخاب‌شده معتبر نیست!"),
+                    LoginOutcomes.InvalidRole, request, null, null, cancellationToken);
             selectedRole = (byte)parsedRole;
         }
+        var requestedRole = selectedRole == (byte)Domain.Enums.Roles.Unknown ? (RoleEnum?)null : (RoleEnum)selectedRole;
 
         // Look up by user name only; the password is verified in memory against the stored hash.
         var user = string.IsNullOrEmpty(request.Username)
@@ -50,14 +56,20 @@ public class AuthenticationQueryHandler(
 
         // Always verify (dummy work for unknown users) so response time does not reveal whether the user exists.
         var verification = passwordHasher.Verify(user?.Password, request.Password);
-        if (user is null || verification == PasswordVerificationOutcome.Failed)
-            return Result<LoginUserDto>.Unauthorized(InvalidCredentials);
+        if (user is null)
+            return await Audit(Result<LoginUserDto>.Unauthorized(InvalidCredentials),
+                LoginOutcomes.UnknownUser, request, null, requestedRole, cancellationToken);
+        if (verification == PasswordVerificationOutcome.Failed)
+            return await Audit(Result<LoginUserDto>.Unauthorized(InvalidCredentials),
+                LoginOutcomes.WrongPassword, request, user.Id, requestedRole, cancellationToken);
 
         if (!user.Active)
-            return Result<LoginUserDto>.Forbidden("حساب کاربری شما غیرفعال شده!");
+            return await Audit(Result<LoginUserDto>.Forbidden("حساب کاربری شما غیرفعال شده!"),
+                LoginOutcomes.AccountInactive, request, user.Id, requestedRole, cancellationToken);
 
         if (user.Roles.Count == 0)
-            return Result<LoginUserDto>.Forbidden("هیچ سمتی برای شما در سیستم تعریف نشده!");
+            return await Audit(Result<LoginUserDto>.Forbidden("هیچ سمتی برای شما در سیستم تعریف نشده!"),
+                LoginOutcomes.NoActiveRole, request, user.Id, requestedRole, cancellationToken);
 
         if (verification == PasswordVerificationOutcome.SuccessRehashNeeded)
             await UpgradePasswordHashAsync(user.Id, request.Password, cancellationToken);
@@ -75,8 +87,21 @@ public class AuthenticationQueryHandler(
         if (loginUser.Roles.Count == 1)
             loginUser.Token = tokenIssuer.IssueToken(loginUser, loginUser.Roles[0]);
 
-        return Result<LoginUserDto>.Ok(loginUser);
+        var issued = loginUser.Token is not null;
+        return await Audit(Result<LoginUserDto>.Ok(loginUser),
+            issued ? LoginOutcomes.Succeeded : LoginOutcomes.RoleSelectionRequired,
+            request, user.Id, issued ? ToRole(loginUser.Roles[0].Id) : requestedRole, cancellationToken);
     }
+
+    /// <summary>Records the attempt (never throws) and passes the result through unchanged.</summary>
+    private async Task<Result<LoginUserDto>> Audit(
+        Result<LoginUserDto> result, LoginOutcomes outcome, LoginQuery request, long? userId, RoleEnum? role, CancellationToken ct)
+    {
+        await auditLogger.LogAsync(new LoginAuditEntry(LoginMethods.Password, outcome, request.Username, userId, role), ct);
+        return result;
+    }
+
+    private static RoleEnum? ToRole(byte roleId) => Enum.IsDefined(typeof(RoleEnum), roleId) ? (RoleEnum)roleId : null;
 
     /// <summary>Replaces a legacy (plaintext / outdated) password value with a current hash. Never blocks login.</summary>
     private async Task UpgradePasswordHashAsync(long userId, string password, CancellationToken cancellationToken)

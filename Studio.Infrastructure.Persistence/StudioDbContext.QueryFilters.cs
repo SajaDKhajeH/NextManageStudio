@@ -62,6 +62,7 @@ public partial class StudioDbContext
         // DOM-01: remaining tenant-owned types (no soft delete on any of them).
         modelBuilder.Entity<AuthKey>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<OTPRateLimit>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<LoginAuditLog>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // append-only audit
         modelBuilder.Entity<Setting>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<ShortUrl>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<InvoiceChange>().HasQueryFilter(x => x.TenantId == CurrentTenantId);

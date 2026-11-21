@@ -88,6 +88,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<AuthKey> AuthKeys { get; }
     public DbSet<OTPRateLimit> OTPRateLimits { get; }
     public DbSet<CustomerFileReaction> CustomerFileReactions { get; }
+    public DbSet<LoginAuditLog> LoginAuditLogs { get; }
     public DbSet<StudioWorkDay> StudioWorkDays { get; }
     public DbSet<TrackDetail> TrackDetails { get; }
     public DbSet<Track> Tracks { get; }

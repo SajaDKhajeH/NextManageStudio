@@ -1113,6 +1113,62 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("Item", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.LoginAuditLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AttemptedIdentifier")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(45)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(45)");
+
+                    b.Property<byte>("Method")
+                        .HasColumnType("tinyint");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<byte>("Outcome")
+                        .HasColumnType("tinyint");
+
+                    b.Property<byte?>("Role")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<long?>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "OccurredAtUtc")
+                        .HasDatabaseName("IX_LoginAuditLog_Tenant_Time");
+
+                    b.HasIndex("TenantId", "IpAddress", "OccurredAtUtc")
+                        .HasDatabaseName("IX_LoginAuditLog_Tenant_Ip_Time");
+
+                    b.HasIndex("TenantId", "Outcome", "OccurredAtUtc")
+                        .HasDatabaseName("IX_LoginAuditLog_Tenant_Outcome_Time");
+
+                    b.HasIndex("TenantId", "UserId", "OccurredAtUtc")
+                        .HasDatabaseName("IX_LoginAuditLog_Tenant_User_Time");
+
+                    b.ToTable("LoginAuditLog", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Loyalty.LoyaltyAccount", b =>
                 {
                     b.Property<long>("Id")

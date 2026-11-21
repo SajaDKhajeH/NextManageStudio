@@ -63,6 +63,7 @@ public partial class StudioUnitOfWork
     public DbSet<ProjectTag> ProjectTags => _context.Set<ProjectTag>();
     public DbSet<AuthKey> AuthKeys => _context.Set<AuthKey>();
     public DbSet<OTPRateLimit> OTPRateLimits => _context.Set<OTPRateLimit>();
+    public DbSet<LoginAuditLog> LoginAuditLogs => _context.Set<LoginAuditLog>();
     public DbSet<StudioWorkDay> StudioWorkDays => _context.Set<StudioWorkDay>();
     public DbSet<Track> Tracks => _context.Set<Track>();
     public DbSet<TrackDetail> TrackDetails => _context.Set<TrackDetail>();
