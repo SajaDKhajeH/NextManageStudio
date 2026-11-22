@@ -2,9 +2,9 @@
 using Studio.Application.Common.Exceptions;
 using Studio.Application.Common.Interfaces;
 using Studio.Domain.Entities;
+using Studio.Domain.Enums;
 using Studio.Domain.Repositories;
 using System.Text.Json;
-using Studio.Domain.Enums;
 
 namespace Studio.Infrastructure.Persistence.Repositories;
 
@@ -14,7 +14,7 @@ public class ShortUrlRepo(
     ICurrentTenantService currentTenantService
 ) : IShortUrlRepo
 {
-    public async Task<string> GenerateUrlAsync<T>(T data, 
+    public async Task<string> GenerateUrlAsync<T>(T data,
         ShortUrlTypes shortUrlType,
         long? typeEntityId,
         CancellationToken ct)

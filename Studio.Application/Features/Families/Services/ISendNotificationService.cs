@@ -6,9 +6,9 @@ public interface ISendNotificationService
 {
     Task<Result<Result[]>> SendAllAsync(
         long[] familyIds,
-        bool sendToMother, 
+        bool sendToMother,
         bool sendToFather,
-        string tempText, 
+        string tempText,
         decimal price,
         long? typeEntityId,
         ShortUrlPaymentInfo shortUrlPaymentInfo,

@@ -1,6 +1,7 @@
 ﻿using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Costs.Commands.UpdateCost;
+
 public class UpdateCostCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<UpdateCostCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(UpdateCostCommand request, CancellationToken cancellationToken)

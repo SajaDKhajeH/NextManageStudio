@@ -1,4 +1,5 @@
 ﻿namespace Studio.Application.Features.Families.Commands.CreateNotifyPayUrlForFamily;
+
 public class CreateNotifyPayUrlForFamilyCommand : IRequest<Result>
 {
     public long FamilyId { get; set; }

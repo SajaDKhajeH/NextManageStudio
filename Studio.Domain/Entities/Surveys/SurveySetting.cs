@@ -1,5 +1,3 @@
-using Studio.Domain.Enums;
-
 namespace Studio.Domain.Entities.Surveys;
 
 /// <summary>Survey module settings — exactly one row per tenant (unique index on TenantId).</summary>

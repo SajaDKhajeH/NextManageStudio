@@ -6,5 +6,5 @@ public class GetAllProductsDto
     public string Title { get; set; }
     public string GroupTitle { get; set; }
     public decimal SalePrice { get; set; }
-    
+
 }

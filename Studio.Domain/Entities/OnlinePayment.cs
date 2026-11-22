@@ -53,7 +53,7 @@ public class OnlinePayment : BaseTenantEntity
     public string Message { get; set; }
     public DateTime? VerifyTime { get; set; }
     public bool VerifySuccess { get; set; }
-    public string? VerifiedRefId { get; set; }
+    public string VerifiedRefId { get; set; }
     public DateTime? VerifiedTime { get; set; }
     public bool VerifiedSuccess { get; set; }
     public string VerifiedMessage { get; set; }

@@ -1,7 +1,7 @@
-﻿using System.Text.Json;
-using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Domain.Entities.Projects;
+using System.Text.Json;
 
 namespace Studio.Application.Features.ProjectRulesAcceptance.Commands.ProjectRulesAcceptanceCreate;
 

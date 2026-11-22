@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Dtos;
@@ -23,7 +22,6 @@ using Studio.Application.Features.Projects.Queries.GetFiles;
 using Studio.Application.Features.Projects.Queries.GetLastProjectCode;
 using Studio.Application.Features.Projects.Queries.GetProject;
 using Studio.Application.Features.Projects.Queries.GetProjectLogs;
-using Studio.Application.Features.ProjectWorker.Command.DeleteWorkerFile;
 using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
@@ -105,10 +103,6 @@ public class ProjectController : BaseController
         var updatedQuery = query with { ProjectFileType = Domain.Enums.ProjectFileTypes.Video };
         return await Mediator.Send(updatedQuery, ct);
     }
-
-    [HttpDelete]
-    public async Task<ActionResult<Result>> DeleteWorkerFile([FromQuery] DeleteProjectFileCommand command, CancellationToken ct)
-        => await Mediator.Send(command, ct);
 
     [HttpGet]
     public async Task<ActionResult<Result<string>>> GetLastProjectCode([FromQuery] GetLastProjectCodeQuery query, CancellationToken ct)

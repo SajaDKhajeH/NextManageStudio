@@ -2,7 +2,7 @@
 
 public class CreateSubItemsCommand : IRequest<Result<long>>
 {
-    public long Id { get; set; } 
+    public long Id { get; set; }
     public List<CreateSubItemsItemModel> SubItems { get; set; }
 }
 public class CreateSubItemsItemModel

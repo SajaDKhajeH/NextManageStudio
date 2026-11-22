@@ -8,8 +8,8 @@ public class InvoiceUrl
         string text,
         string familyTitle,
         string invoiceUrl,
-        string modPrice, 
-        string sumDiscount, 
+        string modPrice,
+        string sumDiscount,
         string sumPrice)
     {
         return text

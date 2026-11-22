@@ -1,6 +1,4 @@
-﻿using Studio.Domain.Enums;
-
-namespace Studio.Application.Common.Interfaces;
+﻿namespace Studio.Application.Common.Interfaces;
 
 public interface IShortUrlFactory
 {

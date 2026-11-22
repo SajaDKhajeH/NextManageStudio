@@ -6,7 +6,6 @@ using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
 using Studio.Domain.Events;
 using Studio.Domain.ValueObjects;
-using Studio.Shared.Constants;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Schedules.Commands.UpdateSchedule;

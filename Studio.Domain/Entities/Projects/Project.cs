@@ -21,7 +21,7 @@ public class Project : BaseEntity
     public Item DesignerStep { get; set; }
     public long? AlbumDesignerStepId { get; set; }
     public Item AlbumDesignerStep { get; set; }
-  
+
 
     public DateTime? LastStepChangeTime { get; set; }
     public ICollection<ProjectCheckListItem> CheckLists { get; set; }

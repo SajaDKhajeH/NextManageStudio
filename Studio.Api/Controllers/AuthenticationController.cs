@@ -1,14 +1,12 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Studio.Api.Extensions;
-using Studio.Api.Helpers;
 using Studio.Application.Common;
 using Studio.Application.Features.Authentication.Commands.ChangePassword;
 using Studio.Application.Features.Authentication.Commands.GenerateCaptcha;
 using Studio.Application.Features.Authentication.Commands.ResetPasswordByOTP;
-using Studio.Application.Features.Authentication.Commands.SendResetPasswordOTP;
 using Studio.Application.Features.Authentication.Commands.SendCustomerOTP;
+using Studio.Application.Features.Authentication.Commands.SendResetPasswordOTP;
 using Studio.Application.Features.Authentication.Commands.ValidateCaptcha;
 using Studio.Application.Features.Authentication.Commands.VerifyOTP;
 using Studio.Application.Features.Authentication.Queries.Login;

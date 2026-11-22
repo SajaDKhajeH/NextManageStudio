@@ -1,12 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using Studio.Application.Common;
-using Studio.Application.Common.Interfaces;
-using Studio.Shared.Extentions;
-using Studio.Shared.PG;
-using System.Text.Json;
-using System.Text.Json.Nodes;
-
-namespace Studio.Infrastructure.Services.Payments.PG.ZarrinpalPG;
+﻿namespace Studio.Infrastructure.Services.Payments.PG.ZarrinpalPG;
 
 /*
 public class OldZarrinpal : IPaymentGateway, IDisposable

@@ -1,6 +1,4 @@
-﻿using Studio.Application.Features.Projects.Queries.GetFiles;
-
-namespace Studio.Application.Features.Projects.Queries.GetCustomerProjects;
+﻿namespace Studio.Application.Features.Projects.Queries.GetCustomerProjects;
 
 public class GetCustomerProjectDto
 {
@@ -18,5 +16,5 @@ public class GetCustomerFileDto
     public string Url { get; set; }
     public bool HasFeedback { get; set; }
     public bool IsApproved { get; set; }
-    public string RejectionReason{ get; set; }
+    public string RejectionReason { get; set; }
 }

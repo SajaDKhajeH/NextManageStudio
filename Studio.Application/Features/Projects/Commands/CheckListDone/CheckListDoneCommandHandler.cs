@@ -2,7 +2,7 @@
 
 namespace Studio.Application.Features.Projects.Commands.CheckListDone;
 
-public class CheckListDoneCommandHandler(IStudioUnitOfWork uow,ICurrentUserService currentUserService,
+public class CheckListDoneCommandHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService,
     Features.Projects.IProjectAccessService projectAccess) : IRequestHandler<CheckListDoneCommand, Result>
 {
     public async Task<Result> Handle(CheckListDoneCommand request, CancellationToken ct)

@@ -2,6 +2,7 @@
 using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Costs.Commands.CreateCost;
+
 public class CreateCostCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateCostCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(CreateCostCommand request, CancellationToken ct)

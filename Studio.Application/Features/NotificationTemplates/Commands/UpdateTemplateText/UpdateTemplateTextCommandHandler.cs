@@ -7,7 +7,7 @@ public class UpdateTemplateTextCommandHandler(IStudioUnitOfWork uow)
     {
         var item = await uow.NotificationTemplates
             .SingleOrDefaultAsync(x => x.Id == request.Id, ct);
-        
+
         if (item == null)
         {
             return Result.Failed("شناسه ارسالی یافت نشد!");

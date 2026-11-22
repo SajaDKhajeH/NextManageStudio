@@ -16,29 +16,23 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Infrastructure.BackgroundServices.Notifications;
 
-public sealed class BirthdaySmsSenderWorker : BackgroundService
+public sealed class BirthdaySmsSenderWorker(
+    IServiceProvider sp,
+    ILogger<BirthdaySmsSenderWorker> logger) : BackgroundService
 {
-    private readonly IServiceProvider _sp;
-    private readonly ILogger<BirthdaySmsSenderWorker> _logger;
-    private IFamilyEventsReader _reader;
-    private INotificationTemplateRenderer _renderer;
-    private ISmsSender _sms;
-    private IStudioUnitOfWork _uow;
+    private readonly IServiceProvider _sp = sp;
+    private readonly ILogger<BirthdaySmsSenderWorker> _logger = logger;
+    private IFamilyEventsReader _reader = default!;
+    private INotificationTemplateRenderer _renderer = default!;
+    private ISmsSender _sms = default!;
+    private IStudioUnitOfWork _uow = default!;
     private DateTime? skipDay = null;
 
-
-    public BirthdaySmsSenderWorker(
-        IServiceProvider sp,
-        ILogger<BirthdaySmsSenderWorker> logger)
-    {
-        _sp = sp;
-        _logger = logger;
-    }
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
- #if DEBUG
-         return;
- #endif
+#if DEBUG
+        return;
+#endif
         var delay = TimeSpan.FromHours(1);
         var consecutiveFailures = 0;
         await Task.Delay(delay, stoppingToken);

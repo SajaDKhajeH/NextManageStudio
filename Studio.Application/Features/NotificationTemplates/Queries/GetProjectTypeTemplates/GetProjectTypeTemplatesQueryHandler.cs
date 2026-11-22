@@ -1,5 +1,5 @@
-using System.Text.RegularExpressions;
 using Studio.Domain.Enums;
+using System.Text.RegularExpressions;
 
 namespace Studio.Application.Features.NotificationTemplates.Queries.GetProjectTypeTemplates;
 

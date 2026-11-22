@@ -3,6 +3,7 @@ using Studio.Application.Common;
 using Studio.Application.Features.ShortUrl.Commands;
 
 namespace Studio.Api.Controllers;
+
 public class ShortUrlController : BaseController
 {
     [HttpPost]

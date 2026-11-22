@@ -25,9 +25,9 @@ public sealed class MinutelySmsSenderWorker(
     ILogger<BirthdaySmsSenderWorker> _logger
     ) : BackgroundService
 {
-    private ISmsSender? _sms;
-    private IStudioUnitOfWork? _uow;
-    private INotificationTemplateRenderer? _renderer;
+    private ISmsSender _sms = default!;
+    private IStudioUnitOfWork _uow = default!;
+    private INotificationTemplateRenderer _renderer = default!;
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {

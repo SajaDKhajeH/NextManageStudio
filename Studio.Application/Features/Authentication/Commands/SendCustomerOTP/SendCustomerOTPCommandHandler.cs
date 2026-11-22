@@ -1,5 +1,5 @@
-﻿using Studio.Application.Common.Interfaces;
-using Microsoft.Extensions.Options;
+﻿using Microsoft.Extensions.Options;
+using Studio.Application.Common.Interfaces;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Authentication.Commands.SendCustomerOTP;

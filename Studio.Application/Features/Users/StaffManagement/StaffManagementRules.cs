@@ -1,5 +1,3 @@
-using Studio.Domain.Enums;
-
 namespace Studio.Application.Features.Users.StaffManagement;
 
 using Roles = Studio.Domain.Enums.Roles; // Features.Roles (namespace) would shadow the enum

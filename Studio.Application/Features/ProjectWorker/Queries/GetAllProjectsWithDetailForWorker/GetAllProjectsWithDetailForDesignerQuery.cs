@@ -5,7 +5,7 @@ namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailF
 public class GetAllProjectsWithDetailForWorkerQuery : IRequest<Result<List<GetAllProjectsWithDetailForWorkerVM>>>
 {
     public CheckListCategories? Category { get; set; }
-    public string? SearchText { get; set; }
+    public string SearchText { get; set; }
     public long? FamilyId { get; set; }
     public long? CreatorId { get; set; }
     public long? DesignerId { get; set; }

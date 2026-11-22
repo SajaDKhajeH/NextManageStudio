@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Studio.Api.Dto;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;

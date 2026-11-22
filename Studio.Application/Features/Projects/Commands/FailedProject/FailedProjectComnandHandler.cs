@@ -4,7 +4,7 @@ using Studio.Domain.Events;
 namespace Studio.Application.Features.Projects.Commands.FailedProject;
 
 public class FailedProjectCommandHandler(
-    IStudioUnitOfWork uow, 
+    IStudioUnitOfWork uow,
     IDomainEventDispatcher domainEventDispatcher,
     Features.Projects.IProjectAccessService projectAccess
     ) : IRequestHandler<FailedProjectCommand, Result>

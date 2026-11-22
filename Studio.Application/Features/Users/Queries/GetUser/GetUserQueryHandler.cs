@@ -1,6 +1,4 @@
-﻿using Studio.Application.Common.Interfaces;
-
-namespace Studio.Application.Features.Users.Queries.GetUser;
+﻿namespace Studio.Application.Features.Users.Queries.GetUser;
 
 public class GetUserQueryHandler(IStudioUnitOfWork uow)
     : IRequestHandler<GetUserQuery, Result<GetUserDto>>

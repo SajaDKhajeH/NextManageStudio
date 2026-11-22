@@ -1,5 +1,3 @@
-using Studio.Application.Common.Interfaces;
-
 namespace Studio.Application.Features.Transactions;
 
 /// <summary>

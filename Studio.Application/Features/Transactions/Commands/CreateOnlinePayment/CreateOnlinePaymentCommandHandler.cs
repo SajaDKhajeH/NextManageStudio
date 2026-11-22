@@ -1,8 +1,8 @@
-﻿using Studio.Shared.Tenancy;
-using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Domain.Entities;
 using Studio.Shared.Constants;
+using Studio.Shared.Tenancy;
 using System.Text;
 using System.Text.Json;
 

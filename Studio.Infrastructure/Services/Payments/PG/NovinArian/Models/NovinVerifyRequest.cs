@@ -2,6 +2,6 @@
 
 public class NovinVerifyRequest
 {
-    public string CorporationPin { get; set; }
-    public string Token { get; set; }
+    public string? CorporationPin { get; set; }
+    public string? Token { get; set; }
 }

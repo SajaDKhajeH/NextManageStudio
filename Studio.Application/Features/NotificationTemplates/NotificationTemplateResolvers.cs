@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Studio.Domain.Entities;
 
 namespace Studio.Application.Features.NotificationTemplates;

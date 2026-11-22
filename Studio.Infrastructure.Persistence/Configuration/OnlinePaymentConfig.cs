@@ -4,6 +4,7 @@ using Studio.Domain.Entities;
 using Studio.Infrastructure.Persistence.Extensions;
 
 namespace Studio.Infrastructure.Persistence.Configuration;
+
 public class OnlinePaymentConfig : IEntityTypeConfiguration<OnlinePayment>
 {
     public void Configure(EntityTypeBuilder<OnlinePayment> entity)

@@ -4,7 +4,6 @@ using Studio.Domain.Entities;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Events;
 using Studio.Domain.ValueObjects;
-using Studio.Shared.Constants;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Schedules.Commands.CreateSchedule;

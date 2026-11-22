@@ -1,7 +1,7 @@
-using System.Text.Json;
 using Studio.Domain.Entities.Cheques;
 using Studio.Domain.Enums;
 using Studio.Shared.Extentions;
+using System.Text.Json;
 
 namespace Studio.Application.Features.Cheques;
 

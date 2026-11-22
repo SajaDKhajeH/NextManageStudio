@@ -13,22 +13,22 @@ public class CustomerFileReaction : BaseEntity
 
     public long CustomerId { get; set; }
     public Person Customer { get; set; }
-    
+
     /// <summary>
     /// True = Approved, False = Rejected
     /// </summary>
     public bool IsApproved { get; set; }
-    
+
     /// <summary>
     /// Rejection reason (only when IsApproved = false)
     /// </summary>
     public string RejectionReason { get; set; }
-    
+
     /// <summary>
     /// Customer's overall note for the project
     /// </summary>
     public string OverallNote { get; set; }
-    
+
     /// <summary>
     /// Time when reaction was submitted
     /// </summary>

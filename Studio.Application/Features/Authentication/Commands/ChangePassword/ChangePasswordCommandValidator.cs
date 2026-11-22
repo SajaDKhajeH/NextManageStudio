@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Localization;
 
 namespace Studio.Application.Features.Authentication.Commands.ChangePassword;
+
 public class ChangePasswordCommandValidator : AbstractValidator<ChangePasswordCommand>
 {
     public ChangePasswordCommandValidator(IStringLocalizer<SharedResource> localizer)

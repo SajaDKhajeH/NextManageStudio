@@ -45,7 +45,7 @@ public class AssignRoleCommandHandler(IStudioUnitOfWork uow, Users.StaffManageme
                 role.Active = true;
             }
         }
-       
+
         var res = await uow.SaveChangesAsync(ct);
         return res;
     }

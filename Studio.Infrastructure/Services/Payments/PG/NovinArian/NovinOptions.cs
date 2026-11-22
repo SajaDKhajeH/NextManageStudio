@@ -2,6 +2,6 @@
 
 public class NovinOptions
 {
-    public string ApiBaseUrl { get; set; }
-    public string GatewayBaseUrl { get; set; }
+    public string? ApiBaseUrl { get; set; }
+    public string? GatewayBaseUrl { get; set; }
 }

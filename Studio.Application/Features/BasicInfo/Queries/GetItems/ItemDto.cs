@@ -1,6 +1,6 @@
 ﻿namespace Studio.Application.Features.BasicInfo.Queries.GetItems;
 
-public class ItemDto 
+public class ItemDto
 {
     public long Id { get; set; }
     public long? NotificationTemplateId { get; set; }

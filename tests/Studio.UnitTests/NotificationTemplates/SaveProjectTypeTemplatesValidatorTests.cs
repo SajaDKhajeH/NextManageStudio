@@ -12,7 +12,11 @@ public class SaveProjectTypeTemplatesValidatorTests
 
     private static ProjectTypeTemplateInput Valid(string key = "ScheduleReminder") => new()
     {
-        Key = key, Active = true, SendToMother = true, SendToFather = false, Text = "{{عنوان خانواده}} عزیز"
+        Key = key,
+        Active = true,
+        SendToMother = true,
+        SendToFather = false,
+        Text = "{{عنوان خانواده}} عزیز"
     };
 
     [Fact]

@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Studio.Application.Dtos;
 using Studio.Application.Features.ShiftSchedules.Dtos;
 using Studio.Application.Features.ShiftSchedules.Queries;

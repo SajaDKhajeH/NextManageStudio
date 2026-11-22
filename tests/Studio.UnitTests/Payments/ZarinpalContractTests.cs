@@ -1,6 +1,3 @@
-using System.Net;
-using System.Text;
-using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
@@ -9,6 +6,9 @@ using Studio.Application.Common.Models.Payments;
 using Studio.Infrastructure.Services.Payments.PG.Zarinpal;
 using Studio.Infrastructure.Services.Payments.PG.Zarinpal.Models;
 using Studio.Shared.Tenancy;
+using System.Net;
+using System.Text;
+using System.Text.Json;
 
 namespace Studio.UnitTests.Payments;
 

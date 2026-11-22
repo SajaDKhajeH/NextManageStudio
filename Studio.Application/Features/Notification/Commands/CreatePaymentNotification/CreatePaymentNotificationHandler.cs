@@ -8,7 +8,6 @@ using Studio.Application.Notifications.Rendering;
 using Studio.Domain.Entities;
 using Studio.Domain.Enums;
 using Studio.Domain.NotifyHelper;
-using Studio.Domain.Repositories;
 using Studio.Domain.ValueObjects;
 using Studio.Shared.Constants;
 using Studio.Shared.Extentions;
@@ -19,7 +18,6 @@ public class CreatePaymentNotificationHandler(
     ICurrentTenantService currentTenantService,
     IStudioUnitOfWork uow,
     INotificationTemplateRenderer renderer,
-    IShortUrlRepo shortUrlRepo,
     ISendNotificationService sendNotificationService)
 : IRequestHandler<CreatePaymentNotificationCommand, Result>
 {

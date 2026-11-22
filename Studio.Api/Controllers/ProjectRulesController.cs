@@ -4,7 +4,7 @@ using Studio.Application.Features.ProjectRulesAcceptance.Commands.ProjectRulesAc
 
 namespace Studio.Api.Controllers;
 
-public class ProjectRulesController: BaseController
+public class ProjectRulesController : BaseController
 {
     [HttpPost]
     [AllowAnonymous] // customer accepts rules from the public link (ProjectRules.aspx)

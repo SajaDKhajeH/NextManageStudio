@@ -73,8 +73,13 @@ public class SurveyValidatorTests
     {
         var cmd = new SaveSurveyRuleCommand
         {
-            Name = "r", Event = SurveyEvent.ShootingCompleted, TemplateId = 1, DelayHours = delay,
-            Receiver = SurveyReceiver.Mother, Mode = SurveySendMode.Auto, IsActive = true
+            Name = "r",
+            Event = SurveyEvent.ShootingCompleted,
+            TemplateId = 1,
+            DelayHours = delay,
+            Receiver = SurveyReceiver.Mother,
+            Mode = SurveySendMode.Auto,
+            IsActive = true
         };
         Assert.Equal(valid, new SaveSurveyRuleCommandValidator().Validate(cmd).IsValid);
     }

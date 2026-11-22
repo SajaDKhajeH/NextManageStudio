@@ -1,5 +1,3 @@
-using Studio.Domain.Enums;
-
 namespace Studio.Application.Features.Reports.Queries.GetProductionReport;
 
 public class GetProductionReportQueryHandler(IStudioUnitOfWork uow)
@@ -75,7 +73,11 @@ public class GetProductionReportQueryHandler(IStudioUnitOfWork uow)
             var photos = typeCode is null or Photo
                 ? projects.Where(p => p.ProjectTimes.Any(t => t.PhotosActive && t.Photos.Any())).Select(p => new ProductionFact
                 {
-                    ProjectId = p.Id, Type = Photo, Created = p.CreationTime, Code = p.Code, Customer = p.Family.Title,
+                    ProjectId = p.Id,
+                    Type = Photo,
+                    Created = p.CreationTime,
+                    Code = p.Code,
+                    Customer = p.Family.Title,
                     Stage = p.Status.StepKey == Studio.Domain.Enums.ProjectStatuses.SuccessFinished ? Delivered
                         : p.DesignerStepId == null ? Waiting : p.DesignerStep.CustomerAgreement ? Ready : Ongoing,
                     DueDate = p.ProjectTimes.Where(t => t.PhotosActive).SelectMany(t => t.Photos)
@@ -87,7 +89,11 @@ public class GetProductionReportQueryHandler(IStudioUnitOfWork uow)
             var videos = typeCode is null or Video
                 ? projects.Where(p => p.ProjectTimes.Any(t => t.VideosActive && t.Videos.Any())).Select(p => new ProductionFact
                 {
-                    ProjectId = p.Id, Type = Video, Created = p.CreationTime, Code = p.Code, Customer = p.Family.Title,
+                    ProjectId = p.Id,
+                    Type = Video,
+                    Created = p.CreationTime,
+                    Code = p.Code,
+                    Customer = p.Family.Title,
                     Stage = p.Status.StepKey == Studio.Domain.Enums.ProjectStatuses.SuccessFinished ? Delivered
                         : p.EditorStepId == null ? Waiting : p.EditorStep.CustomerAgreement ? Ready : Ongoing,
                     DueDate = p.ProjectTimes.Where(t => t.VideosActive).SelectMany(t => t.Videos)
@@ -99,7 +105,11 @@ public class GetProductionReportQueryHandler(IStudioUnitOfWork uow)
             var albums = typeCode is null or Album
                 ? projects.Where(p => p.ProjectTimes.Any(t => t.AlbumActive && t.Albums.Any())).Select(p => new ProductionFact
                 {
-                    ProjectId = p.Id, Type = Album, Created = p.CreationTime, Code = p.Code, Customer = p.Family.Title,
+                    ProjectId = p.Id,
+                    Type = Album,
+                    Created = p.CreationTime,
+                    Code = p.Code,
+                    Customer = p.Family.Title,
                     Stage = p.Status.StepKey == Studio.Domain.Enums.ProjectStatuses.SuccessFinished ? Delivered
                         : p.AlbumDesignerStepId == null ? Waiting : p.AlbumDesignerStep.CustomerAgreement ? Ready : Ongoing,
                     DueDate = p.ProjectTimes.Where(t => t.AlbumActive).SelectMany(t => t.Albums)

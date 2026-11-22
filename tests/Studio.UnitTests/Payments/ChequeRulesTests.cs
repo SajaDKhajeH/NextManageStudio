@@ -90,7 +90,12 @@ public class ChequeRulesTests
     {
         var ok = new CreateChequeBatchCommand
         {
-            FamilyId = 1, CashBankId = 2, PayTypeId = 3, Date = "1405/08/20", Time = "10:30", Price = 300,
+            FamilyId = 1,
+            CashBankId = 2,
+            PayTypeId = 3,
+            Date = "1405/08/20",
+            Time = "10:30",
+            Price = 300,
             Checks =
             [
                 new() { Amount = 100, CheckNumber = "1", BankName = "B", OwnerName = "O", DueDate = "1405/09/01" },

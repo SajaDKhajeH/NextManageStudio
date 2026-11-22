@@ -1,5 +1,3 @@
-using Studio.Domain.Enums;
-
 namespace Studio.Domain.Entities.Loyalty;
 
 /// <summary>

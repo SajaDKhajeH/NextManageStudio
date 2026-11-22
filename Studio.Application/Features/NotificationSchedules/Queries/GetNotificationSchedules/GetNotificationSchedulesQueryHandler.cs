@@ -32,7 +32,7 @@ public class GetNotificationSchedulesQueryHandler(
             var miladi = fromDate.MiladiDate;
             notifQuery = notifQuery.Where(x => x.SendAt >= miladi);
         }
-        
+
         var toDate = new PersianDate(request.ToDate);
         if (toDate.HasDate && toDate.IsValidDate)
         {

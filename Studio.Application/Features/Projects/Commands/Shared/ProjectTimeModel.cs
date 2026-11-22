@@ -1,5 +1,4 @@
 using Studio.Application.Dtos;
-using Studio.Domain.Entities.Projects;
 
 namespace Studio.Application.Features.Projects.Commands.Shared;
 

@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Studio.Domain.Entities;
 using Studio.Domain.Entities.Cheques;
 using Studio.Infrastructure.Persistence.Extensions;
 

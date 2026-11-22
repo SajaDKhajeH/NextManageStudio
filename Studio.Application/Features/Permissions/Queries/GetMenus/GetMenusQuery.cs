@@ -1,4 +1,4 @@
 ﻿namespace Studio.Application.Features.Permissions.Queries.GetMenus;
 
-public  record GetMenusQuery: IRequest<List<MenusDto>>;
+public record GetMenusQuery : IRequest<List<MenusDto>>;
 

@@ -1,5 +1,3 @@
-using Studio.Domain.Enums;
-
 namespace Studio.Domain.Entities.Surveys;
 
 /// <summary>Links a project event to a questionnaire, a receiver and a send delay.</summary>

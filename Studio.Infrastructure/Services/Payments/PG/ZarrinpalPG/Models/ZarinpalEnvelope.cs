@@ -9,7 +9,7 @@ namespace Studio.Infrastructure.Services.Payments.PG.Zarinpal.Models;
 /// </summary>
 public sealed class ZarinpalEnvelope
 {
-    private ZarinpalEnvelope() { }
+    private ZarinpalEnvelope() { ErrorMessage = ""; }
 
     /// <summary>The <c>data</c> object, or null when the call failed.</summary>
     public JsonElement? Data { get; private init; }
@@ -29,7 +29,7 @@ public sealed class ZarinpalEnvelope
             var root = doc.RootElement;
             JsonElement? data = null;
             int? errorCode = null;
-            string errorMessage = null;
+            string? errorMessage = null;
 
             if (root.TryGetProperty("data", out var d) && d.ValueKind == JsonValueKind.Object)
                 data = d.Clone();
@@ -42,7 +42,7 @@ public sealed class ZarinpalEnvelope
                     errorMessage = m.GetString();
             }
 
-            return new ZarinpalEnvelope { Data = data, ErrorCode = errorCode, ErrorMessage = errorMessage };
+            return new ZarinpalEnvelope { Data = data, ErrorCode = errorCode, ErrorMessage = errorMessage ?? "" };
         }
         catch (JsonException)
         {
@@ -56,7 +56,7 @@ public sealed class ZarinpalEnvelope
     public long? DataLong(string name)
         => Data is { } d && d.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt64() : null;
 
-    public string DataString(string name)
+    public string? DataString(string name)
         => Data is { } d && d.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
     /// <summary>The failure text for the user: Zarinpal's message (with its code) or a fallback.</summary>

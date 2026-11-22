@@ -1,6 +1,5 @@
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Projects;
-using Studio.Domain.Enums;
 
 namespace Studio.Domain.Entities.Cheques;
 

@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Studio.Domain.Entities.Projects;
@@ -24,8 +23,15 @@ public class ChangeValuesPreservationTests
 
         var tracked = new ProjectTime
         {
-            Id = 5, ProjectId = 3, ScheduleId = 9, TenantId = 2, HallId = 1, LocationId = 1,
-            Date = "1405/08/20", CreatedById = 7, CreationTime = Created
+            Id = 5,
+            ProjectId = 3,
+            ScheduleId = 9,
+            TenantId = 2,
+            HallId = 1,
+            LocationId = 1,
+            Date = "1405/08/20",
+            CreatedById = 7,
+            CreationTime = Created
         };
         context.Attach(tracked);
 

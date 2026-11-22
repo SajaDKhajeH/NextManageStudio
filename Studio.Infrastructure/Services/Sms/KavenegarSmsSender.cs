@@ -99,7 +99,7 @@ internal sealed class KavenegarSmsSender(
             ? "***"
             : mobile[..4] + new string('*', mobile.Length - 7) + mobile[^3..];
 
-    private static RootObject TryParse(string content)
+    private static RootObject? TryParse(string content)
     {
         try { return JsonConvert.DeserializeObject<RootObject>(content); }
         catch (JsonException) { return null; }
@@ -109,24 +109,24 @@ internal sealed class KavenegarSmsSender(
     {
         [JsonPropertyName("return")]
         [JsonProperty("return")]
-        public Return Return { get; set; }
-        public Entries[] entries { get; set; }
+        public Return? Return { get; set; }
+        public Entries[]? entries { get; set; }
     }
 
     public class Return
     {
         public int status { get; set; }
-        public string message { get; set; }
+        public string? message { get; set; }
     }
 
     public class Entries
     {
         public long messageid { get; set; }
-        public string message { get; set; }
+        public string? message { get; set; }
         public int status { get; set; }
-        public string statustext { get; set; }
-        public string sender { get; set; }
-        public string receptor { get; set; }
+        public string? statustext { get; set; }
+        public string? sender { get; set; }
+        public string? receptor { get; set; }
         public long date { get; set; }
         public int cost { get; set; }
     }

@@ -1,4 +1,3 @@
-using Studio.Application.Common.Interfaces;
 using Studio.Domain.Entities.Loyalty;
 
 namespace Studio.Application.Features.Loyalty.Queries.GetLoyaltySettings;

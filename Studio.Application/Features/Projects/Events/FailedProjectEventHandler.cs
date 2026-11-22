@@ -1,5 +1,4 @@
 ﻿using Studio.Application.Common.Interfaces;
-using Studio.Domain.Entities.Invoices;
 
 namespace Studio.Application.Features.Projects.Events;
 

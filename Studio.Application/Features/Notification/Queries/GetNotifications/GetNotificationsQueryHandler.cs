@@ -1,5 +1,4 @@
-﻿using Studio.Application.Common.Interfaces;
-using Studio.Domain.ValueObjects;
+﻿using Studio.Domain.ValueObjects;
 using Studio.Shared.Dtos;
 using Studio.Shared.Extentions;
 

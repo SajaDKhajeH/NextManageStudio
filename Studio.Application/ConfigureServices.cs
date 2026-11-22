@@ -29,7 +29,7 @@ public static class ConfigureServices
         services.AddScoped<ISendNotificationService, SendNotificationService>();
         services.AddScoped<Features.Users.StaffManagement.IStaffManagementGuard, Features.Users.StaffManagement.StaffManagementGuard>(); // SEC-A03
         services.AddScoped<Features.Projects.IProjectAccessService, Features.Projects.ProjectAccessService>(); // SEC-P04
-        
+
 
         return services;
     }

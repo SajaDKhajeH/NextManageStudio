@@ -72,7 +72,7 @@ internal sealed class CreateScheduleEventHandler : INotificationHandler<CreateSc
         else
         {
             #region Insert schedule
-            if(notification.IsReserv)
+            if (notification.IsReserv)
             {
                 var afterReservSchedule = await _uow.ResolveNotificationTemplateAsync(ScheduleNotify.AfterReservScheduleKey, projectTypeIds, onlyActive: false, ct);
 

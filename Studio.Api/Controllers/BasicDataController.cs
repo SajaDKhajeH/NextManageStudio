@@ -31,7 +31,7 @@ public class BasicDataController : BaseController
     [HttpPut]
     public async Task<ActionResult<Result<long>>> Update(UpdateItemCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
-    
+
     [HttpPatch]
     public async Task<ActionResult<Result>> UpdateDesc(UpdateItemDescCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);

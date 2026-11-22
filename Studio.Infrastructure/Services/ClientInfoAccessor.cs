@@ -9,9 +9,9 @@ namespace Studio.Infrastructure.Services;
 /// </summary>
 public sealed class ClientInfoAccessor(IHttpContextAccessor httpContextAccessor) : IClientInfoAccessor
 {
-    public string IpAddress => httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
+    public string? IpAddress => httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
 
-    public string UserAgent
+    public string? UserAgent
     {
         get
         {

@@ -1,9 +1,9 @@
-﻿using System.Data;
-using Dapper;
+﻿using Dapper;
 using Studio.Application.Common.Interfaces;
-using Studio.Application.Features.Families.Queries.GetFamilyEvents;
 using Studio.Application.Features.Families;
+using Studio.Application.Features.Families.Queries.GetFamilyEvents;
 using Studio.Shared.Extentions;
+using System.Data;
 
 namespace Studio.Infrastructure.Persistence.Readers;
 

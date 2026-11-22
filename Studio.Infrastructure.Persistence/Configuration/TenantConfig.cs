@@ -71,7 +71,7 @@ public class TenantConfig : IEntityTypeConfiguration<Tenant>
         entity.Property(e => e.LastExportDate)
             .HasColumnType("datetime2(0)")
             .IsRequired(false);
-        
+
 
         entity.HasData(TenantSeed.Get());
     }
