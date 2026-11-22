@@ -95,7 +95,6 @@ public class CreateScheduleCommandHandler(
                     uow, currentTenantService.CurrentTenant.TenantId, ct)
         };
         uow.Schedules.Add(schedule);
-        var result = await uow.SaveChangesAsync(ct);
 
         // Sync ProjectTime if ProjectId is provided
         if (schedule.ProjectId.HasValue)
@@ -164,7 +163,7 @@ public class CreateScheduleCommandHandler(
 
 
 
-        result = await uow.SaveChangesAsync(ct);
+        var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
         {
             return result.Failed<long>();
