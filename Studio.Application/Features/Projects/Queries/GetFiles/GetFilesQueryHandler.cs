@@ -35,19 +35,28 @@ public class GetFilesQueryHandler(
         }
         else if (request.ProjectFileType == Domain.Enums.ProjectFileTypes.Album)
         {
-            files = await uow.ProjectAlbums.Where(x => x.ProjectTime.ProjectId == request.ProjectId)
+            files = await uow.ProjectAlbums
+                .AsNoTracking()
+                .Where(x => x.ProjectTime.ProjectId == request.ProjectId)
                 .Where(x => x.ProjectTime.AlbumActive)
                 .Where(x => isStaffTeam || x.DesignerId == null || (x.DesignerId ?? 0) == currentUserService.UserId)
+                .OrderBy(x => x.Id)
                             .Select(x => new GetFilesDto
                             {
                                 Id = x.Id,
                                 Title = x.Type == null ? "-" : x.Type.Title,
                                 Desc = x.Size == null ? "-" : x.Size.Title ?? "-",
-                                //Url = x.SheetUrl,//(x.File != null && x.File.IsUploaded && !string.IsNullOrEmpty(baseUrl)) ? $"{baseUrl}{x.File.Path}" : "",
-                                //FileTitle = (x.File != null && x.File.IsUploaded) ? x.File.Title : "",
-                                //DesignerFile = (x.WorkerFile != null && x.WorkerFile.IsUploaded && !string.IsNullOrEmpty(baseUrl)) ? $"{baseUrl}{x.WorkerFile.Path}" : "",
-                                //DesignerFileTitle = (x.WorkerFile != null && x.WorkerFile.IsUploaded) ? x.WorkerFile.Title : "",
+                                SizeTitle = x.Size == null ? null : x.Size.Title,
+                                TypeTitle = x.Type == null ? null : x.Type.Title,
+                                PageCount = x.PageCount,
+                                ExtraPageCount = x.ExtraPageCount,
+                                DeliveryDate = x.DeliveryDate,
+                                DesignerDescription = x.Description,
+                                DesignerName = x.Designer == null ? null : x.Designer.FirstName + " " + x.Designer.LastName,
                             }).ToListAsync(ct);
+
+            // An album-less project is a normal state, not an error (the album card shows its own "no album" text).
+            return Result<List<GetFilesDto>>.Ok(files);
         }
         if (request.ProjectFileType == Domain.Enums.ProjectFileTypes.Video)
         {

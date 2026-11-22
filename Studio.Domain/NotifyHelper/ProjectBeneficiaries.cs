@@ -5,11 +5,22 @@ public class ProjectBeneficiaries
     public const string ProjectBeneficiaryCreateProjectKey = "ProjectBeneficiaryCreateProject";
     public const string ProjectBeneficiaryReminderKey = "ProjectBeneficiaryReminder";
 
-    public static string GenerateText(string text, string familyTitle, string doneDate, string projectType, string beneficiaryFullName, string beneficiaryDesc = "")
+    public static string GenerateText(string text,
+        string familyTitle,
+        string date,
+        string time,
+        string location,
+        string hall,
+        string projectType,
+        string beneficiaryFullName,
+        string beneficiaryDesc = "")
     {
         return text
             .Replace(Keys.FamilyTitle, familyTitle)
-            .Replace(Keys.StartDate, doneDate)
+            .Replace(Keys.Date, date)
+            .Replace(Keys.Time, time)
+            .Replace(Keys.Location, location)
+            .Replace(Keys.Hall, hall)
             .Replace(Keys.ProjectType, projectType)
             .Replace(Keys.BeneficiaryFullName, beneficiaryFullName)
             .Replace(Keys.BeneficiaryDesc, beneficiaryDesc);
@@ -19,9 +30,12 @@ public class ProjectBeneficiaries
     {
         public const string FamilyTitle = Constants.Keys.FamilyTitle;
         public const string BeneficiaryFullName = "{{نام کامل ذی نفع}}";
-        public const string StartDate = "{{تاریخ شروع}}";
+        public const string Date = "{{تاریخ}}";
+        public const string Time = "{{ساعت}}";
+        public const string Location = "{{لوکیشن}}";
+        public const string Hall = "{{سالن}}";
         public const string ProjectType = "{{نوع پروژه}}";
         public const string BeneficiaryDesc = "{{توضیح ذی نفع}}";
-        public static string GetAllKeys => $"{BeneficiaryFullName}-{FamilyTitle}-{StartDate}-{ProjectType}-{BeneficiaryDesc}";
+        public static string GetAllKeys => $"{BeneficiaryFullName}-{FamilyTitle}-{Date}-{Time}-{Location}-{Hall}-{ProjectType}-{BeneficiaryDesc}";
     }
 }

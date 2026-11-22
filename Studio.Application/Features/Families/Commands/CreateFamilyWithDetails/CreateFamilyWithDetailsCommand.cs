@@ -13,6 +13,8 @@ public class CreateFamilyWithDetailsCommand : IFamilyUpsert, IRequest<Result<lon
     public long? DiscoveryMethodId { get; set; }
     public bool RequireSettlementForMediaApproval { get; set; }
     public bool IsFromFastRegister { get; set; }
+    /// <summary>Loyalty club: the family that referred this customer (EligibleReferrers pick). Needs the club to be enabled.</summary>
+    public long? ReferredByFamilyId { get; set; }
     public List<long> TagIds { get; set; }
     public PersonDto Father { get; set; }
     public PersonDto Mother { get; set; }

@@ -501,7 +501,14 @@ public sealed class MinutelySmsSenderWorker(
                                 var times = await _uow.ProjectTimes
                                     .IgnoreQueryFilters()
                                     .Where(x => x.ProjectId == project.Id && x.StaffsActive)
-                                    .Select(x => new { x.Staffs, x.Date })
+                                    .Select(x => new
+                                    {
+                                        x.Staffs,
+                                        x.Date,
+                                        x.Time,
+                                        LocationTitle = x.Location.Title,
+                                        HallTitle = x.Hall.Title
+                                    })
                                     .ToListAsync(ct);
 
                                 var familyTitle = await _uow.Families
@@ -542,6 +549,9 @@ public sealed class MinutelySmsSenderWorker(
                                              template.TemplateText,
                                              familyTitle,
                                              time.Date,
+                                             time.Time.ToTime(),
+                                             time.LocationTitle,
+                                             time.HallTitle,
                                              projectType,
                                              NotificationTemplateKeyWords.PersonTitle);
 

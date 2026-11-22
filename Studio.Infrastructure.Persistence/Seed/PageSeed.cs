@@ -31,7 +31,7 @@ internal static class PageSeed
                 Title = "داشبورد مدیریت",
                 Name = "AdminDashboard.aspx",
                 Priority = 2,
-                ShowOnMenu = true ,
+                ShowOnMenu = false, // AdminDashboard.aspx was deleted from the frontend (FE-LOW-02); row kept so existing Permission rows stay valid
                 Icon = @"<span class='menu-icon'>
     <span class='svg-icon svg-icon-2'>
         <!-- Icon: Management Dashboard -->
@@ -121,7 +121,7 @@ internal static class PageSeed
         </svg>
     </span>
 </span>" },
-            new Page { Id = 12, Title = "گزارش ها", Name = "Reports.aspx", Priority = 110, ShowOnMenu = true,Icon=@"<span class='menu-icon'>
+            new Page { Id = 12, Title = "گزارش ها", Name = "Reports.aspx", Priority = 110, ShowOnMenu = false, /* Reports.aspx was deleted from the frontend (FE-LOW-02); row kept for existing Permission rows */Icon=@"<span class='menu-icon'>
     <span class='svg-icon svg-icon-2'>
         <!-- Icon: Reports -->
         <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>
@@ -163,6 +163,37 @@ internal static class PageSeed
 </svg>
     </span>
 </span>"}
+            ,
+            .. SurveyPages()
         ];
     }
+
+    /// <summary>Customer-survey module pages (staff area). Ids 30–36 are reserved for Survey.</summary>
+    private static Page[] SurveyPages() =>
+    [
+        SurveyPage(30, "داشبورد نظرسنجی", "SurveyDashboard.aspx", 120),
+        SurveyPage(31, "پرسشنامه‌ها", "SurveyTemplates.aspx", 121),
+        SurveyPage(32, "قوانین ارسال نظرسنجی", "SurveyRules.aspx", 122),
+        SurveyPage(33, "پاسخ‌ها و پیگیری", "SurveyResponses.aspx", 123),
+        SurveyPage(34, "گزارش‌های نظرسنجی", "SurveyReports.aspx", 124),
+        SurveyPage(35, "تنظیمات نظرسنجی", "SurveySettings.aspx", 125),
+        SurveyPage(36, "راهنمای نظرسنجی", "SurveyGuide.aspx", 126),
+    ];
+
+    private static Page SurveyPage(short id, string title, string name, int priority) => new()
+    {
+        Id = id,
+        Title = title,
+        Name = name,
+        Priority = priority,
+        ShowOnMenu = true,
+        Icon = @"<span class='menu-icon'>
+    <span class='svg-icon svg-icon-2'>
+        <!-- Icon: Survey -->
+        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>
+            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>
+        </svg>
+    </span>
+</span>"
+    };
 }

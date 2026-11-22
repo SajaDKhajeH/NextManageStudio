@@ -1,0 +1,51 @@
+namespace Studio.Application.Features.Settings.StudioSettings;
+
+/// <summary>Contract of Settings.aspx (<c>assets/js/studio-settings.js</c>) — property names are the page's JSON keys.</summary>
+public class StudioSettingsDto
+{
+    public FinancialSettingsDto Financial { get; set; } = new();
+    public AppointmentSettingsDto Appointment { get; set; } = new();
+    public CustomerRegistrationSettingsDto CustomerRegistration { get; set; } = new();
+    /// <summary>Loyalty club on/off (Settings.aspx). Always sent on read; <c>null</c> on save = leave unchanged.</summary>
+    public bool? LoyaltyClubEnabled { get; set; }
+}
+
+public class FinancialSettingsDto
+{
+    /// <summary>Deposit suggested when the payment modal opens for a customer without debt; <c>null</c> = not set.</summary>
+    public long? DepositWhenNoDebtAmount { get; set; }
+    public bool InvoiceTaxEnabled { get; set; }
+    /// <summary>Whole percent 0–100 (invoices store the tax percent as a byte).</summary>
+    public decimal InvoiceTaxRatePercent { get; set; }
+    /// <summary><c>online</c> | <c>inPerson</c>.</summary>
+    public string DefaultPaymentTab { get; set; }
+}
+
+public class AppointmentSettingsDto
+{
+    /// <summary>One of <see cref="StudioSettingsStore.AllowedDurations"/>; 0 = no preselection.</summary>
+    public int DefaultDurationMinutes { get; set; }
+    public bool RequireDepositToBook { get; set; }
+}
+
+public class CustomerRegistrationSettingsDto
+{
+    /// <summary>Permutation of <c>child</c>, <c>mother</c>, <c>father</c>; the first one opens expanded.</summary>
+    public List<string> SectionOrder { get; set; } = new();
+}
+
+/// <summary>Settings plus an opaque version used for optimistic concurrency on save.</summary>
+public class StudioSettingsEnvelope
+{
+    public StudioSettingsDto Settings { get; set; }
+    public string Version { get; set; }
+}
+
+/// <summary>What the staff modals (payment / appointment) need when they open — readable by every staff role.</summary>
+public class FormDefaultsDto
+{
+    public long? DepositWhenNoDebtAmount { get; set; }
+    public string DefaultPaymentTab { get; set; }
+    public int DefaultDurationMinutes { get; set; }
+    public bool RequireDepositToBook { get; set; }
+}

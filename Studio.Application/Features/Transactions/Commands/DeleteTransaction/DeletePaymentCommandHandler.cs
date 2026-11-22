@@ -28,6 +28,10 @@ public class DeletePaymentCommandHandler(IStudioUnitOfWork uow, ICurrentUserServ
         if (!rule.Success)
             return rule;
 
+        // FE-HIGH-06: a cleared cheque's payment stays — deleting it would leave the cheque "Cleared" with no money.
+        if (await uow.Cheques.AnyAsync(x => x.ClearedTransactionId == pay.Id, cancellationToken))
+            return Result.Conflict("این پرداخت حاصل وصول چک است و قابل حذف نیست؛ برای اصلاح، ردیف اصلاحی ثبت کنید");
+
         uow.Transactions.Remove(pay);
         return await uow.SaveChangesAsync(cancellationToken);
     }

@@ -32,6 +32,19 @@ public class OtpProtectionTests
     }
 
     [Fact]
+    public void Temporary_passwords_are_long_random_and_unambiguous()
+    {
+        var values = Enumerable.Range(0, 1_000).Select(_ => TemporaryPassword.New()).ToList();
+        Assert.All(values, v =>
+        {
+            Assert.Equal(TemporaryPassword.Length, v.Length);
+            Assert.True(TemporaryPassword.Length >= 8);
+            Assert.DoesNotContain(v, c => "0O1lI".Contains(c));
+        });
+        Assert.Equal(values.Count, values.Distinct().Count());
+    }
+
+    [Fact]
     public void Verification_attempts_are_capped()
     {
         Assert.InRange(OtpPolicy.MaxVerifyAttempts, 1, 10);

@@ -1,10 +1,13 @@
 ﻿using Studio.Application.Features.Authentication.Queries.Login;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Common.Interfaces.Logging;
+using Studio.Domain.Enums;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Authentication.Commands.VerifyOTP;
 
-public class VerifyOTPCommandHandler(IStudioUnitOfWork uow, IOtpChallengeStore otpStore, ITokenIssuer tokenIssuer)
+public class VerifyOTPCommandHandler(
+    IStudioUnitOfWork uow, IOtpChallengeStore otpStore, ITokenIssuer tokenIssuer, ILoginAuditLogger auditLogger)
     : IRequestHandler<VerifyOTPCommand, Result<LoginUserDto>>
 {
     /// <summary>
@@ -16,10 +19,11 @@ public class VerifyOTPCommandHandler(IStudioUnitOfWork uow, IOtpChallengeStore o
     public async Task<Result<LoginUserDto>> Handle(VerifyOTPCommand request, CancellationToken ct)
     {
         // Same normalization and person resolution as SendCustomerOTP, so both always mean the same customer.
-        var customer = await CustomerByMobile.FindAsync(uow, request.MobileNumber.NormalizeMobile(), ct);
+        var mobile = request.MobileNumber.NormalizeMobile();
+        var customer = await CustomerByMobile.FindAsync(uow, mobile, ct);
         if (customer == null)
         {
-            return Result<LoginUserDto>.Invalid(InvalidCodeMessage);
+            return await Audit(LoginOutcomes.UnknownUser, mobile, null, ct);
         }
         var tenantId = customer.TenantId;
         var personId = customer.PersonId;
@@ -37,17 +41,17 @@ public class VerifyOTPCommandHandler(IStudioUnitOfWork uow, IOtpChallengeStore o
             || otp.Canceled
             || (DateTime.Now - otp.SentTime.Value).TotalSeconds > OtpPolicy.LifetimeSeconds)
         {
-            return Result<LoginUserDto>.Invalid(InvalidCodeMessage);
+            return await Audit(LoginOutcomes.InvalidOtp, mobile, personId, ct);
         }
         if (otp.OTPVerifyAttempts >= OtpPolicy.MaxVerifyAttempts
             || !await otpStore.TryRegisterAttemptAsync(tenantId, otp.Id, OtpPolicy.MaxVerifyAttempts, ct))
         {
-            return Result<LoginUserDto>.Invalid(InvalidCodeMessage);
+            return await Audit(LoginOutcomes.InvalidOtp, mobile, personId, ct);
         }
         if (otp.OTPCode.Value != request.Code
             || !await otpStore.TryConsumeAsync(tenantId, otp.Id, personId, DateTime.Now, ct))
         {
-            return Result<LoginUserDto>.Invalid(InvalidCodeMessage);
+            return await Audit(LoginOutcomes.InvalidOtp, mobile, personId, ct);
         }
 
         var loginUserDto = new LoginUserDto
@@ -69,6 +73,15 @@ public class VerifyOTPCommandHandler(IStudioUnitOfWork uow, IOtpChallengeStore o
         // API-01: issued here, not in the controller (customers have exactly one role; roles are not returned).
         loginUserDto.Token = tokenIssuer.IssueToken(loginUserDto, loginUserDto.Roles[0]);
         loginUserDto.Roles = null;
+        await auditLogger.LogAsync(
+            new LoginAuditEntry(LoginMethods.Otp, LoginOutcomes.Succeeded, mobile, personId), ct); // customers have no staff Role
         return Result<LoginUserDto>.Ok(loginUserDto);
+    }
+
+    /// <summary>Records a failed attempt (never throws); the caller still gets the one generic answer.</summary>
+    private async Task<Result<LoginUserDto>> Audit(LoginOutcomes outcome, string mobile, long? personId, CancellationToken ct)
+    {
+        await auditLogger.LogAsync(new LoginAuditEntry(LoginMethods.Otp, outcome, mobile, personId), ct);
+        return Result<LoginUserDto>.Invalid(InvalidCodeMessage);
     }
 }

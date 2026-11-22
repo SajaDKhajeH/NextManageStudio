@@ -5,6 +5,7 @@ using Studio.Domain.Entities.Permissions;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Entities.ShiftSchedules;
 using Studio.Domain.Entities.Tags;
+using Studio.Domain.Entities.Surveys;
 
 namespace Studio.Infrastructure.Persistence.Context;
 
@@ -34,6 +35,8 @@ public partial class StudioUnitOfWork
     public DbSet<ProjectTypeNotificationTemplate> ProjectTypeNotificationTemplates => _context.Set<ProjectTypeNotificationTemplate>();
     public DbSet<Cost> Costs => _context.Set<Cost>();
     public DbSet<Transaction> Transactions => _context.Set<Transaction>();
+    public DbSet<Domain.Entities.Cheques.Cheque> Cheques => _context.Set<Domain.Entities.Cheques.Cheque>();
+    public DbSet<Domain.Entities.Cheques.ChequeHistory> ChequeHistories => _context.Set<Domain.Entities.Cheques.ChequeHistory>();
     public DbSet<OnlinePayment> OnlinePayments => _context.Set<OnlinePayment>();
     public DbSet<ShortUrl> ShortUrls => _context.Set<ShortUrl>();
     public DbSet<Schedule> Schedules => _context.Set<Schedule>();
@@ -51,13 +54,23 @@ public partial class StudioUnitOfWork
     public DbSet<ProjectAcceptedRule> ProjectAcceptedRules => _context.Set<ProjectAcceptedRule>();
     public DbSet<ViewFamily> ViewFamilies => _context.Set<ViewFamily>();
     public DbSet<TagGroup> TagGroups => _context.Set<TagGroup>();
+    public DbSet<SurveyTemplate> SurveyTemplates => _context.Set<SurveyTemplate>();
+    public DbSet<SurveyTemplateVersion> SurveyTemplateVersions => _context.Set<SurveyTemplateVersion>();
+    public DbSet<SurveyRule> SurveyRules => _context.Set<SurveyRule>();
+    public DbSet<SurveySetting> SurveySettings => _context.Set<SurveySetting>();
     public DbSet<Tag> Tags => _context.Set<Tag>();
     public DbSet<FamilyTag> FamilyTags => _context.Set<FamilyTag>();
     public DbSet<ProjectTag> ProjectTags => _context.Set<ProjectTag>();
     public DbSet<AuthKey> AuthKeys => _context.Set<AuthKey>();
     public DbSet<OTPRateLimit> OTPRateLimits => _context.Set<OTPRateLimit>();
+    public DbSet<LoginAuditLog> LoginAuditLogs => _context.Set<LoginAuditLog>();
     public DbSet<StudioWorkDay> StudioWorkDays => _context.Set<StudioWorkDay>();
     public DbSet<Track> Tracks => _context.Set<Track>();
     public DbSet<TrackDetail> TrackDetails => _context.Set<TrackDetail>();
     public DbSet<CustomerFileReaction> CustomerFileReactions => _context.Set<CustomerFileReaction>();
+    public DbSet<Domain.Entities.Loyalty.LoyaltyAccount> LoyaltyAccounts => _context.Set<Domain.Entities.Loyalty.LoyaltyAccount>();
+    public DbSet<Domain.Entities.Loyalty.LoyaltyLedgerEntry> LoyaltyLedgerEntries => _context.Set<Domain.Entities.Loyalty.LoyaltyLedgerEntry>();
+    public DbSet<Domain.Entities.Loyalty.LoyaltyReferral> LoyaltyReferrals => _context.Set<Domain.Entities.Loyalty.LoyaltyReferral>();
+    public DbSet<Domain.Entities.Loyalty.LoyaltyCampaign> LoyaltyCampaigns => _context.Set<Domain.Entities.Loyalty.LoyaltyCampaign>();
+    public DbSet<Domain.Entities.Loyalty.LoyaltySettings> LoyaltySettings => _context.Set<Domain.Entities.Loyalty.LoyaltySettings>();
 }

@@ -5,6 +5,7 @@ using Studio.Domain.Entities.Permissions;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Entities.ShiftSchedules;
 using Studio.Domain.Entities.Tags;
+using Studio.Domain.Entities.Surveys;
 
 namespace Studio.Application.Common;
 
@@ -56,6 +57,8 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<ProjectTypeNotificationTemplate> ProjectTypeNotificationTemplates { get; }
     public DbSet<Cost> Costs { get; }
     public DbSet<Transaction> Transactions { get; }
+    public DbSet<Domain.Entities.Cheques.Cheque> Cheques { get; }
+    public DbSet<Domain.Entities.Cheques.ChequeHistory> ChequeHistories { get; }
     public DbSet<OnlinePayment> OnlinePayments { get; }
     public DbSet<ShortUrl> ShortUrls { get; }
     public DbSet<Schedule> Schedules { get; }
@@ -75,15 +78,25 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<ProjectAcceptedRule> ProjectAcceptedRules { get; }
     public DbSet<ViewFamily> ViewFamilies { get; }
     public DbSet<TagGroup> TagGroups { get; }
+    public DbSet<SurveyTemplate> SurveyTemplates { get; }
+    public DbSet<SurveyTemplateVersion> SurveyTemplateVersions { get; }
+    public DbSet<SurveyRule> SurveyRules { get; }
+    public DbSet<SurveySetting> SurveySettings { get; }
     public DbSet<Tag> Tags { get; }
     public DbSet<FamilyTag> FamilyTags { get; }
     public DbSet<ProjectTag> ProjectTags { get; }
     public DbSet<AuthKey> AuthKeys { get; }
     public DbSet<OTPRateLimit> OTPRateLimits { get; }
     public DbSet<CustomerFileReaction> CustomerFileReactions { get; }
+    public DbSet<LoginAuditLog> LoginAuditLogs { get; }
     public DbSet<StudioWorkDay> StudioWorkDays { get; }
     public DbSet<TrackDetail> TrackDetails { get; }
     public DbSet<Track> Tracks { get; }
+    public DbSet<Domain.Entities.Loyalty.LoyaltyAccount> LoyaltyAccounts { get; }
+    public DbSet<Domain.Entities.Loyalty.LoyaltyLedgerEntry> LoyaltyLedgerEntries { get; }
+    public DbSet<Domain.Entities.Loyalty.LoyaltyReferral> LoyaltyReferrals { get; }
+    public DbSet<Domain.Entities.Loyalty.LoyaltyCampaign> LoyaltyCampaigns { get; }
+    public DbSet<Domain.Entities.Loyalty.LoyaltySettings> LoyaltySettings { get; }
 
     
 

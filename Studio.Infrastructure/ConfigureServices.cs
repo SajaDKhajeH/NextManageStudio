@@ -32,6 +32,7 @@ public static class ConfigureServices
         services.AddMemoryCache();
         services.AddSingleton<ICurrentTenantService, TenantService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddScoped<IClientInfoAccessor, ClientInfoAccessor>();
         services.AddScoped<IExportService, ExcelExportService>();
         
         services.AddScoped<IFileUploader, FtpUploader>();

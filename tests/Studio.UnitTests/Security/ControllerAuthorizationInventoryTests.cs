@@ -16,7 +16,9 @@ public class ControllerAuthorizationInventoryTests
     [
         "Authentication.GenerateCaptcha",
         "Authentication.Login",
+        "Authentication.ResetPasswordByOTP",
         "Authentication.SendCustomerOTP",
+        "Authentication.SendResetPasswordOTP",
         "Authentication.ValidateCaptcha",
         "Authentication.VerifyOTP",
         "HealthCheck.Check",
