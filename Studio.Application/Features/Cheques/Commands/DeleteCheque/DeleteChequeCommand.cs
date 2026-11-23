@@ -4,7 +4,7 @@ using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Cheques.Commands.DeleteCheque;
 
-/// <summary>Soft-deletes a cheque registered by mistake. A cleared cheque has a payment behind it and cannot be deleted.</summary>
+/// <summary>Soft-deletes a cheque registered by mistake and, in the same save, reverses its payment (once) so the debt is restored. A cleared cheque cannot be deleted.</summary>
 public class DeleteChequeCommand : IRequest<Result>
 {
     public long ChequeId { get; set; }
@@ -26,15 +26,22 @@ public class DeleteChequeCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSer
     : IRequestHandler<DeleteChequeCommand, Result>
 {
     public Task<Result> Handle(DeleteChequeCommand request, CancellationToken ct)
-        => ChequeWrite.RunAsync(uow, tenantService.CurrentTenant.TenantId, request.ChequeId, request.ExpectedVersion, (cheque, _) =>
+        => ChequeWrite.RunAsync(uow, tenantService.CurrentTenant.TenantId, request.ChequeId, request.ExpectedVersion, async (cheque, tct) =>
         {
             if (!cheque.IsDeletable)
-                return Task.FromResult(Result.Invalid("چک وصول‌شده قابل حذف نیست؛ برای برگشت مبلغ از سند مالی استفاده کنید"));
+                return Result.Invalid("چک وصول‌شده قابل حذف نیست؛ برای برگشت مبلغ از سند مالی استفاده کنید");
+
+            // A pending cheque already reduced the debt; deleting it must cancel that payment (no-op when already reversed).
+            var reversed = await ChequePayments.ReversePaymentAsync(uow, cheque, request.Reason, tct);
+            if (!reversed.Success)
+                return reversed;
 
             cheque.Touch();
-            uow.ChequeHistories.Add(ChequeRules.History(cheque, ChequeHistoryActions.Delete, request.Reason,
-                [new ChequeChangeDto { Field = "deleted", OldValue = "false", NewValue = "true" }]));
-            uow.Cheques.Remove(cheque); // soft delete (interceptor) — history stays
-            return Task.FromResult(Result.Ok("چک حذف شد"));
+            var changes = new List<ChequeChangeDto> { new() { Field = "deleted", OldValue = "false", NewValue = "true" } };
+            if (reversed.Data != null)
+                changes.Add(new ChequeChangeDto { Field = "payment", OldValue = null, NewValue = "برگشت داده شد" });
+            uow.ChequeHistories.Add(ChequeRules.History(cheque, ChequeHistoryActions.Delete, request.Reason, changes));
+            uow.Cheques.Remove(cheque); // soft delete (interceptor) — history and both ledger rows stay
+            return Result.Ok("چک حذف شد");
         }, ct);
 }

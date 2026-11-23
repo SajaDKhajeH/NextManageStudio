@@ -4,9 +4,10 @@ using Studio.Domain.Entities.Projects;
 namespace Studio.Domain.Entities.Cheques;
 
 /// <summary>
-/// A cheque received from a customer (FE-HIGH-06). While <see cref="ChequeStatuses.Pending"/> it is <b>not</b> money
-/// received: no <see cref="Transaction"/> exists until it is cleared, so debts and invoice balances are unaffected.
-/// Clearing records exactly one payment (<see cref="ClearedTransactionId"/>) and is final.
+/// A cheque received from a customer (FE-HIGH-06). The customer's payment (<see cref="PaymentTransaction"/>) is recorded
+/// <b>when the cheque is received</b>, so the debt drops immediately. Clearing only changes the status. A bounced or
+/// returned cheque has that payment reversed exactly once by a counter-entry (<see cref="ReversalTransaction"/>);
+/// re-presenting a bounced cheque records a fresh payment. Invariant: a payment is active iff the status is Pending or Cleared.
 /// </summary>
 public class Cheque : BaseEntity
 {
@@ -28,7 +29,7 @@ public class Cheque : BaseEntity
     public string DueDate { get; set; }
     public string Description { get; set; }
 
-    /// <summary>When / where it was received (payment modal), used for the payment when it clears.</summary>
+    /// <summary>When / where it was received (payment modal); the date and account of its payment.</summary>
     public string ReceivedDate { get; set; }
     public string ReceivedTime { get; set; }
     public long? PayTypeId { get; set; }
@@ -48,8 +49,17 @@ public class Cheque : BaseEntity
     public string IdempotencyKey { get; set; }
 
     public string ClearedDate { get; private set; }
-    public long? ClearedTransactionId { get; private set; }
-    public Transaction ClearedTransaction { get; private set; }
+    /// <summary>The customer payment recorded at receipt (credit). Kept after a reversal as the audit link.</summary>
+    public long? PaymentTransactionId { get; private set; }
+    public Transaction PaymentTransaction { get; private set; }
+    /// <summary>The counter-entry that cancelled <see cref="PaymentTransaction"/> (bounced / returned). Set at most once per payment.</summary>
+    public long? ReversalTransactionId { get; private set; }
+    public Transaction ReversalTransaction { get; private set; }
+
+    public bool HasPayment => PaymentTransaction != null || PaymentTransactionId.HasValue;
+    public bool IsPaymentReversed => ReversalTransaction != null || ReversalTransactionId.HasValue;
+    /// <summary>A payment exists and has not been reversed — the cheque currently counts as money received.</summary>
+    public bool HasActivePayment => HasPayment && !IsPaymentReversed;
 
     public ICollection<ChequeHistory> History { get; set; } = new List<ChequeHistory>();
 
@@ -64,7 +74,7 @@ public class Cheque : BaseEntity
     /// <summary>Details can be corrected until the money is collected or the cheque handed back.</summary>
     public bool IsEditable => Status is ChequeStatuses.Pending or ChequeStatuses.Bounced;
 
-    /// <summary>A cleared cheque has a payment behind it; it is reversed through a normal entry, never deleted.</summary>
+    /// <summary>A cleared cheque has been collected; it is never deleted. A pending one is deleted together with a reversal of its payment.</summary>
     public bool IsDeletable => Status != ChequeStatuses.Cleared;
 
     public void Touch() => Version++;
@@ -79,16 +89,36 @@ public class Cheque : BaseEntity
         return true;
     }
 
-    /// <summary>Marks the cheque collected and links the payment recorded for it.</summary>
-    public bool TryClear(string clearedDate, long cashBankId, Transaction payment)
+    /// <summary>
+    /// Links the payment recorded for this cheque (at receipt, or when a bounced cheque is re-presented). Refused while
+    /// an unreversed payment already exists, so a retry can never record the money twice.
+    /// </summary>
+    public bool TryRecordPayment(Transaction payment)
     {
-        if (!AllowedNext(Status).Contains(ChequeStatuses.Cleared))
+        if (payment == null || HasActivePayment)
+            return false;
+        PaymentTransaction = payment;
+        ReversalTransaction = null;
+        return true;
+    }
+
+    /// <summary>Marks the cheque collected. Status only — the payment already exists, so no money moves.</summary>
+    public bool TryClear(string clearedDate)
+    {
+        if (!HasActivePayment || !AllowedNext(Status).Contains(ChequeStatuses.Cleared))
             return false;
         Status = ChequeStatuses.Cleared;
         ClearedDate = clearedDate;
-        CashBankId = cashBankId;
-        ClearedTransaction = payment;
         Version++;
+        return true;
+    }
+
+    /// <summary>Links the counter-entry that cancels the payment. Refused when there is no payment or it was already reversed.</summary>
+    public bool TryReversePayment(Transaction reversal)
+    {
+        if (reversal == null || !HasActivePayment)
+            return false;
+        ReversalTransaction = reversal;
         return true;
     }
 }

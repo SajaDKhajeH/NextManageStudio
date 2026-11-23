@@ -1,7 +1,12 @@
 using FluentValidation;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Transactions.Commands.CreatePayment;
+using Studio.Application.Features.Transactions.Events;
+using Studio.Domain.Entities;
 using Studio.Domain.Entities.Cheques;
 using Studio.Domain.Enums;
+using Studio.Domain.Events;
+using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Cheques.Commands.CreateChequeBatch;
 
@@ -17,8 +22,10 @@ public class ChequeItemModel
 }
 
 /// <summary>
-/// Payment modal → "cheque" pay type (<c>studio-cheque-v3.js</c>). Registers the cheques as <b>Pending</b>: no payment
-/// transaction is created, so the customer's debt is unchanged until a cheque is cleared on ManageCheque.aspx.
+/// Payment modal → "cheque" pay type (<c>studio-cheque-v3.js</c>). Registers the cheques as <b>Pending</b> and, in the same
+/// transaction, records each cheque's customer payment with <see cref="PaymentBuilder"/> (exactly like <c>Pay/Create</c>):
+/// it shows in the customer's payments immediately and reduces the debt. Clearing later only changes the status; a bounced
+/// or returned cheque reverses the payment once. One payment SMS is sent for the whole batch, after the commit.
 /// Resubmitting the same <see cref="IdempotencyKey"/> returns the first batch instead of registering it twice.
 /// </summary>
 public class CreateChequeBatchCommand : IRequest<Result<ChequeBatchDto>>
@@ -90,7 +97,11 @@ public class CreateChequeBatchCommandValidator : AbstractValidator<CreateChequeB
     }
 }
 
-public class CreateChequeBatchCommandHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService)
+public class CreateChequeBatchCommandHandler(
+    IStudioUnitOfWork uow,
+    ICurrentTenantService tenantService,
+    ICurrentUserService currentUserService,
+    IDomainEventDispatcher domainEventDispatcher)
     : IRequestHandler<CreateChequeBatchCommand, Result<ChequeBatchDto>>
 {
     public async Task<Result<ChequeBatchDto>> Handle(CreateChequeBatchCommand request, CancellationToken ct)
@@ -114,6 +125,7 @@ public class CreateChequeBatchCommandHandler(IStudioUnitOfWork uow, ICurrentTena
 
         var key = string.IsNullOrWhiteSpace(request.IdempotencyKey) ? null : request.IdempotencyKey.Trim();
         ChequeBatchDto batch = null;
+        List<Transaction> payments = [];
 
         var saved = await uow.ExecuteInTransactionAsync(async tct =>
         {
@@ -170,6 +182,17 @@ public class CreateChequeBatchCommandHandler(IStudioUnitOfWork uow, ICurrentTena
                 return cheque;
             }).ToList();
 
+            // The money is received now: one payment per cheque, built exactly like Pay/Create. Any failure rolls the batch back.
+            foreach (var cheque in cheques)
+            {
+                var built = await PaymentBuilder.BuildAsync(uow, currentUserService, tenantService,
+                    ChequePayments.BuildPaymentRequest(cheque, receivedDate, receivedTime, ChequePayments.ReceiptDescription(cheque, request.Desc)), tct);
+                if (!built.Success)
+                    return built;
+                cheque.TryRecordPayment(built.Data);
+                payments.Add(built.Data);
+            }
+
             uow.Cheques.AddRange(cheques);
             var result = await uow.SaveChangesAsync(tct);
             if (result.Success)
@@ -185,12 +208,33 @@ public class CreateChequeBatchCommandHandler(IStudioUnitOfWork uow, ICurrentTena
         }, ct);
 
         if (!saved.Success)
+        {
+            foreach (var payment in payments)
+                payment.ClearDomainEvents();
             return saved.Failed<ChequeBatchDto>();
+        }
+
+        await DispatchOneSmsAsync(payments, ct); // after commit only
 
         var ok = Result<ChequeBatchDto>.Ok(batch);
         ok.Message = batch.AlreadyRegistered
             ? "این چک‌ها قبلاً ثبت شده‌اند"
-            : "چک‌ها در وضعیت «در انتظار وصول» ثبت شدند";
+            : "چک‌ها در وضعیت «در انتظار وصول» ثبت شدند و پرداخت مشتری ثبت گردید";
         return ok;
+    }
+
+    /// <summary>One batch = one SMS: the first payment's event carries the batch total, the others are dropped.</summary>
+    private async Task DispatchOneSmsAsync(List<Transaction> payments, CancellationToken ct)
+    {
+        if (payments.Count == 0)
+            return;
+        var total = payments.Sum(x => x.BesPrice);
+        foreach (var payment in payments.Skip(1))
+            payment.ClearDomainEvents();
+        var first = payments[0];
+        foreach (var e in first.DomainEvents.OfType<CreateTransactionEvent>())
+            e.Price = total.ToFinanPrice();
+        await domainEventDispatcher.DispatchEventsAsync(first.DomainEvents, ct);
+        first.ClearDomainEvents();
     }
 }

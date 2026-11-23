@@ -28,9 +28,10 @@ public class DeletePaymentCommandHandler(IStudioUnitOfWork uow, ICurrentUserServ
         if (!rule.Success)
             return rule;
 
-        // FE-HIGH-06: a cleared cheque's payment stays — deleting it would leave the cheque "Cleared" with no money.
-        if (await uow.Cheques.AnyAsync(x => x.ClearedTransactionId == pay.Id, cancellationToken))
-            return Result.Conflict("این پرداخت حاصل وصول چک است و قابل حذف نیست؛ برای اصلاح، ردیف اصلاحی ثبت کنید");
+        // FE-HIGH-06: a cheque's payment and its reversal are ledger history — deleting either would leave the cheque
+        // (and the customer's debt) out of step. Correct through the cheque (status / delete), or with a counter-entry.
+        if (await uow.Cheques.IgnoreQueryFilters().AnyAsync(x => x.TenantId == pay.TenantId && (x.PaymentTransactionId == pay.Id || x.ReversalTransactionId == pay.Id), cancellationToken))
+            return Result.Conflict("این پرداخت مربوط به یک چک است و قابل حذف نیست؛ وضعیت یا حذف چک را از صفحه مدیریت چک‌ها انجام دهید");
 
         uow.Transactions.Remove(pay);
         return await uow.SaveChangesAsync(cancellationToken);

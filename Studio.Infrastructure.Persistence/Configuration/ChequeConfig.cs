@@ -34,12 +34,17 @@ public class ChequeConfig : IEntityTypeConfiguration<Cheque>
         entity.HasOne(x => x.PayType).WithMany().HasForeignKey(x => x.PayTypeId).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(x => x.CashBank).WithMany().HasForeignKey(x => x.CashBankId).OnDelete(DeleteBehavior.Restrict);
 
-        // A payment backs at most one cheque — enforced by the database.
-        entity.HasOne(x => x.ClearedTransaction).WithMany().HasForeignKey(x => x.ClearedTransactionId).OnDelete(DeleteBehavior.Restrict);
-        entity.HasIndex(x => x.ClearedTransactionId)
+        // A payment (and a reversal) backs at most one cheque — enforced by the database, so a retry cannot book twice.
+        entity.HasOne(x => x.PaymentTransaction).WithMany().HasForeignKey(x => x.PaymentTransactionId).OnDelete(DeleteBehavior.Restrict);
+        entity.HasIndex(x => x.PaymentTransactionId)
             .IsUnique()
-            .HasFilter("[ClearedTransactionId] IS NOT NULL")
-            .HasDatabaseName("UX_Cheque_ClearedTransactionId");
+            .HasFilter("[PaymentTransactionId] IS NOT NULL")
+            .HasDatabaseName("UX_Cheque_PaymentTransactionId");
+        entity.HasOne(x => x.ReversalTransaction).WithMany().HasForeignKey(x => x.ReversalTransactionId).OnDelete(DeleteBehavior.Restrict);
+        entity.HasIndex(x => x.ReversalTransactionId)
+            .IsUnique()
+            .HasFilter("[ReversalTransactionId] IS NOT NULL")
+            .HasDatabaseName("UX_Cheque_ReversalTransactionId");
 
         // Listing: tenant + due date / status; idempotent resubmits: tenant + key.
         entity.HasIndex(x => new { x.TenantId, x.Status, x.DueDate }).HasDatabaseName("IX_Cheque_Tenant_Status_DueDate");

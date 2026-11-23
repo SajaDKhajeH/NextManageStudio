@@ -4,14 +4,14 @@ using Studio.Application.Features.Transactions.Commands.CreatePayment;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Cheques;
 using Studio.Domain.Enums;
-using Studio.Domain.Events;
 
 namespace Studio.Application.Features.Cheques.Commands.ChangeChequeStatus;
 
 /// <summary>
-/// Moves a cheque through its lifecycle (<see cref="Cheque.AllowedNext"/>). Clearing records the payment — built by
-/// <see cref="PaymentBuilder"/> exactly like <c>Pay/Create</c> — in the same save as the status change, and the payment
-/// SMS is sent only after that commit. Cleared and Returned are final.
+/// Moves a cheque through its lifecycle (<see cref="Cheque.AllowedNext"/>). The payment already exists since the cheque was
+/// received (<c>CreateChequeBatch</c>), so <b>Cleared</b> only changes the status. <b>Bounced / Returned</b> reverse that payment
+/// once (<see cref="ChequePayments.ReversePaymentAsync"/>) in the same save; re-presenting a bounced cheque (→ Pending)
+/// records a fresh payment (no SMS). Cleared and Returned are final.
 /// </summary>
 public class ChangeChequeStatusCommand : IRequest<Result>
 {
@@ -21,7 +21,7 @@ public class ChangeChequeStatusCommand : IRequest<Result>
     public string Note { get; set; }
     /// <summary>Required when <see cref="NewStatus"/> is Cleared.</summary>
     public string ClearedDate { get; set; }
-    /// <summary>Account the money arrived in; required when Cleared.</summary>
+    /// <summary>Obsolete: the payment's account is fixed when the cheque is received; clearing ignores this value (kept so older clients still bind).</summary>
     public long? CashBankId { get; set; }
 }
 
@@ -38,7 +38,6 @@ public class ChangeChequeStatusCommandValidator : AbstractValidator<ChangeCheque
         {
             RuleFor(x => x.ClearedDate)
                 .Must(d => ChequeRules.NormalizeDate(d) != null).WithMessage("تاریخ وصول معتبر نیست");
-            RuleFor(x => x.CashBankId).NotNull().WithMessage("حساب مقصد وصول را مشخص کنید");
         });
     }
 }
@@ -46,14 +45,12 @@ public class ChangeChequeStatusCommandValidator : AbstractValidator<ChangeCheque
 public class ChangeChequeStatusCommandHandler(
     IStudioUnitOfWork uow,
     ICurrentTenantService tenantService,
-    ICurrentUserService currentUserService,
-    IDomainEventDispatcher domainEventDispatcher)
+    ICurrentUserService currentUserService)
     : IRequestHandler<ChangeChequeStatusCommand, Result>
 {
     public async Task<Result> Handle(ChangeChequeStatusCommand request, CancellationToken ct)
     {
         ChequeRules.TryParseStatus(request.NewStatus, out var next);
-        Transaction payment = null;
 
         var result = await ChequeWrite.RunAsync(uow, tenantService.CurrentTenant.TenantId, request.ChequeId, request.ExpectedVersion,
             async (cheque, tct) =>
@@ -68,54 +65,51 @@ public class ChangeChequeStatusCommandHandler(
                         ? "وضعیت این چک نهایی است و قابل تغییر نیست"
                         : "این تغییر وضعیت مجاز نیست");
 
+                var changes = new List<ChequeChangeDto>();
                 if (next == ChequeStatuses.Cleared)
                 {
-                    if (!await uow.Items.AnyAsync(x => x.Id == request.CashBankId, tct))
-                        return Result.Invalid("حساب مقصد وصول یافت نشد");
-
+                    // Status only: the customer's payment was recorded when the cheque was received.
                     var clearedDate = ChequeRules.NormalizeDate(request.ClearedDate);
-                    var built = await PaymentBuilder.BuildAsync(uow, currentUserService, tenantService, new CreatePaymentCommand
-                    {
-                        FamilyId = cheque.FamilyId,
-                        ProjectId = cheque.ProjectId,
-                        InvoiceId = cheque.InvoiceId,
-                        ScheduleId = cheque.ScheduleId,
-                        CashBankId = request.CashBankId,
-                        PayTypeId = cheque.PayTypeId ?? 0,
-                        Price = cheque.Amount,
-                        Date = clearedDate,
-                        Time = DateTime.Now.ToString("HH:mm"),
-                        TrackingCode = cheque.CheckNumber,
-                        Desc = $"وصول چک {cheque.CheckNumber} ({cheque.BankName})"
-                               + (string.IsNullOrWhiteSpace(cheque.Description) ? "" : " - " + cheque.Description),
-                        ShortUrlPaymentType = cheque.PaymentPurpose
-                    }, tct);
+                    if (!cheque.TryClear(clearedDate))
+                        return Result.Conflict("پرداخت فعالی برای این چک ثبت نشده است؛ وصول ممکن نیست");
+                }
+                else if (next == ChequeStatuses.Pending)
+                {
+                    // Re-presented after a bounce: the money counts again, so record a fresh payment (once).
+                    var built = await PaymentBuilder.BuildAsync(uow, currentUserService, tenantService,
+                        ChequePayments.BuildPaymentRequest(cheque, ChequeRules.Today(), DateTime.Now.ToString("HH:mm"),
+                            ChequePayments.ReceiptDescription(cheque, "ارائه مجدد")), tct);
                     if (!built.Success)
                         return built;
-
-                    payment = built.Data;
-                    cheque.TryClear(clearedDate, request.CashBankId.Value, payment);
+                    built.Data.ClearDomainEvents(); // the customer was already told about this cheque
+                    if (!cheque.TryRecordPayment(built.Data))
+                        return Result.Conflict("پرداخت این چک قبلاً ثبت شده است");
+                    cheque.TryChangeStatus(next);
+                    changes.Add(new ChequeChangeDto { Field = "payment", OldValue = null, NewValue = "ثبت شد" });
                 }
                 else
                 {
+                    // Bounced / Returned: cancel the payment exactly once (a no-op when it was already reversed by the bounce).
+                    var reversed = await ChequePayments.ReversePaymentAsync(uow, cheque, request.Note, tct);
+                    if (!reversed.Success)
+                        return reversed;
                     cheque.TryChangeStatus(next);
+                    if (reversed.Data != null)
+                        changes.Add(new ChequeChangeDto { Field = "payment", OldValue = null, NewValue = "برگشت داده شد" });
                 }
 
-                var changes = ChequeRules.Diff(before, ChequeRules.Snapshot(cheque));
+                changes.InsertRange(0, ChequeRules.Diff(before, ChequeRules.Snapshot(cheque)));
                 if (next == ChequeStatuses.Cleared)
                     changes.Add(new ChequeChangeDto { Field = "clearedDate", OldValue = null, NewValue = cheque.ClearedDate });
                 uow.ChequeHistories.Add(ChequeRules.History(cheque, ChequeHistoryActions.StatusChange, request.Note, changes));
-                return Result.Ok(next == ChequeStatuses.Cleared
-                    ? "چک وصول شد و پرداخت مشتری ثبت گردید"
-                    : "وضعیت چک تغییر کرد");
+                return Result.Ok(next switch
+                {
+                    ChequeStatuses.Cleared => "چک وصول شد",
+                    ChequeStatuses.Pending => "چک مجدداً در انتظار وصول قرار گرفت و پرداخت آن ثبت شد",
+                    _ => "وضعیت چک تغییر کرد و پرداخت مشتری برگشت داده شد"
+                });
             }, ct);
 
-        if (payment != null)
-        {
-            if (result.Success)
-                await domainEventDispatcher.DispatchEventsAsync(payment.DomainEvents, ct); // after commit only
-            payment.ClearDomainEvents();
-        }
         return result;
     }
 }

@@ -29,7 +29,7 @@ public class GetPaymentsReportQueryHandler(IStudioUnitOfWork uow)
         PayRegards[] receipts = [PayRegards.CustomerPay, PayRegards.ScheduleDeposit]; // same set as the payments list
 
         var payments = uow.Transactions.AsNoTracking()
-            .Where(t => receipts.Contains(t.PayRegard) && t.BesPrice > 0)
+            .Where(t => receipts.Contains(t.PayRegard) && t.BesPrice != 0) // a cheque reversal is a negative credit: totals net out
             .Where(t => t.Date.CompareTo(from) >= 0 && t.Date.CompareTo(to) <= 0);
         if (request.PayTypeId.HasValue)
         {

@@ -19,6 +19,16 @@ public class GetScheduleDepositStateQueryHandler(IStudioUnitOfWork uow)
                 Amount = x.BesPrice
             }).FirstOrDefaultAsync(ct);
 
+        // A deposit paid by a cheque that later bounced is reversed by a negative credit: no net deposit means unpaid.
+        if (transaction != null)
+        {
+            var netDeposit = await uow.Transactions
+                .Where(x => x.PayRegard == PayRegards.ScheduleDeposit && x.ScheduleId == request.Id)
+                .SumAsync(x => x.BesPrice, ct);
+            if (netDeposit <= 0)
+                transaction = null;
+        }
+
         string reminderNotifText;
         string cancelNotifText;
 
