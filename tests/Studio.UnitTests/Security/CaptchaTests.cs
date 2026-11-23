@@ -42,8 +42,8 @@ public class CaptchaTests
 
         var uri = new GdiCaptchaImageRenderer().RenderDataUri("482915");
 
-        Assert.StartsWith("data:image/jpg;base64,", uri);
-        var bytes = Convert.FromBase64String(uri["data:image/jpg;base64,".Length..]);
+        Assert.StartsWith("data:image/jpeg;base64,", uri);
+        var bytes = Convert.FromBase64String(uri["data:image/jpeg;base64,".Length..]);
         Assert.True(bytes.Length > 200);
         Assert.Equal(new byte[] { 0xFF, 0xD8 }, bytes[..2]); // JPEG magic
     }
