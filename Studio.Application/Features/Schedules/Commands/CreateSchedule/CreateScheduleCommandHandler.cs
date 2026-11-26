@@ -41,7 +41,10 @@ public class CreateScheduleCommandHandler(
         {
             var requestStart = time.Value;
             var requestEnd = requestStart.Add(TimeSpan.FromMinutes(request.Duration));
-
+            if (((int)requestEnd.TotalDays) > 0)
+            {
+                return Result<long>.Invalid("امکان ثبت نوبتی که پایان آن در روز جاری نباشد، وجود ندارد");
+            }
             var isReserved = await uow.Schedules.IsSlotTakenAsync(persianDate.Date, requestStart, requestEnd, request.HallId, ct);
             if (isReserved)
             {

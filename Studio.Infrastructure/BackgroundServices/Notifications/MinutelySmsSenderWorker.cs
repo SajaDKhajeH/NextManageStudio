@@ -34,7 +34,7 @@ public sealed class MinutelySmsSenderWorker(
 //#if DEBUG
 //        return;
 //#endif
-        var delay = TimeSpan.FromSeconds(59);
+        var delay = TimeSpan.FromSeconds(5);
 
         while (!ct.IsCancellationRequested)
         {
@@ -42,11 +42,11 @@ public sealed class MinutelySmsSenderWorker(
             {
                 await Task.Delay(delay, ct);
 
-                if (!NotificationConfig.IsValidTimeForSendNotification())
-                {
-                    await Task.Delay(delay, ct);
-                    continue;
-                }
+                //if (!NotificationConfig.IsValidTimeForSendNotification())
+                //{
+                //    await Task.Delay(delay, ct);
+                //    continue;
+                //}
 
 
                 await using var instanceLock = await WorkerInstanceLock.TryAcquireAsync(_sp, "minutely-sms", _logger, ct);
