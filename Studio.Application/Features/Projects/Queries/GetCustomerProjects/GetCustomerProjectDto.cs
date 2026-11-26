@@ -7,7 +7,7 @@ public class GetCustomerProjectDto
     public string StatusTitle { get; set; }
     public string StatusColor { get; set; }
     public string DeliverDate { get; set; }
-    public List<GetCustomerFileDto> Pictures { get; set; }
+    public List<GetCustomerFileDto> Pictures { get; set; } = new();
 }
 public class GetCustomerFileDto
 {
@@ -17,4 +17,5 @@ public class GetCustomerFileDto
     public bool HasFeedback { get; set; }
     public bool IsApproved { get; set; }
     public string RejectionReason { get; set; }
+    public string Codes { get; set; }
 }

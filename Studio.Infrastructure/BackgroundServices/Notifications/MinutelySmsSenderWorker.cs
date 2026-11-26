@@ -31,9 +31,9 @@ public sealed class MinutelySmsSenderWorker(
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-#if DEBUG
-        return;
-#endif
+//#if DEBUG
+//        return;
+//#endif
         var delay = TimeSpan.FromSeconds(59);
 
         while (!ct.IsCancellationRequested)

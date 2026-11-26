@@ -30,13 +30,6 @@ public class GetCustomerProjectsQueryHandler(
             DebitPrice = family.Transactions.Sum(x => x.BedPrice - x.BesPrice)
         };
         panelInfo.DebitPrice = Math.Max(0, panelInfo.DebitPrice);
-        var isSettled = panelInfo.DebitPrice == 0;
-        if (!isSettled && family.RequireSettlementForMediaApproval)
-        {
-            return Result<CustomerPanelViewModel>.Ok(panelInfo);
-        }
-
-
         string baseUrl = await settingRepo.GetBaseUrlAsync(ct);
 
         var projects = await uow.Projects
@@ -49,21 +42,42 @@ public class GetCustomerProjectsQueryHandler(
                  DeliverDate = "-",//TODO: javad fekr kone bege chikar konim
                  StatusTitle = x.Status == null ? "" : x.Status.Title,
                  StatusColor = x.Status.Color,
-                 //Pictures = x.ProjectFiles
-                 //   //.Where(f => f.File != null && f.File.IsUploaded && f.ProjectFileType == Domain.Enums.ProjectFileTypes.Picture)
-                 //   .Where(f => f.WorkerFile != null && f.WorkerFile.IsUploaded && f.ProjectFileType == Domain.Enums.ProjectFileTypes.Picture)
-                 //   .Select(x => new GetCustomerFileDto
-                 //   {
-                 //       Id = x.Id,
-                 //       Title = x.Title,
-                 //       Url = (x.WorkerFile != null && x.WorkerFile.IsUploaded && !string.IsNullOrEmpty(baseUrl)) ? $"{baseUrl}{x.WorkerFile.Path}" : "",
-                 //       //DesignerFileTitle = (x.WorkerFile != null && x.WorkerFile.IsUploaded) ? x.WorkerFile.Title : ""
-                 //       //Url = (x.File != null && x.File.IsUploaded && !string.IsNullOrEmpty(baseUrl)) ? $"{baseUrl}{x.File.Path}" : "",
-                 //       //FileTitle = (x.File != null && x.File.IsUploaded) ? x.File.Title : "",
-                 //       //DesignerFile = (x.WorkerFile != null && x.WorkerFile.IsUploaded && !string.IsNullOrEmpty(baseUrl)) ? $"{baseUrl}{x.WorkerFile.Path}" : "",
-                 //       //DesignerFileTitle = (x.WorkerFile != null && x.WorkerFile.IsUploaded) ? x.WorkerFile.Title : ""
-                 //   }).ToList()
              }).ToListAsync(ct);
+
+        // Customer visibility is independent of the approval debt gate: customers may review their gallery,
+        // while SaveCustomerReactions enforces the gate server-side before accepting any decision.
+        var projectIds = projects.Select(x => x.Id).ToList();
+        if (projectIds.Count > 0)
+        {
+            var photos = await uow.ProjectPhotos.AsNoTracking()
+                .Where(photo => projectIds.Contains(photo.ProjectTime.ProjectId)
+                                && photo.ProjectTime.PhotosActive
+                                && photo.SheetUrl != null && photo.SheetUrl != "")
+                .Select(photo => new
+                {
+                    ProjectId = photo.ProjectTime.ProjectId,
+                    Photo = new GetCustomerFileDto
+                    {
+                        Id = photo.Id,
+                        Title = photo.Codes == null ? "" : string.Join(",", photo.Codes),
+                        Codes = photo.Codes == null ? "" : string.Join(",", photo.Codes),
+                        Url = photo.SheetUrl.StartsWith("http") ? photo.SheetUrl : baseUrl + photo.SheetUrl,
+                        HasFeedback = uow.CustomerFileReactions.Any(reaction => reaction.ProjectId == photo.ProjectTime.ProjectId
+                            && reaction.ProjectPhotoId == photo.Id && reaction.CustomerId == customerId && !reaction.Deleted),
+                        IsApproved = uow.CustomerFileReactions.Where(reaction => reaction.ProjectId == photo.ProjectTime.ProjectId
+                                && reaction.ProjectPhotoId == photo.Id && reaction.CustomerId == customerId && !reaction.Deleted)
+                            .OrderByDescending(reaction => reaction.ReactionTime).Select(reaction => (bool?)reaction.IsApproved).FirstOrDefault() ?? false,
+                        RejectionReason = uow.CustomerFileReactions.Where(reaction => reaction.ProjectId == photo.ProjectTime.ProjectId
+                                && reaction.ProjectPhotoId == photo.Id && reaction.CustomerId == customerId && !reaction.Deleted)
+                            .OrderByDescending(reaction => reaction.ReactionTime).Select(reaction => reaction.RejectionReason).FirstOrDefault()
+                    }
+                }).ToListAsync(ct);
+
+            var photosByProject = photos.GroupBy(x => x.ProjectId).ToDictionary(x => x.Key, x => x.Select(y => y.Photo).ToList());
+            foreach (var project in projects)
+                if (photosByProject.TryGetValue(project.Id, out var projectPhotos))
+                    project.Pictures = projectPhotos;
+        }
 
         panelInfo.Projects = projects;
         return Result<CustomerPanelViewModel>.Ok(panelInfo);
