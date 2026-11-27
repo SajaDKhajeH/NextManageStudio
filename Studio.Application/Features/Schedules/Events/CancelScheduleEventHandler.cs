@@ -1,5 +1,4 @@
 ﻿using Studio.Application.Common.Interfaces;
-using Studio.Domain.Entities;
 using Studio.Domain.NotifyHelper;
 
 namespace Studio.Application.Features.Schedules.Events;
@@ -21,16 +20,6 @@ internal class CancelScheduleEventHandler : INotificationHandler<CancelScheduleE
     {
         if (notification.CancelReasonId == null)
             return;
-
-        var reminderNotif = await _uow.NotificationSchedules
-            .Where(x => x.EntityName == nameof(Schedule) && x.EntityId == notification.ScheduleId)
-            .SingleOrDefaultAsync(ct);
-
-        if (reminderNotif != null)
-        {
-            _uow.NotificationSchedules.Remove(reminderNotif);
-            await _uow.SaveChangesAsync(ct);
-        }
 
         var scheduleCancelReasonNotif = await _uow.Items
             .Include(x => x.NotificationTemplate)

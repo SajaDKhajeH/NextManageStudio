@@ -1,78 +1,47 @@
-﻿using Studio.Domain.Entities;
+﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Schedules.Notifications;
+using Studio.Domain.Entities;
+using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Schedules.Commands.DeleteSchedule;
 
-public class DeleteScheduleCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<DeleteScheduleCommand, Result<DeleteCommandDto>>
+public class DeleteScheduleCommandHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService,
+    ICurrentUserService currentUserService, IScheduleNotifications appointmentNotifications) : IRequestHandler<DeleteScheduleCommand, Result<DeleteCommandDto>>
 {
     public async Task<Result<DeleteCommandDto>> Handle(DeleteScheduleCommand request, CancellationToken ct)
     {
-        var schedule = await uow.Schedules.FindAsync(request.Id, ct);
-
-        if (schedule == null)
+        var operationId = Guid.NewGuid();
+        return await uow.ExecuteInTransactionAsync(async txCt =>
         {
-            return Result<DeleteCommandDto>.Failed("Schedule not found.");
-        }
-        bool sendSmsCancel = false;
-        //if (request.IsConfirmedSendNotif == null)
-        //{
-        //    bool sendSmsAfterCancel = await uow.NotificationTemplates.AnyAsync(x => x.Key == CancelSchedule.CancelScheduleKey && x.Active);
-        //    if (sendSmsAfterCancel)
-        //    {
-        //        return Result<DeleteCommandDto>.Ok(new DeleteCommandDto(IsConfirmationNeeded: true));
-        //    }
-        //}
-        sendSmsCancel = request.IsConfirmedSendNotif ?? false;
+            await uow.AcquireExclusiveLockAsync(ScheduleNotificationLock.For(tenantService.CurrentTenant.TenantId), txCt);
+            var schedule = await uow.Schedules.FirstOrDefaultAsync(x => x.Id == request.Id, txCt);
+            if (schedule == null)
+                return Result<DeleteCommandDto>.Failed("Schedule not found.");
 
-        uow.Schedules.Remove(schedule);
+            var before = await appointmentNotifications.CaptureSchedulesAsync([schedule.Id], txCt);
+            uow.Schedules.Remove(schedule);
 
-        //if (sendSmsCancel)
-        //{
-        //    var notifySetting = await uow.NotificationTemplates.SingleAsync(x => x.Key == CancelSchedule.CancelScheduleKey);
-        //    var family = await uow.Families
-        //        .Where(x => x.Id == schedule.FamilyId)
-        //        .Select(x => new
-        //        {
-        //            x.FatherId,
-        //            x.MotherId,
-        //            x.Title
-        //        }).SingleAsync();
+            var reminderNotifs = await uow.NotificationSchedules
+                .Where(x => x.EntityName == nameof(Schedule) && x.EntityId == request.Id
+                    && x.Template.Key == NotificationTemplateKeys.ScheduleReminder
+                    && x.SentAt == null && !x.Canceled)
+                .ToListAsync(txCt);
+            foreach (var reminder in reminderNotifs)
+            {
+                reminder.Canceled = true;
+                reminder.CanceledById = currentUserService.UserId;
+                reminder.CanceledTime = DateTime.UtcNow;
+            }
 
-        //    var text = CancelSchedule.GenerateText(notifySetting.TemplateText,
-        //                family.Title,
-        //                schedule.Date,
-        //                schedule.Time.ToTime());
-        //    var notification = new Notification
-        //    {
-        //        Text = text,
-        //        SentAt = DateTime.Now,
-        //        IsSms = true,
-        //        IsEmail = false
-        //    };
-
-        //    if (notifySetting.SendToFather && family.FatherId.HasValue)
-        //    {
-        //        var fatherNotif = notification.Clone();
-        //        fatherNotif.PersonId = family.FatherId.Value;
-        //        uow.Notifications.Add(fatherNotif);
-        //    }
-        //    if (notifySetting.SendToMother && family.MotherId.HasValue)
-        //    {
-        //        var motherNotif = notification.Clone();
-        //        motherNotif.PersonId = family.MotherId.Value;
-        //        uow.Notifications.Add(motherNotif);
-        //    }
-        //}
-
-        var reminderNotif = await uow.NotificationSchedules
-            .Where(x => x.EntityName == nameof(Schedule) && x.EntityId == request.Id)
-            .SingleOrDefaultAsync(ct);
-
-        if (reminderNotif != null)
-        {
-            uow.NotificationSchedules.Remove(reminderNotif);
-        }
-
-        var result = await uow.SaveChangesAsync(ct);
-        return Result<DeleteCommandDto>.Ok(new DeleteCommandDto(IsConfirmationNeeded: false));
+            var saved = await uow.SaveChangesAsync(txCt);
+            if (!saved.Success)
+                return saved.Failed<DeleteCommandDto>();
+            var after = await appointmentNotifications.CaptureSchedulesAsync([schedule.Id], txCt);
+            await appointmentNotifications.StageAsync(before, after, operationId, txCt);
+            saved = await uow.SaveChangesAsync(txCt);
+            return saved.Success
+                ? Result<DeleteCommandDto>.Ok(new DeleteCommandDto(IsConfirmationNeeded: false))
+                : saved.Failed<DeleteCommandDto>();
+        }, ct);
     }
 }

@@ -3,7 +3,8 @@ using Studio.Domain.Entities;
 namespace Studio.Application.Features.NotificationTemplates;
 
 /// <summary>
-/// Template keys that can be customized per project type (text, recipients, on/off).
+/// Schedule SMS keys customized by Schedule.PhotoTopicId (text, recipients, on/off).
+/// The settings API/table retain their legacy ProjectTypeId naming for the same Item id.
 /// </summary>
 public static class PerProjectTypeTemplateKeys
 {
@@ -23,34 +24,14 @@ public static class PerProjectTypeTemplateKeys
 
 public static class NotificationTemplateResolvers
 {
-    /// <summary>
-    /// Project types of a schedule/project (a schedule may not have a project yet).
-    /// </summary>
-    public static async Task<List<long>> GetProjectTypeIdsAsync(
-        this IStudioUnitOfWork uow,
-        long? scheduleId,
-        long? projectId,
-        CancellationToken ct)
+    /// <summary>Schedule SMS overrides use only PhotoTopicId, including bookings with no project.</summary>
+    public static async Task<NotificationTemplate> ResolveScheduleNotificationTemplateAsync(
+        this IStudioUnitOfWork uow, string key, long scheduleId, bool onlyActive, CancellationToken ct)
     {
-        if (projectId is > 0)
-        {
-            return await uow.ProjectProjectTypes
-                .AsNoTracking()
-                .Where(x => x.ProjectId == projectId.Value)
-                .Select(x => x.ProjectTypeId)
-                .ToListAsync(ct);
-        }
-
-        if (scheduleId is > 0)
-        {
-            return await uow.Schedules
-                .AsNoTracking()
-                .Where(x => x.Id == scheduleId.Value && x.ProjectId != null)
-                .SelectMany(x => x.Project.ProjectProjectTypes.Select(t => t.ProjectTypeId))
-                .ToListAsync(ct);
-        }
-
-        return [];
+        var photoTopicId = await uow.Schedules.AsNoTracking().Where(x => x.Id == scheduleId)
+            .Select(x => (long?)x.PhotoTopicId).SingleOrDefaultAsync(ct);
+        return photoTopicId == null ? null : await uow.ResolveNotificationTemplateAsync(
+            key, [photoTopicId.Value], onlyActive, ct);
     }
 
     /// <summary>
@@ -103,6 +84,38 @@ public static class NotificationTemplateResolvers
         var custom = await FindOverrideAsync(uow, untrackedTemplate.Key, projectTypeIds, ct);
         if (custom is not null)
             ApplyOverride(untrackedTemplate, custom);
+    }
+
+    /// <summary>Resolves a batch of schedules with two queries; each uses exactly its own PhotoTopicId.</summary>
+    public static async Task<Dictionary<long, Dictionary<string, NotificationTemplate>>> ResolveScheduleNotificationTemplatesAsync(
+        this IStudioUnitOfWork uow, IReadOnlyCollection<string> keys,
+        IReadOnlyDictionary<long, long> schedulePhotoTopics, CancellationToken ct)
+    {
+        var globals = await uow.NotificationTemplates.AsNoTracking().Where(x => keys.Contains(x.Key))
+            .OrderBy(x => x.Priority).ThenBy(x => x.Id).ToListAsync(ct);
+        var typeIds = schedulePhotoTopics.Values.Distinct().ToArray();
+        var overrides = await uow.ProjectTypeNotificationTemplates.AsNoTracking()
+            .Where(x => keys.Contains(x.Key) && typeIds.Contains(x.ProjectTypeId))
+            .OrderBy(x => x.ProjectType.Priority).ThenBy(x => x.Id).ToListAsync(ct);
+        var result = new Dictionary<long, Dictionary<string, NotificationTemplate>>();
+        foreach (var schedule in schedulePhotoTopics)
+        {
+            var templates = new Dictionary<string, NotificationTemplate>();
+            foreach (var key in keys)
+            {
+                var global = globals.FirstOrDefault(x => x.Key == key);
+                if (global == null)
+                    continue; // a schedule needs a real global TemplateId (the existing FK)
+                var effective = Clone(global);
+                var custom = overrides.FirstOrDefault(x => x.Key == key && x.ProjectTypeId == schedule.Value);
+                if (custom != null)
+                    ApplyOverride(effective, custom);
+                if (effective.Active)
+                    templates.Add(key, effective);
+            }
+            result.Add(schedule.Key, templates);
+        }
+        return result;
     }
 
     private static async Task<ProjectTypeNotificationTemplate> FindOverrideAsync(

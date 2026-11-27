@@ -1702,6 +1702,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<Guid?>("OperationId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<long?>("PersonId")
                         .HasColumnType("bigint");
 
@@ -1726,6 +1729,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedById");
 
                     b.HasIndex("TemplateId");
+
+                    b.HasIndex("TenantId", "OperationId", "EntityName", "EntityId", "TemplateId")
+                        .IsUnique()
+                        .HasFilter("[OperationId] IS NOT NULL");
 
                     b.ToTable("NotificationSchedule", "base");
                 });

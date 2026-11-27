@@ -4,6 +4,7 @@ using Studio.Application.Features.Transactions.Commands.CreatePayment;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Cheques;
 using Studio.Domain.Enums;
+using Studio.Application.Features.Schedules.Notifications;
 
 namespace Studio.Application.Features.Cheques.Commands.ChangeChequeStatus;
 
@@ -45,13 +46,24 @@ public class ChangeChequeStatusCommandValidator : AbstractValidator<ChangeCheque
 public class ChangeChequeStatusCommandHandler(
     IStudioUnitOfWork uow,
     ICurrentTenantService tenantService,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+    IScheduleNotifications appointmentNotifications)
     : IRequestHandler<ChangeChequeStatusCommand, Result>
 {
     public async Task<Result> Handle(ChangeChequeStatusCommand request, CancellationToken ct)
     {
         ChequeRules.TryParseStatus(request.NewStatus, out var next);
 
+        var operationId = Guid.NewGuid();
+        return await uow.ExecuteInTransactionAsync(txCt => ChangeAsync(request, next, operationId, txCt), ct);
+    }
+
+    private async Task<Result> ChangeAsync(ChangeChequeStatusCommand request, ChequeStatuses next, Guid operationId, CancellationToken txCt)
+    {
+        await uow.AcquireExclusiveLockAsync(ScheduleNotificationLock.For(tenantService.CurrentTenant.TenantId), txCt);
+        var scheduleIds = await uow.Cheques.Where(x => x.Id == request.ChequeId && x.ScheduleId != null)
+            .Select(x => x.ScheduleId.Value).ToArrayAsync(txCt);
+        var before = await appointmentNotifications.CaptureSchedulesAsync(scheduleIds, txCt);
         var result = await ChequeWrite.RunAsync(uow, tenantService.CurrentTenant.TenantId, request.ChequeId, request.ExpectedVersion,
             async (cheque, tct) =>
             {
@@ -108,8 +120,13 @@ public class ChangeChequeStatusCommandHandler(
                     ChequeStatuses.Pending => "چک مجدداً در انتظار وصول قرار گرفت و پرداخت آن ثبت شد",
                     _ => "وضعیت چک تغییر کرد و پرداخت مشتری برگشت داده شد"
                 });
-            }, ct);
+            }, txCt);
 
-        return result;
+        if (!result.Success)
+            return result;
+        var after = await appointmentNotifications.CaptureSchedulesAsync(scheduleIds, txCt);
+        await appointmentNotifications.StageAsync(before, after, operationId, txCt);
+        var saved = await uow.SaveChangesAsync(txCt);
+        return saved.Success ? result : saved;
     }
 }

@@ -6,6 +6,7 @@ using Studio.Domain.Entities;
 using Studio.Domain.Entities.Cheques;
 using Studio.Domain.Enums;
 using Studio.Domain.Events;
+using Studio.Application.Features.Schedules.Notifications;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Cheques.Commands.CreateChequeBatch;
@@ -101,7 +102,8 @@ public class CreateChequeBatchCommandHandler(
     IStudioUnitOfWork uow,
     ICurrentTenantService tenantService,
     ICurrentUserService currentUserService,
-    IDomainEventDispatcher domainEventDispatcher)
+    IDomainEventDispatcher domainEventDispatcher,
+    IScheduleNotifications appointmentNotifications)
     : IRequestHandler<CreateChequeBatchCommand, Result<ChequeBatchDto>>
 {
     public async Task<Result<ChequeBatchDto>> Handle(CreateChequeBatchCommand request, CancellationToken ct)
@@ -127,8 +129,10 @@ public class CreateChequeBatchCommandHandler(
         ChequeBatchDto batch = null;
         List<Transaction> payments = [];
 
+        var operationId = Guid.NewGuid();
         var saved = await uow.ExecuteInTransactionAsync(async tct =>
         {
+            await uow.AcquireExclusiveLockAsync(ScheduleNotificationLock.For(tenantId), tct);
             if (key != null)
             {
                 // Serialize resubmits of one key; a retry after a lost response gets the original batch back.
@@ -151,6 +155,8 @@ public class CreateChequeBatchCommandHandler(
                 }
             }
 
+            long[] scheduleIds = request.ScheduleId is > 0 ? [request.ScheduleId.Value] : [];
+            var before = await appointmentNotifications.CaptureSchedulesAsync(scheduleIds, tct);
             var batchId = Guid.NewGuid();
             var cheques = request.Checks.Select(c =>
             {
@@ -204,7 +210,11 @@ public class CreateChequeBatchCommandHandler(
                     Total = cheques.Sum(x => x.Amount)
                 };
             }
-            return result;
+            if (!result.Success)
+                return result;
+            var after = await appointmentNotifications.CaptureSchedulesAsync(scheduleIds, tct);
+            await appointmentNotifications.StageAsync(before, after, operationId, tct);
+            return await uow.SaveChangesAsync(tct);
         }, ct);
 
         if (!saved.Success)

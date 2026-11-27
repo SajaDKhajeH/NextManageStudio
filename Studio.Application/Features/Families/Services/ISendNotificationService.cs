@@ -12,5 +12,7 @@ public interface ISendNotificationService
         decimal price,
         long? typeEntityId,
         ShortUrlPaymentInfo shortUrlPaymentInfo,
-        CancellationToken ct);
+        CancellationToken ct,
+        long? queueTemplateId = null,
+        Guid? operationId = null);
 }

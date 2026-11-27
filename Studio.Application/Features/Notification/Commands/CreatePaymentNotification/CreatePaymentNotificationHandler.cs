@@ -3,6 +3,7 @@ using Studio.Application.Dtos;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Application.Features.Families.Services;
 using Studio.Application.Features.NotificationTemplates;
+using Studio.Application.Features.Schedules.Notifications;
 using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
 using Studio.Domain.Entities;
@@ -27,17 +28,45 @@ public class CreatePaymentNotificationHandler(
         CancellationToken ct)
     {
         var scheduleId = request.ScheduleId ?? 0;
-        if (request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
+        var isScheduleDeposit = request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit;
+        var projectId = request.ProjectId ?? 0;
+        var familyId = request.FamilyId ?? 0;
+        long schedulePhotoTopicId = 0;
+        NotificationTemplate schedulePayTemplate = null;
+        if (isScheduleDeposit)
         {
-            if (scheduleId == 0)
+            if (scheduleId <= 0)
             {
                 return Result<List<Result>>.Failed("شناسه نوبت ارسال نشده!");
             }
 
-        }
-        var projectId = request.ProjectId ?? 0;
+            var schedule = await uow.Schedules.AsNoTracking()
+                .Where(x => x.Id == scheduleId)
+                .Select(x => new { x.FamilyId, x.PhotoTopicId })
+                .SingleOrDefaultAsync(ct);
+            if (schedule == null)
+            {
+                return Result.NotFound("نوبت یافت نشد!");
+            }
+            if (request.FamilyId.HasValue && request.FamilyId.Value != schedule.FamilyId)
+            {
+                return Result.Invalid("خانواده با نوبت مطابقت ندارد!");
+            }
+            familyId = schedule.FamilyId;
+            schedulePhotoTopicId = schedule.PhotoTopicId;
 
-        var familyId = request.FamilyId ?? 0;
+            schedulePayTemplate = await uow.ResolveScheduleNotificationTemplateAsync(
+                NotificationTemplateKeys.PayUrlKey, scheduleId, onlyActive: true, ct);
+            if (schedulePayTemplate is not { Active: true, SendSms: true })
+            {
+                return Result.Failed("ارسال پیام لینک پرداخت بیعانه غیرفعال است!");
+            }
+            if (!(request.SendToFather && schedulePayTemplate.SendToFather)
+                && !(request.SendToMother && schedulePayTemplate.SendToMother))
+            {
+                return Result.Failed("گیرنده ای برای ارسال پیام لینک پرداخت بیعانه انتخاب نشده!");
+            }
+        }
 
         if (familyId == 0)
         {
@@ -76,7 +105,7 @@ public class CreatePaymentNotificationHandler(
         if (request.AcceptRulesBeforePay)
         {
             long projectTypeId;
-            if (scheduleId == 0 && projectId == 0)
+            if (!isScheduleDeposit && scheduleId == 0 && projectId == 0)
             {
                 var invoiceId = request.InvoiceId ?? 0;
                 if (invoiceId == 0)
@@ -88,7 +117,11 @@ public class CreatePaymentNotificationHandler(
                     .Select(x => x.ProjectId ?? 0)
                     .SingleAsync(ct);
             }
-            if (projectId == 0)
+            if (isScheduleDeposit)
+            {
+                projectTypeId = schedulePhotoTopicId;
+            }
+            else if (projectId == 0)
             {
                 if (scheduleId == 0)
                 {
@@ -141,14 +174,18 @@ public class CreatePaymentNotificationHandler(
             .Select(x => x.Value)
             .SingleOrDefaultAsync(ct)) == "1";
 
-        // APP-400: one transaction; for a deposit link, under a per-schedule lock so a double click cannot send two
-        // links and two sets of reminders/expiries (the "already sent" check is repeated under the lock). The SMS is
-        // sent inside the transaction — a later database failure would leave an SMS whose link was rolled back; the
-        // outbox (MAJ-02) removes that window.
+        // Stage deposit links and recipient-correlated work atomically under the per-schedule lock.
+        // Only the worker sends a deposit-link SMS after this transaction commits.
+        var operationId = Guid.NewGuid();
         return await uow.ExecuteInTransactionAsync<Result>(async ct =>
         {
-            if (request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
+            if (isScheduleDeposit)
             {
+                await uow.AcquireExclusiveLockAsync(ScheduleNotificationLock.For(tenantId), ct);
+                var current = await uow.Schedules.AsNoTracking().Where(x => x.Id == scheduleId)
+                    .Select(x => new { x.FamilyId, x.PhotoTopicId, x.IsCanceled }).SingleOrDefaultAsync(ct);
+                if (current == null || current.IsCanceled || current.FamilyId != familyId || current.PhotoTopicId != schedulePhotoTopicId)
+                    return Result.Conflict("نوبت تغییر کرده یا لغو شده است؛ اطلاعات را دوباره بارگذاری کنید");
                 await uow.AcquireExclusiveLockAsync($"deposit-link:{tenantId}:{scheduleId}", ct);
             }
 
@@ -160,7 +197,9 @@ public class CreatePaymentNotificationHandler(
                     .Select(x => new { x.Date })
                     .FirstOrDefaultAsync(ct);
 
-                if (paidRow != null)
+                if (paidRow != null && (await uow.Transactions
+                    .Where(x => x.ScheduleId == scheduleId && x.PayRegard == PayRegards.ScheduleDeposit)
+                    .SumAsync(x => (decimal?)x.BesPrice, ct) ?? 0) > 0)
                 {
                     return Result<List<Result>>.Failed($"برای این نوبت در تاریخ {paidRow.Date} بیعانه پرداخت شده");
                 }
@@ -220,7 +259,9 @@ public class CreatePaymentNotificationHandler(
                 ShortUrlPaymentType = request.ShortUrlPaymentType,
                 ScheduleId = scheduleId <= 0 ? null : scheduleId
             };
-            string text = request.Text;
+            string text = isScheduleDeposit && string.IsNullOrWhiteSpace(request.Text)
+                ? schedulePayTemplate.TemplateText
+                : request.Text;
             if (shortUrlPaymentInfo.ScheduleId.HasValue)
             {
                 var schedule = await uow.Schedules
@@ -240,15 +281,17 @@ public class CreatePaymentNotificationHandler(
 
             var res = await sendNotificationService.SendAllAsync(
                 familyIds.ToArray(),
-                request.SendToMother,
-                request.SendToFather,
+                request.SendToMother && (!isScheduleDeposit || schedulePayTemplate.SendToMother),
+                request.SendToFather && (!isScheduleDeposit || schedulePayTemplate.SendToFather),
                 text,
                 request.Price,
                 request.ScheduleId,
                 shortUrlPaymentInfo,
-                ct);
+                ct,
+                queueTemplateId: isScheduleDeposit ? schedulePayTemplate.Id : null,
+                operationId: isScheduleDeposit ? operationId : null);
 
-            // APP-400: no recipient → failure; every send failed → failure (rolled back: no live link, no auto-cancel).
+            // No eligible recipient/queued link means failure and no live link or auto-cancel work.
             if (!res.Success)
             {
                 return res;
@@ -261,7 +304,7 @@ public class CreatePaymentNotificationHandler(
 
             if (request.SendRemindSms && request.ShortUrlPaymentType == ShortUrlPaymentTypes.ScheduleDeposit)
             {
-                // Only for recipients who got the link — an expiry for someone never reached would auto-cancel the booking.
+                // Follow-up work references the exact queued links; the worker gates expiry on actual delivery.
                 var reminders = await GetNotificationDepositPaymentReminderAsync(
                     request.SendToFather,
                     request.SendToMother,
@@ -270,6 +313,7 @@ public class CreatePaymentNotificationHandler(
                     remindTime,
                     request.RemindNotifText,
                     reached,
+                    operationId,
                     ct);
 
                 if (reminders != null)
@@ -283,6 +327,7 @@ public class CreatePaymentNotificationHandler(
                     expireTime,
                     request.ExpireNotifText,
                     reached,
+                    operationId,
                     ct);
 
                 if (expires != null)
@@ -309,17 +354,20 @@ public class CreatePaymentNotificationHandler(
         string remindTime,
         string notifyText,
         IReadOnlyCollection<PersonSendResult> reached,
+        Guid operationId,
         CancellationToken ct)
     {
-        var projectTypeIds = await uow.GetProjectTypeIdsAsync(
-            shortUrlPaymentInfo.ScheduleId, shortUrlPaymentInfo.ProjectId, ct);
+        var notificationTemplate = await uow.ResolveScheduleNotificationTemplateAsync(
+            NotificationTemplateKeys.DepositPaymentReminder, shortUrlPaymentInfo.ScheduleId.Value, onlyActive: true, ct);
 
-        var notificationTemplate = await uow.ResolveNotificationTemplateAsync(NotificationTemplateKeys.DepositPaymentReminder, projectTypeIds, onlyActive: true, ct);
-
-        if (notificationTemplate == null)
+        if (notificationTemplate is not { Active: true, SendSms: true })
         {
             return null;
         }
+        sendToFather &= notificationTemplate.SendToFather;
+        sendToMother &= notificationTemplate.SendToMother;
+        if (string.IsNullOrWhiteSpace(notifyText))
+            notifyText = notificationTemplate.TemplateText;
 
         var remindDateTime = remindDate.ToDateTime(TimeOnly.Parse(remindTime));
 
@@ -371,10 +419,9 @@ public class CreatePaymentNotificationHandler(
 
         var schedules = new List<NotificationSchedule>();
 
-        foreach (var person in persons)
+        foreach (var person in persons.DistinctBy(x => x.Id))
         {
-            // APP-400: the reminder repeats the link this person already received (was: a new active payment link per
-            // reminder — 2–4 live links per booking); recipients the first SMS did not reach get no reminder.
+            // Reuse the link staged for this recipient rather than creating another active payment link.
             var url = reached.FirstOrDefault(x => x.PersonId == person.Id)?.Url;
             if (url == null)
                 continue;
@@ -398,7 +445,9 @@ public class CreatePaymentNotificationHandler(
                 text
             )
             {
-                PersonId = person.Id
+                PersonId = person.Id,
+                TenantId = tenantId,
+                OperationId = ScheduleNotificationOperations.ForRecipient(operationId, person.Id)
             });
         }
         return schedules;
@@ -411,17 +460,20 @@ public class CreatePaymentNotificationHandler(
     string expireTime,
     string notifyText,
     IReadOnlyCollection<PersonSendResult> reached,
+    Guid operationId,
     CancellationToken ct)
     {
-        var projectTypeIds = await uow.GetProjectTypeIdsAsync(
-            shortUrlPaymentInfo.ScheduleId, shortUrlPaymentInfo.ProjectId, ct);
+        var notificationTemplate = await uow.ResolveScheduleNotificationTemplateAsync(
+            NotificationTemplateKeys.DepositPaymentExpired, shortUrlPaymentInfo.ScheduleId.Value, onlyActive: true, ct);
 
-        var notificationTemplate = await uow.ResolveNotificationTemplateAsync(NotificationTemplateKeys.DepositPaymentExpired, projectTypeIds, onlyActive: true, ct);
-
-        if (notificationTemplate == null)
+        if (notificationTemplate is not { Active: true, SendSms: true })
         {
             return null;
         }
+        sendToFather &= notificationTemplate.SendToFather;
+        sendToMother &= notificationTemplate.SendToMother;
+        if (string.IsNullOrWhiteSpace(notifyText))
+            notifyText = notificationTemplate.TemplateText;
 
         var family = await uow.Families
                       .Where(x => x.Id == shortUrlPaymentInfo.FamilyId)
@@ -472,18 +524,33 @@ public class CreatePaymentNotificationHandler(
 
         var expireDateTime = expireDate.ToDateTime(TimeOnly.Parse(expireTime));
 
-        foreach (var person in persons.Where(p => reached.Any(r => r.PersonId == p.Id)))
+        foreach (var person in persons.DistinctBy(x => x.Id))
         {
+            var url = reached.FirstOrDefault(x => x.PersonId == person.Id)?.Url;
+            if (url == null)
+                continue;
+
+            var money = new IranianMoney(shortUrlPaymentInfo.Price, shortUrlPaymentInfo.IsToman);
+            var values = new Dictionary<NotificationPlaceholder, string>
+            {
+                [NotificationPlaceholder.Url] = url,
+                [NotificationPlaceholder.Price] = money.ToString(),
+                [NotificationPlaceholder.FamilyTitle] = person.FamilyTitle
+            };
+            var text = renderer.Render(notifyText, values);
+
             schedules.Add(new NotificationSchedule
         (
             nameof(Schedule),
             shortUrlPaymentInfo.ScheduleId.Value,
             expireDateTime,
             notificationTemplate.Id,
-            notifyText
+            text
         )
             {
-                PersonId = person.Id
+                PersonId = person.Id,
+                TenantId = tenantId,
+                OperationId = ScheduleNotificationOperations.ForRecipient(operationId, person.Id)
             });
         }
 

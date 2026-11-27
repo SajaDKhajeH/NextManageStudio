@@ -7,6 +7,8 @@ using Studio.Application.Common.Interfaces;
 using Studio.Application.Constants;
 using Studio.Application.Dtos;
 using Studio.Application.Features.Notification;
+using Studio.Application.Features.NotificationTemplates;
+using Studio.Application.Features.Schedules.Notifications;
 using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
 using Studio.Domain.Entities;
@@ -28,6 +30,10 @@ public sealed class MinutelySmsSenderWorker(
     private ISmsSender _sms = default!;
     private IStudioUnitOfWork _uow = default!;
     private INotificationTemplateRenderer _renderer = default!;
+    // A held historical cutover row must not monopolize the first 100 positions forever.
+    // This is a scan cursor only; delivery state remains in the database and restarts safely rescan.
+    private DateTime _scanSendAt;
+    private long _scanId;
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
@@ -70,38 +76,54 @@ public sealed class MinutelySmsSenderWorker(
                         x.N.Canceled == false &&
                         x.N.SentAt == null &&
                         x.N.SendAt <= now)
-                    .OrderBy(x => x.N.SendAt)
+                    .Where(x => x.N.SendAt > _scanSendAt || x.N.SendAt == _scanSendAt && x.N.Id > _scanId)
+                    .OrderBy(x => x.N.SendAt).ThenBy(x => x.N.Id)
                     .Select(x => x.N)
                     .Take(100)
                     .ToListAsync(ct);
 
                 if (!due.Any())
                 {
+                    _scanSendAt = DateTime.MinValue;
+                    _scanId = 0;
                     continue;
                 }
+                _scanSendAt = due[^1].SendAt;
+                _scanId = due[^1].Id;
 
                 var templateIds = due.Select(x => x.TemplateId).Distinct().ToList();
                 var templates = await _uow.NotificationTemplates
                         .IgnoreQueryFilters()
                         .Where(x => templateIds.Contains(x.Id))
                         .Where(x => x.Deleted == false)
-                        .Select(x => new
+                        .AsNoTracking()
+                        .Select(x => new NotificationTemplate
                         {
-                            x.TenantId,
-                            x.Id,
-                            x.Key,
-                            x.SendToFather,
-                            x.SendToMother,
-                            x.TemplateText,
-                            x.Active
+                            TenantId = x.TenantId,
+                            Id = x.Id,
+                            Key = x.Key,
+                            SendToFather = x.SendToFather,
+                            SendToMother = x.SendToMother,
+                            TemplateText = x.TemplateText,
+                            Active = x.Active,
+                            SendSms = x.SendSms
                         }).ToListAsync(ct);
 
                 // INFRA-01: each row is processed in its own scope and try/catch — one bad row (deleted template,
                 // missing navigation, gateway error) no longer aborts the batch, and a failed SaveChanges cannot poison
                 // the change tracker of the next row. Failures are counted; after MaxAttempts the row is cancelled so it
                 // cannot hold the head of the queue (oldest SendAt first) for every tenant.
-                foreach (var dueId in due.Select(x => x.Id))
+                foreach (var dueRow in due)
                 {
+                    var dueId = dueRow.Id;
+                    // Serialize appointment edits/cancellation with the final eligibility check and delivery.
+                    // The empty lock transaction has its own connection: SMS log saves below commit independently.
+                    var locksAppointment = dueRow.EntityName == nameof(Schedule);
+                    await using var appointmentLock = locksAppointment
+                        ? await WorkerInstanceLock.TryAcquireResourceAsync(_sp, ScheduleNotificationLock.For(dueRow.TenantId), _logger, ct)
+                        : null;
+                    if (locksAppointment && appointmentLock == null)
+                        continue;
                     using var rowScope = _sp.CreateScope();
                     _uow = rowScope.ServiceProvider.GetRequiredService<IStudioUnitOfWork>();
                     _sms = rowScope.ServiceProvider.GetRequiredService<ISmsSender>();
@@ -110,14 +132,29 @@ public sealed class MinutelySmsSenderWorker(
                     {
                         var n = await _uow.NotificationSchedules
                             .IgnoreQueryFilters()
-                            .FirstOrDefaultAsync(x => x.Id == dueId && !x.Canceled && x.SentAt == null, ct);
+                            .FirstOrDefaultAsync(x => x.Id == dueId && x.TenantId == dueRow.TenantId
+                                && !x.Deleted && !x.Canceled && x.SentAt == null && x.SendAt <= now, ct);
                         if (n == null)
                             continue;
 
-                        var template = templates.FirstOrDefault(x => x.Id == n.TemplateId);
+                        _uow.UseTenant(n.TenantId);
+                        var appointments = rowScope.ServiceProvider.GetRequiredService<IScheduleNotifications>();
+                        if (n.EntityName == nameof(ProjectTime))
+                        {
+                            // Mis-scoped development rows must not be guessed into a Schedule or delivered.
+                            _logger.LogWarning("ProjectTime queue row {NotificationScheduleId} requires explicit data review", n.Id);
+                            continue;
+                        }
+                        var template = templates.FirstOrDefault(x => x.Id == n.TemplateId && x.TenantId == n.TenantId);
                         if (template == null)
                         {
                             await SetCanceledAsync(n, "template deleted", ct);
+                            continue;
+                        }
+                        if (n.EntityName == nameof(Schedule)
+                            && (ScheduleNotificationPlan.BroadcastKeys.Contains(template.Key) || template.Key == PayUrl.SchedulePayUrlKey))
+                        {
+                            await rowScope.ServiceProvider.GetRequiredService<ScheduleNotificationDelivery>().ProcessAsync(n, ct);
                             continue;
                         }
                         if (n.EntityName == nameof(Schedule))
@@ -126,7 +163,7 @@ public sealed class MinutelySmsSenderWorker(
                                 .IgnoreQueryFilters()
                                 .Include(x => x.Family)
                                 .Include(x => x.PhotoTopic)
-                                .SingleOrDefaultAsync(x => x.Id == n.EntityId, ct);
+                                .SingleOrDefaultAsync(x => x.Id == n.EntityId && x.TenantId == n.TenantId, ct);
                             if (schedule == null)
                             {
                                 await SetCanceledAsync(n, "schedule == null", ct);
@@ -150,71 +187,35 @@ public sealed class MinutelySmsSenderWorker(
                                 continue;
                             }
 
-                            if (template.Key == NotificationTemplateKeys.ScheduleReminder)
+                            if (ScheduleNotificationPlan.Keys.Contains(template.Key))
                             {
-                                #region Send schedule reminder
-                                var fatherId = schedule.Family.FatherId;
-                                var text = ScheduleNotify.GenerateTextForReserv(
-                                    template.TemplateText,
-                                    (schedule.PhotoTopic?.Title ?? ""),
-                                    ScheduleNotify.Keys.FamilyTitle,
-                                    schedule.Date,
-                                    schedule.Time.HasValue ? schedule.Time.Value.ToTime() : "نامشخص"
-                                    );
-
-                                if (template.SendToFather && fatherId.HasValue)
+                                template = await _uow.ResolveScheduleNotificationTemplateAsync(template.Key, schedule.Id, true, ct);
+                                if (template?.SendSms != true)
                                 {
-                                    var father = await GetFatherAsync(schedule.Family.Id, ct);
-
-                                    if (father != null)
-                                    {
-                                        await SendNotificationsAsync(
-                                            template.Id,
-                                            text,
-                                            ct,
-                                            notificationScheduleId: n.Id,
-                                            createdById: n.CreatedById,
-                                            projectId: null,
-                                            invoiceId: null,
-                                            scheduleId: schedule.Id,
-                                            father);
-                                    }
+                                    await SetCanceledAsync(n, "ارسال پیام نوبت غیرفعال است", ct);
+                                    continue;
                                 }
-
-                                var motherId = schedule.Family.MotherId;
-
-                                if (template.SendToMother && motherId.HasValue)
+                                if (schedule.Family == null || schedule.Family.Deleted || schedule.Family.TenantId != n.TenantId
+                                    || n.PersonId.HasValue && !(template.SendToFather && schedule.Family.FatherId == n.PersonId
+                                        || template.SendToMother && schedule.Family.MotherId == n.PersonId))
                                 {
-                                    var mother = await GetMotherAsync(schedule.Family.Id, ct);
-
-                                    if (mother != null)
-                                    {
-                                        await SendNotificationsAsync(
-                                            template.Id,
-                                            text,
-                                            ct,
-                                            notificationScheduleId: n.Id,
-                                            createdById: n.CreatedById,
-                                            projectId: null,
-                                            invoiceId: null,
-                                            scheduleId: schedule.Id,
-                                            mother);
-                                    }
+                                    await SetCanceledAsync(n, "گیرنده برای موضوع این نوبت فعال یا معتبر نیست", ct);
+                                    continue;
                                 }
-                                #endregion
                             }
-                            else if (template.Key == NotificationTemplateKeys.DepositPaymentReminder)
+
+                            if (template.Key == NotificationTemplateKeys.DepositPaymentReminder)
                             {
                                 #region Send schedule deposit pay reminder
-                                var isPaid = await _uow.Transactions
+                                var depositBalance = await _uow.Transactions
                                   .IgnoreQueryFilters()
                                   .Where(x => x.TenantId == n.TenantId)
                                   .Where(x => x.PayRegard == PayRegards.ScheduleDeposit)
                                   .Where(x => x.ScheduleId == schedule.Id)
                                   .Where(x => x.Deleted == false)
-                                  .AnyAsync(ct);
+                                  .SumAsync(x => (decimal?)x.BesPrice, ct) ?? 0;
 
-                                if (isPaid)
+                                if (depositBalance > 0)
                                 {
                                     string desc = "بیعانه برای این نوبت قبلاً پرداخت شده";
                                     await SetCanceledAsync(n, desc, ct);
@@ -245,7 +246,7 @@ public sealed class MinutelySmsSenderWorker(
 
                                 var fatherId = schedule.Family.FatherId;
 
-                                if (fatherId.HasValue && n.PersonId.HasValue && fatherId.Value == n.PersonId)
+                                if (template.SendToFather && fatherId.HasValue && n.PersonId.HasValue && fatherId.Value == n.PersonId)
                                 {
                                     var father = await GetFatherAsync(schedule.Family.Id, ct);
 
@@ -266,7 +267,7 @@ public sealed class MinutelySmsSenderWorker(
 
                                 var motherId = schedule.Family.MotherId;
 
-                                if (motherId.HasValue && n.PersonId.HasValue && motherId.Value == n.PersonId)
+                                if (template.SendToMother && motherId.HasValue && n.PersonId.HasValue && motherId.Value == n.PersonId)
                                 {
                                     var mother = await GetMotherAsync(schedule.Family.Id, ct);
 
@@ -290,6 +291,11 @@ public sealed class MinutelySmsSenderWorker(
                             else if (template.Key == NotificationTemplateKeys.DepositPaymentExpired)
                             {
                                 #region Send cancel schedule for deposit not pay
+                                if (!await ScheduleDepositDeliveryPolicy.CanExpireAsync(_uow, n, ct))
+                                {
+                                    await SetCanceledAsync(n, "لینک پرداخت این عملیات به گیرنده تحویل نشده است", ct);
+                                    continue;
+                                }
                                 // INFRA-06: "paid?" + cancel + expire links in one transaction under the same lock the
                                 // payment callback takes before crediting a deposit (was: check-then-act without a lock —
                                 // a payment verified in between left a paid but cancelled booking).
@@ -298,16 +304,17 @@ public sealed class MinutelySmsSenderWorker(
                                     await _uow.AcquireExclusiveLockAsync(
                                         Studio.Application.Features.Transactions.ScheduleDepositLock.For(n.TenantId, schedule.Id), txCt);
 
-                                    var isPaid = await _uow.Transactions
+                                    var balance = await _uow.Transactions
                                         .IgnoreQueryFilters()
                                         .Where(x => x.TenantId == n.TenantId)
                                         .Where(x => x.PayRegard == PayRegards.ScheduleDeposit)
                                         .Where(x => x.ScheduleId == schedule.Id)
                                         .Where(x => x.Deleted == false)
-                                        .AnyAsync(txCt);
-                                    if (isPaid)
+                                        .SumAsync(x => (decimal?)x.BesPrice, txCt) ?? 0;
+                                    if (balance > 0)
                                         return Result<bool>.Ok(true);
 
+                                    var beforeAppointments = await appointments.CaptureSchedulesAsync([schedule.Id], txCt);
                                     if (!schedule.IsCanceled)
                                     {
                                         schedule.IsCanceled = true;
@@ -331,6 +338,11 @@ public sealed class MinutelySmsSenderWorker(
                                     }
 
                                     var saved = await _uow.SaveChangesAsync(txCt);
+                                    if (!saved.Success)
+                                        return saved.Failed<bool>();
+                                    await appointments.StageAsync(beforeAppointments,
+                                        await appointments.CaptureSchedulesAsync([schedule.Id], txCt), Guid.NewGuid(), txCt);
+                                    saved = await _uow.SaveChangesAsync(txCt);
                                     return saved.Success ? Result<bool>.Ok(false) : saved.Failed<bool>();
                                 }, ct);
 
@@ -351,7 +363,7 @@ public sealed class MinutelySmsSenderWorker(
                                 #region Send schedule cancled to father
                                 var fatherId = schedule.Family.FatherId;
 
-                                if (fatherId.HasValue && n.PersonId.HasValue && fatherId.Value == n.PersonId)
+                                if (template.SendToFather && fatherId.HasValue && n.PersonId.HasValue && fatherId.Value == n.PersonId)
                                 {
                                     var father = await GetFatherAsync(schedule.Family.Id, ct);
 
@@ -374,7 +386,7 @@ public sealed class MinutelySmsSenderWorker(
                                 #region Send schedule cancled to mother
                                 var motherId = schedule.Family.MotherId;
 
-                                if (motherId.HasValue && n.PersonId.HasValue && motherId.Value == n.PersonId)
+                                if (template.SendToMother && motherId.HasValue && n.PersonId.HasValue && motherId.Value == n.PersonId)
                                 {
                                     var mother = await GetMotherAsync(schedule.Family.Id, ct);
 

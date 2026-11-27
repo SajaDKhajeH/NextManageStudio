@@ -1,6 +1,7 @@
 using FluentValidation;
 using Studio.Application.Common.Interfaces;
 using Studio.Domain.Enums;
+using Studio.Application.Features.Schedules.Notifications;
 
 namespace Studio.Application.Features.Cheques.Commands.DeleteCheque;
 
@@ -22,11 +23,23 @@ public class DeleteChequeCommandValidator : AbstractValidator<DeleteChequeComman
     }
 }
 
-public class DeleteChequeCommandHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService)
+public class DeleteChequeCommandHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService,
+    IScheduleNotifications appointmentNotifications)
     : IRequestHandler<DeleteChequeCommand, Result>
 {
-    public Task<Result> Handle(DeleteChequeCommand request, CancellationToken ct)
-        => ChequeWrite.RunAsync(uow, tenantService.CurrentTenant.TenantId, request.ChequeId, request.ExpectedVersion, async (cheque, tct) =>
+    public async Task<Result> Handle(DeleteChequeCommand request, CancellationToken ct)
+    {
+        var operationId = Guid.NewGuid();
+        return await uow.ExecuteInTransactionAsync(txCt => DeleteAsync(request, operationId, txCt), ct);
+    }
+
+    private async Task<Result> DeleteAsync(DeleteChequeCommand request, Guid operationId, CancellationToken txCt)
+    {
+        await uow.AcquireExclusiveLockAsync(ScheduleNotificationLock.For(tenantService.CurrentTenant.TenantId), txCt);
+        var scheduleIds = await uow.Cheques.Where(x => x.Id == request.ChequeId && x.ScheduleId != null)
+            .Select(x => x.ScheduleId.Value).ToArrayAsync(txCt);
+        var before = await appointmentNotifications.CaptureSchedulesAsync(scheduleIds, txCt);
+        var result = await ChequeWrite.RunAsync(uow, tenantService.CurrentTenant.TenantId, request.ChequeId, request.ExpectedVersion, async (cheque, tct) =>
         {
             if (!cheque.IsDeletable)
                 return Result.Invalid("چک وصول‌شده قابل حذف نیست؛ برای برگشت مبلغ از سند مالی استفاده کنید");
@@ -43,5 +56,12 @@ public class DeleteChequeCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSer
             uow.ChequeHistories.Add(ChequeRules.History(cheque, ChequeHistoryActions.Delete, request.Reason, changes));
             uow.Cheques.Remove(cheque); // soft delete (interceptor) — history and both ledger rows stay
             return Result.Ok("چک حذف شد");
-        }, ct);
+        }, txCt);
+        if (!result.Success)
+            return result;
+        var after = await appointmentNotifications.CaptureSchedulesAsync(scheduleIds, txCt);
+        await appointmentNotifications.StageAsync(before, after, operationId, txCt);
+        var saved = await uow.SaveChangesAsync(txCt);
+        return saved.Success ? result : saved;
+    }
 }

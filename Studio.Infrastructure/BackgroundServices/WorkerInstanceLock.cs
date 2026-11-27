@@ -23,6 +23,10 @@ internal sealed class WorkerInstanceLock : IAsyncDisposable
 
     /// <returns>The held lock, or null when another instance holds it.</returns>
     public static async Task<WorkerInstanceLock?> TryAcquireAsync(IServiceProvider services, string name, ILogger logger, CancellationToken ct)
+        => await TryAcquireResourceAsync(services, $"worker:{name}", logger, ct);
+
+    /// <summary>Holds a shared business resource on a separate connection; delivery saves remain durable.</summary>
+    public static async Task<WorkerInstanceLock?> TryAcquireResourceAsync(IServiceProvider services, string resource, ILogger logger, CancellationToken ct)
     {
         var scope = services.CreateScope();
         IDbContextTransaction? transaction = null;
@@ -30,12 +34,12 @@ internal sealed class WorkerInstanceLock : IAsyncDisposable
         {
             var uow = scope.ServiceProvider.GetRequiredService<IStudioUnitOfWork>();
             transaction = await uow.BeginTransactionAsync(ct);
-            await uow.AcquireExclusiveLockAsync($"worker:{name}", ct);
+            await uow.AcquireExclusiveLockAsync(resource, ct);
             return new WorkerInstanceLock(scope, transaction);
         }
         catch (TimeoutException)
         {
-            logger.LogInformation("Worker {Worker}: another instance holds the lock; skipping this tick", name);
+            logger.LogInformation("Resource {Resource}: another operation holds the lock; skipping this tick", resource);
             if (transaction != null) await transaction.DisposeAsync();
             scope.Dispose();
             return null;

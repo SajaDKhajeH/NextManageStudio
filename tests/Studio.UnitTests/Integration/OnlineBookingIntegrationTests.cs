@@ -69,7 +69,8 @@ public class OnlineBookingIntegrationTests
                 new DbContextOptionsBuilder<StudioDbContext>().UseSqlServer(ConnectionString).Options,
                 TestStudioDbContext.NoUserService, tenant);
             var uow = new StudioUnitOfWork(db, NullLogger<StudioUnitOfWork>.Instance);
-            var handler = new CreateApointmentHandler(uow, tenant, new NoEvents());
+            var handler = new CreateApointmentHandler(uow, tenant, new NoEvents(),
+                new Studio.Application.Features.Schedules.Notifications.ScheduleNotifications(uow));
 
             // APP-203: online bookings respect the tenant's work hours and slot interval — book at the start of the
             // working day for one interval.
@@ -102,7 +103,7 @@ public class OnlineBookingIntegrationTests
         finally
         {
             if (scheduleId > 0)
-                await ScalarAsync<int>("DELETE FROM base.Schedule WHERE Id = @id; SELECT @@ROWCOUNT;", ("@id", scheduleId));
+                await ScalarAsync<int>("DELETE FROM base.NotificationSchedule WHERE EntityName = N'Schedule' AND EntityId = @id AND TenantId = @t; DELETE FROM base.Schedule WHERE Id = @id AND TenantId = @t; SELECT @@ROWCOUNT;", ("@id", scheduleId), ("@t", tenantId));
         }
     }
 }
