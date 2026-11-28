@@ -94,18 +94,7 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
     private async Task<Result<long?>> InsertNotificationTemplateIfNeed(Item item, CancellationToken ct)
     {
         NotificationTemplate notification;
-        if ((Categories)item.CategoryId == Categories.ScheduleCancelationReason)
-        {
-            var template = await uow.NotificationTemplates
-                .Where(x => x.Key == ScheduleNotify.CancelScheduleReasonKey && x.IsBaseTemplate)
-                .SingleAsync(ct);
-
-            notification = Domain.NotifyHelper.Notification.CloneTemplate(template);
-            notification.Title += $"({item.Title})";
-
-            uow.NotificationTemplates.Add(notification);
-        }
-        else if ((Categories)item.CategoryId == Categories.FailedProjectReason)
+        if ((Categories)item.CategoryId == Categories.FailedProjectReason)
         {
             var template = await uow.NotificationTemplates
                 .Where(x => x.Key == FailedProject.FailedProjectReasonKey && x.IsBaseTemplate)
