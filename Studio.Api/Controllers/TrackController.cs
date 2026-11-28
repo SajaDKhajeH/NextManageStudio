@@ -12,6 +12,7 @@ using Studio.Application.Features.Tracks.Queries.GetOpenTrackListByFamilyId;
 using Studio.Application.Features.Tracks.Queries.GetTrackDetailByTrackId;
 using Studio.Application.Features.Tracks.Queries.GetTrackDetailForEdit;
 using Studio.Application.Features.Tracks.Queries.GetTrackGrid;
+using Studio.Application.Features.Tracks.Queries.GetTrackManageGrid;
 using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
@@ -61,5 +62,16 @@ public class TrackController : BaseController
 
     [HttpPost]
     public async Task<ActionResult<Result>> TrackDelete(DeleteTrackCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+
+    /// <summary>Global, filterable, server-paged case list of the ManageTracking page (GET /Track/ManageGrid).</summary>
+    [HttpGet]
+    public async Task<ActionResult<Result<PaginatedResultDto<TrackManageRowDto>>>> ManageGrid([FromQuery] GetTrackManageGridQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
+
+    /// <summary>Deletes a whole tracking case (POST /Track/ManageDelete). Admin and Secretary only; <c>TrackDelete</c> stays unchanged for Follow.aspx.</summary>
+    [HttpPost]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
+    public async Task<ActionResult<Result>> ManageDelete(DeleteTrackCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 }
