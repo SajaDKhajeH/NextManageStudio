@@ -57,13 +57,24 @@ public class CancelScheduleCommandHandler(
                 reminder.CanceledById = currentUserService.UserId;
                 reminder.CanceledTime = DateTime.UtcNow;
             }
+            var cancelReasonTitle = await uow.Items
+                .Where(x => x.Id == request.CancelReasonId)
+                .Select(x => x.Title)
+                .SingleOrDefaultAsync(ct);
+
             schedule.AddDomainEvent(new CancelScheduleEvent
             {
                 ScheduleId = schedule.Id,
-                CancelReasonId = request.CancelReasonId,
+                PhotoTopicId = schedule.PhotoTopicId,
                 Date = schedule.Date,
                 Time = schedule.Time?.ToTime(),
-                FamilyTitle = loaded.FamilyTitle
+                FamilyTitle = loaded.FamilyTitle,
+                CancelReasonTitle = cancelReasonTitle,
+                MotherId = loaded.MotherId,
+                FatherId = loaded.FatherId,
+                FatherMobile = loaded.FatherMobile,
+                MotherMobile = loaded.MotherMobile,
+                FamilyId = schedule.FamilyId
             });
 
             var saved = await uow.SaveChangesAsync(txCt);
@@ -141,8 +152,13 @@ public class CancelScheduleCommandHandler(
     private async Task<Loaded> LoadAsync(long id, CancellationToken ct)
         => await uow.Schedules
             .Where(x => x.Id == id)
-            .Select(x => new Loaded(x, x.Family.Title))
+            .Select(x => new Loaded(x, 
+                x.Family.Title,
+                x.Family.FatherId,
+                x.Family.Father.Mobile, 
+                x.Family.MotherId,
+                x.Family.Mother.Mobile))
             .SingleOrDefaultAsync(ct);
 
-    private sealed record Loaded(Domain.Entities.Schedule Schedule, string FamilyTitle);
+    private sealed record Loaded(Schedule Schedule, string FamilyTitle, long? FatherId, string FatherMobile, long? MotherId, string MotherMobile);
 }

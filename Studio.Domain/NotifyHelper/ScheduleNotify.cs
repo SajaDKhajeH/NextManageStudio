@@ -21,10 +21,11 @@ public class ScheduleNotify
             .Replace(Keys.Date, date)
             .Replace(Keys.Time, time);
     }
-    public static string GenerateTextForCancel(string text, string userTitle, string date, string time, string cancelReason)
+    public static string GenerateTextForCancel(string text, string familyTitle, string date, string time, string cancelReason)
     {
         return text
-            .Replace(Keys.UserTitle, userTitle)
+            .Replace(Keys.FamilyTitle, familyTitle)
+            .Replace(Keys.UserTitle, familyTitle)
             .Replace(Keys.CancelReason, cancelReason)
             .Replace(Keys.Date, date)
             .Replace(Keys.Time, time);
