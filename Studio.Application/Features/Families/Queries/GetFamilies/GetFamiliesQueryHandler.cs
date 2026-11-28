@@ -1,4 +1,4 @@
-﻿using Studio.Domain.ValueObjects;
+using Studio.Domain.ValueObjects;
 using Studio.Shared.Dtos;
 using Studio.Shared.Extentions;
 
@@ -18,6 +18,28 @@ public class GetFamiliesQueryHandler(IStudioUnitOfWork uow)
             familiesQuery = familiesQuery.Where(x => x.CreatedById == request.Creator.Value);
         if (request.DiscoveryMethod.HasValue)
             familiesQuery = familiesQuery.Where(x => x.DiscoveryMethodId == request.DiscoveryMethod.Value);
+
+        if (request.OnlyDebtors)
+            familiesQuery = familiesQuery.Where(x =>
+                uow.Transactions.Where(t => t.FamilyId == x.Id).Sum(t => t.BedPrice - t.BesPrice) > 0);
+
+        if (request.MinInvoiceTotal.HasValue)
+        {
+            var min = request.MinInvoiceTotal.Value;
+            familiesQuery = familiesQuery.Where(x =>
+                (uow.Invoices.Where(i => i.FamilyId == x.Id && !i.IsArchive)
+                    .Sum(i => (decimal?)(i.SumPrice + i.TaxPrice - i.SumDiscount)) ?? 0m) >= min);
+        }
+        if (request.MaxInvoiceTotal.HasValue)
+        {
+            var max = request.MaxInvoiceTotal.Value;
+            familiesQuery = familiesQuery.Where(x =>
+                (uow.Invoices.Where(i => i.FamilyId == x.Id && !i.IsArchive)
+                    .Sum(i => (decimal?)(i.SumPrice + i.TaxPrice - i.SumDiscount)) ?? 0m) <= max);
+        }
+
+        if (request.TagId.HasValue)
+            familiesQuery = familiesQuery.Where(x => uow.FamilyTags.Any(ft => ft.FamilyId == x.Id && ft.TagId == request.TagId.Value));
 
         var fromDate = new PersianDate(request.FromDate);
         if (fromDate.HasDate)
