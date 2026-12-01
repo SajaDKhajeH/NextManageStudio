@@ -23,13 +23,13 @@ public partial class GetProjectTypeTemplatesQueryHandler(IStudioUnitOfWork uow)
             .Where(x => keys.Contains(x.Key))
             .OrderBy(x => x.Priority)
             .ThenBy(x => x.Id)
-            .Select(x => new { x.Key, x.Title, x.Keywords, x.TemplateText, x.Active, x.SendToMother, x.SendToFather })
+            .Select(x => new { x.Key, x.Title, x.Keywords, x.TemplateText, x.Active, x.SendToMother, x.SendToFather, x.SendHoursToEvent })
             .ToListAsync(ct);
 
         var overrides = await uow.ProjectTypeNotificationTemplates
             .AsNoTracking()
             .Where(x => x.ProjectTypeId == request.ProjectTypeId)
-            .Select(x => new { x.Key, x.TemplateText, x.Active, x.SendToMother, x.SendToFather })
+            .Select(x => new { x.Key, x.TemplateText, x.Active, x.SendToMother, x.SendToFather, x.SendHoursToEvent })
             .ToListAsync(ct);
 
         var templates = keys.Select(key =>
@@ -45,7 +45,10 @@ public partial class GetProjectTypeTemplatesQueryHandler(IStudioUnitOfWork uow)
                 Active = custom?.Active ?? global?.Active ?? false,
                 SendToMother = custom?.SendToMother ?? global?.SendToMother ?? true,
                 SendToFather = custom?.SendToFather ?? global?.SendToFather ?? true,
-                Text = custom?.TemplateText ?? global?.TemplateText ?? string.Empty
+                Text = custom?.TemplateText ?? global?.TemplateText ?? string.Empty,
+                CanSetSendHoursToEvent = key == NotificationTemplateKeys.ScheduleReminder,
+                SendHoursToEvent = key == NotificationTemplateKeys.ScheduleReminder
+                    ? custom?.SendHoursToEvent ?? global?.SendHoursToEvent ?? 0 : 0
             };
         }).ToList();
 

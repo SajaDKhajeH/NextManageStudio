@@ -6,6 +6,7 @@ using Studio.Domain.Entities;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
 using Studio.Domain.NotifyHelper;
+using Studio.Shared.Extentions;
 using Studio.UnitTests.Tenancy;
 using NotificationEntity = Studio.Domain.Entities.Notification;
 
@@ -192,5 +193,36 @@ public class ScheduleNotificationTests
         var index = Assert.Single(entity.GetIndexes(), x => x.Properties.Any(p => p.Name == nameof(NotificationSchedule.OperationId)));
         Assert.True(index.IsUnique);
         Assert.Equal("[OperationId] IS NOT NULL", index.GetFilter());
+    }
+
+    [Fact]
+    public async Task Project_type_reminder_hours_override_the_global_hours_for_the_reminder_only()
+    {
+        var uow = Seed();
+        uow.ProjectTypeNotificationTemplates.AddRange(
+            new ProjectTypeNotificationTemplate { ProjectTypeId = 3, ProjectType = new Item(), Key = ScheduleReminder.ScheduleReminderKey,
+                Active = true, SendToMother = true, TemplateText = "t", SendHoursToEvent = 6 },
+            new ProjectTypeNotificationTemplate { ProjectTypeId = 3, ProjectType = new Item(), Key = ScheduleReminder.ScheduleFinalizedKey,
+                Active = true, SendToMother = true, TemplateText = "t", SendHoursToEvent = 6 });
+        var reminder = await uow.ResolveScheduleNotificationTemplateAsync(ScheduleReminder.ScheduleReminderKey, 10, true, default);
+        var finalized = await uow.ResolveScheduleNotificationTemplateAsync(ScheduleReminder.ScheduleFinalizedKey, 10, true, default);
+        Assert.Equal(6, reminder!.SendHoursToEvent);
+        Assert.Equal(24, finalized!.SendHoursToEvent);
+    }
+
+    [Fact]
+    public async Task Reminder_without_override_hours_inherits_global_and_queue_uses_the_topic_hours()
+    {
+        var uow = Seed();
+        uow.ProjectTypeNotificationTemplates.Add(new ProjectTypeNotificationTemplate { ProjectTypeId = 3, ProjectType = new Item(),
+            Key = ScheduleReminder.ScheduleReminderKey, Active = true, SendToMother = true, TemplateText = "t" });
+        Assert.Equal(24, (await uow.ResolveScheduleNotificationTemplateAsync(ScheduleReminder.ScheduleReminderKey, 10, true, default))!.SendHoursToEvent);
+
+        uow.ProjectTypeNotificationTemplates.Single().SendHoursToEvent = 3;
+        await new ScheduleNotifications(uow).StageAsync([], [Snapshot()], Guid.NewGuid(), default);
+        var reminderTemplate = uow.NotificationTemplates.Single(x => x.Key == ScheduleReminder.ScheduleReminderKey);
+        var row = uow.NotificationSchedules.Single(x => x.TemplateId == reminderTemplate.Id);
+        var eventTime = "1450/01/15".ToMiladi().Date.Add(TimeSpan.FromHours(12));
+        Assert.Equal(eventTime.AddHours(-3), row.SendAt);
     }
 }

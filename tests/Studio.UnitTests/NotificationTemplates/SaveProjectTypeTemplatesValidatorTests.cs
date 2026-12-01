@@ -58,4 +58,19 @@ public class SaveProjectTypeTemplatesValidatorTests
         Assert.False(_sut.Validate(new SaveProjectTypeTemplatesCommand { ProjectTypeId = 0, Templates = [Valid()] }).IsValid);
         Assert.False(_sut.Validate(new SaveProjectTypeTemplatesCommand { ProjectTypeId = 12 }).IsValid);
     }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(720, true)]
+    [InlineData(-1, false)]
+    [InlineData(721, false)]
+    public void Reminder_hours_must_be_within_range(int hours, bool valid)
+    {
+        var input = Valid(); input.SendHoursToEvent = hours;
+        Assert.Equal(valid, _sut.Validate(Command(input)).IsValid);
+    }
+
+    [Fact]
+    public void Reminder_hours_are_optional()
+        => Assert.True(_sut.Validate(Command(Valid())).IsValid);
 }

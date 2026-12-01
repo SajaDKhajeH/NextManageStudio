@@ -139,6 +139,8 @@ public static class NotificationTemplateResolvers
         template.Active = custom.Active;
         template.SendToMother = custom.SendToMother;
         template.SendToFather = custom.SendToFather;
+        if (custom.SendHoursToEvent.HasValue && custom.Key == Domain.Enums.NotificationTemplateKeys.ScheduleReminder)
+            template.SendHoursToEvent = custom.SendHoursToEvent.Value;
     }
 
     private static NotificationTemplate Clone(NotificationTemplate source) => new()

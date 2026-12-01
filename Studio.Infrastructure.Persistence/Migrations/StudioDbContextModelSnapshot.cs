@@ -2566,6 +2566,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("ProjectTypeId")
                         .HasColumnType("bigint");
 
+                    b.Property<int?>("SendHoursToEvent")
+                        .HasColumnType("int");
+
                     b.Property<bool>("SendToFather")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
