@@ -1,6 +1,7 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Schedules.Notifications;
 using Studio.Domain.Entities;
+using Studio.Application.Features.Transactions.Commands.DeletePayment;
 using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Schedules.Commands.DeleteSchedule;
@@ -18,7 +19,34 @@ public class DeleteScheduleCommandHandler(IStudioUnitOfWork uow, ICurrentTenantS
             if (schedule == null)
                 return Result<DeleteCommandDto>.Failed("Schedule not found.");
 
+            var deposits = await uow.Transactions
+                .Where(x => x.ScheduleId == request.Id && x.PayRegard == PayRegards.ScheduleDeposit)
+                .ToListAsync(txCt);
+            if (deposits.Count > 0)
+            {
+                if (request.DeleteDeposit == null)
+                    return Result<DeleteCommandDto>.Ok(new DeleteCommandDto(true, deposits.Sum(x => x.BesPrice)));
+
+                if (request.DeleteDeposit == true)
+                {
+                    // Same rules as deleting a payment by hand: admin only, no gateway-verified or cheque-linked rows.
+                    var isAdmin = currentUserService.Role == Domain.Enums.Roles.Admin;
+                    foreach (var deposit in deposits)
+                    {
+                        var rule = PaymentDeletionRules.Check(isAdmin, deposit.PayRegard, deposit.OnlinePaymentId != null);
+                        if (!rule.Success)
+                            return rule.Failed<DeleteCommandDto>();
+                        if (await uow.Cheques.IgnoreQueryFilters().AnyAsync(x => x.TenantId == deposit.TenantId
+                                && (x.PaymentTransactionId == deposit.Id || x.ReversalTransactionId == deposit.Id), txCt))
+                            return Result<DeleteCommandDto>.Conflict("پیش‌پرداخت این نوبت مربوط به یک چک است و قابل حذف نیست؛ ابتدا از صفحه مدیریت چک‌ها اقدام کنید");
+                    }
+                }
+            }
+
             var before = await appointmentNotifications.CaptureSchedulesAsync([schedule.Id], txCt);
+            if (request.DeleteDeposit == true)
+                foreach (var deposit in deposits)
+                    uow.Transactions.Remove(deposit);
             uow.Schedules.Remove(schedule);
 
             var reminderNotifs = await uow.NotificationSchedules
