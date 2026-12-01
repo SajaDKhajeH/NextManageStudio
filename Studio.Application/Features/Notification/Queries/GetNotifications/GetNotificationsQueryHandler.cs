@@ -1,4 +1,4 @@
-﻿using Studio.Domain.ValueObjects;
+using Studio.Domain.ValueObjects;
 using Studio.Shared.Dtos;
 using Studio.Shared.Extentions;
 
@@ -79,20 +79,41 @@ public class GetNotificationsQueryHandler(
 
         var totalCount = await notifQuery.CountAsync(ct);
 
-        var notifications = await notifQuery
+        // CreatedBy is a required navigation, so projecting x.CreatedBy.* makes EF INNER JOIN the user table with its
+        // tenant/soft-delete filter: a notification created by the system seed user (another tenant's, soft-deleted
+        // Person) vanished from the page while still being counted. Read the creator id and resolve names separately.
+        var page = await notifQuery
             .OrderByDescending(f => f.CreationTime)
             .Skip(request.PageIndex * request.PageSize)
             .Take(request.PageSize)
-            .Select(x => new GetNotificationsDto
+            .Select(x => new
             {
-                Id = x.Id,
-                CreationDateTime = x.CreationTime.ToShamsiWithTime(),
-                Mobile = x.Mobile,
-                Text = x.Text,
-                Creator = x.CreatedBy == null ? "سیستم" : $"{x.CreatedBy.FirstName} {x.CreatedBy.LastName}",
-                SendDateTime = x.SendAt.ToShamsiWithTime(),
-                Status = x.FailedTime != null ? -1 : x.SentTime != null ? 3 : (x.SendAt < now ? 1 : 2)
+                x.Id,
+                x.CreationTime,
+                x.Mobile,
+                x.Text,
+                x.CreatedById,
+                x.SendAt,
+                x.FailedTime,
+                x.SentTime
             }).ToListAsync(ct);
+
+        var creatorIds = page.Select(x => x.CreatedById).Distinct().ToArray();
+        var creators = await uow.Users.AsNoTracking()
+            .Where(x => creatorIds.Contains(x.Id))
+            .Select(x => new { x.Id, x.FirstName, x.LastName })
+            .ToDictionaryAsync(x => x.Id, ct);
+
+        var notifications = page.Select(x => new GetNotificationsDto
+        {
+            Id = x.Id,
+            CreationDateTime = x.CreationTime.ToShamsiWithTime(),
+            Mobile = x.Mobile,
+            Text = x.Text,
+            Creator = creators.TryGetValue(x.CreatedById, out var creator) ? $"{creator.FirstName} {creator.LastName}" : "سیستم",
+            SendDateTime = x.SendAt.ToShamsiWithTime(),
+            Status = x.FailedTime != null ? -1 : x.SentTime != null ? 3 : (x.SendAt < now ? 1 : 2)
+        }).ToList();
 
         return new PaginatedResultDto<GetNotificationsDto>
         {
