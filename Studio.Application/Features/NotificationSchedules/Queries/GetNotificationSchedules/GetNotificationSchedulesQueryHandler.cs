@@ -61,17 +61,32 @@ public class GetNotificationSchedulesQueryHandler(
             .Select(x => x.EntityId)
             .Distinct()
             .ToList();
+        var scheduleIds = data
+            .Where(x => x.EntityName == "Schedule")
+            .Select(x => x.EntityId)
+            .Distinct()
+            .ToList();
+
         var projectTitles = await uow.Projects
-            .Include(x => x.ProjectProjectTypes).ThenInclude(x => x.ProjectType)
-            .Include(x => x.Family)
+            .Include(p => p.ProjectProjectTypes).ThenInclude(pty => pty.ProjectType)
+            .Include(p => p.Family)
             .AsNoTracking()
             .Where(p => projectIds.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id, p => $"{p.Family.Title}({string.Join("-", p.ProjectProjectTypes.Select(x => x.ProjectType.Title))})", ct);
 
+        var scheduleTitles = await uow.Schedules
+            .Include(s => s.Family)
+            .AsNoTracking()
+            .Where(s => scheduleIds.Contains(s.Id))
+            .ToDictionaryAsync(p => p.Id, p => $"{p.Family.Title}({p.Date}-{p.Time.ToTime("")})", ct);
+
         // "(label)" suffix; omitted entirely when there is nothing to show.
         string TitleSuffix(string entityName, long entityId)
         {
-            var label = entityName == "Project" ? projectTitles.GetValueOrDefault(entityId) : entityName;
+            var label =
+                entityName == "Project" ? projectTitles.GetValueOrDefault(entityId) :
+                entityName == "Schedule" ? scheduleTitles.GetValueOrDefault(entityId) :
+                entityName;
             return string.IsNullOrEmpty(label) ? "" : $"[{label}]";
         }
 
