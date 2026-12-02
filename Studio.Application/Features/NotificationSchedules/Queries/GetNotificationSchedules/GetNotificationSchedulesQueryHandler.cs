@@ -62,15 +62,17 @@ public class GetNotificationSchedulesQueryHandler(
             .Distinct()
             .ToList();
         var projectTitles = await uow.Projects
+            .Include(x => x.ProjectProjectTypes).ThenInclude(x => x.ProjectType)
+            .Include(x => x.Family)
             .AsNoTracking()
             .Where(p => projectIds.Contains(p.Id))
-            .ToDictionaryAsync(p => p.Id, p => p.Title, ct);
+            .ToDictionaryAsync(p => p.Id, p => $"{p.Family.Title}({string.Join("-", p.ProjectProjectTypes.Select(x => x.ProjectType.Title))})", ct);
 
         // "(label)" suffix; omitted entirely when there is nothing to show.
         string TitleSuffix(string entityName, long entityId)
         {
             var label = entityName == "Project" ? projectTitles.GetValueOrDefault(entityId) : entityName;
-            return string.IsNullOrEmpty(label) ? "" : $"({label})";
+            return string.IsNullOrEmpty(label) ? "" : $"[{label}]";
         }
 
         var notifications = data.Select(x => new GetNotificationSchedulesDto
