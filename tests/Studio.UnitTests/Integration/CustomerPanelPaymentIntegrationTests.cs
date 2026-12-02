@@ -5,6 +5,7 @@ using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Models.Payments;
 using Studio.Application.Features.Transactions.Commands.OnlinePaymentSetResult;
+using Studio.Application.Features.Schedules.Notifications;
 using Studio.Domain.Events;
 using Studio.Infrastructure.Persistence;
 using Studio.Infrastructure.Persistence.Context;
@@ -105,7 +106,7 @@ public class CustomerPanelPaymentIntegrationTests
             TestStudioDbContext.NoUserService, tenant);
         var uow = new StudioUnitOfWork(db, NullLogger<StudioUnitOfWork>.Instance);
         var handler = new OnlinePaymentSetResultCommandHandler(new NoEvents(), tenant, gateway, uow,
-            NullLogger<OnlinePaymentSetResultCommandHandler>.Instance);
+            NullLogger<OnlinePaymentSetResultCommandHandler>.Instance, new ScheduleNotifications(uow));
         return await handler.Handle(new OnlinePaymentSetResultCommand { Transaction = guid.ToString() }, default);
     }
 

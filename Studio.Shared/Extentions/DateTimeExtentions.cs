@@ -7,7 +7,7 @@ public static class DateTimeExtentions
     public static string ToShamsi(this DateTime miladiDate)
     {
         var pc = new System.Globalization.PersianCalendar();
-        StringBuilder dateBuilder = new StringBuilder();
+        var dateBuilder = new StringBuilder();
         dateBuilder.Append(pc.GetYear(miladiDate));
         dateBuilder.Append('/');
         dateBuilder.Append(pc.GetMonth(miladiDate).ToString("00"));
@@ -56,7 +56,7 @@ public static class DateTimeExtentions
             int num2 = val % 60;
             return num.ToString().PadLeft(2, '0') + ":" + num2.ToString().PadLeft(2, '0');
         }
-        catch (Exception ex)
+        catch
         {
             return "";
         }

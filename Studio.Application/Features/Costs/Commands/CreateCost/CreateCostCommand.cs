@@ -1,4 +1,5 @@
 ﻿namespace Studio.Application.Features.Costs.Commands.CreateCost;
+
 public class CreateCostCommand : IRequest<Result<long>>
 {
     public long PayFromId { get; set; }

@@ -4,8 +4,8 @@ using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Permissions;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Entities.ShiftSchedules;
-using Studio.Domain.Entities.Tags;
 using Studio.Domain.Entities.Surveys;
+using Studio.Domain.Entities.Tags;
 
 namespace Studio.Application.Common;
 
@@ -98,7 +98,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Domain.Entities.Loyalty.LoyaltyCampaign> LoyaltyCampaigns { get; }
     public DbSet<Domain.Entities.Loyalty.LoyaltySettings> LoyaltySettings { get; }
 
-    
+
 
     public void ChangeValues<T>(T entry, T newValues);
 }

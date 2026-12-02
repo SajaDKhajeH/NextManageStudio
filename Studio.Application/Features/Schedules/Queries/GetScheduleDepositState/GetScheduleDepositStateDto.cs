@@ -2,7 +2,7 @@
 
 public class GetScheduleDepositStateDto
 {
-    public void SetTransaction(string date, string time, long amount,bool rulesAccepted)
+    public void SetTransaction(string date, string time, long amount, bool rulesAccepted)
     {
         Date = date;
         Time = time;
@@ -30,7 +30,7 @@ public class GetScheduleDepositStateDto
     public bool IsSmsSent { get; set; }
     public string SmsCreatedBy { get; set; }
 
-    public void SetNotifText(string reminderNotifText,string cancelNotifText)
+    public void SetNotifText(string reminderNotifText, string cancelNotifText)
     {
         ReminderNotifText = reminderNotifText;
         CancelNotifText = cancelNotifText;

@@ -13,8 +13,15 @@ public class LoyaltyTests
 {
     private static CreateLoyaltyCampaignCommand ValidCampaign() => new()
     {
-        Title = "جایزه معرفی", Event = "referral_settled", Target = "both",
-        RewardCredit = 200_000, RewardPoints = 20, RewardCoupon = 5, Expiry = 90, MinAmount = 1_000_000, Budget = 10_000_000
+        Title = "جایزه معرفی",
+        Event = "referral_settled",
+        Target = "both",
+        RewardCredit = 200_000,
+        RewardPoints = 20,
+        RewardCoupon = 5,
+        Expiry = 90,
+        MinAmount = 1_000_000,
+        Budget = 10_000_000
     };
 
     [Fact]
@@ -32,11 +39,11 @@ public class LoyaltyTests
         var c = ValidCampaign();
         switch (field)
         {
-            case "event": c.Event = value; break;
-            case "target": c.Target = value; break;
-            case "coupon": c.RewardCoupon = int.Parse(value); break;
-            case "expiry": c.Expiry = int.Parse(value); break;
-            case "title": c.Title = value; break;
+        case "event": c.Event = value; break;
+        case "target": c.Target = value; break;
+        case "coupon": c.RewardCoupon = int.Parse(value); break;
+        case "expiry": c.Expiry = int.Parse(value); break;
+        case "title": c.Title = value; break;
         }
         Assert.False(new CreateLoyaltyCampaignCommandValidator().Validate(c).IsValid);
     }
@@ -70,8 +77,13 @@ public class LoyaltyTests
         {
             Settings = new LoyaltySettingsDto
             {
-                DefaultExpiry = 90, MinAmount = 0, PointRatio = 100000, PointValue = 0,
-                SmsAward = "{name} {balance}", SmsExpire = "{date}", SmsWelcome = "{code}"
+                DefaultExpiry = 90,
+                MinAmount = 0,
+                PointRatio = 100000,
+                PointValue = 0,
+                SmsAward = "{name} {balance}",
+                SmsExpire = "{date}",
+                SmsWelcome = "{code}"
             }
         };
         var validator = new SaveLoyaltySettingsCommandValidator();

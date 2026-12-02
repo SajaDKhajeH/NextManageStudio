@@ -12,6 +12,8 @@ public class NotificationSchedule : BaseEntity
         CustomTemplateText = customTemplateText;
     }
 
+    /// <summary>Stable identity of a staged change; null for legacy queue rows.</summary>
+    public Guid? OperationId { get; set; }
     public string EntityName { get; set; }
     public long EntityId { get; set; }
     public long TemplateId { get; set; }

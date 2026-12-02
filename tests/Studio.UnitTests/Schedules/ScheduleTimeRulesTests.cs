@@ -53,7 +53,11 @@ public class ScheduleTimeRulesTests
         var validator = new CreateScheduleCommandValidator(new KeyLocalizer());
         var result = validator.Validate(new CreateScheduleCommand
         {
-            FamilyId = 1, PhotoTopicId = 1, Date = "1405/08/12", Time = time, Duration = duration
+            FamilyId = 1,
+            PhotoTopicId = 1,
+            Date = "1405/08/12",
+            Time = time,
+            Duration = duration
         });
         Assert.Equal(valid, result.IsValid);
     }

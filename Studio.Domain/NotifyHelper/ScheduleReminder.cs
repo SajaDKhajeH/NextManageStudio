@@ -10,7 +10,7 @@ public class ScheduleReminder
     public static string GenerateText(string text,
         string topicTitle,
         string familyTitle,
-        string date, 
+        string date,
         string time)
     {
         return text

@@ -15,7 +15,6 @@ namespace Studio.Application.Features.Projects.Commands.UpdateProject;
 
 public class UpdateProjectCommandHandler(
     IStudioUnitOfWork uow,
-    IProjectActivityLogger activityLogger,
     ISender mediator,
     ICurrentUserService currentUserService,
     IDomainEventDispatcher domainEventDispatcher,
@@ -145,7 +144,7 @@ public class UpdateProjectCommandHandler(
                 request.ProjectTimes,
                 teamUserRoles,
                 isToman);
-            
+
             // APP-100: removing while enumerating the tracked collection threw "Collection was modified".
             ProjectTimeSync.RemoveMissing(project.ProjectTimes, newTimes);
             foreach (var newTime in newTimes)

@@ -3,7 +3,7 @@
 public class ProjectRules
 {
     public const string ProjectRulesKey = "ProjectRules";
-    public static string GenerateText(string text, string familyTitle,string projectType, string startDate)
+    public static string GenerateText(string text, string familyTitle, string projectType, string startDate)
     {
         return text
             .Replace(Keys.FamilyTitle, familyTitle)

@@ -18,7 +18,7 @@ public class ProjectLogConfig : IEntityTypeConfiguration<ProjectLog>
         entity.Property(x => x.Text)
             .HasMaxLength(4000)
             .IsRequired();
-        
+
         entity.Property(p => p.LogType)
             .HasConversion<byte>()
             .IsRequired();

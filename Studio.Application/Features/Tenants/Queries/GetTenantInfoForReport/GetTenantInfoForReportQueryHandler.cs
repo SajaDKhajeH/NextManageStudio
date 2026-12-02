@@ -1,6 +1,5 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Domain.Repositories;
-using Studio.Domain.ValueObjects;
 using Studio.Shared.Constants;
 
 namespace Studio.Application.Features.Tenants.Queries.GetTenantInfoForReport;

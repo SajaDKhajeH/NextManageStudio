@@ -45,13 +45,13 @@ public sealed class TenantIntegrityInterceptor : SaveChangesInterceptor
         {
             switch (entry.State)
             {
-                case EntityState.Added:
-                    EnforceOnInsert(entry, scopeTenantId);
-                    break;
-                case EntityState.Modified:
-                case EntityState.Deleted:
-                    EnforceOnChange(entry, scopeTenantId);
-                    break;
+            case EntityState.Added:
+            EnforceOnInsert(entry, scopeTenantId);
+            break;
+            case EntityState.Modified:
+            case EntityState.Deleted:
+            EnforceOnChange(entry, scopeTenantId);
+            break;
             }
         }
     }

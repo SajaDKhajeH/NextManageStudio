@@ -1,18 +1,15 @@
 ﻿using Studio.Application.Common.Interfaces;
-using Studio.Application.Features.Schedules.Events;
+using Studio.Application.Features.Schedules.Notifications;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Projects;
-using Studio.Domain.Events;
 using Studio.Domain.ValueObjects;
-using Studio.Shared.Constants;
-using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Schedules.Commands.CreateSchedule;
 
 public class CreateScheduleCommandHandler(
     IStudioUnitOfWork uow,
     ICurrentTenantService currentTenantService,
-    IDomainEventDispatcher domainEventDispatcher
+    IScheduleNotifications appointmentNotifications
 ) : IRequestHandler<CreateScheduleCommand, Result<long>>
 {
 
@@ -23,7 +20,10 @@ public class CreateScheduleCommandHandler(
         // CRIT-06 / CRIT-07: availability check + insert run atomically. The per-tenant/day lock serializes concurrent
         // bookings so two requests can no longer both pass the overlap check. Disposing the transaction without
         // committing (any early return below) rolls it back and releases the lock.
+        var operationId = Guid.NewGuid();
         await using var transaction = await uow.BeginTransactionAsync(ct);
+        await uow.AcquireExclusiveLockAsync(ScheduleNotificationLock.For(currentTenantService.CurrentTenant.TenantId), ct);
+        var before = await appointmentNotifications.CaptureSchedulesAsync([], ct);
         await uow.AcquireExclusiveLockAsync(
             ScheduleBookingLock.For(currentTenantService.CurrentTenant.TenantId, persianDate.Date), ct);
 
@@ -42,7 +42,10 @@ public class CreateScheduleCommandHandler(
         {
             var requestStart = time.Value;
             var requestEnd = requestStart.Add(TimeSpan.FromMinutes(request.Duration));
-
+            if (((int)requestEnd.TotalDays) > 0)
+            {
+                return Result<long>.Invalid("امکان ثبت نوبتی که پایان آن در روز جاری نباشد، وجود ندارد");
+            }
             var isReserved = await uow.Schedules.IsSlotTakenAsync(persianDate.Date, requestStart, requestEnd, request.HallId, ct);
             if (isReserved)
             {
@@ -150,50 +153,18 @@ public class CreateScheduleCommandHandler(
             uow.ProjectTimes.Add(projectTime);
         }
 
-        var family = await uow.Families
-            .Where(x => x.Id == request.FamilyId)
-            .Select(x => new
-            {
-                x.Title,
-                FatherMobile = x.Father == null ? "" : x.Father.Mobile,
-                MotherMobile = x.Mother == null ? "" : x.Mother.Mobile,
-                x.FatherId,
-                x.MotherId
-            }).SingleOrDefaultAsync(ct);
-
-
-
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
         {
             return result.Failed<long>();
         }
 
+        var after = await appointmentNotifications.CaptureSchedulesAsync([schedule.Id], ct);
+        await appointmentNotifications.StageAsync(before, after, operationId, ct);
+        result = await uow.SaveChangesAsync(ct);
+        if (!result.Success)
+            return result.Failed<long>();
         await transaction.CommitAsync(ct);
-
-        // Domain events only after the commit (MAJ-02): handlers never see a rolled-back booking.
-        var photoTopicTitle = await uow.Items
-            .Where(x => x.Id == request.PhotoTopicId.Value)
-            .Select(x => x.Title)
-            .SingleOrDefaultAsync(ct);
-
-        schedule.AddDomainEvent(new CreateScheduleEvent
-        {
-            TopicTitle = photoTopicTitle,
-            ScheduleId = schedule.Id,
-            Date = schedule.Date,
-            Time = schedule.Time?.ToTime(),
-            FamilyTitle = family.Title,
-            FatherMobile = family.FatherMobile,
-            MotherMobile = family.MotherMobile,
-            MotherId = family.MotherId,
-            FatherId = family.FatherId,
-            IsTimeChangeEvent = false,
-            IsReserv = schedule.RequiredGetDeposit
-        });
-
-        await domainEventDispatcher.DispatchEventsAsync(schedule.DomainEvents, ct);
-        schedule.ClearDomainEvents();
 
         return Result<long>.Ok(schedule.Id);
     }

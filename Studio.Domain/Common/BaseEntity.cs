@@ -1,6 +1,6 @@
 ﻿namespace Studio.Domain.Common;
 
-public abstract class BaseEntity: BaseTenantEntity
+public abstract class BaseEntity : BaseTenantEntity
 {
     public DateTime? ModifiedTime { get; set; }
     public long? ModifiedById { get; set; }

@@ -2,9 +2,9 @@
 
 public record CreateProjectStaffDto
 (
-    long            Id,
-    int             TenantId,
-    long            ProjectTimeId,
-    long            StaffUserRoleId,
-    IranianMoney    Fee
+    long Id,
+    int TenantId,
+    long ProjectTimeId,
+    long StaffUserRoleId,
+    IranianMoney Fee
 );

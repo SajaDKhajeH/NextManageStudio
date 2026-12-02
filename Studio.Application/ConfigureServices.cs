@@ -27,9 +27,11 @@ public static class ConfigureServices
         services.AddScoped<IProjectActivityLogger, ProjectActivityLogger>();
         services.AddScoped<ILoginAuditLogger, LoginAuditLogger>();
         services.AddScoped<ISendNotificationService, SendNotificationService>();
+        services.AddScoped<Features.Schedules.Notifications.IScheduleNotifications, Features.Schedules.Notifications.ScheduleNotifications>();
+        services.AddScoped<Features.Schedules.Notifications.ScheduleNotificationDelivery>();
         services.AddScoped<Features.Users.StaffManagement.IStaffManagementGuard, Features.Users.StaffManagement.StaffManagementGuard>(); // SEC-A03
         services.AddScoped<Features.Projects.IProjectAccessService, Features.Projects.ProjectAccessService>(); // SEC-P04
-        
+
 
         return services;
     }

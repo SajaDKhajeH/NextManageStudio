@@ -1,4 +1,3 @@
-using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Studio.Api.Authorization;
@@ -11,6 +10,7 @@ using Studio.Application.Features.Reports.Queries.GetInvoicesReport;
 using Studio.Application.Features.Reports.Queries.GetProductionReport;
 using Studio.Application.Features.Reports.Queries.GetTrackingReport;
 using Studio.Shared.Extentions;
+using System.Reflection;
 
 namespace Studio.UnitTests.Reports;
 

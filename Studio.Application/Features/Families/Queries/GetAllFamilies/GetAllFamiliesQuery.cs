@@ -1,6 +1,4 @@
-﻿using Studio.Application.Dtos;
-
-namespace Studio.Application.Features.Families.Queries.GetAllFamilies;
+﻿namespace Studio.Application.Features.Families.Queries.GetAllFamilies;
 
 public record GetAllFamiliesQuery
     (

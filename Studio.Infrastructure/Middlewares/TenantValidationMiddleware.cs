@@ -4,7 +4,6 @@ using Microsoft.Extensions.Logging;
 using Studio.Application.Common.Interfaces;
 using Studio.Infrastructure.Tenancy;
 using Studio.Shared.Attributes;
-using Studio.Shared.Tenancy;
 
 namespace Studio.Infrastructure.Middlewares;
 

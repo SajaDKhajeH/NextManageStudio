@@ -37,7 +37,7 @@ public class Transaction : BaseEntity
     public string Description { get; set; }
     public long? OnlinePaymentId { get; set; }
 
-    private readonly List<IDomainEvent> _domainEvents = new ();
+    private readonly List<IDomainEvent> _domainEvents = new();
     public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
 
     public void AddDomainEvent(IDomainEvent domainEvent)

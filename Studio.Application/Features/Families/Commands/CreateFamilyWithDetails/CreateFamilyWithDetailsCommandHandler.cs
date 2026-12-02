@@ -1,7 +1,7 @@
 ﻿using Studio.Application.Features.Families.Events;
 using Studio.Application.Features.Loyalty;
-using Studio.Domain.Entities.Loyalty;
 using Studio.Domain.Entities;
+using Studio.Domain.Entities.Loyalty;
 using Studio.Domain.Entities.Tags;
 using Studio.Domain.Events;
 using Studio.Domain.Repositories;

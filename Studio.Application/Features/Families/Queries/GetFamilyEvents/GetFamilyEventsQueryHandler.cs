@@ -11,7 +11,7 @@ public class GetFamilyEventsQueryHandler(
     {
         var today = DateTime.Today;
         var next10Days = today.AddDays(10);
-        
+
         return await reader.GetUpcomingEventsAsync(
                tenantService.CurrentTenant.TenantId,
                today,

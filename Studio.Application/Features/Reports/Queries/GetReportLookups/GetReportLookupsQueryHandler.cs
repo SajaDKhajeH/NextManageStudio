@@ -20,29 +20,29 @@ public class GetReportLookupsQueryHandler(IStudioUnitOfWork uow, ICurrentUserSer
         var lookups = new Dictionary<string, List<ReportLookupItemDto>>();
         switch (report)
         {
-            case "invoices":
-                lookups["projectType"] = await ItemsAsync(Categories.ProjectType, ct);
-                break;
-            case "payments":
-                lookups["method"] = await ItemsAsync(Categories.PayType, ct);
-                lookups["registrar"] = await UsersAsync(ct);
-                break;
-            case "expenses":
-                lookups["expenseType"] = await ItemsAsync(Categories.ExpenseType, ct);
-                lookups["payer"] = await UsersAsync(ct);
-                break;
-            case "appointments":
-                lookups["hall"] = await ItemsAsync(Categories.Hall, ct);
-                break;
-            case "cheques":
-                lookups["bank"] = (await uow.Cheques.AsNoTracking()
-                        .Where(c => c.BankName != null && c.BankName != "")
-                        .Select(c => c.BankName).Distinct().OrderBy(b => b).Take(200).ToListAsync(ct))
-                    .Select(b => new ReportLookupItemDto { Value = b, Label = b }).ToList();
-                break;
-            case "tracking":
-                lookups["trackingType"] = await ItemsAsync(Categories.TrackType, ct);
-                break;
+        case "invoices":
+        lookups["projectType"] = await ItemsAsync(Categories.ProjectType, ct);
+        break;
+        case "payments":
+        lookups["method"] = await ItemsAsync(Categories.PayType, ct);
+        lookups["registrar"] = await UsersAsync(ct);
+        break;
+        case "expenses":
+        lookups["expenseType"] = await ItemsAsync(Categories.ExpenseType, ct);
+        lookups["payer"] = await UsersAsync(ct);
+        break;
+        case "appointments":
+        lookups["hall"] = await ItemsAsync(Categories.Hall, ct);
+        break;
+        case "cheques":
+        lookups["bank"] = (await uow.Cheques.AsNoTracking()
+                .Where(c => c.BankName != null && c.BankName != "")
+                .Select(c => c.BankName).Distinct().OrderBy(b => b).Take(200).ToListAsync(ct))
+            .Select(b => new ReportLookupItemDto { Value = b, Label = b }).ToList();
+        break;
+        case "tracking":
+        lookups["trackingType"] = await ItemsAsync(Categories.TrackType, ct);
+        break;
         }
         return Result<Dictionary<string, List<ReportLookupItemDto>>>.Ok(lookups);
     }

@@ -24,7 +24,7 @@ public class AssignDataPermissionCommandValidator : AbstractValidator<AssignData
         if (list.Any(x => (x.DiscountPercent ?? 0) > 100) || list.Any(x => (x.DiscountPercent ?? 0) < 0))
             return false;
 
-        if(list.Any(x => (x.DiscountPercent ?? 0).GetDecimalPlaces() > 2))
+        if (list.Any(x => (x.DiscountPercent ?? 0).GetDecimalPlaces() > 2))
             return false;
 
         return true;

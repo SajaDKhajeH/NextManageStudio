@@ -1,5 +1,6 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Domain.Enums;
+using Studio.Application.Features.Schedules.Notifications;
 
 namespace Studio.Application.Features.Transactions.Commands.DeletePayment;
 
@@ -15,25 +16,38 @@ namespace Studio.Application.Features.Transactions.Commands.DeletePayment;
 /// family stay in the table as the audit trail.</item>
 /// </list>
 /// </summary>
-public class DeletePaymentCommandHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService)
+public class DeletePaymentCommandHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService,
+    ICurrentTenantService tenantService, IScheduleNotifications appointmentNotifications)
     : IRequestHandler<DeletePaymentCommand, Result>
 {
     public async Task<Result> Handle(DeletePaymentCommand request, CancellationToken cancellationToken)
     {
-        var pay = await uow.Transactions.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
-        if (pay == null)
-            return Result.NotFound("پرداخت یافت نشد");
+        var operationId = Guid.NewGuid();
+        return await uow.ExecuteInTransactionAsync(async ct =>
+        {
+            await uow.AcquireExclusiveLockAsync(ScheduleNotificationLock.For(tenantService.CurrentTenant.TenantId), ct);
+            var pay = await uow.Transactions.FirstOrDefaultAsync(x => x.Id == request.Id, ct);
+            if (pay == null)
+                return Result.NotFound("پرداخت یافت نشد");
 
-        var rule = PaymentDeletionRules.Check(currentUserService.Role == Domain.Enums.Roles.Admin, pay.PayRegard, pay.OnlinePaymentId != null);
-        if (!rule.Success)
-            return rule;
+            var rule = PaymentDeletionRules.Check(currentUserService.Role == Domain.Enums.Roles.Admin, pay.PayRegard, pay.OnlinePaymentId != null);
+            if (!rule.Success)
+                return rule;
 
-        // FE-HIGH-06: a cleared cheque's payment stays — deleting it would leave the cheque "Cleared" with no money.
-        if (await uow.Cheques.AnyAsync(x => x.ClearedTransactionId == pay.Id, cancellationToken))
-            return Result.Conflict("این پرداخت حاصل وصول چک است و قابل حذف نیست؛ برای اصلاح، ردیف اصلاحی ثبت کنید");
+            // A cheque's payment and reversal are ledger history; correct them through the cheque lifecycle.
+            if (await uow.Cheques.IgnoreQueryFilters().AnyAsync(x => x.TenantId == pay.TenantId && (x.PaymentTransactionId == pay.Id || x.ReversalTransactionId == pay.Id), ct))
+                return Result.Conflict("این پرداخت مربوط به یک چک است و قابل حذف نیست؛ وضعیت یا حذف چک را از صفحه مدیریت چک‌ها انجام دهید");
 
-        uow.Transactions.Remove(pay);
-        return await uow.SaveChangesAsync(cancellationToken);
+            long[] scheduleIds = pay.ScheduleId is > 0 ? [pay.ScheduleId.Value] : [];
+            var before = await appointmentNotifications.CaptureSchedulesAsync(scheduleIds, ct);
+            uow.Transactions.Remove(pay);
+            var saved = await uow.SaveChangesAsync(ct);
+            if (!saved.Success)
+                return saved;
+            var after = await appointmentNotifications.CaptureSchedulesAsync(scheduleIds, ct);
+            await appointmentNotifications.StageAsync(before, after, operationId, ct);
+            return await uow.SaveChangesAsync(ct);
+        }, cancellationToken);
     }
 }
 

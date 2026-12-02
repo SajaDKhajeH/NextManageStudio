@@ -1,6 +1,4 @@
-﻿using Studio.Application.Features.NotificationTemplates;
-
-namespace Studio.Application.Features.NotificationTemplates.Queries.GetTemplate;
+﻿namespace Studio.Application.Features.NotificationTemplates.Queries.GetTemplate;
 
 public class GetTemplateQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetTemplateQuery, Result<GetTemplateDto>>
 {
@@ -49,7 +47,7 @@ public class GetTemplateQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
             Domain.Enums.NotificationTemplateKeys.ProjectBeneficiaryCreateProject,
             Domain.Enums.NotificationTemplateKeys.ProjectBeneficiaryReminder
         ];
-        
+
         string[] hidePriorityKeys =
         [
             Domain.Enums.NotificationTemplateKeys.ProjectBeneficiaryCreateProject,

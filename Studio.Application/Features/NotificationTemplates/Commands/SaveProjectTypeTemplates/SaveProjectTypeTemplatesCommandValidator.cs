@@ -5,6 +5,7 @@ namespace Studio.Application.Features.NotificationTemplates.Commands.SaveProject
 public class SaveProjectTypeTemplatesCommandValidator : AbstractValidator<SaveProjectTypeTemplatesCommand>
 {
     public const int MaxTextLength = 4000;
+    public const int MaxReminderHours = 720;
 
     public SaveProjectTypeTemplatesCommandValidator()
     {
@@ -24,6 +25,11 @@ public class SaveProjectTypeTemplatesCommandValidator : AbstractValidator<SavePr
             template.RuleFor(t => t.Text)
                 .MaximumLength(MaxTextLength)
                 .WithMessage($"متن پیامک نباید بیشتر از {MaxTextLength} کاراکتر باشد.");
+
+            template.RuleFor(t => t.SendHoursToEvent)
+                .InclusiveBetween(0, MaxReminderHours)
+                .When(t => t.SendHoursToEvent.HasValue)
+                .WithMessage($"فاصله ارسال یادآوری باید بین ۰ تا {MaxReminderHours} ساعت باشد.");
 
             template.When(t => t.Active, () =>
             {

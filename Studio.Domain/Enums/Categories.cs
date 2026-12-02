@@ -1,4 +1,4 @@
-﻿ namespace Studio.Domain.Enums;
+﻿namespace Studio.Domain.Enums;
 
 public enum Categories : short
 {

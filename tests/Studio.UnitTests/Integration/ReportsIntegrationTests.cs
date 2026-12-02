@@ -242,7 +242,11 @@ public class ReportsIntegrationTests
         long adminId = admin.Id;
         Item NewItem(Categories category, string title, bool agreement = false) => new()
         {
-            CategoryId = (short)category, Title = title, Active = true, CustomerAgreement = agreement, CreatedById = adminId
+            CategoryId = (short)category,
+            Title = title,
+            Active = true,
+            CustomerAgreement = agreement,
+            CreatedById = adminId
         };
 
         var projectType = NewItem(Categories.ProjectType, "تست-ماهور");
@@ -268,13 +272,30 @@ public class ReportsIntegrationTests
         // ---- ledger: F1 is billed 1300 and paid 300 (owes 1000); F2 is billed 500 and paid 500 (settled)
         Invoice NewInvoice(Family f, int number, string date, decimal sum, decimal tax, decimal discount, Project? project = null) => new()
         {
-            FamilyId = f.Id, InvoiceNumber = number, Date = date, DateMiladi = G(date), SumPrice = sum, TaxPrice = tax,
-            SumDiscount = discount, CreatedById = adminId, Guid = Guid.NewGuid(), Description = "", ProjectId = project?.Id
+            FamilyId = f.Id,
+            InvoiceNumber = number,
+            Date = date,
+            DateMiladi = G(date),
+            SumPrice = sum,
+            TaxPrice = tax,
+            SumDiscount = discount,
+            CreatedById = adminId,
+            Guid = Guid.NewGuid(),
+            Description = "",
+            ProjectId = project?.Id
         };
         Transaction NewTx(Family f, PayRegards regard, string date, decimal bed, decimal bes, Item? payType = null) => new()
         {
-            FamilyId = f.Id, PayRegard = regard, Date = date, MiladiDate = G(date), BedPrice = bed, BesPrice = bes,
-            PayTypeId = payType?.Id, CreatedById = adminId, PriceUnit = "T", Description = ""
+            FamilyId = f.Id,
+            PayRegard = regard,
+            Date = date,
+            MiladiDate = G(date),
+            BedPrice = bed,
+            BesPrice = bes,
+            PayTypeId = payType?.Id,
+            CreatedById = adminId,
+            PriceUnit = "T",
+            Description = ""
         };
 
         var statuses = await db.Set<ProjectStatus>().Where(x => x.TenantId == tenantId).ToListAsync();
@@ -283,8 +304,14 @@ public class ReportsIntegrationTests
 
         Project NewProject(Family f, string code, ProjectStatus status, Item? step = null) => new()
         {
-            Title = "پروژه " + code, Code = code, FamilyId = f.Id, StatusId = status.Id, CreatedById = adminId,
-            CreationTime = G("1405/02/10"), DesignerStepId = step?.Id, Description = ""
+            Title = "پروژه " + code,
+            Code = code,
+            FamilyId = f.Id,
+            StatusId = status.Id,
+            CreatedById = adminId,
+            CreationTime = G("1405/02/10"),
+            DesignerStepId = step?.Id,
+            Description = ""
         };
         var p1 = NewProject(f1, "9001", Status(ProjectStatuses.ReadyForWorking), designerStep);
         var p2 = NewProject(f2, "9002", Status(ProjectStatuses.ReadyForWorking));
@@ -310,8 +337,15 @@ public class ReportsIntegrationTests
 
         Schedule NewSchedule(Family f, string date, Item hall, int minutes, bool canceled) => new()
         {
-            FamilyId = f.Id, Date = date, MiladiDate = G(date), HallId = hall.Id, Duration = minutes, IsCanceled = canceled,
-            PhotoTopicId = topic.Id, CreatedById = adminId, Description = ""
+            FamilyId = f.Id,
+            Date = date,
+            MiladiDate = G(date),
+            HallId = hall.Id,
+            Duration = minutes,
+            IsCanceled = canceled,
+            PhotoTopicId = topic.Id,
+            CreatedById = adminId,
+            Description = ""
         };
         db.Set<Schedule>().AddRange(
             NewSchedule(f1, "1405/02/03", hallA, 60, false),
@@ -322,9 +356,18 @@ public class ReportsIntegrationTests
         {
             var c = new Cheque
             {
-                FamilyId = f.Id, Amount = amount, CheckNumber = number, BankName = bank, OwnerName = "صاحب", DueDate = due,
-                ReceivedDate = "1404/12/01", ReceivedTime = "10:00", BatchId = Guid.NewGuid(), IdempotencyKey = Guid.NewGuid().ToString("N"),
-                CreatedById = adminId, Description = ""
+                FamilyId = f.Id,
+                Amount = amount,
+                CheckNumber = number,
+                BankName = bank,
+                OwnerName = "صاحب",
+                DueDate = due,
+                ReceivedDate = "1404/12/01",
+                ReceivedTime = "10:00",
+                BatchId = Guid.NewGuid(),
+                IdempotencyKey = Guid.NewGuid().ToString("N"),
+                CreatedById = adminId,
+                Description = ""
             };
             db.Set<Cheque>().Add(c);
             db.Entry(c).Property(x => x.Status).CurrentValue = status; // private setter: seed states directly
@@ -346,8 +389,14 @@ public class ReportsIntegrationTests
         // ---- production: one project time per project, with the active photo / video / album part
         ProjectTime NewTime(Project p, bool photos = false, bool videos = false, bool albums = false) => new()
         {
-            ProjectId = p.Id, Date = "1405/02/10", LocationId = location.Id, HallId = hallA.Id, CreatedById = adminId,
-            PhotosActive = photos, VideosActive = videos, AlbumActive = albums
+            ProjectId = p.Id,
+            Date = "1405/02/10",
+            LocationId = location.Id,
+            HallId = hallA.Id,
+            CreatedById = adminId,
+            PhotosActive = photos,
+            VideosActive = videos,
+            AlbumActive = albums
         };
         var time1 = NewTime(p1, photos: true);
         var time2 = NewTime(p2, videos: true);

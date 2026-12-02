@@ -1,6 +1,6 @@
-﻿using Studio.Application.Features.Authentication.Queries.Login;
-using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
+using Studio.Application.Features.Authentication.Queries.Login;
 using Studio.Domain.Enums;
 using Studio.Shared.Extentions;
 

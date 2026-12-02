@@ -1,12 +1,7 @@
-﻿using Studio.Application.Common.Interfaces;
-using Studio.Domain.Enums;
-
-namespace Studio.Application.Features.Projects.Commands.DeleteProject;
+﻿namespace Studio.Application.Features.Projects.Commands.DeleteProject;
 
 public class DeleteProjectCommandHandler(
-    IStudioUnitOfWork uow,
-    ICurrentUserService currentUserService,
-    Features.Projects.IProjectAccessService projectAccess
+    IStudioUnitOfWork uow,IProjectAccessService projectAccess
     ) : IRequestHandler<DeleteProjectCommand, Result>
 {
     public async Task<Result> Handle(DeleteProjectCommand request, CancellationToken ct)

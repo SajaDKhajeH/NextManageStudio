@@ -1,5 +1,4 @@
 using Studio.Domain.Entities.Tags;
-using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Tags.TagGroups.Commands.CreateTagGroup;
 

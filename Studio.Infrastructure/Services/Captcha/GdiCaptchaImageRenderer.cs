@@ -24,9 +24,9 @@ public sealed class GdiCaptchaImageRenderer : ICaptchaImageRenderer
         using var bmp = new Bitmap(Width, Height);
         using (var g = Graphics.FromImage(bmp))
         using (var font = new Font("Tahoma", 14, FontStyle.Bold))
-        using (var codeBrush = new SolidBrush(Color.DarkOrange))
-        using (var noiseA = new Pen(Color.OrangeRed))
-        using (var noiseB = new Pen(Color.DarkOrange))
+        using (var codeBrush = new SolidBrush(Color.FromArgb(36, 77, 104))) // customer theme: #244d68
+        using (var noiseA = new Pen(Color.FromArgb(160, 54, 115, 122))) // customer theme: #36737a, softened
+        using (var noiseB = new Pen(Color.FromArgb(130, 36, 77, 104)))
         {
             g.Clear(Color.White);
             g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -55,6 +55,6 @@ public sealed class GdiCaptchaImageRenderer : ICaptchaImageRenderer
 
         using var ms = new MemoryStream();
         bmp.Save(ms, ImageFormat.Jpeg);
-        return "data:image/jpg;base64," + Convert.ToBase64String(ms.ToArray());
+        return "data:image/jpeg;base64," + Convert.ToBase64String(ms.ToArray());
     }
 }

@@ -8,7 +8,7 @@ public class GetTemplatesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<G
     {
         var query = uow.NotificationTemplates
             .AsNoTracking();
-            //.Where(x => x.ProjectTypeId == null);
+        //.Where(x => x.ProjectTypeId == null);
 
         if (!string.IsNullOrEmpty(request.SearchText))
         {

@@ -22,7 +22,9 @@ public class FamilyUpsertValidatorTests
     {
         var result = Validator().Validate(new UpdateFamilyWithDetailsCommand
         {
-            Id = 1, Title = "خانواده", Father = new PersonDto { FirstName = "a", Mobile = "0913abc" }
+            Id = 1,
+            Title = "خانواده",
+            Father = new PersonDto { FirstName = "a", Mobile = "0913abc" }
         });
         Assert.False(result.IsValid);
     }

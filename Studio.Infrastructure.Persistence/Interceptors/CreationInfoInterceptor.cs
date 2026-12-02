@@ -1,5 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Studio.Application.Common.Interfaces;
 using Studio.Domain.Common;
 using Studio.Infrastructure.Persistence.Seed;

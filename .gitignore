@@ -817,3 +817,7 @@ $RECYCLE.BIN/
 /Studio.Api/appsettings.Production.json
 /.github/workflows/deploy.yml
 /.github/workflows/deploy.yml
+/.aider.tags.cache.v4
+/.aider.chat.history.md
+/.aider.input.history
+.aider*

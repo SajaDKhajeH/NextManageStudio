@@ -1,3 +1,3 @@
 ﻿namespace Studio.Infrastructure.Tenancy;
 
-public record TenantResolutionResult(TenantResolveType Type, string Value);
+public record TenantResolutionResult(TenantResolveType Type, string? Value);

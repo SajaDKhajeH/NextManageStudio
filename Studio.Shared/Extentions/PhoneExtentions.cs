@@ -11,7 +11,7 @@ public static class PhoneExtentions
     /// and <c>00989…</c> (spaces/dashes ignored, Persian and Arabic-Indic digits accepted — APP-205); <c>null</c> when the input is not a mobile number.
     /// Use it before lookups and throttling so different spellings of one number are one number (SEC-A05).
     /// </summary>
-    public static string NormalizeMobile(this string mobile)
+    public static string? NormalizeMobile(this string mobile)
     {
         if (string.IsNullOrWhiteSpace(mobile))
             return null;

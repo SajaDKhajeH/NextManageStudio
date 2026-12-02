@@ -1,5 +1,5 @@
-﻿using ValidationException = Studio.Application.Common.Exceptions.ValidationException;
-using FluentValidation;
+﻿using FluentValidation;
+using ValidationException = Studio.Application.Common.Exceptions.ValidationException;
 
 namespace Studio.Application.Common.Behaviours;
 

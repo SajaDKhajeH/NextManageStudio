@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
 using Studio.Api.Constants.Authentication;
 using Studio.Shared.Constants;
 using System.Security.Claims;

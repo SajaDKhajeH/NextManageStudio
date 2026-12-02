@@ -9,7 +9,7 @@ public class UpdateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
                 (x =>
                     x.GroupId == request.GroupId &&
                     x.Title == request.Title &&
-                    x.Id  != request.Id
+                    x.Id != request.Id
                 ).AnyAsync(cancellationToken);
 
         if (duplicateProduct)

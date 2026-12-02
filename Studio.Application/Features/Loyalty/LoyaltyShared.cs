@@ -1,4 +1,3 @@
-using Studio.Application.Common.Interfaces;
 using Studio.Domain.Entities.Loyalty;
 using Studio.Domain.Enums;
 using Studio.Shared.Constants;

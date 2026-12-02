@@ -12,10 +12,10 @@ public class GetAllUsersQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
                 x.Active &&
                 (request.Role == null || x.UserRoles.Any(y => y.Active && request.Role.Contains((Domain.Enums.Roles)y.RoleId)))
          ).Select(x => new ItemComboBoxDto
-        {
-            Id = x.Id,
-            Title = $"{x.FirstName} {x.LastName}"
-        }).ToListAsync(ct);
+         {
+             Id = x.Id,
+             Title = $"{x.FirstName} {x.LastName}"
+         }).ToListAsync(ct);
 
         return users;
     }

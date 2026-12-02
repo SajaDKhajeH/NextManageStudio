@@ -4,7 +4,7 @@ namespace Studio.Application.Constants;
 
 public class NotificationScheduleConstants
 {
-    public static readonly string[] TemplateKeys = 
+    public static readonly string[] TemplateKeys =
         [
             NotificationTemplateKeys.ProjectBeneficiaryCreateProject,
             NotificationTemplateKeys.ProjectBeneficiaryReminder

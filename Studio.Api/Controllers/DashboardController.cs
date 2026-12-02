@@ -10,7 +10,7 @@ namespace Studio.Api.Controllers;
 public class DashboardController : BaseController
 {
     [HttpGet]
-    public async Task<ActionResult<List<LocationWithCountDto>>> Locations([FromQuery] List<string> dates,CancellationToken ct)
+    public async Task<ActionResult<List<LocationWithCountDto>>> Locations([FromQuery] List<string> dates, CancellationToken ct)
         => await Mediator.Send(new GetLocationsWithCountsQuery(dates), ct);
 
     [HttpGet]

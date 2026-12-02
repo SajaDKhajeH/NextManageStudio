@@ -1,4 +1,5 @@
 ﻿namespace Studio.Domain.Dtos.Project;
+
 public record CreateProjectEquipmentDto
 (
     long Id,

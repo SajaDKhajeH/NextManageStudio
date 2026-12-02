@@ -11,7 +11,7 @@ public class DeleteNotificationScheduleCommandHandler(IStudioUnitOfWork uow)
         {
             return Result.Failed("پیامی با این شناسه یافت نشد!");
         }
-        
+
         uow.NotificationSchedules.Remove(notificationSchedule);
         return await uow.SaveChangesAsync(ct);
     }

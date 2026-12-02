@@ -12,7 +12,7 @@ internal sealed class FamilyRegisterEventHandler : INotificationHandler<FamilyRe
 
     public FamilyRegisterEventHandler(
         ISmsSender smsSender,
-        IStudioUnitOfWork uow, 
+        IStudioUnitOfWork uow,
         ICurrentTenantService currentTenantService)
     {
         _smsSender = smsSender;

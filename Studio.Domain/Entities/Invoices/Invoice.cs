@@ -45,10 +45,10 @@ public class Invoice : BaseEntity
     public virtual ICollection<Transaction> Payments { get; set; }
     public virtual ICollection<InvoiceDetail> InvoiceDetails { get; set; }
     public virtual ICollection<InvoiceChange> InvoiceChanges { get; set; }
-    
-    
-    
-    
+
+
+
+
     private readonly List<IDomainEvent> _domainEvents = new List<IDomainEvent>();
     public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
 

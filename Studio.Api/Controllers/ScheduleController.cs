@@ -1,8 +1,6 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
-using Studio.Application.Features.Dashboard.Queries.GetLocationsWithCounts;
 using Studio.Application.Features.Schedules.Commands.CancelSchedule;
 using Studio.Application.Features.Schedules.Commands.CancelScheduleDepositNotif;
 using Studio.Application.Features.Schedules.Commands.CreateSchedule;

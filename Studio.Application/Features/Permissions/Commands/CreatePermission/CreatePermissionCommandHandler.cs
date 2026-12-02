@@ -12,7 +12,7 @@ public class CreatePermissionCommandHandler(
     ICurrentTenantService tenantService,
     IStudioUnitOfWork uow,
     Users.StaffManagement.IStaffManagementGuard guard
-): IRequestHandler<CreatePermissionCommand, Result>
+) : IRequestHandler<CreatePermissionCommand, Result>
 {
     public async Task<Result> Handle(CreatePermissionCommand request,
                                            CancellationToken cancellationToken)

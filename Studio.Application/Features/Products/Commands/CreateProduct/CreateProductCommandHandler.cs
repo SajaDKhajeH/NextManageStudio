@@ -35,7 +35,7 @@ public class CreateProductCommandHandler(IStudioUnitOfWork uow) : IRequestHandle
 
         if (!result.Success)
             return result.Failed<long>();
-     
+
 
         return Result<long>.Ok(product.Id);
     }

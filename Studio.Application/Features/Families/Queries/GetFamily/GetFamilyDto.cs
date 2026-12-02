@@ -1,5 +1,4 @@
-﻿using Studio.Domain.Entities;
-using Studio.Domain.Enums;
+﻿using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Families.Queries.GetFamily;
 

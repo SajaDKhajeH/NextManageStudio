@@ -1,52 +1,80 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.NotificationTemplates;
+using Studio.Application.Features.Schedules.Notifications;
+using Studio.Domain.Entities;
+using Studio.Domain.NotifyHelper;
+using Studio.Shared.Extentions;
+using NotificationEntity = Studio.Domain.Entities.Notification;
 
 namespace Studio.Application.Features.Notification.Commands.RetrySendNotification;
 
-public class RetrySendNotificationCommandHandler(
-    ISmsSender smsSender,
-    IStudioUnitOfWork uow)
-: IRequestHandler<RetrySendNotificationCommand, Result<List<Result>>>
+public class RetrySendNotificationCommandHandler(ISmsSender smsSender, IStudioUnitOfWork uow, IScheduleNotifications schedules)
+    : IRequestHandler<RetrySendNotificationCommand, Result<List<Result>>>
 {
-
-    public async Task<Result<List<Result>>> Handle(
-        RetrySendNotificationCommand request,
-        CancellationToken ct)
+    public async Task<Result<List<Result>>> Handle(RetrySendNotificationCommand request, CancellationToken ct)
     {
-        var notifications = await uow.Notifications
-            .Where(x => x.FailedTime != null)
-            .Where(x => request.Ids.Contains(x.Id))
-            .ToListAsync(ct);
-
-        List<Result> errors = new();
-
+        var notifications = await uow.Notifications.Where(x => x.FailedTime != null && x.SentTime == null
+            && !x.Canceled && request.Ids.Contains(x.Id)).ToListAsync(ct);
+        List<Result> results = [];
         foreach (var notification in notifications)
         {
-            Result res = new();
-
-            var sendSMSRes = await smsSender.SendSmsAsync(
-                notification.TenantId,
-                notification.Mobile,
-                notification.Text,
-                ct);
-
-            if (sendSMSRes.Success)
+            var source = notification.NotificationScheduleId == null ? null : await uow.NotificationSchedules.AsNoTracking()
+                .Where(x => x.Id == notification.NotificationScheduleId && x.TenantId == notification.TenantId)
+                .Select(x => new { x.EntityName, Key = x.Template.Key }).SingleOrDefaultAsync(ct);
+            if (notification.NotificationScheduleId != null && source == null
+                || source?.EntityName == "ProjectTime" && ScheduleNotificationPlan.Keys.Contains(source.Key))
             {
-                var data = sendSMSRes.Data;
-                notification.FailedTime = null;
-                notification.SetSuccess(data.MessageId, data.Cost);
-                res.Success = true;
+                results.Add(Result.Invalid("کار صف قدیمی معتبر نیست و نیاز به بررسی دارد"));
+                continue;
             }
-            else
+            if (source?.EntityName != nameof(Schedule) || !ScheduleNotificationPlan.Keys.Contains(source.Key))
             {
-                notification.SetFailed(sendSMSRes.Message);
-                res = new Result() { Success = false, Message = $"عدم ارسال برای خانواده {notification.Mobile} به علت: {sendSMSRes.Message}" };
+                results.Add(await SendAsync(notification, ct));
+                continue;
             }
-            await uow.SaveChangesAsync(ct);
-
-            errors.Add(res);
+            results.Add(await uow.ExecuteInTransactionAsync(async txCt =>
+            {
+                await uow.AcquireExclusiveLockAsync(ScheduleNotificationLock.For(notification.TenantId), txCt);
+                var work = await uow.NotificationSchedules.AsNoTracking().Where(x => x.Id == notification.NotificationScheduleId
+                    && !x.Canceled).SingleOrDefaultAsync(txCt);
+                var schedule = work == null ? null : (await schedules.CaptureSchedulesAsync([work.EntityId], txCt))
+                    .SingleOrDefault(x => x.TenantId == notification.TenantId);
+                var eligible = schedule?.IsActive == true && await uow.Notifications.AsNoTracking().AnyAsync(x =>
+                    x.Id == notification.Id && x.FailedTime != null && x.SentTime == null && !x.Canceled, txCt);
+                if (source.Key is ScheduleReminder.ScheduleReminderKey or ScheduleReminder.ScheduleFinalizedKey)
+                    eligible &= schedule?.State == ScheduleBookingState.Confirmed;
+                if (source.Key == ScheduleNotify.AfterReservScheduleKey)
+                    eligible &= schedule?.State == ScheduleBookingState.Reserved;
+                if (eligible)
+                {
+                    var template = await uow.ResolveScheduleNotificationTemplateAsync(source.Key, schedule.ScheduleId, true, txCt);
+                    eligible = template?.SendSms == true && await uow.Families.AsNoTracking().AnyAsync(x =>
+                        x.Id == schedule.FamilyId && (template.SendToFather && x.FatherId == notification.PersonId
+                            || template.SendToMother && x.MotherId == notification.PersonId), txCt);
+                    if (eligible && source.Key == ScheduleReminder.ScheduleReminderKey)
+                    {
+                        var eventTime = schedule.Date.ToMiladi().Date.Add(schedule.Time ?? new TimeSpan(9, 0, 0));
+                        eligible = eventTime > DateTime.Now
+                            && work.SendAt == NotificationSchedule.ReminderTime(eventTime, template.SendHoursToEvent);
+                    }
+                }
+                return eligible ? await SendAsync(notification, txCt) : Result.Invalid("پیام نوبت قدیمی یا نامعتبر است و ارسال مجدد نمی‌شود");
+            }, ct));
         }
+        return Result<List<Result>>.Ok(results);
+    }
 
-        return Result<List<Result>>.Ok(errors);
-
+    private async Task<Result> SendAsync(NotificationEntity notification, CancellationToken ct)
+    {
+        var sent = await smsSender.SendSmsAsync(notification.TenantId, notification.Mobile, notification.Text, ct);
+        if (sent.Success)
+        {
+            notification.FailedTime = null;
+            notification.SetSuccess(sent.Data.MessageId, sent.Data.Cost);
+        }
+        else
+            notification.SetFailed(sent.Message);
+        var saved = await uow.SaveChangesAsync(ct);
+        return !saved.Success ? saved : sent.Success ? Result.Ok() : Result.Failed(sent.Message);
     }
 }

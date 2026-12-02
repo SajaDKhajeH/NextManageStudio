@@ -2,11 +2,13 @@
 using Studio.Application.Constants;
 using Studio.Application.Dtos;
 using Studio.Application.Dtos.ShortUrl;
+using Studio.Application.Features.Schedules.Notifications;
 using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
+using Studio.Domain.Entities;
 using Studio.Domain.Enums;
 using Studio.Domain.Repositories;
-using Studio.Domain.ValueObjects;
+using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Families.Services;
 
@@ -24,8 +26,15 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
         decimal price,
         long? typeEntityId,
         ShortUrlPaymentInfo shortUrlPaymentInfo,
-        CancellationToken ct)
+        CancellationToken ct,
+        long? queueTemplateId = null,
+        Guid? operationId = null)
     {
+        if (queueTemplateId.HasValue && shortUrlPaymentInfo?.ScheduleId is not > 0)
+        {
+            return Result<Result[]>.Failed("شناسه نوبت ارسال نشده!");
+        }
+
         var families = await uow.Families
         .Where(x => familyIds.Contains(x.Id))
         .Select(x => new
@@ -81,6 +90,11 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
             }
         }
 
+        if (queueTemplateId.HasValue)
+        {
+            persons = persons.DistinctBy(x => x.Id).ToList();
+        }
+
         if (persons.Count == 0)
         {
             return Result<Result[]>.Failed("خانواده ای برای ارسال پیام وجود ندارد (یا شماره موبایلی برای آن ها ثبت نشده)");
@@ -89,8 +103,16 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
         var errors = new List<Result>();
         foreach (var person in persons)
         {
-            // APP-400: the result names its recipient and link, so callers act only on recipients actually reached.
+            // A queued result identifies staged work, not an SMS already delivered.
             var res = new PersonSendResult { PersonId = person.Id };
+            if (queueTemplateId.HasValue && !person.Mobile.IsValidMobile())
+            {
+                res.Success = false;
+                res.Message = $"عدم ارسال برای خانواده {person.FamilyTitle} به علت: شماره موبایل معتبر نیست";
+                errors.Add(res);
+                continue;
+            }
+
             string url = null;
             Dictionary<NotificationPlaceholder, string> values;
             if (shortUrlPaymentInfo == null)
@@ -125,6 +147,28 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
             }
 
             var text = renderer.Render(tempText, values);
+
+            if (queueTemplateId.HasValue)
+            {
+                uow.NotificationSchedules.Add(new NotificationSchedule(
+                    nameof(Schedule),
+                    shortUrlPaymentInfo.ScheduleId.Value,
+                    DateTime.Now,
+                    queueTemplateId.Value,
+                    text)
+                {
+                    PersonId = person.Id,
+                    TenantId = tenantId,
+                    CreatedById = (currentUserService?.UserId ?? 0) > 0 ? currentUserService.UserId : SeedConstants.AdminId,
+                    OperationId = operationId.HasValue
+                        ? ScheduleNotificationOperations.ForRecipient(operationId.Value, person.Id)
+                        : null
+                });
+                res.Success = true;
+                res.Url = url;
+                errors.Add(res);
+                continue;
+            }
 
             var notif = Domain.Entities.Notification.Full
             (

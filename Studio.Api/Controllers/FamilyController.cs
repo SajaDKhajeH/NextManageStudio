@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Features.Families.Commands.CreateFamilyWithDetails;
@@ -9,9 +8,9 @@ using Studio.Application.Features.Families.Queries.GetAllFamilies;
 using Studio.Application.Features.Families.Queries.GetFamilies;
 using Studio.Application.Features.Families.Queries.GetFamily;
 using Studio.Application.Features.Families.Queries.GetFamilyEvents;
-using Studio.Application.Features.Families.Queries.GetFamilyNotification;
-using Studio.Application.Features.Families.Queries.GetFamilyInfoForTrackingModal;
 using Studio.Application.Features.Families.Queries.GetFamilyFinancialInfoForTrackingModal;
+using Studio.Application.Features.Families.Queries.GetFamilyInfoForTrackingModal;
+using Studio.Application.Features.Families.Queries.GetFamilyNotification;
 using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;

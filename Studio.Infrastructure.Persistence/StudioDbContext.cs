@@ -2,7 +2,6 @@
 using Studio.Application.Common.Interfaces;
 using Studio.Domain.Common;
 using Studio.Domain.Entities;
-using Studio.Infrastructure.Persistence.Extensions;
 using Studio.Infrastructure.Persistence.Interceptors;
 using Studio.Infrastructure.Persistence.Seed;
 using System.Reflection;

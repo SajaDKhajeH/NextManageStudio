@@ -11,6 +11,10 @@ public class NotificationScheduleConfig : IEntityTypeConfiguration<NotificationS
     {
         entity.SetBaseEntityConfig();
 
+        entity.HasIndex(x => new { x.TenantId, x.OperationId, x.EntityName, x.EntityId, x.TemplateId })
+            .IsUnique()
+            .HasFilter("[OperationId] IS NOT NULL");
+
         entity.Property(e => e.SendAt)
             .HasColumnType("datetime2(0)")
             .HasDefaultValueSql("GETDATE()")

@@ -263,9 +263,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("char(10)")
                         .IsFixedLength();
 
-                    b.Property<long?>("ClearedTransactionId")
-                        .HasColumnType("bigint");
-
                     b.Property<long>("CreatedById")
                         .HasColumnType("bigint");
 
@@ -324,6 +321,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<byte>("PaymentPurpose")
                         .HasColumnType("tinyint");
 
+                    b.Property<long?>("PaymentTransactionId")
+                        .HasColumnType("bigint");
+
                     b.Property<long?>("ProjectId")
                         .HasColumnType("bigint");
 
@@ -340,6 +340,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("char(5)")
                         .IsFixedLength();
+
+                    b.Property<long?>("ReversalTransactionId")
+                        .HasColumnType("bigint");
 
                     b.Property<long?>("ScheduleId")
                         .HasColumnType("bigint");
@@ -363,11 +366,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CashBankId");
 
-                    b.HasIndex("ClearedTransactionId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Cheque_ClearedTransactionId")
-                        .HasFilter("[ClearedTransactionId] IS NOT NULL");
-
                     b.HasIndex("CreatedById");
 
                     b.HasIndex("FamilyId");
@@ -376,7 +374,17 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PayTypeId");
 
+                    b.HasIndex("PaymentTransactionId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Cheque_PaymentTransactionId")
+                        .HasFilter("[PaymentTransactionId] IS NOT NULL");
+
                     b.HasIndex("ProjectId");
+
+                    b.HasIndex("ReversalTransactionId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Cheque_ReversalTransactionId")
+                        .HasFilter("[ReversalTransactionId] IS NOT NULL");
 
                     b.HasIndex("ScheduleId");
 
@@ -1694,6 +1702,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<Guid?>("OperationId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<long?>("PersonId")
                         .HasColumnType("bigint");
 
@@ -1718,6 +1729,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedById");
 
                     b.HasIndex("TemplateId");
+
+                    b.HasIndex("TenantId", "OperationId", "EntityName", "EntityId", "TemplateId")
+                        .IsUnique()
+                        .HasFilter("[OperationId] IS NOT NULL");
 
                     b.ToTable("NotificationSchedule", "base");
                 });
@@ -2550,6 +2565,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<long>("ProjectTypeId")
                         .HasColumnType("bigint");
+
+                    b.Property<int?>("SendHoursToEvent")
+                        .HasColumnType("int");
 
                     b.Property<bool>("SendToFather")
                         .ValueGeneratedOnAdd()
@@ -5033,11 +5051,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CashBankId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Studio.Domain.Entities.Transaction", "ClearedTransaction")
-                        .WithMany()
-                        .HasForeignKey("ClearedTransactionId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedById")
@@ -5060,9 +5073,19 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasForeignKey("PayTypeId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Studio.Domain.Entities.Transaction", "PaymentTransaction")
+                        .WithMany()
+                        .HasForeignKey("PaymentTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
                         .WithMany()
                         .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Studio.Domain.Entities.Transaction", "ReversalTransaction")
+                        .WithMany()
+                        .HasForeignKey("ReversalTransactionId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Studio.Domain.Entities.Schedule", "Schedule")
@@ -5072,8 +5095,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Navigation("CashBank");
 
-                    b.Navigation("ClearedTransaction");
-
                     b.Navigation("CreatedBy");
 
                     b.Navigation("Family");
@@ -5082,7 +5103,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Navigation("PayType");
 
+                    b.Navigation("PaymentTransaction");
+
                     b.Navigation("Project");
+
+                    b.Navigation("ReversalTransaction");
 
                     b.Navigation("Schedule");
                 });

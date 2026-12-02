@@ -58,7 +58,7 @@ public class GetAllSchedulesQueryHandler(IStudioUnitOfWork uow) : IRequestHandle
             ProjectId = x.ProjectId,
             ProjectTitle = x.Project?.Title ?? "",
             PaidPriceInfo = x.Transactions.Sum(t => t.BesPrice).ToString("N0").ToPersianNumber(),
-            IsDepositPaid = x.Transactions.Any(t => t.PayRegard == PayRegards.ScheduleDeposit),
+            IsDepositPaid = x.Transactions.Where(t => t.PayRegard == PayRegards.ScheduleDeposit).Sum(t => t.BesPrice) > 0, // net of a reversed (bounced) cheque deposit
             IsDepostNotifSent = shortUrls.Any(s => s.TypeEntityId == x.Id)
         }).ToList();
 

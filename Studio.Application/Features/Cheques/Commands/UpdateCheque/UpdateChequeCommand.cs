@@ -4,7 +4,7 @@ using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Cheques.Commands.UpdateCheque;
 
-/// <summary>Corrects a cheque's details. Only Pending/Bounced cheques; every changed field is recorded in the history.</summary>
+/// <summary>Corrects a cheque's details. Only Pending/Bounced cheques (the amount only once its payment is reversed, i.e. Bounced); every changed field is recorded in the history.</summary>
 public class UpdateChequeCommand : IRequest<Result>
 {
     public long ChequeId { get; set; }
@@ -47,6 +47,10 @@ public class UpdateChequeCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSer
                 return Task.FromResult(Result.Invalid(cheque.Status == ChequeStatuses.Cleared
                     ? "چک وصول‌شده قابل ویرایش نیست؛ اصلاح باید با سند مالی جداگانه انجام شود"
                     : "چک عودت‌داده‌شده قابل ویرایش نیست"));
+
+            // The amount is what the customer's payment was booked for; change it only while no payment is active.
+            if (cheque.HasActivePayment && request.Amount != cheque.Amount)
+                return Task.FromResult(Result.Invalid("مبلغ چک پس از ثبت پرداخت قابل ویرایش نیست؛ چک را حذف و با مبلغ صحیح دوباره ثبت کنید"));
 
             var before = ChequeRules.Snapshot(cheque);
             cheque.Amount = request.Amount;

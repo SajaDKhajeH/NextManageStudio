@@ -1,11 +1,10 @@
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Families.Events;
-using Studio.Application.Features.Schedules.Events;
+using Studio.Application.Features.Schedules.Notifications;
 using Studio.Domain.Entities;
 using Studio.Domain.Enums;
 using Studio.Domain.Events;
 using Studio.Domain.ValueObjects;
-using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Schedules.Commands.CreateApointment;
 
@@ -18,7 +17,8 @@ namespace Studio.Application.Features.Schedules.Commands.CreateApointment;
 public class CreateApointmentHandler(
     IStudioUnitOfWork uow,
     ICurrentTenantService currentTenantService,
-    IDomainEventDispatcher domainEventDispatcher
+    IDomainEventDispatcher domainEventDispatcher,
+    IScheduleNotifications scheduleNotifications
 ) : IRequestHandler<CreateApointmentCommand, Result<long>>
 {
 
@@ -41,6 +41,7 @@ public class CreateApointmentHandler(
         }
 
         await using var transaction = await uow.BeginTransactionAsync(ct);
+        await uow.AcquireExclusiveLockAsync(ScheduleNotificationLock.For(currentTenantService.CurrentTenant.TenantId), ct);
         // CRIT-06: serialize online bookings for this tenant/day (public endpoint, highest concurrency).
         await uow.AcquireExclusiveLockAsync(
             ScheduleBookingLock.For(currentTenantService.CurrentTenant.TenantId, persianDate.Date), ct);
@@ -181,28 +182,16 @@ public class CreateApointmentHandler(
                 return Result<long>.Failed(saveResult.Message);
             }
 
+            await scheduleNotifications.StageAsync([], await scheduleNotifications.CaptureSchedulesAsync([schedule.Id], ct), Guid.NewGuid(), ct);
+            saveResult = await uow.SaveChangesAsync(ct);
+            if (!saveResult.Success)
+                return Result<long>.Failed(saveResult.Message);
             await transaction.CommitAsync(ct);
-
-            schedule.AddDomainEvent(new CreateScheduleEvent
-            {
-                ScheduleId = schedule.Id,
-                Date = schedule.Date,
-                Time = schedule.Time?.ToTime(),
-                FamilyTitle = family.Title,
-                MotherMobile = family.Mother?.Mobile,
-                FatherMobile = family.Father?.Mobile,
-                MotherId = family.MotherId,
-                FatherId = family.FatherId,
-                IsTimeChangeEvent = false
-            });
-
 
             #region Dispatch events
             await domainEventDispatcher.DispatchEventsAsync(family.DomainEvents, ct);
             family.ClearDomainEvents();
 
-            await domainEventDispatcher.DispatchEventsAsync(schedule.DomainEvents, ct);
-            schedule.ClearDomainEvents();
             #endregion
 
 

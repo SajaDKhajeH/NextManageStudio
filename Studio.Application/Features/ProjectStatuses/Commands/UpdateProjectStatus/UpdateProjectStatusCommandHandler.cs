@@ -6,7 +6,7 @@
         {
             var stepKey = Domain.Enums.ProjectStatuses.Undefined;
 
-            if (request.Step == ((byte)Domain.Enums.ProjectStatuses.ReadyForWorking)|| request.Step == ((byte)Domain.Enums.ProjectStatuses.ReadyForAlbum))
+            if (request.Step == ((byte)Domain.Enums.ProjectStatuses.ReadyForWorking) || request.Step == ((byte)Domain.Enums.ProjectStatuses.ReadyForAlbum))
             {
                 stepKey = (Domain.Enums.ProjectStatuses)request.Step;
 

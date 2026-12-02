@@ -1,5 +1,4 @@
-﻿using Studio.Application.Common.Interfaces;
-using Studio.Application.Features.Projects.Commands.Shared;
+﻿using Studio.Application.Features.Projects.Commands.Shared;
 using Studio.Application.Features.Projects.Events;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
@@ -15,9 +14,7 @@ public record CreateProjectsForDaySchedulesCommand(
 
 public class CreateProjectsForDaySchedulesHandler(
     IStudioUnitOfWork uow,
-        IDomainEventDispatcher domainEventDispatcher,
-    ICurrentUserService currentUserService,
-    Features.Projects.IProjectAccessService projectAccess)
+        IDomainEventDispatcher domainEventDispatcher, IProjectAccessService projectAccess)
     : IRequestHandler<CreateProjectsForDaySchedulesCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(

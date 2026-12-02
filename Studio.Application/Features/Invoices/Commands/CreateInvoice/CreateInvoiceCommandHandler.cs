@@ -1,13 +1,13 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Invoices.Events;
 using Studio.Application.Features.Products.Queries.GetSetting;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Enums;
+using Studio.Domain.Events;
 using Studio.Shared.Constants;
 using Studio.Shared.Extentions;
 using System.Text;
-using Studio.Application.Features.Invoices.Events;
-using Studio.Domain.Events;
 
 namespace Studio.Application.Features.Invoices.Commands.CreateInvoice;
 

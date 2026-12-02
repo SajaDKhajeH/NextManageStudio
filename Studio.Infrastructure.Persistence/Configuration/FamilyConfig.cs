@@ -2,7 +2,6 @@
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Studio.Domain.Entities;
 using Studio.Infrastructure.Persistence.Extensions;
-using System.Reflection.Emit;
 
 namespace Studio.Infrastructure.Persistence.Configuration;
 
@@ -18,16 +17,16 @@ public class FamilyConfig : IEntityTypeConfiguration<Family>
         .HasMany(f => f.Children)
         .WithOne()
         .HasForeignKey(c => c.FamilyId)
-        .OnDelete(DeleteBehavior.Cascade); 
+        .OnDelete(DeleteBehavior.Cascade);
 
         entity.Property(f => f.Title)
         .HasMaxLength(255)
-        .IsRequired(); 
+        .IsRequired();
 
         entity.Property(f => f.MarriageDate)
         .HasMaxLength(10)
         .IsUnicode(false)
-        .IsRequired(false); 
+        .IsRequired(false);
 
         entity.Property(f => f.Tel)
         .HasMaxLength(20)

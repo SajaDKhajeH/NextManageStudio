@@ -11,7 +11,7 @@ internal class StepHelper
         IStudioUnitOfWork uow,
         CancellationToken cancellationToken)
     {
-        var categoryId = (short)(  category == CheckListCategories.ProjectDesignerStep ? Categories.DesignerSteps :
+        var categoryId = (short)(category == CheckListCategories.ProjectDesignerStep ? Categories.DesignerSteps :
                                     category == CheckListCategories.ProjectEditorStep ? Categories.EditorSteps :
                                     Categories.AlbumSteps);
         var setps = await uow.Items

@@ -1,11 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using Studio.Application.Common;
-using Studio.Application.Common.Interfaces;
-using Studio.Shared.PG;
-using System.Net.Http.Json;
-using System.Text.Json;
-
-namespace Studio.Infrastructure.Services.Payments.PG.NovinArianPG
+﻿namespace Studio.Infrastructure.Services.Payments.PG.NovinArianPG
 {
     /*
     public class OldNovin : IPaymentGateway

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Localization;
 using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Costs.Commands.CreateCost;
+
 public class CreateCostCommandValidator : AbstractValidator<CreateCostCommand>
 {
     public CreateCostCommandValidator(IStringLocalizer<SharedResource> localizer)

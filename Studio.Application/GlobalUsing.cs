@@ -1,3 +1,3 @@
-﻿global using Studio.Application.Common;
-global using MediatR;
+﻿global using MediatR;
 global using Microsoft.EntityFrameworkCore;
+global using Studio.Application.Common;

@@ -13,7 +13,7 @@ public class PersonConfig : IEntityTypeConfiguration<Person>
         entity.HasKey(p => p.Id);
 
         entity.Property(p => p.FirstName)
-        .HasMaxLength(59) 
+        .HasMaxLength(59)
         .IsRequired();
 
         entity.Property(p => p.LastName)

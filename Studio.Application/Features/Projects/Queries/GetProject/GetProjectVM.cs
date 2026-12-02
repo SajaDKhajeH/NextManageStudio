@@ -1,5 +1,4 @@
-﻿using Studio.Application.Dtos;
-using Studio.Application.Features.Projects.Commands.Shared;
+﻿using Studio.Application.Features.Projects.Commands.Shared;
 
 namespace Studio.Application.Features.Projects.Queries.GetProject;
 

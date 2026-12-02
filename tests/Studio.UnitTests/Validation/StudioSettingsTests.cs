@@ -111,14 +111,14 @@ public class StudioSettingsTests
         var version = "v";
         switch (case_)
         {
-            case "tax-fraction": s.Financial.InvoiceTaxRatePercent = 9.5m; break;
-            case "tax-range": s.Financial.InvoiceTaxRatePercent = 101; break;
-            case "deposit-negative": s.Financial.DepositWhenNoDebtAmount = -1; break;
-            case "tab": s.Financial.DefaultPaymentTab = "cash"; break;
-            case "duration": s.Appointment.DefaultDurationMinutes = 20; break;
-            case "order-duplicate": s.CustomerRegistration.SectionOrder = ["child", "child", "father"]; break;
-            case "order-unknown": s.CustomerRegistration.SectionOrder = ["child", "mother", "grandma"]; break;
-            case "version": version = ""; break;
+        case "tax-fraction": s.Financial.InvoiceTaxRatePercent = 9.5m; break;
+        case "tax-range": s.Financial.InvoiceTaxRatePercent = 101; break;
+        case "deposit-negative": s.Financial.DepositWhenNoDebtAmount = -1; break;
+        case "tab": s.Financial.DefaultPaymentTab = "cash"; break;
+        case "duration": s.Appointment.DefaultDurationMinutes = 20; break;
+        case "order-duplicate": s.CustomerRegistration.SectionOrder = ["child", "child", "father"]; break;
+        case "order-unknown": s.CustomerRegistration.SectionOrder = ["child", "mother", "grandma"]; break;
+        case "version": version = ""; break;
         }
         Assert.False(new SaveStudioSettingsCommandValidator().Validate(new SaveStudioSettingsCommand(s, version)).IsValid);
     }

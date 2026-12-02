@@ -1,12 +1,10 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Studio.Api.Constants;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.UploadFiles.Commands;
-using Studio.Domain.Entities.Projects;
 using Studio.Domain.Repositories;
 using Studio.Shared.Constants;
 using Swashbuckle.AspNetCore.Annotations;

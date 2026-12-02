@@ -17,4 +17,7 @@ public class ProjectTypeTemplateInput
     public bool SendToMother { get; set; }
     public bool SendToFather { get; set; }
     public string Text { get; set; }
+
+    /// <summary>Hours before the appointment (appointment reminder only; ignored for other keys). Null = use the global value.</summary>
+    public int? SendHoursToEvent { get; set; }
 }

@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Transactions.Events;
+using Studio.Application.Features.Schedules.Notifications;
 using Studio.Domain.Entities;
 using Studio.Domain.Events;
 using Studio.Shared.Constants;
@@ -25,7 +26,8 @@ public class OnlinePaymentSetResultCommandHandler(
 ICurrentTenantService currentTenantService,
 IPaymentGatewaySelector paymentGatewaySelector,
 IStudioUnitOfWork uow,
-ILogger<OnlinePaymentSetResultCommandHandler> logger
+ILogger<OnlinePaymentSetResultCommandHandler> logger,
+IScheduleNotifications appointmentNotifications
 ) : IRequestHandler<OnlinePaymentSetResultCommand, Result<OnlinePaymentSetResultDto>>
 {
     private const string LedgerDelayedMessage =
@@ -39,6 +41,8 @@ ILogger<OnlinePaymentSetResultCommandHandler> logger
         Transaction credited = null;
         var result = await uow.ExecuteInTransactionAsync(async tct =>
         {
+            await uow.AcquireExclusiveLockAsync(
+                ScheduleNotificationLock.For(currentTenantService.CurrentTenant.TenantId), tct);
             await uow.AcquireExclusiveLockAsync($"online-payment:{onlinePaymentGuid:N}", tct);
 
             // Read under the lock: a concurrent callback for the same payment has either committed or not started.
@@ -166,6 +170,9 @@ ILogger<OnlinePaymentSetResultCommandHandler> logger
             // INFRA-06: serialized with the worker's "deposit not paid → cancel booking" step.
             await uow.AcquireExclusiveLockAsync(ScheduleDepositLock.For(tenantId, scheduleId.Value), ct);
         }
+        var operationId = Guid.NewGuid();
+        long[] scheduleIds = scheduleId is > 0 ? [scheduleId.Value] : [];
+        var before = await appointmentNotifications.CaptureSchedulesAsync(scheduleIds, ct);
         var paidAt = onlinePayment.VerifiedTime ?? DateTime.Now;
         var pay = new Transaction
         {
@@ -225,9 +232,16 @@ ILogger<OnlinePaymentSetResultCommandHandler> logger
             Receiver = currentTenantService.CurrentTenant.TenantName
         });
 
+        // Stage from the pending credit so ledger and queue share EF's savepoint. A failed ledger save must still
+        // leave the earlier gateway verification committed and retryable, without leaking staged notification work.
+        var after = scheduleId is > 0
+            ? ScheduleNotificationOperations.ApplyDepositDelta(before, scheduleId.Value, pay.BesPrice)
+            : before;
+        await appointmentNotifications.StageAsync(before, after, operationId, ct);
         var saveResult = await uow.SaveChangesAsync(ct);
         if (saveResult.Success)
             return pay;
+        appointmentNotifications.DiscardOperation(operationId);
 
         // EF rolled the failed insert back to its savepoint; drop it from the tracker so the commit only carries
         // the verify outcome. The next callback / APP-300 repair script credits the payment.

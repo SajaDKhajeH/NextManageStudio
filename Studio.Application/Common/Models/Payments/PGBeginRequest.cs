@@ -25,6 +25,6 @@
         /// <summary>
         /// شماره موبایل پرداخت‌کننده (اختیاری)
         /// </summary>
-        public string? PayerMobile { get; set; }
+        public string PayerMobile { get; set; }
     }
 }

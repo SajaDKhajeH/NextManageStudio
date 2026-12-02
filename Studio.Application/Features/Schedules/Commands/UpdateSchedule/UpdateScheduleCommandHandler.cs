@@ -1,20 +1,16 @@
 ﻿using Studio.Application.Common.Interfaces;
-using Studio.Application.Features.NotificationTemplates;
-using Studio.Application.Features.Schedules.Events;
+using Studio.Application.Features.Schedules.Notifications;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
-using Studio.Domain.Events;
 using Studio.Domain.ValueObjects;
-using Studio.Shared.Constants;
-using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Schedules.Commands.UpdateSchedule;
 
 internal sealed class UpdateScheduleCommandHandler(
-    IDomainEventDispatcher domainEventDispatcher,
     ICurrentTenantService currentTenantService,
-    IStudioUnitOfWork uow)
+    IStudioUnitOfWork uow,
+    IScheduleNotifications appointmentNotifications)
 : IRequestHandler<UpdateScheduleCommand, Result<long>>
 {
 
@@ -23,7 +19,9 @@ internal sealed class UpdateScheduleCommandHandler(
         var persianDate = new PersianDate(request.Date);
 
         // CRIT-06 / CRIT-07: same booking lock as CreateSchedule for the target day; early returns roll back.
+        var operationId = Guid.NewGuid();
         await using var transaction = await uow.BeginTransactionAsync(ct);
+        await uow.AcquireExclusiveLockAsync(ScheduleNotificationLock.For(currentTenantService.CurrentTenant.TenantId), ct);
         await uow.AcquireExclusiveLockAsync(
             ScheduleBookingLock.For(currentTenantService.CurrentTenant.TenantId, persianDate.Date), ct);
 
@@ -81,12 +79,8 @@ internal sealed class UpdateScheduleCommandHandler(
                 return workingTime.Failed<long>();
             }
         }
-        bool isScheduleTimeChanged = false;
-        if (schedule.Date != persianDate.Date)
-        {
-            schedule.Date = persianDate.Date;
-            isScheduleTimeChanged = true;
-        }
+        var before = await appointmentNotifications.CaptureSchedulesAsync([schedule.Id], ct);
+        schedule.Date = persianDate.Date;
         schedule.MiladiDate = persianDate.MiladiDate.Value;
         schedule.Description = request.Desc;
         schedule.Duration = request.Duration;
@@ -94,11 +88,7 @@ internal sealed class UpdateScheduleCommandHandler(
         schedule.RequiredGetDeposit = request.RequiredGetDeposit;
         // The hall is kept (see above).
         schedule.PhotoTopicId = request.PhotoTopicId.Value;
-        if (schedule.Time?.ToTime() != time?.ToTime())
-        {
-            schedule.Time = time;
-            isScheduleTimeChanged = true;
-        }
+        schedule.Time = time;
         schedule.ProjectId = request.ProjectId;
 
         // Sync ProjectTime if ProjectId is provided
@@ -223,74 +213,16 @@ internal sealed class UpdateScheduleCommandHandler(
             }
         }
 
-        // APP-202: the reminder moves with the schedule, in the same transaction and SaveChanges (was: changed after
-        // the commit and never saved, with the sign flipped so it fired AFTER the session; schedules without a
-        // reminder never got one).
-        if (isScheduleTimeChanged && !schedule.IsCanceled)
-        {
-            var d = persianDate.MiladiDate.Value;
-            var t = time ?? new TimeSpan(09, 00, 00);
-            var scheduleTime = new DateTime(d.Year, d.Month, d.Day, t.Hours, t.Minutes, t.Seconds);
-
-            var projectTypeIds = await uow.GetProjectTypeIdsAsync(request.Id, null, ct);
-            var notificationTemplate = await uow.ResolveNotificationTemplateAsync(NotificationTemplateKeys.ScheduleReminder, projectTypeIds, onlyActive: true, ct);
-            if (notificationTemplate != null)
-            {
-                var reminderNotif = await uow.NotificationSchedules
-                    .Where(x => x.EntityName == nameof(Schedule) && x.EntityId == request.Id)
-                    .FirstOrDefaultAsync(ct);
-                if (reminderNotif != null)
-                {
-                    reminderNotif.Reschedule(scheduleTime, notificationTemplate.SendHoursToEvent);
-                }
-                else
-                {
-                    uow.NotificationSchedules.Add(new NotificationSchedule(
-                        nameof(Schedule), schedule.Id,
-                        NotificationSchedule.ReminderTime(scheduleTime, notificationTemplate.SendHoursToEvent),
-                        notificationTemplate.Id));
-                }
-            }
-        }
-
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
             return result.Failed<long>();
 
+        var after = await appointmentNotifications.CaptureSchedulesAsync([schedule.Id], ct);
+        await appointmentNotifications.StageAsync(before, after, operationId, ct);
+        result = await uow.SaveChangesAsync(ct);
+        if (!result.Success)
+            return result.Failed<long>();
         await transaction.CommitAsync(ct);
-
-
-        if (isScheduleTimeChanged)
-        {
-            #region TimeChangeNotify
-            var family = await uow.Families
-                .Where(x => x.Id == request.FamilyId)
-                .Select(x => new
-                {
-                    x.Title,
-                    FatherMobile = x.Father == null ? "" : x.Father.Mobile,
-                    MotherMobile = x.Mother == null ? "" : x.Mother.Mobile,
-                    x.FatherId,
-                    x.MotherId
-                }).SingleOrDefaultAsync(ct);
-            schedule.AddDomainEvent(new CreateScheduleEvent
-            {
-                ScheduleId = schedule.Id,
-                TopicTitle = schedule.PhotoTopic.Title,
-                Date = schedule.Date,
-                Time = schedule.Time?.ToTime(),
-                FamilyTitle = family.Title,
-                FatherMobile = family.FatherMobile,
-                MotherMobile = family.MotherMobile,
-                MotherId = family.MotherId,
-                FatherId = family.FatherId,
-                IsTimeChangeEvent = isScheduleTimeChanged
-            });
-
-            await domainEventDispatcher.DispatchEventsAsync(schedule.DomainEvents, ct);
-            schedule.ClearDomainEvents();
-            #endregion
-        }
 
         return Result<long>.Ok(schedule.Id);
     }

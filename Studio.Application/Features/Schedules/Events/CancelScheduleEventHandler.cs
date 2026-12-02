@@ -1,69 +1,80 @@
 ﻿using Studio.Application.Common.Interfaces;
-using Studio.Domain.Entities;
 using Studio.Domain.NotifyHelper;
+using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Schedules.Events;
 
-internal class CancelScheduleEventHandler : INotificationHandler<CancelScheduleEvent>
+internal class CancelScheduleEventHandler(
+    ISmsSender smsSender,
+    IStudioUnitOfWork uow,
+    ICurrentTenantService currentTenantService
+    ) : INotificationHandler<CancelScheduleEvent>
 {
-    private readonly ISmsSender _smsSender;
-    private readonly IStudioUnitOfWork _uow;
-    private readonly ICurrentTenantService _currentTenantService;
-
-    public CancelScheduleEventHandler(ISmsSender smsSender, IStudioUnitOfWork uow, ICurrentTenantService currentTenantService)
-    {
-        _smsSender = smsSender;
-        _uow = uow;
-        _currentTenantService = currentTenantService;
-    }
-
     public async Task Handle(CancelScheduleEvent notification, CancellationToken ct)
     {
-        if (notification.CancelReasonId == null)
+        if (notification.PhotoTopicId == null)
             return;
 
-        var reminderNotif = await _uow.NotificationSchedules
-            .Where(x => x.EntityName == nameof(Schedule) && x.EntityId == notification.ScheduleId)
-            .SingleOrDefaultAsync(ct);
+        var scheduleCancelNotif = await uow.NotificationTemplates
+            .AsNoTracking()
+            .Where(nt => nt.Key == ScheduleNotify.CancelScheduleReasonKey && nt.Active)
+            .Select(nt => new
+            {
+                nt.Id,
+                nt.Active,
+                nt.TemplateText,
+                nt.SendSms,
+                nt.SendToMother,
+                nt.SendToFather,
+                Users = nt.Users.Select(u => new { u.Id, u.Mobile }).ToList()
+            }).FirstOrDefaultAsync(ct);
 
-        if (reminderNotif != null)
-        {
-            _uow.NotificationSchedules.Remove(reminderNotif);
-            await _uow.SaveChangesAsync(ct);
-        }
-
-        var scheduleCancelReasonNotif = await _uow.Items
-            .Include(x => x.NotificationTemplate)
-            .Include(x => x.NotificationTemplate.Users)
-            .Where(x => x.Id == notification.CancelReasonId)
-            .Select(x => new { x.NotificationTemplate, x.Title })
-            .SingleAsync(ct);
-
-        if (!scheduleCancelReasonNotif.NotificationTemplate.Active)
+        if (scheduleCancelNotif is null || !scheduleCancelNotif.Active)
         {
             return;
         }
 
-        var templateText = scheduleCancelReasonNotif.NotificationTemplate.TemplateText;
+        var templateText = scheduleCancelNotif.TemplateText;
         var familyTitle = notification.FamilyTitle;
         var date = notification.Date;
         var time = notification.Time;
-        var cancelReason = scheduleCancelReasonNotif.Title;
+        var cancelReason = notification.CancelReasonTitle;
         var text = ScheduleNotify.GenerateTextForCancel(templateText,
         familyTitle,
         date,
         time,
         cancelReason);
 
-        if (scheduleCancelReasonNotif.NotificationTemplate.SendSms)
+        if (scheduleCancelNotif.SendSms)
         {
-            foreach (var user in scheduleCancelReasonNotif.NotificationTemplate.Users)
+            foreach (var user in scheduleCancelNotif.Users)
             {
                 await SendSmsAsync(
                     mobile: user.Mobile,
                     personId: user.Id,
                     scheduleId: notification.ScheduleId,
-                    templateId: scheduleCancelReasonNotif.NotificationTemplate.Id,
+                    templateId: scheduleCancelNotif.Id,
+                    text,
+                    ct);
+            }
+
+            if (scheduleCancelNotif.SendToMother && notification.MotherId.HasValue && notification.MotherMobile.IsValidMobile())
+            {
+                await SendSmsAsync(
+                    mobile: notification.MotherMobile,
+                    personId: notification.MotherId.Value,
+                    scheduleId: notification.ScheduleId,
+                    templateId: scheduleCancelNotif.Id,
+                    text,
+                    ct);
+            }
+            if (scheduleCancelNotif.SendToFather && notification.FatherId.HasValue && notification.FatherMobile.IsValidMobile())
+            {
+                await SendSmsAsync(
+                    mobile: notification.FatherMobile,
+                    personId: notification.FatherId.Value,
+                    scheduleId: notification.ScheduleId,
+                    templateId: scheduleCancelNotif.Id,
                     text,
                     ct);
             }
@@ -79,19 +90,19 @@ internal class CancelScheduleEventHandler : INotificationHandler<CancelScheduleE
     {
         var notif = Domain.Entities.Notification.ForCancelSchedule
         (
-            tenantId: _currentTenantService.CurrentTenant.TenantId,
+            tenantId: currentTenantService.CurrentTenant.TenantId,
             mobile: mobile,
             text: text,
             personId: personId,
             scheduleId: scheduleId,
             templateId: templateId
         );
-        _uow.Notifications.Add(notif);
+        uow.Notifications.Add(notif);
 
-        var notifSaveRes = await _uow.SaveChangesAsync(ct);
+        var notifSaveRes = await uow.SaveChangesAsync(ct);
         if (notifSaveRes.Success)
         {
-            var sendSMSRes = await _smsSender.SendSmsAsync(notif.TenantId, mobile, text, ct);
+            var sendSMSRes = await smsSender.SendSmsAsync(notif.TenantId, mobile, text, ct);
             if (sendSMSRes.Success)
             {
                 var data = sendSMSRes.Data;
@@ -101,7 +112,7 @@ internal class CancelScheduleEventHandler : INotificationHandler<CancelScheduleE
             {
                 notif.SetFailed(sendSMSRes.Message);
             }
-            await _uow.SaveChangesAsync(ct);
+            await uow.SaveChangesAsync(ct);
         }
     }
 }

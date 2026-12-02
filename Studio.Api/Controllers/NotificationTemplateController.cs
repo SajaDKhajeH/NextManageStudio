@@ -1,12 +1,11 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Constants;
 using Studio.Application.Dtos;
+using Studio.Application.Features.NotificationTemplates.Commands.SaveProjectTypeTemplates;
 using Studio.Application.Features.NotificationTemplates.Commands.UpdateTemplate;
 using Studio.Application.Features.NotificationTemplates.Commands.UpdateTemplateText;
-using Studio.Application.Features.NotificationTemplates.Commands.SaveProjectTypeTemplates;
 using Studio.Application.Features.NotificationTemplates.Queries.GetAllTemplates;
 using Studio.Application.Features.NotificationTemplates.Queries.GetProjectTypeTemplates;
 using Studio.Application.Features.NotificationTemplates.Queries.GetTemplate;

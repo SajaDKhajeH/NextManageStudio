@@ -15,18 +15,18 @@ public class UserDataPermissionsQuery : IRequest<Result<List<UserDataPermissions
 
             switch (PermissionCategory)
             {
-                case DataPermissionCategories.ProjectType:
-                    return Categories.ProjectType;
-                case DataPermissionCategories.ProjectStatus:
-                    return Categories.NoCategory;
-                case DataPermissionCategories.DesignerSteps:
-                    return Categories.DesignerSteps;
-                case DataPermissionCategories.EditorSteps:
-                    return Categories.EditorSteps;
+            case DataPermissionCategories.ProjectType:
+            return Categories.ProjectType;
+            case DataPermissionCategories.ProjectStatus:
+            return Categories.NoCategory;
+            case DataPermissionCategories.DesignerSteps:
+            return Categories.DesignerSteps;
+            case DataPermissionCategories.EditorSteps:
+            return Categories.EditorSteps;
             case DataPermissionCategories.AlbumSteps:
-                return Categories.AlbumSteps;
+            return Categories.AlbumSteps;
             default:
-                    return Categories.NoCategory;
+            return Categories.NoCategory;
             }
         }
     }

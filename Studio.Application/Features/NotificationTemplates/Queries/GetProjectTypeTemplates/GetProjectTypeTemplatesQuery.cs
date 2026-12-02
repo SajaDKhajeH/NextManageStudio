@@ -28,6 +28,11 @@ public class ProjectTypeTemplateDto
     public bool SendToFather { get; set; }
     public string Text { get; set; }
 
+    /// <summary>True for messages whose send time is configurable (hours before the appointment).</summary>
+    public bool CanSetSendHoursToEvent { get; set; }
+    /// <summary>Effective hours before the appointment (override, else global). Meaningful when <see cref="CanSetSendHoursToEvent"/>.</summary>
+    public int SendHoursToEvent { get; set; }
+
     /// <summary>True when this project type has its own override for the message.</summary>
     public bool IsCustomized { get; set; }
 }

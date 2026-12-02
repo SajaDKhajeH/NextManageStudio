@@ -10,7 +10,7 @@ public class ProjectAcceptedRuleConfig : IEntityTypeConfiguration<ProjectAccepte
     public void Configure(EntityTypeBuilder<ProjectAcceptedRule> entity)
     {
         entity.SetBaseEntityConfig();
-        
+
         entity.Property(x => x.AcceptedDesc)
             .HasMaxLength(4000)
             .IsRequired();
