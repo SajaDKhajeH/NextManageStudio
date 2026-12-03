@@ -8,6 +8,7 @@ using Studio.Application.Constants;
 using Studio.Application.Dtos;
 using Studio.Application.Features.Notification;
 using Studio.Application.Features.NotificationTemplates;
+using Studio.Application.Features.Projects.Notifications;
 using Studio.Application.Features.Schedules.Notifications;
 using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
@@ -139,9 +140,10 @@ public sealed class MinutelySmsSenderWorker(
 
                         _uow.UseTenant(n.TenantId);
                         var appointments = rowScope.ServiceProvider.GetRequiredService<IScheduleNotifications>();
-                        if (n.EntityName == nameof(ProjectTime))
+                        if (n.EntityName == nameof(ProjectTime) && !n.OperationId.HasValue)
                         {
-                            // Mis-scoped development rows must not be guessed into a Schedule or delivered.
+                            // Legacy mis-scoped rows (no OperationId) must not be guessed into a Schedule or delivered.
+                            // Rows staged by ProjectNotifications carry an OperationId and are delivered below.
                             _logger.LogWarning("ProjectTime queue row {NotificationScheduleId} requires explicit data review", n.Id);
                             continue;
                         }
@@ -471,6 +473,32 @@ public sealed class MinutelySmsSenderWorker(
                                         mother);
                                 }
                             }
+                        }
+                        else if (n.EntityName == nameof(ProjectTime))
+                        {
+                            // Per-time staff reminder staged by ProjectNotifications.
+                            if (!template.Active || template.Key != NotificationTemplateKeys.ProjectBeneficiaryReminder)
+                            {
+                                await SetCanceledAsync(n, "پیام یادآوری عوامل پروژه غیرفعال است", ct);
+                                continue;
+                            }
+                            var (plan, cancelReason) = await ProjectTimeBeneficiaries.ResolveAsync(
+                                _uow, n.TenantId, n.EntityId, template.TemplateText, ct);
+                            if (plan == null)
+                            {
+                                await SetCanceledAsync(n, cancelReason, ct);
+                                continue;
+                            }
+                            await SendNotificationsAsync(
+                                template.Id,
+                                plan.Text,
+                                ct,
+                                notificationScheduleId: n.Id,
+                                createdById: n.CreatedById,
+                                projectId: plan.ProjectId,
+                                invoiceId: null,
+                                scheduleId: null,
+                                [.. plan.Persons]);
                         }
                         else if (n.EntityName == nameof(Project))
                         {

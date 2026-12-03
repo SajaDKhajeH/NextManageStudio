@@ -1,5 +1,6 @@
-using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.NotificationTemplates;
+using Studio.Application.Features.Projects.Notifications;
 using Studio.Application.Features.Schedules.Notifications;
 using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
@@ -69,7 +70,7 @@ public class GetNotificationSchedulePreviewQueryHandler(
             return Done(dto, S.NothingToSend, "این پیامک قبلاً پردازش شده است.");
         if (n.Canceled)
             return Done(dto, S.Canceled, string.IsNullOrEmpty(n.CancelDesc) ? "این پیامک لغو شده است." : n.CancelDesc);
-        if (n.EntityName == nameof(ProjectTime))
+        if (n.EntityName == nameof(ProjectTime) && !n.OperationId.HasValue)
             return Done(dto, S.Held, "این ردیف نیاز به بررسی داده دارد و ارسال نمی‌شود.");
 
         // The worker loads the raw global template row (not the per-topic override) for the first checks.
@@ -85,6 +86,8 @@ public class GetNotificationSchedulePreviewQueryHandler(
             return await ScheduleDepositAsync(n, template, dto, ct);
         if (n.EntityName == nameof(Invoice) && template.Key == NotificationTemplateKeys.InvoiceUrl)
             return await InvoiceAsync(n, template, dto, ct);
+        if (n.EntityName == nameof(ProjectTime))
+            return await ProjectTimeAsync(n, template, dto, ct);
         if (n.EntityName == nameof(Project))
             return await ProjectAsync(n, template, dto, ct);
 
@@ -251,6 +254,24 @@ public class GetNotificationSchedulePreviewQueryHandler(
             ids.Add(p.Id);
         }
         return await FinishAsync(n, dto, ids, ct);
+    }
+
+    /// <summary>Mirrors the worker's ProjectTime branch (per-time staff reminder from ProjectNotifications).</summary>
+    private async Task<Result<NotificationSchedulePreviewDto>> ProjectTimeAsync(
+        NotificationSchedule n, NotificationTemplate template, NotificationSchedulePreviewDto dto, CancellationToken ct)
+    {
+        if (!template.Active || template.Key != NotificationTemplateKeys.ProjectBeneficiaryReminder)
+            return Done(dto, S.WillCancel, "پیام یادآوری عوامل پروژه غیرفعال است.");
+        var (plan, cancelReason) = await ProjectTimeBeneficiaries.ResolveAsync(uow, n.TenantId, n.EntityId, template.TemplateText, ct);
+        if (plan == null)
+            return Done(dto, S.WillCancel, cancelReason + ".");
+        foreach (var p in plan.Persons)
+            dto.Recipients.Add(new NotificationSchedulePreviewRecipientDto
+            {
+                PersonTitle = p.PersonTitle?.Trim(), Relation = Staff, Mobile = p.Mobile,
+                Text = Render(plan.Text, p.FamilyTitle, p.PersonTitle?.Trim())
+            });
+        return await FinishAsync(n, dto, [.. plan.Persons.Select(x => x.Id)], ct);
     }
 
     /// <summary>Mirrors the worker's Project branch (project staff reminders).</summary>

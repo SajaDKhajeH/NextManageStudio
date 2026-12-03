@@ -1,7 +1,7 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Products.Queries.GetSetting;
 using Studio.Application.Features.Projects.Commands.Shared;
-using Studio.Application.Features.Projects.Events;
+using Studio.Application.Features.Projects.Notifications;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Entities.Tags;
@@ -16,7 +16,8 @@ public class CreateProjectCommandHandler(
     ISender mediator,
     IDomainEventDispatcher domainEventDispatcher,
     ICurrentTenantService currentTenantService,
-    IProjectAccessService projectAccess
+    IProjectAccessService projectAccess,
+    IProjectNotifications projectNotifications
 ) : IRequestHandler<CreateProjectCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(CreateProjectCommand request, CancellationToken ct)
@@ -111,17 +112,7 @@ public class CreateProjectCommandHandler(
             return persisted;
         }
 
-        // MAJ-02: events only after a successful commit.
-        project.AddDomainEvent(new CreateOrUpdateProjectEvent
-        {
-            IsCreate = true,
-            ProjectId = project.Id,
-            ProjectStartDates = project.ProjectTimes.Select(x => new ProjectStartDateChangesEvent
-            {
-                IsStartDateChanged = true,
-                StartDate = x.Date
-            }).ToList()
-        });
+        // MAJ-02: events only after a successful commit (staff SMS queue rows were staged inside the transaction).
         await domainEventDispatcher.DispatchEventsAsync(project.DomainEvents, ct);
         project.ClearDomainEvents();
 
@@ -157,13 +148,19 @@ public class CreateProjectCommandHandler(
 
         uow.Projects.Add(project);
 
-        // First save generates project.Id (needed by the schedule/deposit links below).
+        // First save generates project.Id and the time ids (needed by the links and queue rows below).
         var saveResult = await uow.SaveChangesAsync(ct);
         if (!saveResult.Success)
             return saveResult.Failed<long>();
 
+        // Staff SMS queue rows commit (or roll back) together with the project.
+        await projectNotifications.StageAsync(project, before: null, ct);
+
         if (!scheduleId.HasValue)
-            return Result<long>.Ok(project.Id);
+        {
+            saveResult = await uow.SaveChangesAsync(ct);
+            return saveResult.Success ? Result<long>.Ok(project.Id) : saveResult.Failed<long>();
+        }
 
         var schedule = await uow.Schedules
             .Include(x => x.Transactions)

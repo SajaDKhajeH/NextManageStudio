@@ -2,13 +2,14 @@
 using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.Products.Queries.GetSetting;
 using Studio.Application.Features.Projects.Commands.Shared;
-using Studio.Application.Features.Projects.Events;
+using Studio.Application.Features.Projects.Notifications;
 using Studio.Domain.Common;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
 using Studio.Domain.Events;
 using Studio.Shared.Constants;
+using Studio.Shared.Extentions;
 using System.Text;
 
 namespace Studio.Application.Features.Projects.Commands.UpdateProject;
@@ -18,7 +19,8 @@ public class UpdateProjectCommandHandler(
     ISender mediator,
     ICurrentUserService currentUserService,
     IDomainEventDispatcher domainEventDispatcher,
-    Features.Projects.IProjectAccessService projectAccess
+    IProjectAccessService projectAccess,
+    IProjectNotifications projectNotifications
 ) : IRequestHandler<UpdateProjectCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(UpdateProjectCommand request, CancellationToken ct)
@@ -40,6 +42,7 @@ public class UpdateProjectCommandHandler(
         {
             return Result<long>.Failed("پروژه ای با این شناسه یافت نشد");
         }
+        var teamBefore = ProjectTeamSnapshot.Capture(project);
 
         var duplicateCode = await uow.Projects
             .Where(x => x.Code == request.ProjectCode && x.Id != request.Id)
@@ -175,7 +178,6 @@ public class UpdateProjectCommandHandler(
                         SyncCollection(oldTime.Videos, newTime.Videos,
                             (o, n) => uow.ChangeValues(o, n));
 
-
                         SyncCollection(oldTime.Albums, newTime.Albums,
                             (o, n) => uow.ChangeValues(o, n));
                     }
@@ -185,26 +187,15 @@ public class UpdateProjectCommandHandler(
         #endregion
 
 
-        var result = await uow.SaveChangesAsync(ct);
-
-        //  string logMsg = LogUpdateProject(project);
-
-        //if (!string.IsNullOrEmpty(logMsg))
-        //{
-        //    await activityLogger.LogAsync(project.Id, logMsg, LogTypes.EditProject, result.Success);
-        //}
-
-        project.AddDomainEvent(new CreateOrUpdateProjectEvent
+        // The project and its staff SMS queue rows commit together (new times need their ids before staging).
+        var result = await uow.ExecuteInTransactionAsync(async txCt =>
         {
-            IsCreate = false,
-            ProjectId = project.Id,
-            ProjectStartDates = project.ProjectTimes.Select(x => new ProjectStartDateChangesEvent
-            {
-                StartDate = x.Date,
-                IsStartDateChanged = true//TODO: fix
-            }).ToList(),
-            IsBeneficiariesChanged = true//TODO: fix
-        });
+            var saved = await uow.SaveChangesAsync(txCt);
+            if (!saved.Success)
+                return saved;
+            await projectNotifications.StageAsync(project, teamBefore, txCt);
+            return await uow.SaveChangesAsync(txCt);
+        }, ct);
 
         if (!result.Success)
         {
