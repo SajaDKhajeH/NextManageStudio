@@ -239,15 +239,6 @@ internal class NotificationTemplateTenantSeed(
             },
             new NotificationTemplate
             {
-                Key = PayUrl.SchedulePayUrlKey,
-                Title = "لینک پرداخت نوبت",
-                Keywords = PayUrl.Keys.GetAllPayScheduleUrlKeys,
-                DescForUser = "لینک پرداخت نوبت",
-                TemplateText =
-                    "سلام {{عنوان خانواده}} عزیز  لطفا برای تایید نهایی نوبت از طریق لینک زیر مبلغ {{مبلغ}} را پرداخت کنید {{لینک}}  با تشکر"
-            },
-            new NotificationTemplate
-            {
                 Key = PayUrl.InvoicePayUrlKey,
                 Title = "لینک پرداخت فاکتور",
                 Keywords = PayUrl.Keys.GetAllPayInvoiceUrlKeys,
@@ -264,27 +255,7 @@ internal class NotificationTemplateTenantSeed(
                 TemplateText =
                     "خانواده عزیز {{عنوان خانواده}} 🎉 پرداخت شما در سامانه ثبت شد    📅 تاریخ: {{تاریخ}}  ⏰ ساعت: {{ساعت}}  💰 مبلغ: {{مبلغ}}  👤 ثبت توسط: {{دریافت کننده}}    از اعتماد شما بی‌نهایت سپاسگزاریم! 💖"
             },
-            new NotificationTemplate
-            {
-                Key = ScheduleNotify.AfterReservScheduleKey,
-                Title = "پس از رزرو نوبت",
-                Keywords = ScheduleNotify.Keys.GetAllKeysForReserv,
-                DescForUser =
-                    "زمانی که نوبت برای خانواده ثبت می شود نهایتا پس از یک دقیقه اطلاعات نوبت رزرو شده برای خانواده ارسال می شود. می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود در غیراینصورت اطلاع رسانی انجام نمی شود",
-                TemplateText =
-                    "سلام {{عنوان خانواده}} عزیز! 🌟  نوبت شما با موفقیت ثبت شد.  اطلاعات نوبت: - تاریخ: {{تاریخ نوبت}} - ساعت: {{ساعت نوبت}}  ممنون که به ما اعتماد کردید. خیلی منتظریم روز نوبت ببینیمتون و بهترین لحظات رو کنار هم رقم بزنیم.   هر سوالی هم داشتید با ما در تماس باشید! 📞"
-            },
-            new NotificationTemplate
-            {
-                Key = ScheduleReminder.ScheduleReminderKey,
-                Title = "یادآوری نوبت",
-                Keywords = ScheduleReminder.Keys.GetAllKeys,
-                DescForUser =
-                    "می توانید چند ساعت مانده به نوبت ثبت شده به خانواده یادآوری کنید که در زمان مقرر در آتلیه حاضر شوند",
-                TemplateText =
-                    "سلام {{عنوان خانواده}} عزیز! 🌺  دوست داشتیم یادآوری کنیم که نوبت شما در آتلیه ما در تاریخ {{تاریخ نوبت}} و ساعت {{ساعت نوبت}} تنظیم شده است.  لطفاً ۱۰ دقیقه زودتر به آتلیه تشریف بیارید تا همه چیز به بهترین شکل ممکن آماده باشه.  خیلی منتظریم که شما رو ببینیم و لحظات خاصی رو ثبت کنیم! 🚀",
-                SendHoursToEvent = 24
-            },
+
             new()
             {
                 Key = InvoiceUrl.InvoiceUrlKey,
@@ -331,14 +302,20 @@ internal class NotificationTemplateTenantSeed(
                 Keywords = ProjectRules.Keys.GetAllKeys,
                 DescForUser = "قوانین پروژه",
                 TemplateText = "سلام {{عنوان خانواده}} عزیز\nلطفا از طریق لینک زیر قوانین مربوط به پروژه خود را بخوانید و تایید کنید\n{{لینک قوانین}}"
-            },new()
+            }
+        ];
+
+
+        /*
+         ,new()
             {
                 Key = ScheduleReminder.ScheduleFinalizedKey,
                 Title = "قطعی شدن نوبت",
                 Keywords = ScheduleReminder.Keys.GetAllKeys,
                 DescForUser = "قطعی شدن نوبت",
                 TemplateText = "سلام {{عنوان خانواده}} عزیز\r\nنوبت شما در تاریخ {{تاریخ نوبت}} و ساعت {{ساعت نوبت}} قطعی شد"
-            },new()
+            }
+         ,new()
             {
                 Key = ScheduleReminder.ScheduleTimeChangedKey,
                 Title = "تغییر زمان نوبت",
@@ -346,7 +323,37 @@ internal class NotificationTemplateTenantSeed(
                 DescForUser = "تغییر زمان نوبت",
                 TemplateText = "سلام {{عنوان خانواده}} عزیز\r\nزمان نوبت شما به تاریخ {{تاریخ نوبت}} و ساعت {{ساعت نوبت}} تغییر کرد"
             }
-        ];
+         new NotificationTemplate
+            {
+                Key = PayUrl.SchedulePayUrlKey,
+                Title = "لینک پرداخت نوبت",
+                Keywords = PayUrl.Keys.GetAllPayScheduleUrlKeys,
+                DescForUser = "لینک پرداخت نوبت",
+                TemplateText =
+                    "سلام {{عنوان خانواده}} عزیز  لطفا برای تایید نهایی نوبت از طریق لینک زیر مبلغ {{مبلغ}} را پرداخت کنید {{لینک}}  با تشکر"
+            },
+         new NotificationTemplate
+            {
+                Key = ScheduleNotify.AfterReservScheduleKey,
+                Title = "پس از رزرو نوبت",
+                Keywords = ScheduleNotify.Keys.GetAllKeysForReserv,
+                DescForUser =
+                    "زمانی که نوبت برای خانواده ثبت می شود نهایتا پس از یک دقیقه اطلاعات نوبت رزرو شده برای خانواده ارسال می شود. می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود در غیراینصورت اطلاع رسانی انجام نمی شود",
+                TemplateText =
+                    "سلام {{عنوان خانواده}} عزیز! 🌟  نوبت شما با موفقیت ثبت شد.  اطلاعات نوبت: - تاریخ: {{تاریخ نوبت}} - ساعت: {{ساعت نوبت}}  ممنون که به ما اعتماد کردید. خیلی منتظریم روز نوبت ببینیمتون و بهترین لحظات رو کنار هم رقم بزنیم.   هر سوالی هم داشتید با ما در تماس باشید! 📞"
+            },
+         new NotificationTemplate
+            {
+                Key = ScheduleReminder.ScheduleReminderKey,
+                Title = "یادآوری نوبت",
+                Keywords = ScheduleReminder.Keys.GetAllKeys,
+                DescForUser =
+                    "می توانید چند ساعت مانده به نوبت ثبت شده به خانواده یادآوری کنید که در زمان مقرر در آتلیه حاضر شوند",
+                TemplateText =
+                    "سلام {{عنوان خانواده}} عزیز! 🌺  دوست داشتیم یادآوری کنیم که نوبت شما در آتلیه ما در تاریخ {{تاریخ نوبت}} و ساعت {{ساعت نوبت}} تنظیم شده است.  لطفاً ۱۰ دقیقه زودتر به آتلیه تشریف بیارید تا همه چیز به بهترین شکل ممکن آماده باشه.  خیلی منتظریم که شما رو ببینیم و لحظات خاصی رو ثبت کنیم! 🚀",
+                SendHoursToEvent = 24
+            },
+         */
         for (var i = 0; i < notificationTemplates.Length; i++)
         {
             var notificationTemplate = notificationTemplates[i];
