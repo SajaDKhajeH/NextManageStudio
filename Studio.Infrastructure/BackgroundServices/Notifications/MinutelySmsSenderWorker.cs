@@ -523,11 +523,15 @@ public sealed class MinutelySmsSenderWorker(
                                     })
                                     .ToListAsync(ct);
 
-                                var familyTitle = await _uow.Families
+                                var family = await _uow.Families
                                     .IgnoreQueryFilters()
                                     .Where(x => x.Id == project.FamilyId)
-                                    .Select(x => x.Title)
-                                    .SingleAsync(ct);
+                                    .Select(x => new
+                                    {
+                                        x.Title,
+                                        FatherMobile = x.Father == null ? "" : x.Father.Mobile,
+                                        MotherMobile = x.Mother == null ? "" : x.Mother.Mobile
+                                    }).SingleAsync(ct);
 
                                 foreach (var time in times)
                                 {
@@ -541,7 +545,7 @@ public sealed class MinutelySmsSenderWorker(
                                             UserRoleId = x.Id,
                                             Id = x.UserId,
                                             Mobile = x.User.Mobile,
-                                            FamilyTitle = familyTitle,
+                                            FamilyTitle = family.Title,
                                             TenantId = x.TenantId,
                                             PersonTitle = $"{x.User.FirstName} {x.User.LastName}"
                                         }).ToArrayAsync(ct);
@@ -559,13 +563,15 @@ public sealed class MinutelySmsSenderWorker(
                                     {
                                         var text = ProjectBeneficiaries.GenerateText(
                                              template.TemplateText,
-                                             familyTitle,
+                                             family.Title,
                                              time.Date,
                                              time.Time.ToTime(),
                                              time.LocationTitle,
                                              time.HallTitle,
                                              projectType,
-                                             NotificationTemplateKeyWords.PersonTitle);
+                                             NotificationTemplateKeyWords.PersonTitle,
+                                             family.FatherMobile,
+                                             family.MotherMobile);
 
                                         await SendNotificationsAsync(
                                             template.Id,

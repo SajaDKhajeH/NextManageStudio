@@ -13,9 +13,14 @@ public class ProjectBeneficiaries
         string hall,
         string projectType,
         string beneficiaryFullName,
+        string fatherMobile,
+        string motherMobile,
         string beneficiaryDesc = "")
     {
         return text
+            .Replace(Keys.FamilyTitle, familyTitle)
+            .Replace(Keys.FatherMobile, fatherMobile)
+            .Replace(Keys.MotherMobile, motherMobile)
             .Replace(Keys.FamilyTitle, familyTitle)
             .Replace(Keys.Date, date)
             .Replace(Keys.Time, time)
@@ -36,6 +41,8 @@ public class ProjectBeneficiaries
         public const string Hall = "{{سالن}}";
         public const string ProjectType = "{{نوع پروژه}}";
         public const string BeneficiaryDesc = "{{توضیح ذی نفع}}";
-        public static string GetAllKeys => $"{BeneficiaryFullName}-{FamilyTitle}-{Date}-{Time}-{Location}-{Hall}-{ProjectType}-{BeneficiaryDesc}";
+        public const string FatherMobile = "{{شماره همراه آقا}}";
+        public const string MotherMobile = "{{شماره همراه خانم}}";
+        public static string GetAllKeys => $"{BeneficiaryFullName}-{FamilyTitle}-{FatherMobile}-{MotherMobile}-{Date}-{Time}-{Location}-{Hall}-{ProjectType}-{BeneficiaryDesc}";
     }
 }
