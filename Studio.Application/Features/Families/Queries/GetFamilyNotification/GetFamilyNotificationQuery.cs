@@ -2,5 +2,6 @@
 
 public record GetFamilyNotificationQuery(
     long Id,
-    string NotificationKey
+    string NotificationKey,
+    long? ScheduleId = null
     ) : IRequest<Result<GetFamilyNotificationDto>>;

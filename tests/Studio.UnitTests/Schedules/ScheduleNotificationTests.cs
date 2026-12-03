@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Studio.Application.Common;
 using Studio.Application.Features.NotificationTemplates;
 using Studio.Application.Features.Schedules.Notifications;
@@ -21,7 +21,8 @@ public class ScheduleNotificationTests
     internal static IStudioUnitOfWork Seed()
     {
         var (uow, _) = ScheduleNotificationDoubles.Create();
-        foreach (var (key, i) in ScheduleNotificationPlan.Keys.Select((key, i) => (key, i)))
+        // Plan keys plus the internal deposit-link queue marker (SchedulePayUrl, id 7).
+        foreach (var (key, i) in ScheduleNotificationPlan.Keys.Append(PayUrl.SchedulePayUrlKey).Select((key, i) => (key, i)))
             uow.NotificationTemplates.Add(new NotificationTemplate { Id = i + 1, TenantId = 1, Key = key,
                 Active = true, SendSms = true, SendToFather = true, SendToMother = true, TemplateText = "global", SendHoursToEvent = 24 });
         var family = new Family { Id = 50, TenantId = 1, Title = "family", FatherId = 51, MotherId = 52,
@@ -38,7 +39,7 @@ public class ScheduleNotificationTests
 
     [Theory]
     [MemberData(nameof(Keys))]
-    public async Task All_seven_keys_use_schedule_photo_topic_even_without_project_or_with_a_conflicting_project(string key)
+    public async Task All_keys_use_schedule_photo_topic_even_without_project_or_with_a_conflicting_project(string key)
     {
         var uow = Seed();
         var schedule = uow.Schedules.Single();
@@ -92,11 +93,15 @@ public class ScheduleNotificationTests
         var templates = Templates();
         ScheduleNotificationPlan.Apply(null!, Snapshot(), templates, rows, Guid.NewGuid(), Now);
         ScheduleNotificationPlan.Apply(null!, Snapshot(20), templates, rows, Guid.NewGuid(), Now);
-        var other = rows[1];
+        var first = rows.Where(x => x.EntityId == 10).ToList();
+        var other = rows.Where(x => x.EntityId == 20).ToList();
+        Assert.Equal(2, first.Count); // after booking + reminder
         ScheduleNotificationPlan.Apply(Snapshot(), Snapshot() with { Time = TimeSpan.FromHours(15) }, templates, rows, Guid.NewGuid(), Now);
-        Assert.True(rows[0].Canceled);
-        Assert.False(other.Canceled);
-        Assert.Equal(4, rows.Count);
+        Assert.All(first, row => Assert.True(row.Canceled));
+        Assert.All(other, row => Assert.False(row.Canceled));
+        var added = rows.Except(first).Except(other).ToList();
+        Assert.Equal([ScheduleReminder.ScheduleTimeChangedKey, ScheduleReminder.ScheduleReminderKey],
+            added.Select(x => templates.Values.Single(t => t.Id == x.TemplateId).Key));
         Assert.All(rows, row => Assert.Equal(nameof(Schedule), row.EntityName));
     }
 
@@ -105,14 +110,17 @@ public class ScheduleNotificationTests
     {
         var rows = new List<NotificationSchedule>();
         var templates = Templates();
-        var reserved = Snapshot(state: ScheduleBookingState.Reserved);
+        var unpaid = Snapshot(state: ScheduleBookingState.Reserved) with { RequiresDeposit = true };
+        var paid = Snapshot() with { RequiresDeposit = true, DepositBalance = 100 };
         var operation = Guid.NewGuid();
-        ScheduleNotificationPlan.Apply(reserved, Snapshot(), templates, rows, operation, Now);
-        ScheduleNotificationPlan.Apply(reserved, Snapshot(), templates, rows, operation, Now);
-        ScheduleNotificationPlan.Apply(Snapshot(), Snapshot(), templates, rows, Guid.NewGuid(), Now);
-        Assert.Equal(2, rows.Count);
-        ScheduleNotificationPlan.Apply(Snapshot(), reserved, templates, rows, Guid.NewGuid(), Now);
-        ScheduleNotificationPlan.Apply(reserved, Snapshot(), templates, rows, Guid.NewGuid(), Now);
+        ScheduleNotificationPlan.Apply(unpaid, paid, templates, rows, operation, Now);
+        ScheduleNotificationPlan.Apply(unpaid, paid, templates, rows, operation, Now); // replay
+        ScheduleNotificationPlan.Apply(paid, paid, templates, rows, Guid.NewGuid(), Now); // no change
+        Assert.Equal(2, rows.Count); // confirmed + reminder
+        Assert.Single(rows, x => x.TemplateId == templates[ScheduleReminder.ScheduleFinalizedKey].Id);
+        // Refunded and paid again: a later real change is not suppressed.
+        ScheduleNotificationPlan.Apply(paid, unpaid, templates, rows, Guid.NewGuid(), Now);
+        ScheduleNotificationPlan.Apply(unpaid, paid, templates, rows, Guid.NewGuid(), Now);
         Assert.Equal(4, rows.Count);
         Assert.Equal(2, rows.Count(x => !x.Canceled));
     }
@@ -178,8 +186,10 @@ public class ScheduleNotificationTests
         uow.ProjectTypeNotificationTemplates.Add(new ProjectTypeNotificationTemplate { ProjectTypeId = 4,
             ProjectType = new Item(), Key = ScheduleReminder.ScheduleReminderKey, Active = false });
         await new ScheduleNotifications(uow).StageAsync([before], [before with { PhotoTopicId = 4 }], Guid.NewGuid(), default);
-        Assert.Single(uow.NotificationSchedules);
-        Assert.True(uow.NotificationSchedules.Single().Canceled);
+        var live = uow.NotificationSchedules.Where(x => !x.Canceled)
+            .Select(x => uow.NotificationTemplates.Single(t => t.Id == x.TemplateId).Key).ToList();
+        Assert.DoesNotContain(ScheduleReminder.ScheduleReminderKey, live); // disabled for the new topic
+        Assert.DoesNotContain(ScheduleReminder.ScheduleTimeChangedKey, live); // the time did not change
     }
 
     [Fact]
@@ -224,5 +234,46 @@ public class ScheduleNotificationTests
         var row = uow.NotificationSchedules.Single(x => x.TemplateId == reminderTemplate.Id);
         var eventTime = "1450/01/15".ToMiladi().Date.Add(TimeSpan.FromHours(12));
         Assert.Equal(eventTime.AddHours(-3), row.SendAt);
+    }
+
+    [Fact]
+    public void After_booking_is_sent_only_for_upcoming_bookings_without_a_required_deposit()
+    {
+        var templates = Templates();
+        var afterBooking = templates[ScheduleNotify.AfterReservScheduleKey].Id;
+
+        var rows = new List<NotificationSchedule>();
+        ScheduleNotificationPlan.Apply(null!, Snapshot(), templates, rows, Guid.NewGuid(), Now);
+        Assert.Single(rows, x => x.TemplateId == afterBooking);
+
+        rows = [];
+        ScheduleNotificationPlan.Apply(null!, Snapshot(state: ScheduleBookingState.Reserved) with { RequiresDeposit = true },
+            templates, rows, Guid.NewGuid(), Now);
+        Assert.Empty(rows);
+
+        rows = [];
+        ScheduleNotificationPlan.Apply(null!, Snapshot() with { Date = "1400/01/15" }, templates, rows, Guid.NewGuid(), Now);
+        Assert.Empty(rows); // past appointment: no after-booking and no reminder
+    }
+
+    [Fact]
+    public void First_deposit_confirms_the_booking_even_when_the_deposit_was_optional()
+    {
+        var templates = Templates();
+        var rows = new List<NotificationSchedule>();
+        ScheduleNotificationPlan.Apply(Snapshot(), Snapshot() with { DepositBalance = 50 }, templates, rows, Guid.NewGuid(), Now);
+        Assert.Single(rows, x => x.TemplateId == templates[ScheduleReminder.ScheduleFinalizedKey].Id);
+        Assert.False(ScheduleNotificationPlan.SameValues(Snapshot(), Snapshot() with { DepositBalance = 50 }));
+    }
+
+    [Fact]
+    public void Date_change_queues_time_changed_and_moves_the_reminder()
+    {
+        var templates = Templates();
+        var rows = new List<NotificationSchedule>();
+        ScheduleNotificationPlan.Apply(Snapshot(), Snapshot() with { Date = "1450/02/01" }, templates, rows, Guid.NewGuid(), Now);
+        Assert.Single(rows, x => x.TemplateId == templates[ScheduleReminder.ScheduleTimeChangedKey].Id);
+        var reminder = Assert.Single(rows, x => x.TemplateId == templates[ScheduleReminder.ScheduleReminderKey].Id);
+        Assert.Equal("1450/02/01".ToMiladi().Date.AddHours(12).AddHours(-24), reminder.SendAt);
     }
 }

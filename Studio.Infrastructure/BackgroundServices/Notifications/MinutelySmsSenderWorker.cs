@@ -189,19 +189,16 @@ public sealed class MinutelySmsSenderWorker(
                                 continue;
                             }
 
-                            if (ScheduleNotificationPlan.Keys.Contains(template.Key))
+                            if (ScheduleNotificationPlan.DepositKeys.Contains(template.Key))
                             {
-                                template = await _uow.ResolveScheduleNotificationTemplateAsync(template.Key, schedule.Id, true, ct);
-                                if (template?.SendSms != true)
-                                {
-                                    await SetCanceledAsync(n, "ارسال پیام نوبت غیرفعال است", ct);
-                                    continue;
-                                }
+                                // Deposit follow-ups have no on/off switch and their recipient was chosen in the
+                                // payment popup; the topic template only supplies the default text.
+                                template = await _uow.ResolveScheduleNotificationTemplateAsync(template.Key, schedule.Id, false, ct) ?? template;
                                 if (schedule.Family == null || schedule.Family.Deleted || schedule.Family.TenantId != n.TenantId
-                                    || n.PersonId.HasValue && !(template.SendToFather && schedule.Family.FatherId == n.PersonId
-                                        || template.SendToMother && schedule.Family.MotherId == n.PersonId))
+                                    || !n.PersonId.HasValue
+                                    || schedule.Family.FatherId != n.PersonId && schedule.Family.MotherId != n.PersonId)
                                 {
-                                    await SetCanceledAsync(n, "گیرنده برای موضوع این نوبت فعال یا معتبر نیست", ct);
+                                    await SetCanceledAsync(n, "گیرنده برای این نوبت معتبر نیست", ct);
                                     continue;
                                 }
                             }
@@ -248,7 +245,7 @@ public sealed class MinutelySmsSenderWorker(
 
                                 var fatherId = schedule.Family.FatherId;
 
-                                if (template.SendToFather && fatherId.HasValue && n.PersonId.HasValue && fatherId.Value == n.PersonId)
+                                if (fatherId.HasValue && n.PersonId.HasValue && fatherId.Value == n.PersonId)
                                 {
                                     var father = await GetFatherAsync(schedule.Family.Id, ct);
 
@@ -269,7 +266,7 @@ public sealed class MinutelySmsSenderWorker(
 
                                 var motherId = schedule.Family.MotherId;
 
-                                if (template.SendToMother && motherId.HasValue && n.PersonId.HasValue && motherId.Value == n.PersonId)
+                                if (motherId.HasValue && n.PersonId.HasValue && motherId.Value == n.PersonId)
                                 {
                                     var mother = await GetMotherAsync(schedule.Family.Id, ct);
 
@@ -365,7 +362,7 @@ public sealed class MinutelySmsSenderWorker(
                                 #region Send schedule cancled to father
                                 var fatherId = schedule.Family.FatherId;
 
-                                if (template.SendToFather && fatherId.HasValue && n.PersonId.HasValue && fatherId.Value == n.PersonId)
+                                if (fatherId.HasValue && n.PersonId.HasValue && fatherId.Value == n.PersonId)
                                 {
                                     var father = await GetFatherAsync(schedule.Family.Id, ct);
 
@@ -388,7 +385,7 @@ public sealed class MinutelySmsSenderWorker(
                                 #region Send schedule cancled to mother
                                 var motherId = schedule.Family.MotherId;
 
-                                if (template.SendToMother && motherId.HasValue && n.PersonId.HasValue && motherId.Value == n.PersonId)
+                                if (motherId.HasValue && n.PersonId.HasValue && motherId.Value == n.PersonId)
                                 {
                                     var mother = await GetMotherAsync(schedule.Family.Id, ct);
 

@@ -1,4 +1,4 @@
-using Studio.Domain.Entities;
+﻿using Studio.Domain.Entities;
 
 namespace Studio.Application.Features.NotificationTemplates;
 
@@ -14,7 +14,6 @@ public static class PerProjectTypeTemplateKeys
         Domain.Enums.NotificationTemplateKeys.AfterReservSchedule,
         Domain.Enums.NotificationTemplateKeys.DepositPaymentReminder,
         Domain.Enums.NotificationTemplateKeys.DepositPaymentExpired,
-        Domain.Enums.NotificationTemplateKeys.PayUrlKey,
         Domain.NotifyHelper.ScheduleReminder.ScheduleTimeChangedKey,
         Domain.NotifyHelper.ScheduleReminder.ScheduleFinalizedKey
     ];

@@ -1,3 +1,4 @@
+﻿using Studio.Application.Features.Schedules.Notifications;
 using Studio.Domain.Enums;
 using System.Text.RegularExpressions;
 
@@ -36,15 +37,17 @@ public partial class GetProjectTypeTemplatesQueryHandler(IStudioUnitOfWork uow)
         {
             var global = globals.FirstOrDefault(x => x.Key == key);
             var custom = overrides.FirstOrDefault(x => x.Key == key);
+            var textOnly = ScheduleNotificationPlan.DepositKeys.Contains(key);
             return new ProjectTypeTemplateDto
             {
                 Key = key,
                 Title = global?.Title ?? key,
                 Keywords = ParseKeywords(global?.Keywords),
                 IsCustomized = custom != null,
-                Active = custom?.Active ?? global?.Active ?? false,
-                SendToMother = custom?.SendToMother ?? global?.SendToMother ?? true,
-                SendToFather = custom?.SendToFather ?? global?.SendToFather ?? true,
+                IsTextOnly = textOnly,
+                Active = textOnly || (custom?.Active ?? global?.Active ?? false),
+                SendToMother = textOnly || (custom?.SendToMother ?? global?.SendToMother ?? true),
+                SendToFather = textOnly || (custom?.SendToFather ?? global?.SendToFather ?? true),
                 Text = custom?.TemplateText ?? global?.TemplateText ?? string.Empty,
                 CanSetSendHoursToEvent = key == NotificationTemplateKeys.ScheduleReminder,
                 SendHoursToEvent = key == NotificationTemplateKeys.ScheduleReminder

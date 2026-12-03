@@ -1,4 +1,4 @@
-using Studio.Application.Constants;
+﻿using Studio.Application.Constants;
 using Studio.Domain.Entities;
 using Studio.Domain.NotifyHelper;
 using Studio.Shared.Extentions;
@@ -13,15 +13,24 @@ public static class ScheduleNotificationPlan
         ScheduleReminder.ScheduleTimeChangedKey, ScheduleReminder.ScheduleFinalizedKey,
         ScheduleReminder.ScheduleReminderKey, ScheduleNotify.AfterReservScheduleKey
     ];
-    public static readonly string[] Keys =
+    /// <summary>
+    /// Deposit follow-ups queued by staff from the payment popup. They cannot be switched off per photo topic and
+    /// their recipients are chosen in the popup; the topic only supplies their default text.
+    /// </summary>
+    public static readonly string[] DepositKeys =
     [
-        .. BroadcastKeys, ScheduleNotify.DepositPaymentReminderKey,
-        ScheduleNotify.DepositPaymentExpiredKey, PayUrl.SchedulePayUrlKey
+        ScheduleNotify.DepositPaymentReminderKey, ScheduleNotify.DepositPaymentExpiredKey
     ];
+    public static readonly string[] Keys = [.. BroadcastKeys, .. DepositKeys];
+
+    /// <summary>Appointment start; a booking without a time counts from 09:00.</summary>
+    public static DateTime EventTime(ScheduleNotificationSnapshot schedule)
+        => schedule.Date.ToMiladi().Date.Add(schedule.Time ?? new TimeSpan(9, 0, 0));
 
     public static bool SameValues(ScheduleNotificationSnapshot before, ScheduleNotificationSnapshot after)
         => before.Date == after.Date && before.Time == after.Time && before.State == after.State
-            && before.FamilyId == after.FamilyId && before.PhotoTopicId == after.PhotoTopicId;
+            && before.FamilyId == after.FamilyId && before.PhotoTopicId == after.PhotoTopicId
+            && before.DepositBalance > 0 == after.DepositBalance > 0;
 
     public static IReadOnlyList<NotificationSchedule> Apply(ScheduleNotificationSnapshot before,
         ScheduleNotificationSnapshot after, IReadOnlyDictionary<string, NotificationTemplate> templates,
@@ -57,22 +66,25 @@ public static class ScheduleNotificationPlan
             existing.Add(row);
             added.Add(row);
         }
-        if ((before == null || pendingBooking && !moved) && after.State == ScheduleBookingState.Reserved)
+        var eventTime = EventTime(after);
+        var upcoming = eventTime > now;
+
+        // After booking: once, for an upcoming appointment that does not require a deposit.
+        if ((before == null || pendingBooking && !moved) && upcoming && !after.RequiresDeposit)
             Add(ScheduleNotify.AfterReservScheduleKey, now);
         if (before != null)
         {
+            // Date or time changed.
             if (moved)
                 Add(ScheduleReminder.ScheduleTimeChangedKey, now);
-            if (before.State == ScheduleBookingState.Reserved && after.State == ScheduleBookingState.Confirmed)
+            // Confirmed: the first deposit arrived (in person, online or by cheque), whether or not it was required.
+            if (before.DepositBalance <= 0 && after.DepositBalance > 0)
                 Add(ScheduleReminder.ScheduleFinalizedKey, now);
         }
-        if (after.State == ScheduleBookingState.Confirmed
+        // Reminder: only for an upcoming, confirmed appointment.
+        if (upcoming && after.State == ScheduleBookingState.Confirmed
             && templates.TryGetValue(ScheduleReminder.ScheduleReminderKey, out var reminder))
-        {
-            var eventTime = after.Date.ToMiladi().Date.Add(after.Time ?? new TimeSpan(9, 0, 0));
-            if (eventTime > now)
-                Add(ScheduleReminder.ScheduleReminderKey, NotificationSchedule.ReminderTime(eventTime, reminder.SendHoursToEvent));
-        }
+            Add(ScheduleReminder.ScheduleReminderKey, NotificationSchedule.ReminderTime(eventTime, reminder.SendHoursToEvent));
         return added;
     }
 }

@@ -1,4 +1,4 @@
-using Studio.Application.Common;
+﻿using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Application.Features.Families.Services;
@@ -193,7 +193,7 @@ public class ScheduleNotificationDeliveryTests
     }
 
     [Fact]
-    public async Task Disabled_payment_link_or_wrong_family_does_not_generate_any_links()
+    public async Task Wrong_family_or_no_recipient_does_not_generate_any_links()
     {
         var uow = ScheduleNotificationTests.Seed();
         var sender = new Sms();
@@ -201,32 +201,62 @@ public class ScheduleNotificationDeliveryTests
         var renderer = new NotificationTemplateRenderer();
         var handler = new CreatePaymentNotificationHandler(new Tenant(), uow, renderer,
             new SendNotificationService(uow, new Tenant(), sender, renderer, repo, new User()));
-        var wrongFamily = await handler.Handle(PaymentRequest() with { FamilyId = 999 }, default);
-        Assert.False(wrongFamily.Success);
-        uow.ProjectTypeNotificationTemplates.Add(new ProjectTypeNotificationTemplate
-            { ProjectTypeId = 3, ProjectType = new Item(), Key = PayUrl.SchedulePayUrlKey, Active = false });
-        Assert.False((await handler.Handle(PaymentRequest(), default)).Success);
+        Assert.False((await handler.Handle(PaymentRequest() with { FamilyId = 999 }, default)).Success);
+        Assert.False((await handler.Handle(PaymentRequest() with { SendToFather = false, SendToMother = false }, default)).Success);
         Assert.Empty(uow.ShortUrls);
         Assert.Empty(sender.Sent);
     }
 
     [Theory]
-    [InlineData(PayUrl.SchedulePayUrlKey, 0)]
-    [InlineData(ScheduleNotify.DepositPaymentReminderKey, 4)]
-    [InlineData(ScheduleNotify.DepositPaymentExpiredKey, 4)]
-    public async Task Deposit_followup_enablement_is_specific_to_photo_topic_and_key(string disabledKey, int expectedWork)
+    [InlineData(ScheduleNotify.DepositPaymentReminderKey)]
+    [InlineData(ScheduleNotify.DepositPaymentExpiredKey)]
+    public async Task Deposit_followups_cannot_be_switched_off_per_photo_topic(string key)
     {
         var uow = ScheduleNotificationTests.Seed();
         uow.ProjectTypeNotificationTemplates.Add(new ProjectTypeNotificationTemplate
-            { ProjectTypeId = 3, ProjectType = new Item(), Key = disabledKey, Active = false });
+            { ProjectTypeId = 3, ProjectType = new Item(), Key = key, Active = false, TemplateText = "topic text" });
         var sender = new Sms();
         var renderer = new NotificationTemplateRenderer();
         var result = await new CreatePaymentNotificationHandler(new Tenant(), uow, renderer,
             new SendNotificationService(uow, new Tenant(), sender, renderer, new Links(uow), new User()))
             .Handle(PaymentRequest(), default);
-        Assert.Equal(expectedWork > 0, result.Success);
-        Assert.Equal(expectedWork, uow.NotificationSchedules.Count());
+        Assert.True(result.Success);
+        Assert.Equal(6, uow.NotificationSchedules.Count()); // link + reminder + cancellation for both parents
         Assert.Empty(sender.Sent);
+    }
+
+    [Fact]
+    public async Task Deposit_link_text_defaults_to_the_photo_topic_deposit_reminder_and_fills_appointment_values()
+    {
+        var uow = ScheduleNotificationTests.Seed();
+        uow.ProjectTypeNotificationTemplates.Add(new ProjectTypeNotificationTemplate
+        {
+            ProjectTypeId = 3, ProjectType = new Item(), Key = ScheduleNotify.DepositPaymentReminderKey, Active = false,
+            TemplateText = "pay " + ScheduleNotify.Keys.TopicTitle + " " + ScheduleNotify.Keys.Date + " {{لینک}}"
+        });
+        var renderer = new NotificationTemplateRenderer();
+        var result = await new CreatePaymentNotificationHandler(new Tenant(), uow, renderer,
+            new SendNotificationService(uow, new Tenant(), new Sms(), renderer, new Links(uow), new User()))
+            .Handle(PaymentRequest(), default);
+        Assert.True(result.Success);
+        var linkTemplateId = uow.NotificationTemplates.Single(x => x.Key == PayUrl.SchedulePayUrlKey).Id;
+        var links = uow.NotificationSchedules.Where(x => x.TemplateId == linkTemplateId).ToList();
+        Assert.Equal(2, links.Count);
+        Assert.All(links, x => Assert.StartsWith("pay portrait 1450/01/15 https://invalid.test/fake-", x.CustomTemplateText));
+    }
+
+    [Fact]
+    public async Task After_booking_is_cancelled_at_delivery_when_a_deposit_is_required()
+    {
+        var uow = ScheduleNotificationTests.Seed();
+        uow.Schedules.Single().RequiredGetDeposit = true;
+        var template = uow.NotificationTemplates.Single(x => x.Key == ScheduleNotify.AfterReservScheduleKey);
+        var work = new NotificationSchedule(nameof(Schedule), 10, DateTime.Now, template.Id) { Id = 100, TenantId = 1, Template = template };
+        uow.NotificationSchedules.Add(work);
+        var sender = new Sms();
+        await new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender).ProcessAsync(work, default);
+        Assert.Empty(sender.Sent);
+        Assert.True(work.Canceled);
     }
 
     private static CreatePaymentNotificationCommand PaymentRequest() => new(50, null, 900, 10, true, true, 100,

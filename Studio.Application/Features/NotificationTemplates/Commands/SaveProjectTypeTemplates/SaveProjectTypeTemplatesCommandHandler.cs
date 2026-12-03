@@ -1,4 +1,4 @@
-using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Schedules.Notifications;
 using Studio.Domain.Entities;
 using Studio.Domain.Enums;
@@ -40,9 +40,11 @@ public class SaveProjectTypeTemplatesCommandHandler(IStudioUnitOfWork uow, ICurr
                 }
 
                 entity.TemplateText = input.Text?.Trim() ?? string.Empty;
-                entity.Active = input.Active;
-                entity.SendToMother = input.SendToMother;
-                entity.SendToFather = input.SendToFather;
+                // Deposit follow-ups only supply the payment popup's default text: always on, recipients chosen there.
+                var textOnly = ScheduleNotificationPlan.DepositKeys.Contains(input.Key);
+                entity.Active = textOnly || input.Active;
+                entity.SendToMother = textOnly || input.SendToMother;
+                entity.SendToFather = textOnly || input.SendToFather;
 
                 // Lead time exists for the appointment reminder only; other keys never store one.
                 var hours = input.Key == NotificationTemplateKeys.ScheduleReminder ? input.SendHoursToEvent : null;

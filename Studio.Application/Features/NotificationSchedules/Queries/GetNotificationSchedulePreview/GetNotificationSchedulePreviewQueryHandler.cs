@@ -101,22 +101,24 @@ public class GetNotificationSchedulePreviewQueryHandler(
         var schedule = (await schedules.CaptureSchedulesAsync([n.EntityId], ct)).SingleOrDefault(x => x.TenantId == n.TenantId);
         if (schedule?.IsActive != true)
             return Done(dto, S.WillCancel, "نوبت یا قالب دیگر معتبر نیست.");
-        var template = await uow.ResolveScheduleNotificationTemplateAsync(key, schedule.ScheduleId, true, ct);
-        if (template?.SendSms != true || template.Id <= 0)
+        var isPayLink = key == PayUrl.SchedulePayUrlKey;
+        var template = await uow.ResolveScheduleNotificationTemplateAsync(key, schedule.ScheduleId, !isPayLink, ct);
+        if (template == null || template.Id <= 0 || !isPayLink && !template.SendSms)
             return Done(dto, S.WillCancel, "ارسال پیام برای موضوع این نوبت غیرفعال است.");
-        if ((key is ScheduleReminder.ScheduleReminderKey or ScheduleReminder.ScheduleFinalizedKey)
-            && schedule.State != ScheduleBookingState.Confirmed
-            || key == ScheduleNotify.AfterReservScheduleKey && schedule.State != ScheduleBookingState.Reserved)
+        var eventTime = ScheduleNotificationPlan.EventTime(schedule);
+        if ((key is ScheduleReminder.ScheduleReminderKey or ScheduleNotify.AfterReservScheduleKey) && eventTime <= DateTime.Now)
+            return Done(dto, S.WillCancel, "زمان نوبت گذشته است.");
+        if (key == ScheduleReminder.ScheduleReminderKey && schedule.State != ScheduleBookingState.Confirmed
+            || key == ScheduleReminder.ScheduleFinalizedKey && schedule.DepositBalance <= 0)
             return Done(dto, S.WillCancel, "وضعیت نوبت تغییر کرده است.");
+        if (key == ScheduleNotify.AfterReservScheduleKey && schedule.RequiresDeposit)
+            return Done(dto, S.WillCancel, "برای این نوبت پرداخت بیعانه الزامی است.");
         if (key == ScheduleReminder.ScheduleReminderKey)
         {
-            var eventTime = schedule.Date.ToMiladi().Date.Add(schedule.Time ?? new TimeSpan(9, 0, 0));
-            if (eventTime <= DateTime.Now)
-                return Done(dto, S.WillCancel, "زمان نوبت گذشته است.");
             // The worker re-times reminders from the current appointment time before sending.
             dto.EstimatedSendDate = Format(EstimateDelivery(NotificationSchedule.ReminderTime(eventTime, template.SendHoursToEvent)));
         }
-        if (key == PayUrl.SchedulePayUrlKey)
+        if (isPayLink)
         {
             var now = DateTime.Now;
             if (!n.PersonId.HasValue || schedule.DepositBalance > 0 || string.IsNullOrWhiteSpace(n.CustomTemplateText)
@@ -142,13 +144,13 @@ public class GetNotificationSchedulePreviewQueryHandler(
         if (family == null)
             return Done(dto, S.WillCancel, "خانواده یافت نشد.");
 
-        var text = key == PayUrl.SchedulePayUrlKey ? n.CustomTemplateText
+        var text = isPayLink ? n.CustomTemplateText
             : ScheduleNotify.GenerateTextForReserv(template.TemplateText, schedule.TopicTitle, family.Title,
                 schedule.Date, schedule.Time.HasValue ? schedule.Time.Value.ToTime() : "نامشخص");
         var candidates = new List<(long Id, string Title, string Relation, string Mobile)>();
-        if (template.SendToFather && family.FatherId.HasValue && family.FatherTenant == n.TenantId && family.FatherMobile.IsValidMobile())
+        if ((isPayLink || template.SendToFather) && family.FatherId.HasValue && family.FatherTenant == n.TenantId && family.FatherMobile.IsValidMobile())
             candidates.Add((family.FatherId.Value, family.FatherTitle, Father, family.FatherMobile));
-        if (template.SendToMother && family.MotherId.HasValue && family.MotherTenant == n.TenantId && family.MotherMobile.IsValidMobile()
+        if ((isPayLink || template.SendToMother) && family.MotherId.HasValue && family.MotherTenant == n.TenantId && family.MotherMobile.IsValidMobile()
             && candidates.All(x => x.Id != family.MotherId.Value))
             candidates.Add((family.MotherId.Value, family.MotherTitle, Mother, family.MotherMobile));
         foreach (var c in candidates.Where(x => !n.PersonId.HasValue || n.PersonId == x.Id))
@@ -182,15 +184,12 @@ public class GetNotificationSchedulePreviewQueryHandler(
         if (schedule.IsCanceled)
             return Done(dto, S.WillCancel, "نوبت لغو شده است.");
 
-        if (ScheduleNotificationPlan.Keys.Contains(template.Key))
+        if (ScheduleNotificationPlan.DepositKeys.Contains(template.Key))
         {
-            template = await uow.ResolveScheduleNotificationTemplateAsync(template.Key, schedule.Id, true, ct);
-            if (template?.SendSms != true)
-                return Done(dto, S.WillCancel, "ارسال پیام نوبت غیرفعال است.");
-            if (schedule.FamilyDeleted != false || schedule.FamilyTenant != n.TenantId
-                || n.PersonId.HasValue && !(template.SendToFather && schedule.FatherId == n.PersonId
-                    || template.SendToMother && schedule.MotherId == n.PersonId))
-                return Done(dto, S.WillCancel, "گیرنده برای موضوع این نوبت فعال یا معتبر نیست.");
+            template = await uow.ResolveScheduleNotificationTemplateAsync(template.Key, schedule.Id, false, ct) ?? template;
+            if (schedule.FamilyDeleted != false || schedule.FamilyTenant != n.TenantId || !n.PersonId.HasValue
+                || schedule.FatherId != n.PersonId && schedule.MotherId != n.PersonId)
+                return Done(dto, S.WillCancel, "گیرنده برای این نوبت معتبر نیست.");
         }
 
         var isReminder = template.Key == NotificationTemplateKeys.DepositPaymentReminder;
@@ -223,8 +222,7 @@ public class GetNotificationSchedulePreviewQueryHandler(
         var parents = await ParentsAsync(schedule.FamilyId, ct);
         var ids = new List<long>();
         // Deposit messages go only to the person the row was queued for.
-        foreach (var p in parents.Where(p => n.PersonId == p.Id
-                     && (p.Relation == Father ? template.SendToFather : template.SendToMother)))
+        foreach (var p in parents.Where(p => n.PersonId == p.Id))
         {
             dto.Recipients.Add(Recipient(p, Render(text, p.FamilyTitle, null)));
             ids.Add(p.Id);

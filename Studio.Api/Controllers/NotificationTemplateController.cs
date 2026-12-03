@@ -38,14 +38,6 @@ public class NotificationTemplateController : BaseController
         => await Mediator.Send(command, ct);
 
     [HttpGet]
-    public async Task<ActionResult<Result<GetTemplateDto>>> GetPaymentLinkTemp([FromQuery] GetTemplateQuery query,
-        CancellationToken ct)
-    {
-        query.TemplateKey = NotificationTemplateKeys.PayUrlKey;
-        return await Mediator.Send(query, ct);
-    }
-
-    [HttpGet]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllForNotificationSchedule(
         [FromQuery] GetAllTemplatesQuery query, CancellationToken ct)
     {

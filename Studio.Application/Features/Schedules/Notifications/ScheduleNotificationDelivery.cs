@@ -1,4 +1,4 @@
-using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Constants;
 using Studio.Application.Features.NotificationTemplates;
 using Studio.Domain.Entities;
@@ -24,27 +24,33 @@ public sealed class ScheduleNotificationDelivery(IStudioUnitOfWork uow, ISchedul
             await CancelAsync(work, "نوبت یا قالب دیگر معتبر نیست", ct);
             return;
         }
-        var template = await uow.ResolveScheduleNotificationTemplateAsync(key, schedule.ScheduleId, true, ct);
-        if (template?.SendSms != true || template.Id <= 0)
+        // Deposit-link rows (internal SchedulePayUrl marker): no on/off switch; recipients come from the popup.
+        var isPayLink = key == PayUrl.SchedulePayUrlKey;
+        var template = await uow.ResolveScheduleNotificationTemplateAsync(key, schedule.ScheduleId, !isPayLink, ct);
+        if (template == null || template.Id <= 0 || !isPayLink && !template.SendSms)
         {
             await CancelAsync(work, "ارسال پیام برای موضوع این نوبت غیرفعال است", ct);
             return;
         }
-        if ((key is ScheduleReminder.ScheduleReminderKey or ScheduleReminder.ScheduleFinalizedKey)
-            && schedule.State != ScheduleBookingState.Confirmed
-            || key == ScheduleNotify.AfterReservScheduleKey && schedule.State != ScheduleBookingState.Reserved)
+        var eventTime = ScheduleNotificationPlan.EventTime(schedule);
+        if ((key is ScheduleReminder.ScheduleReminderKey or ScheduleNotify.AfterReservScheduleKey) && eventTime <= DateTime.Now)
+        {
+            await CancelAsync(work, "زمان نوبت گذشته است", ct);
+            return;
+        }
+        if (key == ScheduleReminder.ScheduleReminderKey && schedule.State != ScheduleBookingState.Confirmed
+            || key == ScheduleReminder.ScheduleFinalizedKey && schedule.DepositBalance <= 0)
         {
             await CancelAsync(work, "وضعیت نوبت تغییر کرده است", ct);
             return;
         }
+        if (key == ScheduleNotify.AfterReservScheduleKey && schedule.RequiresDeposit)
+        {
+            await CancelAsync(work, "برای این نوبت پرداخت بیعانه الزامی است", ct);
+            return;
+        }
         if (key == ScheduleReminder.ScheduleReminderKey)
         {
-            var eventTime = schedule.Date.ToMiladi().Date.Add(schedule.Time ?? new TimeSpan(9, 0, 0));
-            if (eventTime <= DateTime.Now)
-            {
-                await CancelAsync(work, "زمان نوبت گذشته است", ct);
-                return;
-            }
             var due = NotificationSchedule.ReminderTime(eventTime, template.SendHoursToEvent);
             if (work.SendAt != due)
             {
@@ -54,7 +60,7 @@ public sealed class ScheduleNotificationDelivery(IStudioUnitOfWork uow, ISchedul
             if (due > DateTime.Now)
                 return;
         }
-        if (key == PayUrl.SchedulePayUrlKey)
+        if (isPayLink)
         {
             if (!work.PersonId.HasValue || schedule.DepositBalance > 0 || string.IsNullOrWhiteSpace(work.CustomTemplateText)
                 || !await uow.ShortUrls.AsNoTracking().AnyAsync(x => x.TenantId == work.TenantId
@@ -78,11 +84,11 @@ public sealed class ScheduleNotificationDelivery(IStudioUnitOfWork uow, ISchedul
             return;
         }
         var recipients = new Dictionary<long, string>();
-        if (template.SendToFather && family.FatherId.HasValue && family.FatherTenant == work.TenantId && family.FatherMobile.IsValidMobile())
+        if ((isPayLink || template.SendToFather) && family.FatherId.HasValue && family.FatherTenant == work.TenantId && family.FatherMobile.IsValidMobile())
             recipients[family.FatherId.Value] = family.FatherMobile;
-        if (template.SendToMother && family.MotherId.HasValue && family.MotherTenant == work.TenantId && family.MotherMobile.IsValidMobile())
+        if ((isPayLink || template.SendToMother) && family.MotherId.HasValue && family.MotherTenant == work.TenantId && family.MotherMobile.IsValidMobile())
             recipients[family.MotherId.Value] = family.MotherMobile;
-        var text = key == PayUrl.SchedulePayUrlKey ? work.CustomTemplateText
+        var text = isPayLink ? work.CustomTemplateText
             : ScheduleNotify.GenerateTextForReserv(template.TemplateText, schedule.TopicTitle, family.Title,
                 schedule.Date, schedule.Time.HasValue ? schedule.Time.Value.ToTime() : "نامشخص");
         foreach (var person in recipients.Where(x => !work.PersonId.HasValue || work.PersonId == x.Key))
