@@ -49,6 +49,9 @@ public class NotificationSchedule : BaseEntity
         SentAt = null;
     }
 
+    /// <summary>Makes a pending row due now so the SMS worker picks it up on its next run.</summary>
+    public void SendNow(DateTime now) => SendAt = now;
+
     public void SetCancel(long canceledById)
     {
         Canceled = true;

@@ -18,6 +18,7 @@ public class GetNotificationSchedulesQueryHandler(
         var notifQuery = uow.NotificationSchedules
             .IgnoreQueryFilters()
             .Where(x => x.TenantId == tenantId && x.Deleted == false)
+            .Where(x => x.Canceled == false)
             .Where(x => x.SentAt == null)
             .AsQueryable();
 
@@ -52,6 +53,7 @@ public class GetNotificationSchedulesQueryHandler(
                 x.EntityName,
                 x.EntityId,
                 x.SendAt,
+                x.CreationTime,
                 x.Template.Title
             }).ToListAsync(ct);
 
@@ -95,6 +97,7 @@ public class GetNotificationSchedulesQueryHandler(
             Id = x.Id,
             SendAtDate = x.SendAt.ToShamsi() +
                          (x.SendAt.TimeOfDay == TimeSpan.Zero ? "" : "-" + x.SendAt.TimeOfDay.ToTime()),
+            CreationDate = x.CreationTime.ToShamsi() + "-" + x.CreationTime.TimeOfDay.ToTime(),
             Title = x.Title + TitleSuffix(x.EntityName, x.EntityId)
         }).ToList();
 

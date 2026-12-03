@@ -1,0 +1,405 @@
+using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.NotificationTemplates;
+using Studio.Application.Features.Schedules.Notifications;
+using Studio.Application.Notifications.Placeholders;
+using Studio.Application.Notifications.Rendering;
+using Studio.Domain.Entities;
+using Studio.Domain.Entities.Invoices;
+using Studio.Domain.Entities.Projects;
+using Studio.Domain.Enums;
+using Studio.Domain.NotifyHelper;
+using Studio.Shared.Extentions;
+using S = Studio.Application.Features.NotificationSchedules.Queries.GetNotificationSchedulePreview.NotificationSchedulePreviewStatus;
+
+namespace Studio.Application.Features.NotificationSchedules.Queries.GetNotificationSchedulePreview;
+
+/// <summary>
+/// Dry run of <c>MinutelySmsSenderWorker</c> / <see cref="ScheduleNotificationDelivery"/> for one queue row: the same
+/// eligibility checks and recipient rules, evaluated on the current data, with no writes and no SMS.
+/// Keep in sync with those two classes when their rules change.
+/// </summary>
+public class GetNotificationSchedulePreviewQueryHandler(
+    IStudioUnitOfWork uow,
+    ICurrentTenantService currentTenantService,
+    IScheduleNotifications schedules,
+    INotificationTemplateRenderer renderer
+) : IRequestHandler<GetNotificationSchedulePreviewQuery, Result<NotificationSchedulePreviewDto>>
+{
+    private const string Father = "پدر";
+    private const string Mother = "مادر";
+    private const string Staff = "عوامل پروژه";
+
+    public async Task<Result<NotificationSchedulePreviewDto>> Handle(GetNotificationSchedulePreviewQuery request, CancellationToken ct)
+    {
+        var result = await BuildAsync(request, ct);
+        if (result.Success && result.Data.Status == S.WillSend)
+        {
+            // Same rule as SendNotificationScheduleNowCommandHandler: appointment reminders are re-timed by delivery.
+            result.Data.CanSendNow = !(result.Data.EntityName == nameof(Schedule) && result.Data.TemplateKey == ScheduleReminder.ScheduleReminderKey);
+
+            if (result.Data.CanSendNow)
+            {
+                result.Data.CanSendNow = result.Data.SendAt > DateTime.Now;
+            }
+        }
+
+        return result;
+    }
+
+    private async Task<Result<NotificationSchedulePreviewDto>> BuildAsync(GetNotificationSchedulePreviewQuery request, CancellationToken ct)
+    {
+        var tenantId = currentTenantService.CurrentTenant.TenantId;
+        var n = await uow.NotificationSchedules.IgnoreQueryFilters().AsNoTracking()
+            .Include(x => x.Template)
+            .SingleOrDefaultAsync(x => x.Id == request.Id && x.TenantId == tenantId && !x.Deleted, ct);
+        if (n == null)
+            return Result<NotificationSchedulePreviewDto>.NotFound("پیامکی با این شناسه یافت نشد!");
+
+        var dto = new NotificationSchedulePreviewDto
+        {
+            Id = n.Id,
+            Title = n.Template?.Title,
+            EntityName = n.EntityName,
+            TemplateKey = n.Template?.Key,
+            SendAtDate = Format(n.SendAt),
+            EstimatedSendDate = Format(EstimateDelivery(n.SendAt))
+        };
+
+        if (n.SentAt != null)
+            return Done(dto, S.NothingToSend, "این پیامک قبلاً پردازش شده است.");
+        if (n.Canceled)
+            return Done(dto, S.Canceled, string.IsNullOrEmpty(n.CancelDesc) ? "این پیامک لغو شده است." : n.CancelDesc);
+        if (n.EntityName == nameof(ProjectTime))
+            return Done(dto, S.Held, "این ردیف نیاز به بررسی داده دارد و ارسال نمی‌شود.");
+
+        // The worker loads the raw global template row (not the per-topic override) for the first checks.
+        var template = await uow.NotificationTemplates.IgnoreQueryFilters().AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == n.TemplateId && x.TenantId == tenantId && !x.Deleted, ct);
+        if (template == null)
+            return Done(dto, S.WillCancel, "قالب این پیامک حذف شده است.");
+
+        if (n.EntityName == nameof(Schedule)
+            && (ScheduleNotificationPlan.BroadcastKeys.Contains(template.Key) || template.Key == PayUrl.SchedulePayUrlKey))
+            return await ScheduleBroadcastAsync(n, template.Key, dto, ct);
+        if (n.EntityName == nameof(Schedule))
+            return await ScheduleDepositAsync(n, template, dto, ct);
+        if (n.EntityName == nameof(Invoice) && template.Key == NotificationTemplateKeys.InvoiceUrl)
+            return await InvoiceAsync(n, template, dto, ct);
+        if (n.EntityName == nameof(Project))
+            return await ProjectAsync(n, template, dto, ct);
+
+        return Done(dto, S.NothingToSend, "برای این نوع پیامک گیرنده‌ای تعیین نمی‌شود.");
+    }
+
+    /// <summary>Mirrors <see cref="ScheduleNotificationDelivery.ProcessAsync"/>.</summary>
+    private async Task<Result<NotificationSchedulePreviewDto>> ScheduleBroadcastAsync(
+        NotificationSchedule n, string key, NotificationSchedulePreviewDto dto, CancellationToken ct)
+    {
+        var schedule = (await schedules.CaptureSchedulesAsync([n.EntityId], ct)).SingleOrDefault(x => x.TenantId == n.TenantId);
+        if (schedule?.IsActive != true)
+            return Done(dto, S.WillCancel, "نوبت یا قالب دیگر معتبر نیست.");
+        var template = await uow.ResolveScheduleNotificationTemplateAsync(key, schedule.ScheduleId, true, ct);
+        if (template?.SendSms != true || template.Id <= 0)
+            return Done(dto, S.WillCancel, "ارسال پیام برای موضوع این نوبت غیرفعال است.");
+        if ((key is ScheduleReminder.ScheduleReminderKey or ScheduleReminder.ScheduleFinalizedKey)
+            && schedule.State != ScheduleBookingState.Confirmed
+            || key == ScheduleNotify.AfterReservScheduleKey && schedule.State != ScheduleBookingState.Reserved)
+            return Done(dto, S.WillCancel, "وضعیت نوبت تغییر کرده است.");
+        if (key == ScheduleReminder.ScheduleReminderKey)
+        {
+            var eventTime = schedule.Date.ToMiladi().Date.Add(schedule.Time ?? new TimeSpan(9, 0, 0));
+            if (eventTime <= DateTime.Now)
+                return Done(dto, S.WillCancel, "زمان نوبت گذشته است.");
+            // The worker re-times reminders from the current appointment time before sending.
+            dto.EstimatedSendDate = Format(EstimateDelivery(NotificationSchedule.ReminderTime(eventTime, template.SendHoursToEvent)));
+        }
+        if (key == PayUrl.SchedulePayUrlKey)
+        {
+            var now = DateTime.Now;
+            if (!n.PersonId.HasValue || schedule.DepositBalance > 0 || string.IsNullOrWhiteSpace(n.CustomTemplateText)
+                || !await uow.ShortUrls.AsNoTracking().AnyAsync(x => x.TenantId == n.TenantId
+                    && x.ShortUrlType == ShortUrlTypes.ScheduleDeposit && x.TypeEntityId == schedule.ScheduleId
+                    && x.IsActive && (x.ExpiresAt == null || x.ExpiresAt > now)
+                    && n.CustomTemplateText.Contains(x.Token), ct))
+                return Done(dto, S.WillCancel, "لینک پرداخت بیعانه دیگر معتبر نیست.");
+        }
+        var family = await uow.Families.AsNoTracking().Where(x => x.Id == schedule.FamilyId && x.TenantId == n.TenantId)
+            .Select(x => new
+            {
+                x.Title,
+                x.FatherId,
+                FatherTitle = x.Father.FirstName + " " + x.Father.LastName,
+                FatherMobile = x.Father.Mobile,
+                FatherTenant = (int?)x.Father.TenantId,
+                x.MotherId,
+                MotherTitle = x.Mother.FirstName + " " + x.Mother.LastName,
+                MotherMobile = x.Mother.Mobile,
+                MotherTenant = (int?)x.Mother.TenantId
+            }).SingleOrDefaultAsync(ct);
+        if (family == null)
+            return Done(dto, S.WillCancel, "خانواده یافت نشد.");
+
+        var text = key == PayUrl.SchedulePayUrlKey ? n.CustomTemplateText
+            : ScheduleNotify.GenerateTextForReserv(template.TemplateText, schedule.TopicTitle, family.Title,
+                schedule.Date, schedule.Time.HasValue ? schedule.Time.Value.ToTime() : "نامشخص");
+        var candidates = new List<(long Id, string Title, string Relation, string Mobile)>();
+        if (template.SendToFather && family.FatherId.HasValue && family.FatherTenant == n.TenantId && family.FatherMobile.IsValidMobile())
+            candidates.Add((family.FatherId.Value, family.FatherTitle, Father, family.FatherMobile));
+        if (template.SendToMother && family.MotherId.HasValue && family.MotherTenant == n.TenantId && family.MotherMobile.IsValidMobile()
+            && candidates.All(x => x.Id != family.MotherId.Value))
+            candidates.Add((family.MotherId.Value, family.MotherTitle, Mother, family.MotherMobile));
+        foreach (var c in candidates.Where(x => !n.PersonId.HasValue || n.PersonId == x.Id))
+            dto.Recipients.Add(new NotificationSchedulePreviewRecipientDto
+            { PersonTitle = c.Title.Trim(), Relation = c.Relation, Mobile = c.Mobile, Text = text });
+        return await FinishAsync(n, dto, [.. candidates.Where(x => !n.PersonId.HasValue || n.PersonId == x.Id).Select(x => x.Id)], ct);
+    }
+
+    /// <summary>Mirrors the worker's Schedule branch (deposit reminder / expiry).</summary>
+    private async Task<Result<NotificationSchedulePreviewDto>> ScheduleDepositAsync(
+        NotificationSchedule n, NotificationTemplate template, NotificationSchedulePreviewDto dto, CancellationToken ct)
+    {
+        var schedule = await uow.Schedules.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.Id == n.EntityId && x.TenantId == n.TenantId)
+            .Select(x => new
+            {
+                x.Id,
+                x.Deleted,
+                x.IsCanceled,
+                x.FamilyId,
+                FamilyDeleted = (bool?)x.Family.Deleted,
+                FamilyTenant = (int?)x.Family.TenantId,
+                x.Family.FatherId,
+                x.Family.MotherId
+            })
+            .SingleOrDefaultAsync(ct);
+        if (schedule == null)
+            return Done(dto, S.WillCancel, "نوبت یافت نشد.");
+        if (schedule.Deleted)
+            return Done(dto, S.WillCancel, "نوبت حذف شده است.");
+        if (schedule.IsCanceled)
+            return Done(dto, S.WillCancel, "نوبت لغو شده است.");
+
+        if (ScheduleNotificationPlan.Keys.Contains(template.Key))
+        {
+            template = await uow.ResolveScheduleNotificationTemplateAsync(template.Key, schedule.Id, true, ct);
+            if (template?.SendSms != true)
+                return Done(dto, S.WillCancel, "ارسال پیام نوبت غیرفعال است.");
+            if (schedule.FamilyDeleted != false || schedule.FamilyTenant != n.TenantId
+                || n.PersonId.HasValue && !(template.SendToFather && schedule.FatherId == n.PersonId
+                    || template.SendToMother && schedule.MotherId == n.PersonId))
+                return Done(dto, S.WillCancel, "گیرنده برای موضوع این نوبت فعال یا معتبر نیست.");
+        }
+
+        var isReminder = template.Key == NotificationTemplateKeys.DepositPaymentReminder;
+        var isExpiry = template.Key == NotificationTemplateKeys.DepositPaymentExpired;
+        if (!isReminder && !isExpiry)
+            return Done(dto, S.NothingToSend, "برای این نوع پیامک نوبت گیرنده‌ای تعیین نمی‌شود.");
+
+        var depositBalance = await uow.Transactions.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.TenantId == n.TenantId && x.PayRegard == PayRegards.ScheduleDeposit && x.ScheduleId == schedule.Id && !x.Deleted)
+            .SumAsync(x => (decimal?)x.BesPrice, ct) ?? 0;
+        if (depositBalance > 0)
+            return Done(dto, S.WillCancel, "بیعانه برای این نوبت قبلاً پرداخت شده است.");
+        if (isReminder)
+        {
+            var now = DateTime.Now;
+            var hasLink = await uow.ShortUrls.IgnoreQueryFilters().AsNoTracking()
+                .AnyAsync(x => x.TenantId == n.TenantId && x.ShortUrlType == ShortUrlTypes.ScheduleDeposit
+                    && x.TypeEntityId == schedule.Id && x.IsActive && x.ExpiresAt != null && x.ExpiresAt > now, ct);
+            if (!hasLink)
+                return Done(dto, S.WillCancel, "لینک پرداخت معتبری برای پرداخت بیعانه نوبت وجود ندارد.");
+        }
+        else
+        {
+            if (!await ScheduleDepositDeliveryPolicy.CanExpireAsync(uow, n, ct))
+                return Done(dto, S.WillCancel, "لینک پرداخت این عملیات به گیرنده تحویل نشده است.");
+            dto.Reason = "در زمان ارسال، نوبت به علت عدم پرداخت بیعانه به‌صورت خودکار لغو می‌شود.";
+        }
+
+        var text = string.IsNullOrEmpty(n.CustomTemplateText) ? template.TemplateText : n.CustomTemplateText;
+        var parents = await ParentsAsync(schedule.FamilyId, ct);
+        var ids = new List<long>();
+        // Deposit messages go only to the person the row was queued for.
+        foreach (var p in parents.Where(p => n.PersonId == p.Id
+                     && (p.Relation == Father ? template.SendToFather : template.SendToMother)))
+        {
+            dto.Recipients.Add(Recipient(p, Render(text, p.FamilyTitle, null)));
+            ids.Add(p.Id);
+        }
+        return await FinishAsync(n, dto, ids, ct);
+    }
+
+    /// <summary>Mirrors the worker's Invoice branch.</summary>
+    private async Task<Result<NotificationSchedulePreviewDto>> InvoiceAsync(
+        NotificationSchedule n, NotificationTemplate template, NotificationSchedulePreviewDto dto, CancellationToken ct)
+    {
+        var invoice = await uow.Invoices.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.TenantId == template.TenantId && x.Id == n.EntityId)
+            .Select(x => new { x.Deleted, x.FamilyId })
+            .SingleOrDefaultAsync(ct);
+        if (invoice == null)
+            return Done(dto, S.WillCancel, "فاکتور یافت نشد.");
+        if (invoice.Deleted)
+            return Done(dto, S.WillCancel, "فاکتور حذف شده است.");
+
+        var ids = new List<long>();
+        foreach (var p in await ParentsAsync(invoice.FamilyId, ct))
+        {
+            if (p.Relation == Father ? !template.SendToFather : !template.SendToMother)
+                continue;
+            dto.Recipients.Add(Recipient(p, Render(template.TemplateText, p.FamilyTitle, null)));
+            ids.Add(p.Id);
+        }
+        return await FinishAsync(n, dto, ids, ct);
+    }
+
+    /// <summary>Mirrors the worker's Project branch (project staff reminders).</summary>
+    private async Task<Result<NotificationSchedulePreviewDto>> ProjectAsync(
+        NotificationSchedule n, NotificationTemplate template, NotificationSchedulePreviewDto dto, CancellationToken ct)
+    {
+        if (!template.Active)
+            return Done(dto, S.WillCancel, "پیام پیش‌فرض غیرفعال است.");
+        if (template.Key is not (NotificationTemplateKeys.ProjectBeneficiaryReminder or NotificationTemplateKeys.ProjectBeneficiaryCreateProject))
+            return Done(dto, S.NothingToSend, "برای این نوع پیامک پروژه گیرنده‌ای تعیین نمی‌شود.");
+
+        var project = await uow.Projects.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.Id == n.EntityId && x.TenantId == n.TenantId)
+            .Select(x => new { x.Id, x.Deleted, x.FamilyId, TypeIds = x.ProjectProjectTypes.Select(y => y.ProjectTypeId).ToList() })
+            .SingleOrDefaultAsync(ct);
+        if (project == null)
+            return Done(dto, S.WillCancel, "پروژه یافت نشد.");
+        if (project.Deleted)
+            return Done(dto, S.WillCancel, "پروژه حذف شده است.");
+
+        var times = await uow.ProjectTimes.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.ProjectId == project.Id && x.StaffsActive)
+            .Select(x => new
+            {
+                StaffIds = x.Staffs.Select(s => s.StaffUserRoleId).ToList(),
+                x.Date,
+                x.Time,
+                LocationTitle = x.Location.Title,
+                HallTitle = x.Hall.Title
+            }).ToListAsync(ct);
+        var family = await uow.Families.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.Id == project.FamilyId)
+            .Select(x => new
+            {
+                x.Title,
+                FatherMobile = x.Father == null ? "" : x.Father.Mobile,
+                MotherMobile = x.Mother == null ? "" : x.Mother.Mobile
+            }).SingleOrDefaultAsync(ct);
+        if (family == null)
+            return Done(dto, S.WillCancel, "خانواده پروژه یافت نشد.");
+
+        var staffIds = times.SelectMany(x => x.StaffIds).Distinct().ToList();
+        var staff = await uow.UserRoles.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => staffIds.Contains(x.Id))
+            .Select(x => new { x.Id, PersonId = x.UserId, x.User.Mobile, Title = x.User.FirstName + " " + x.User.LastName })
+            .ToListAsync(ct);
+        var projectType = string.Join(",", await uow.Items.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => project.TypeIds.Contains(x.Id)).Select(x => x.Title).ToListAsync(ct));
+
+        var ids = new List<long>();
+        foreach (var time in times)
+        {
+            var text = ProjectBeneficiaries.GenerateText(template.TemplateText, family.Title, time.Date, time.Time.ToTime(),
+                time.LocationTitle, time.HallTitle, projectType, NotificationTemplateKeyWords.PersonTitle,
+                family.FatherMobile, family.MotherMobile);
+            foreach (var s in staff.Where(x => time.StaffIds.Contains(x.Id) && x.Mobile.IsValidMobile()))
+            {
+                dto.Recipients.Add(new NotificationSchedulePreviewRecipientDto
+                {
+                    PersonTitle = s.Title.Trim(),
+                    Relation = Staff,
+                    Mobile = s.Mobile,
+                    Text = Render(text, family.Title, s.Title.Trim())
+                });
+                ids.Add(s.PersonId);
+            }
+        }
+        return await FinishAsync(n, dto, ids, ct);
+    }
+
+    private sealed record Parent(long Id, string Title, string Relation, string Mobile, string FamilyTitle);
+
+    /// <summary>Father/mother with a valid mobile, as the worker's GetFatherAsync/GetMotherAsync return them.</summary>
+    private async Task<List<Parent>> ParentsAsync(long familyId, CancellationToken ct)
+    {
+        var f = await uow.Families.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.Id == familyId)
+            .Select(x => new
+            {
+                x.Title,
+                x.FatherId,
+                FatherTitle = x.Father.FirstName + " " + x.Father.LastName,
+                FatherMobile = x.Father.Mobile,
+                x.MotherId,
+                MotherTitle = x.Mother.FirstName + " " + x.Mother.LastName,
+                MotherMobile = x.Mother.Mobile
+            }).SingleOrDefaultAsync(ct);
+        var result = new List<Parent>();
+        if (f == null)
+            return result;
+        if (f.FatherId.HasValue && f.FatherMobile.IsValidMobile())
+            result.Add(new Parent(f.FatherId.Value, f.FatherTitle.Trim(), Father, f.FatherMobile, f.Title));
+        if (f.MotherId.HasValue && f.MotherMobile.IsValidMobile())
+            result.Add(new Parent(f.MotherId.Value, f.MotherTitle.Trim(), Mother, f.MotherMobile, f.Title));
+        return result;
+    }
+
+    private static NotificationSchedulePreviewRecipientDto Recipient(Parent p, string text)
+        => new() { PersonTitle = p.Title, Relation = p.Relation, Mobile = p.Mobile, Text = text };
+
+    /// <summary>Same placeholder values the worker passes to the renderer.</summary>
+    private string Render(string text, string familyTitle, string personTitle)
+        => renderer.Render(text, new Dictionary<NotificationPlaceholder, string>
+        {
+            [NotificationPlaceholder.FamilyTitle] = familyTitle,
+            [NotificationPlaceholder.PersonTitle] = personTitle
+        });
+
+    /// <summary>Flags recipients that already have a notification for this row (the worker skips them) and sets the status.</summary>
+    private async Task<Result<NotificationSchedulePreviewDto>> FinishAsync(
+        NotificationSchedule n, NotificationSchedulePreviewDto dto, List<long> personIds, CancellationToken ct)
+    {
+        var sent = await uow.Notifications.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.TenantId == n.TenantId && x.NotificationScheduleId == n.Id && x.PersonId != null && personIds.Contains(x.PersonId.Value))
+            .Select(x => x.PersonId.Value).Distinct().ToListAsync(ct);
+        for (var i = 0; i < dto.Recipients.Count && i < personIds.Count; i++)
+            dto.Recipients[i].AlreadySent = sent.Contains(personIds[i]);
+
+        dto.Status = dto.Recipients.Any(x => !x.AlreadySent) ? S.WillSend : S.NothingToSend;
+        if (dto.Status == S.NothingToSend)
+            dto.Reason ??= dto.Recipients.Count == 0
+                ? "با اطلاعات فعلی، گیرنده‌ای با شماره موبایل معتبر وجود ندارد."
+                : "این پیامک قبلاً برای همه گیرندگان ارسال شده است.";
+        return Result<NotificationSchedulePreviewDto>.Ok(dto);
+    }
+
+    private static Result<NotificationSchedulePreviewDto> Done(NotificationSchedulePreviewDto dto, string status, string reason)
+    {
+        dto.Status = status;
+        dto.Reason = reason;
+        if (status != S.WillSend)
+            dto.EstimatedSendDate = null;
+        return Result<NotificationSchedulePreviewDto>.Ok(dto);
+    }
+
+    /// <summary>
+    /// The worker only runs between 09:00 and 21:59 (<c>NotificationConfig.IsValidTimeForSendNotification</c>)
+    /// and picks up due rows about once a minute.
+    /// </summary>
+    private static DateTime EstimateDelivery(DateTime sendAt)
+    {
+        var t = sendAt < DateTime.Now ? DateTime.Now : sendAt;
+        if (t.Hour < 9)
+            return t.Date.AddHours(9);
+        if (t.Hour >= 22)
+            return t.Date.AddDays(1).AddHours(9);
+        return t;
+    }
+
+    private static string Format(DateTime value)
+        => value.ToShamsi() + (value.TimeOfDay == TimeSpan.Zero ? "" : "-" + value.TimeOfDay.ToTime());
+}
