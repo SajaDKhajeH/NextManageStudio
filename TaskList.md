@@ -5,6 +5,8 @@ Prior work: items marked Resolved/Done in `CRITICAL_FIXES_TRACKER.md` were not r
 
 **No source code was modified.** This file is the remediation backlog.
 
+> **Note (2026-12-04):** resolution notes below that mention `CreateScheduleEvent` / `CreateScheduleEventHandler` describe the code at that time. Appointment and project-staff SMS are now staged as `NotificationSchedule` rows inside the command transaction (`IScheduleNotifications` / `IProjectNotifications`) and configured per photo topic; see `CRITICAL_FIXES_TRACKER.md` (MAJ-02) and `CLAUDE.md`.
+
 ## Summary
 
 **165 tasks** — CRITICAL 7 · HIGH 52 · MEDIUM 76 · LOW 30 (15 duplicate reports merged into their primary task — Appendix A).
