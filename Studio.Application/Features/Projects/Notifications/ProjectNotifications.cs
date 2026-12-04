@@ -78,7 +78,7 @@ public sealed class ProjectNotifications(IStudioUnitOfWork uow) : IProjectNotifi
         // Only rows staged by this class (OperationId set); legacy ProjectTime rows stay held for data review.
         var existing = await uow.NotificationSchedules
             .Where(x => x.EntityName == nameof(ProjectTime) && timeIds.Contains(x.EntityId)
-                && reminderTemplateIds.Contains(x.TemplateId) && x.OperationId != null && !x.Canceled)
+                && x.TemplateId != null && reminderTemplateIds.Contains(x.TemplateId.Value) && x.OperationId != null && !x.Canceled)
             .ToListAsync(ct);
 
         var today = now.Date;
@@ -127,7 +127,7 @@ public sealed class ProjectNotifications(IStudioUnitOfWork uow) : IProjectNotifi
         {
             var pending = await uow.NotificationSchedules
                 .Where(x => x.EntityName == nameof(Project) && x.EntityId == project.Id
-                    && templateIds.Contains(x.TemplateId) && !x.Canceled && x.SentAt == null)
+                    && x.TemplateId != null && templateIds.Contains(x.TemplateId.Value) && !x.Canceled && x.SentAt == null)
                 .ToListAsync(ct);
             Cancel(pending);
         }

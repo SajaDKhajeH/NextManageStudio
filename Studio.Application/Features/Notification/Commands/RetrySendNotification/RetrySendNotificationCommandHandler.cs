@@ -20,7 +20,7 @@ public class RetrySendNotificationCommandHandler(ISmsSender smsSender, IStudioUn
         {
             var source = notification.NotificationScheduleId == null ? null : await uow.NotificationSchedules.AsNoTracking()
                 .Where(x => x.Id == notification.NotificationScheduleId && x.TenantId == notification.TenantId)
-                .Select(x => new { x.EntityName, Key = x.Template.Key }).SingleOrDefaultAsync(ct);
+                .Select(x => new { x.EntityName, Key = x.TemplateKey ?? x.Template.Key }).SingleOrDefaultAsync(ct);
             if (notification.NotificationScheduleId != null && source == null
                 || source?.EntityName == "ProjectTime" && ScheduleNotificationPlan.Keys.Contains(source.Key))
             {
@@ -47,8 +47,8 @@ public class RetrySendNotificationCommandHandler(ISmsSender smsSender, IStudioUn
                     eligible &= schedule?.State == ScheduleBookingState.Reserved;
                 if (eligible)
                 {
-                    var template = await uow.ResolveScheduleNotificationTemplateAsync(source.Key, schedule.ScheduleId, true, txCt);
-                    eligible = template?.SendSms == true && await uow.Families.AsNoTracking().AnyAsync(x =>
+                    var template = await uow.ResolveScheduleMessageAsync(source.Key, schedule.ScheduleId, true, txCt);
+                    eligible = template != null && await uow.Families.AsNoTracking().AnyAsync(x =>
                         x.Id == schedule.FamilyId && (template.SendToFather && x.FatherId == notification.PersonId
                             || template.SendToMother && x.MotherId == notification.PersonId), txCt);
                     if (eligible && source.Key == ScheduleReminder.ScheduleReminderKey)

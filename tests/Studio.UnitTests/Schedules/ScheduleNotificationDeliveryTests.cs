@@ -22,7 +22,7 @@ public class ScheduleNotificationDeliveryTests
     [Fact]
     public async Task Background_delivery_uses_current_photo_topic_text_recipients_and_schedule_identity()
     {
-        var uow = ScheduleNotificationTests.Seed();
+        var uow = ScheduleNotificationTests.Seed(topicRows: false);
         uow.Schedules.Single().ProjectId = 900; // project linkage must not change message selection
         uow.ProjectTypeNotificationTemplates.Add(new ProjectTypeNotificationTemplate
         {
@@ -68,7 +68,7 @@ public class ScheduleNotificationDeliveryTests
     [Fact]
     public async Task Disabling_photo_topic_after_enqueue_prevents_delivery()
     {
-        var uow = ScheduleNotificationTests.Seed();
+        var uow = ScheduleNotificationTests.Seed(topicRows: false);
         var work = Work(uow);
         uow.ProjectTypeNotificationTemplates.Add(new ProjectTypeNotificationTemplate
             { ProjectTypeId = 3, ProjectType = new Item(), Key = ScheduleReminder.ScheduleTimeChangedKey, Active = false });
@@ -158,7 +158,7 @@ public class ScheduleNotificationDeliveryTests
         Assert.Equal(failSave ? 0 : 6, state.DurableWorkCount);
         var rows = uow.NotificationSchedules.ToArray();
         Assert.Equal(6, rows.Length);
-        Assert.Equal(6, rows.Select(x => (x.OperationId, x.EntityName, x.EntityId, x.TemplateId)).Distinct().Count());
+        Assert.Equal(6, rows.Select(x => (x.OperationId, x.EntityName, x.EntityId, x.TemplateKey)).Distinct().Count());
         Assert.All(rows, row => { Assert.Equal(nameof(Schedule), row.EntityName); Assert.Equal(10, row.EntityId); });
         Assert.Equal(2, rows.Select(x => x.OperationId).Distinct().Count());
     }
@@ -169,12 +169,11 @@ public class ScheduleNotificationDeliveryTests
     public async Task Queued_link_is_delivered_only_while_its_url_is_active_and_expiry_requires_actual_delivery(bool active)
     {
         var uow = ScheduleNotificationTests.Seed();
-        var template = uow.NotificationTemplates.Single(x => x.Key == PayUrl.SchedulePayUrlKey);
         var operation = ScheduleNotificationOperations.ForRecipient(Guid.NewGuid(), 51);
-        var work = new NotificationSchedule(nameof(Schedule), 10, DateTime.Now, template.Id, "https://invalid.test/token")
-            { Id = 100, TenantId = 1, PersonId = 51, Template = template, OperationId = operation };
-        var expiry = new NotificationSchedule(nameof(Schedule), 10, DateTime.Now, 6)
-            { TenantId = 1, PersonId = 51, OperationId = operation };
+        var work = NotificationSchedule.ForSchedule(10, ScheduleMessageCatalog.DepositLinkKind, DateTime.Now, "https://invalid.test/token");
+        (work.Id, work.TenantId, work.PersonId, work.OperationId) = (100, 1, 51, operation);
+        var expiry = NotificationSchedule.ForSchedule(10, ScheduleNotify.DepositPaymentExpiredKey, DateTime.Now);
+        (expiry.TenantId, expiry.PersonId, expiry.OperationId) = (1, 51, operation);
         uow.NotificationSchedules.Add(work);
         uow.ShortUrls.Add(new ShortUrl { Token = "token", TenantId = 1, TypeEntityId = 10,
             ShortUrlType = ShortUrlTypes.ScheduleDeposit, IsActive = active, ExpiresAt = DateTime.Now.AddHours(1) });
@@ -185,7 +184,6 @@ public class ScheduleNotificationDeliveryTests
         foreach (var log in uow.Notifications)
         {
             log.NotificationSchedule = work;
-            log.NotificationTemplate = template;
         }
         Assert.Equal(active, await ScheduleDepositDeliveryPolicy.CanExpireAsync(uow, expiry, default));
         expiry.PersonId = 52;
@@ -212,7 +210,7 @@ public class ScheduleNotificationDeliveryTests
     [InlineData(ScheduleNotify.DepositPaymentExpiredKey)]
     public async Task Deposit_followups_cannot_be_switched_off_per_photo_topic(string key)
     {
-        var uow = ScheduleNotificationTests.Seed();
+        var uow = ScheduleNotificationTests.Seed(topicRows: false);
         uow.ProjectTypeNotificationTemplates.Add(new ProjectTypeNotificationTemplate
             { ProjectTypeId = 3, ProjectType = new Item(), Key = key, Active = false, TemplateText = "topic text" });
         var sender = new Sms();
@@ -228,7 +226,7 @@ public class ScheduleNotificationDeliveryTests
     [Fact]
     public async Task Deposit_link_text_defaults_to_the_photo_topic_deposit_reminder_and_fills_appointment_values()
     {
-        var uow = ScheduleNotificationTests.Seed();
+        var uow = ScheduleNotificationTests.Seed(topicRows: false);
         uow.ProjectTypeNotificationTemplates.Add(new ProjectTypeNotificationTemplate
         {
             ProjectTypeId = 3, ProjectType = new Item(), Key = ScheduleNotify.DepositPaymentReminderKey, Active = false,
@@ -239,8 +237,7 @@ public class ScheduleNotificationDeliveryTests
             new SendNotificationService(uow, new Tenant(), new Sms(), renderer, new Links(uow), new User()))
             .Handle(PaymentRequest(), default);
         Assert.True(result.Success);
-        var linkTemplateId = uow.NotificationTemplates.Single(x => x.Key == PayUrl.SchedulePayUrlKey).Id;
-        var links = uow.NotificationSchedules.Where(x => x.TemplateId == linkTemplateId).ToList();
+        var links = uow.NotificationSchedules.Where(x => x.TemplateKey == ScheduleMessageCatalog.DepositLinkKind).ToList();
         Assert.Equal(2, links.Count);
         Assert.All(links, x => Assert.StartsWith("pay portrait 1450/01/15 https://invalid.test/fake-", x.CustomTemplateText));
     }
@@ -250,8 +247,8 @@ public class ScheduleNotificationDeliveryTests
     {
         var uow = ScheduleNotificationTests.Seed();
         uow.Schedules.Single().RequiredGetDeposit = true;
-        var template = uow.NotificationTemplates.Single(x => x.Key == ScheduleNotify.AfterReservScheduleKey);
-        var work = new NotificationSchedule(nameof(Schedule), 10, DateTime.Now, template.Id) { Id = 100, TenantId = 1, Template = template };
+        var work = NotificationSchedule.ForSchedule(10, ScheduleNotify.AfterReservScheduleKey, DateTime.Now);
+        (work.Id, work.TenantId) = (100, 1);
         uow.NotificationSchedules.Add(work);
         var sender = new Sms();
         await new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender).ProcessAsync(work, default);
@@ -264,9 +261,8 @@ public class ScheduleNotificationDeliveryTests
         RemindDate: "1450/01/16", RemindTime: "12:00", RemindNotifText: "", ExpireDate: "1450/01/17", ExpireTime: "12:00", ExpireNotifText: "");
     private static NotificationSchedule Work(IStudioUnitOfWork uow)
     {
-        var template = uow.NotificationTemplates.Single(x => x.Key == ScheduleReminder.ScheduleTimeChangedKey);
-        var work = new NotificationSchedule(nameof(Schedule), 10, DateTime.Now, template.Id)
-            { Id = 100, TenantId = 1, Template = template, OperationId = Guid.NewGuid() };
+        var work = NotificationSchedule.ForSchedule(10, ScheduleReminder.ScheduleTimeChangedKey, DateTime.Now);
+        (work.Id, work.TenantId, work.OperationId) = (100, 1, Guid.NewGuid());
         uow.NotificationSchedules.Add(work);
         return work;
     }
@@ -288,7 +284,9 @@ public class ScheduleNotificationDeliveryTests
                     ScheduleBookingState.Reserved, "", "", 0, true)).ToArray());
         public Task StageAsync(IReadOnlyList<ScheduleNotificationSnapshot> before, IReadOnlyList<ScheduleNotificationSnapshot> after, Guid operationId, CancellationToken ct)
         {
-            uow.NotificationSchedules.Add(new NotificationSchedule(nameof(Schedule), after[0].ScheduleId, DateTime.Now, 1) { OperationId = operationId });
+            var row = NotificationSchedule.ForSchedule(after[0].ScheduleId, ScheduleNotify.AfterReservScheduleKey, DateTime.Now);
+            row.OperationId = operationId;
+            uow.NotificationSchedules.Add(row);
             return Task.CompletedTask;
         }
         public void DiscardOperation(Guid operationId) => throw new NotSupportedException();

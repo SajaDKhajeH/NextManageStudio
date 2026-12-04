@@ -27,10 +27,10 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
         long? typeEntityId,
         ShortUrlPaymentInfo shortUrlPaymentInfo,
         CancellationToken ct,
-        long? queueTemplateId = null,
+        bool queueAsDepositLink = false,
         Guid? operationId = null)
     {
-        if (queueTemplateId.HasValue && shortUrlPaymentInfo?.ScheduleId is not > 0)
+        if (queueAsDepositLink && shortUrlPaymentInfo?.ScheduleId is not > 0)
         {
             return Result<Result[]>.Failed("شناسه نوبت ارسال نشده!");
         }
@@ -90,7 +90,7 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
             }
         }
 
-        if (queueTemplateId.HasValue)
+        if (queueAsDepositLink)
         {
             persons = persons.DistinctBy(x => x.Id).ToList();
         }
@@ -105,7 +105,7 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
         {
             // A queued result identifies staged work, not an SMS already delivered.
             var res = new PersonSendResult { PersonId = person.Id };
-            if (queueTemplateId.HasValue && !person.Mobile.IsValidMobile())
+            if (queueAsDepositLink && !person.Mobile.IsValidMobile())
             {
                 res.Success = false;
                 res.Message = $"عدم ارسال برای خانواده {person.FamilyTitle} به علت: شماره موبایل معتبر نیست";
@@ -148,14 +148,15 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
 
             var text = renderer.Render(tempText, values);
 
-            if (queueTemplateId.HasValue)
+            if (queueAsDepositLink)
             {
                 uow.NotificationSchedules.Add(new NotificationSchedule(
                     nameof(Schedule),
                     shortUrlPaymentInfo.ScheduleId.Value,
                     DateTime.Now,
-                    queueTemplateId.Value,
-                    text)
+                    null,
+                    text,
+                    ScheduleMessageCatalog.DepositLinkKind)
                 {
                     PersonId = person.Id,
                     TenantId = tenantId,

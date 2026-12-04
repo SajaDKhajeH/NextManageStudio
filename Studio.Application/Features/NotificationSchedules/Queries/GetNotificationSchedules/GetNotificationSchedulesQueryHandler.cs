@@ -54,7 +54,8 @@ public class GetNotificationSchedulesQueryHandler(
                 x.EntityId,
                 x.SendAt,
                 x.CreationTime,
-                x.Template.Title
+                TemplateTitle = x.Template.Title,
+                x.TemplateKey
             }).ToListAsync(ct);
 
         // One query for all project titles on this page (instead of a blocking query per row).
@@ -98,7 +99,7 @@ public class GetNotificationSchedulesQueryHandler(
             SendAtDate = x.SendAt.ToShamsi() +
                          (x.SendAt.TimeOfDay == TimeSpan.Zero ? "" : "-" + x.SendAt.TimeOfDay.ToTime()),
             CreationDate = x.CreationTime.ToShamsi() + "-" + x.CreationTime.TimeOfDay.ToTime(),
-            Title = x.Title + TitleSuffix(x.EntityName, x.EntityId)
+            Title = (x.TemplateKey != null ? Schedules.Notifications.ScheduleMessageCatalog.TitleOf(x.TemplateKey) : x.TemplateTitle) + TitleSuffix(x.EntityName, x.EntityId)
         }).ToList();
 
         return new PaginatedResultDto<GetNotificationSchedulesDto>

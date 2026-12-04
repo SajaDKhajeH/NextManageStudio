@@ -13,6 +13,6 @@ public interface ISendNotificationService
         long? typeEntityId,
         ShortUrlPaymentInfo shortUrlPaymentInfo,
         CancellationToken ct,
-        long? queueTemplateId = null,
+        bool queueAsDepositLink = false,
         Guid? operationId = null);
 }

@@ -2,7 +2,8 @@
 
 public class NotificationSchedule : BaseEntity
 {
-    public NotificationSchedule(string entityName, long entityId, DateTime sendAt, long templateId, string customTemplateText = null)
+    public NotificationSchedule(string entityName, long entityId, DateTime sendAt, long? templateId,
+        string customTemplateText = null, string templateKey = null)
     {
         EntityName = entityName;
         EntityId = entityId;
@@ -10,14 +11,26 @@ public class NotificationSchedule : BaseEntity
         SentAt = null;
         TemplateId = templateId;
         CustomTemplateText = customTemplateText;
+        TemplateKey = templateKey;
     }
+
+    /// <summary>
+    /// Appointment (Schedule) message. It is identified by <see cref="TemplateKey"/> only: the text, recipients and on/off
+    /// are read at send time from the settings of the appointment's photo topic (<c>ProjectTypeNotificationTemplate</c>),
+    /// never from the global <see cref="NotificationTemplate"/> table.
+    /// </summary>
+    public static NotificationSchedule ForSchedule(long scheduleId, string key, DateTime sendAt, string customTemplateText = null)
+        => new(nameof(Schedule), scheduleId, sendAt, null, customTemplateText, key);
 
     /// <summary>Stable identity of a staged change; null for legacy queue rows.</summary>
     public Guid? OperationId { get; set; }
     public string EntityName { get; set; }
     public long EntityId { get; set; }
-    public long TemplateId { get; set; }
+    /// <summary>Global template of project/invoice rows; <c>null</c> for appointment rows (see <see cref="TemplateKey"/>).</summary>
+    public long? TemplateId { get; set; }
     public NotificationTemplate Template { get; set; }
+    /// <summary>Message kind of an appointment row (e.g. <c>ScheduleTimeChanged</c>); <c>null</c> for other rows.</summary>
+    public string TemplateKey { get; set; }
     public string CustomTemplateText { get; set; }
     public DateTime SendAt { get; set; }
     public DateTime? SentAt { get; set; }

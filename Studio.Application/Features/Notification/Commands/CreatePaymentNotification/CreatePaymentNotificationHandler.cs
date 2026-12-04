@@ -32,12 +32,9 @@ public class CreatePaymentNotificationHandler(
         var projectId = request.ProjectId ?? 0;
         var familyId = request.FamilyId ?? 0;
         long schedulePhotoTopicId = 0;
-        // Deposit link SMS: text defaults to the photo topic's "deposit reminder" template (the separate
-        // SchedulePayUrl setting was removed); it has no on/off switch and the popup chooses the recipients.
-        NotificationTemplate depositLinkTemplate = null;
-        // Queue marker of the link SMS rows: the internal SchedulePayUrl template (no settings of its own). It must
-        // differ from the reminder's template because (OperationId, template) is unique per recipient operation.
-        long payLinkQueueTemplateId = 0;
+        // Deposit link SMS: its default text is the photo topic's "deposit reminder" text; it has no on/off switch and
+        // the popup chooses the recipients. The queued row is the DepositLinkKind marker (not a setting).
+        ScheduleMessageSetting depositLinkTemplate = null;
         if (isScheduleDeposit)
         {
             if (scheduleId <= 0)
@@ -60,19 +57,8 @@ public class CreatePaymentNotificationHandler(
             familyId = schedule.FamilyId;
             schedulePhotoTopicId = schedule.PhotoTopicId;
 
-            depositLinkTemplate = await uow.ResolveScheduleNotificationTemplateAsync(
+            depositLinkTemplate = await uow.ResolveScheduleMessageAsync(
                 NotificationTemplateKeys.DepositPaymentReminder, scheduleId, onlyActive: false, ct);
-            var payLinkTemplate = await uow.NotificationTemplates.AsNoTracking()
-                .Where(x => x.Key == PayUrl.SchedulePayUrlKey)
-                .OrderBy(x => x.Priority).ThenBy(x => x.Id)
-                .FirstOrDefaultAsync(ct);
-            if (payLinkTemplate is not { Id: > 0 })
-            {
-                return Result.Failed("قالب داخلی پیامک لینک پرداخت بیعانه یافت نشد!");
-            }
-            payLinkQueueTemplateId = payLinkTemplate.Id;
-            // Tenants created before the deposit templates were seeded: fall back to the old link text.
-            depositLinkTemplate ??= payLinkTemplate;
             if (!request.SendToFather && !request.SendToMother)
             {
                 return Result.Failed("گیرنده ای برای ارسال پیام لینک پرداخت بیعانه انتخاب نشده!");
@@ -300,7 +286,7 @@ public class CreatePaymentNotificationHandler(
                 request.ScheduleId,
                 shortUrlPaymentInfo,
                 ct,
-                queueTemplateId: isScheduleDeposit ? payLinkQueueTemplateId : null,
+                queueAsDepositLink: isScheduleDeposit,
                 operationId: isScheduleDeposit ? operationId : null);
 
             // No eligible recipient/queued link means failure and no live link or auto-cancel work.
@@ -372,11 +358,11 @@ public class CreatePaymentNotificationHandler(
         Guid operationId,
         CancellationToken ct)
     {
-        var notificationTemplate = await uow.ResolveScheduleNotificationTemplateAsync(
+        var notificationTemplate = await uow.ResolveScheduleMessageAsync(
             NotificationTemplateKeys.DepositPaymentReminder, shortUrlPaymentInfo.ScheduleId.Value, onlyActive: false, ct);
 
         // No on/off switch: staff asked for it in the popup, which also chose the recipients.
-        if (notificationTemplate is not { Id: > 0 })
+        if (notificationTemplate == null)
         {
             return null;
         }
@@ -451,19 +437,12 @@ public class CreatePaymentNotificationHandler(
             };
             var text = renderer.Render(notifyText, values);
 
-            schedules.Add(new NotificationSchedule
-            (
-                nameof(Schedule),
-                shortUrlPaymentInfo.ScheduleId.Value,
-                remindDateTime,
-                notificationTemplate.Id,
-                text
-            )
-            {
-                PersonId = person.Id,
-                TenantId = tenantId,
-                OperationId = ScheduleNotificationOperations.ForRecipient(operationId, person.Id)
-            });
+            var row = NotificationSchedule.ForSchedule(
+                shortUrlPaymentInfo.ScheduleId.Value, NotificationTemplateKeys.DepositPaymentReminder, remindDateTime, text);
+            row.PersonId = person.Id;
+            row.TenantId = tenantId;
+            row.OperationId = ScheduleNotificationOperations.ForRecipient(operationId, person.Id);
+            schedules.Add(row);
         }
         return schedules;
     }
@@ -479,11 +458,11 @@ public class CreatePaymentNotificationHandler(
     Guid operationId,
     CancellationToken ct)
     {
-        var notificationTemplate = await uow.ResolveScheduleNotificationTemplateAsync(
+        var notificationTemplate = await uow.ResolveScheduleMessageAsync(
             NotificationTemplateKeys.DepositPaymentExpired, shortUrlPaymentInfo.ScheduleId.Value, onlyActive: false, ct);
 
         // No on/off switch: staff asked for it in the popup, which also chose the recipients.
-        if (notificationTemplate is not { Id: > 0 })
+        if (notificationTemplate == null)
         {
             return null;
         }
@@ -555,19 +534,12 @@ public class CreatePaymentNotificationHandler(
             };
             var text = renderer.Render(notifyText, values);
 
-            schedules.Add(new NotificationSchedule
-        (
-            nameof(Schedule),
-            shortUrlPaymentInfo.ScheduleId.Value,
-            expireDateTime,
-            notificationTemplate.Id,
-            text
-        )
-            {
-                PersonId = person.Id,
-                TenantId = tenantId,
-                OperationId = ScheduleNotificationOperations.ForRecipient(operationId, person.Id)
-            });
+            var row = NotificationSchedule.ForSchedule(
+                shortUrlPaymentInfo.ScheduleId.Value, NotificationTemplateKeys.DepositPaymentExpired, expireDateTime, text);
+            row.PersonId = person.Id;
+            row.TenantId = tenantId;
+            row.OperationId = ScheduleNotificationOperations.ForRecipient(operationId, person.Id);
+            schedules.Add(row);
         }
 
         return schedules;

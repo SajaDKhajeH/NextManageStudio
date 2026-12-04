@@ -68,16 +68,13 @@ public class SaveProjectTypeTemplatesCommandHandler(IStudioUnitOfWork uow, ICurr
     /// </summary>
     private async Task RescheduleQueuedRemindersAsync(long projectTypeId, CancellationToken ct)
     {
-        var effective = await uow.NotificationTemplates.AsNoTracking()
-            .Where(x => x.Key == NotificationTemplateKeys.ScheduleReminder)
-            .OrderBy(x => x.Priority).ThenBy(x => x.Id)
+        var row = await uow.ProjectTypeNotificationTemplates.AsNoTracking()
+            .Where(x => x.ProjectTypeId == projectTypeId && x.Key == NotificationTemplateKeys.ScheduleReminder)
             .FirstOrDefaultAsync(ct);
-        if (effective == null)
-            return;
-        await uow.ApplyProjectTypeOverrideAsync(effective, [projectTypeId], ct);
+        var effective = ScheduleMessageCatalog.Effective(NotificationTemplateKeys.ScheduleReminder, row);
 
         var pending = await uow.NotificationSchedules
-            .Where(n => n.EntityName == nameof(Schedule) && n.Template.Key == NotificationTemplateKeys.ScheduleReminder
+            .Where(n => n.EntityName == nameof(Schedule) && n.TemplateKey == NotificationTemplateKeys.ScheduleReminder
                 && n.SentAt == null && !n.Canceled)
             .Join(uow.Schedules.Where(s => s.PhotoTopicId == projectTypeId && !s.IsCanceled),
                 n => n.EntityId, s => s.Id, (n, s) => new { Row = n, s.Date, s.Time })

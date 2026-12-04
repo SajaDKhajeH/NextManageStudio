@@ -59,9 +59,9 @@ public class GetNotificationSchedulePreviewQueryHandler(
         var dto = new NotificationSchedulePreviewDto
         {
             Id = n.Id,
-            Title = n.Template?.Title,
+            Title = n.TemplateKey != null ? ScheduleMessageCatalog.TitleOf(n.TemplateKey) : n.Template?.Title,
             EntityName = n.EntityName,
-            TemplateKey = n.Template?.Key,
+            TemplateKey = n.TemplateKey ?? n.Template?.Key,
             SendAtDate = Format(n.SendAt),
             EstimatedSendDate = Format(EstimateDelivery(n.SendAt))
         };
@@ -73,17 +73,21 @@ public class GetNotificationSchedulePreviewQueryHandler(
         if (n.EntityName == nameof(ProjectTime) && !n.OperationId.HasValue)
             return Done(dto, S.Held, "این ردیف نیاز به بررسی داده دارد و ارسال نمی‌شود.");
 
-        // The worker loads the raw global template row (not the per-topic override) for the first checks.
+        // Appointment messages have no global template: their key and the photo topic's settings decide.
+        if (n.EntityName == nameof(Schedule))
+        {
+            if (n.TemplateKey == ScheduleMessageCatalog.DepositLinkKind || ScheduleNotificationPlan.BroadcastKeys.Contains(n.TemplateKey))
+                return await ScheduleBroadcastAsync(n, n.TemplateKey, dto, ct);
+            if (ScheduleNotificationPlan.DepositKeys.Contains(n.TemplateKey))
+                return await ScheduleDepositAsync(n, n.TemplateKey, dto, ct);
+            return Done(dto, S.WillCancel, "نوع پیام این نوبت معتبر نیست.");
+        }
+
         var template = await uow.NotificationTemplates.IgnoreQueryFilters().AsNoTracking()
             .SingleOrDefaultAsync(x => x.Id == n.TemplateId && x.TenantId == tenantId && !x.Deleted, ct);
         if (template == null)
             return Done(dto, S.WillCancel, "قالب این پیامک حذف شده است.");
 
-        if (n.EntityName == nameof(Schedule)
-            && (ScheduleNotificationPlan.BroadcastKeys.Contains(template.Key) || template.Key == PayUrl.SchedulePayUrlKey))
-            return await ScheduleBroadcastAsync(n, template.Key, dto, ct);
-        if (n.EntityName == nameof(Schedule))
-            return await ScheduleDepositAsync(n, template, dto, ct);
         if (n.EntityName == nameof(Invoice) && template.Key == NotificationTemplateKeys.InvoiceUrl)
             return await InvoiceAsync(n, template, dto, ct);
         if (n.EntityName == nameof(ProjectTime))
@@ -101,9 +105,9 @@ public class GetNotificationSchedulePreviewQueryHandler(
         var schedule = (await schedules.CaptureSchedulesAsync([n.EntityId], ct)).SingleOrDefault(x => x.TenantId == n.TenantId);
         if (schedule?.IsActive != true)
             return Done(dto, S.WillCancel, "نوبت یا قالب دیگر معتبر نیست.");
-        var isPayLink = key == PayUrl.SchedulePayUrlKey;
-        var template = await uow.ResolveScheduleNotificationTemplateAsync(key, schedule.ScheduleId, !isPayLink, ct);
-        if (template == null || template.Id <= 0 || !isPayLink && !template.SendSms)
+        var isPayLink = key == ScheduleMessageCatalog.DepositLinkKind;
+        var template = isPayLink ? null : await uow.ResolveScheduleMessageAsync(key, schedule.ScheduleId, true, ct);
+        if (!isPayLink && template == null)
             return Done(dto, S.WillCancel, "ارسال پیام برای موضوع این نوبت غیرفعال است.");
         var eventTime = ScheduleNotificationPlan.EventTime(schedule);
         if ((key is ScheduleReminder.ScheduleReminderKey or ScheduleNotify.AfterReservScheduleKey) && eventTime <= DateTime.Now)
@@ -116,7 +120,7 @@ public class GetNotificationSchedulePreviewQueryHandler(
         if (key == ScheduleReminder.ScheduleReminderKey)
         {
             // The worker re-times reminders from the current appointment time before sending.
-            dto.EstimatedSendDate = Format(EstimateDelivery(NotificationSchedule.ReminderTime(eventTime, template.SendHoursToEvent)));
+            dto.EstimatedSendDate = Format(EstimateDelivery(NotificationSchedule.ReminderTime(eventTime, template!.SendHoursToEvent)));
         }
         if (isPayLink)
         {
@@ -145,12 +149,12 @@ public class GetNotificationSchedulePreviewQueryHandler(
             return Done(dto, S.WillCancel, "خانواده یافت نشد.");
 
         var text = isPayLink ? n.CustomTemplateText
-            : ScheduleNotify.GenerateTextForReserv(template.TemplateText, schedule.TopicTitle, family.Title,
+            : ScheduleNotify.GenerateTextForReserv(template!.TemplateText, schedule.TopicTitle, family.Title,
                 schedule.Date, schedule.Time.HasValue ? schedule.Time.Value.ToTime() : "نامشخص");
         var candidates = new List<(long Id, string Title, string Relation, string Mobile)>();
-        if ((isPayLink || template.SendToFather) && family.FatherId.HasValue && family.FatherTenant == n.TenantId && family.FatherMobile.IsValidMobile())
+        if ((isPayLink || template!.SendToFather) && family.FatherId.HasValue && family.FatherTenant == n.TenantId && family.FatherMobile.IsValidMobile())
             candidates.Add((family.FatherId.Value, family.FatherTitle, Father, family.FatherMobile));
-        if ((isPayLink || template.SendToMother) && family.MotherId.HasValue && family.MotherTenant == n.TenantId && family.MotherMobile.IsValidMobile()
+        if ((isPayLink || template!.SendToMother) && family.MotherId.HasValue && family.MotherTenant == n.TenantId && family.MotherMobile.IsValidMobile()
             && candidates.All(x => x.Id != family.MotherId.Value))
             candidates.Add((family.MotherId.Value, family.MotherTitle, Mother, family.MotherMobile));
         foreach (var c in candidates.Where(x => !n.PersonId.HasValue || n.PersonId == x.Id))
@@ -161,7 +165,7 @@ public class GetNotificationSchedulePreviewQueryHandler(
 
     /// <summary>Mirrors the worker's Schedule branch (deposit reminder / expiry).</summary>
     private async Task<Result<NotificationSchedulePreviewDto>> ScheduleDepositAsync(
-        NotificationSchedule n, NotificationTemplate template, NotificationSchedulePreviewDto dto, CancellationToken ct)
+        NotificationSchedule n, string key, NotificationSchedulePreviewDto dto, CancellationToken ct)
     {
         var schedule = await uow.Schedules.IgnoreQueryFilters().AsNoTracking()
             .Where(x => x.Id == n.EntityId && x.TenantId == n.TenantId)
@@ -184,16 +188,17 @@ public class GetNotificationSchedulePreviewQueryHandler(
         if (schedule.IsCanceled)
             return Done(dto, S.WillCancel, "نوبت لغو شده است.");
 
-        if (ScheduleNotificationPlan.DepositKeys.Contains(template.Key))
+        var template = await uow.ResolveScheduleMessageAsync(key, schedule.Id, false, ct);
+        if (template == null)
+            return Done(dto, S.WillCancel, "نوع پیام این نوبت معتبر نیست.");
         {
-            template = await uow.ResolveScheduleNotificationTemplateAsync(template.Key, schedule.Id, false, ct) ?? template;
             if (schedule.FamilyDeleted != false || schedule.FamilyTenant != n.TenantId || !n.PersonId.HasValue
                 || schedule.FatherId != n.PersonId && schedule.MotherId != n.PersonId)
                 return Done(dto, S.WillCancel, "گیرنده برای این نوبت معتبر نیست.");
         }
 
-        var isReminder = template.Key == NotificationTemplateKeys.DepositPaymentReminder;
-        var isExpiry = template.Key == NotificationTemplateKeys.DepositPaymentExpired;
+        var isReminder = key == NotificationTemplateKeys.DepositPaymentReminder;
+        var isExpiry = key == NotificationTemplateKeys.DepositPaymentExpired;
         if (!isReminder && !isExpiry)
             return Done(dto, S.NothingToSend, "برای این نوع پیامک نوبت گیرنده‌ای تعیین نمی‌شود.");
 

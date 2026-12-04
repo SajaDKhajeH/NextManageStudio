@@ -1,6 +1,5 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Constants;
-using Studio.Application.Features.NotificationTemplates;
 using Studio.Domain.Entities;
 using Studio.Domain.Enums;
 using Studio.Domain.NotifyHelper;
@@ -17,17 +16,18 @@ public sealed class ScheduleNotificationDelivery(IStudioUnitOfWork uow, ISchedul
         if (work.EntityName != nameof(Schedule) || work.Canceled || work.SentAt != null)
             return;
         var schedule = (await schedules.CaptureSchedulesAsync([work.EntityId], ct)).SingleOrDefault(x => x.TenantId == work.TenantId);
-        var key = await uow.NotificationTemplates.AsNoTracking().Where(x => x.Id == work.TemplateId && x.TenantId == work.TenantId)
-            .Select(x => x.Key).SingleOrDefaultAsync(ct);
-        if (schedule?.IsActive != true || key == null)
+        var key = work.TemplateKey;
+        if (schedule?.IsActive != true || key == null
+            || key != ScheduleMessageCatalog.DepositLinkKind && !ScheduleNotificationPlan.BroadcastKeys.Contains(key))
         {
-            await CancelAsync(work, "نوبت یا قالب دیگر معتبر نیست", ct);
+            await CancelAsync(work, "نوبت یا نوع پیام دیگر معتبر نیست", ct);
             return;
         }
-        // Deposit-link rows (internal SchedulePayUrl marker): no on/off switch; recipients come from the popup.
-        var isPayLink = key == PayUrl.SchedulePayUrlKey;
-        var template = await uow.ResolveScheduleNotificationTemplateAsync(key, schedule.ScheduleId, !isPayLink, ct);
-        if (template == null || template.Id <= 0 || !isPayLink && !template.SendSms)
+        // Deposit-link rows: no setting at all; the text and the recipient were chosen in the payment popup.
+        // Every other message is read from the photo topic's settings at send time.
+        var isPayLink = key == ScheduleMessageCatalog.DepositLinkKind;
+        var template = isPayLink ? null : await uow.ResolveScheduleMessageAsync(key, schedule.ScheduleId, true, ct);
+        if (!isPayLink && template == null)
         {
             await CancelAsync(work, "ارسال پیام برای موضوع این نوبت غیرفعال است", ct);
             return;
@@ -95,7 +95,7 @@ public sealed class ScheduleNotificationDelivery(IStudioUnitOfWork uow, ISchedul
         {
             if (await uow.Notifications.AnyAsync(x => x.TenantId == work.TenantId && x.NotificationScheduleId == work.Id && x.PersonId == person.Key, ct))
                 continue;
-            var notification = NotificationEntity.Full(work.TenantId, person.Value, text, person.Key, template.Id,
+            var notification = NotificationEntity.Full(work.TenantId, person.Value, text, person.Key, null,
                 work.CreatedById > 0 ? work.CreatedById : SeedConstants.AdminId, null, work.Id, null, schedule.ScheduleId);
             uow.Notifications.Add(notification);
             var saved = await uow.SaveChangesAsync(ct);

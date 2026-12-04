@@ -43,7 +43,7 @@ public sealed class ScheduleNotifications(IStudioUnitOfWork uow) : IScheduleNoti
         if (ids.Any(x => x <= 0))
             throw new InvalidOperationException("Persist Schedule identities inside the transaction before staging work.");
         var rows = await uow.NotificationSchedules.Where(x => x.EntityName == nameof(Schedule)
-            && ids.Contains(x.EntityId) && ScheduleNotificationPlan.BroadcastKeys.Contains(x.Template.Key)).ToListAsync(ct);
+            && ids.Contains(x.EntityId) && ScheduleNotificationPlan.BroadcastKeys.Contains(x.TemplateKey)).ToListAsync(ct);
         var staging = new Staging(rows.Select(x => new OriginalCancellation(x, x.Canceled, x.CanceledById,
             x.CanceledTime, x.CancelDesc)).ToArray());
         staged.Add(operationId, staging);
@@ -63,14 +63,14 @@ public sealed class ScheduleNotifications(IStudioUnitOfWork uow) : IScheduleNoti
                 notification.CanceledById = Studio.Application.Constants.SeedConstants.AdminId;
                 notification.CanceledTime = DateTime.UtcNow;
             }
-            var templatesBySchedule = await uow.ResolveScheduleNotificationTemplatesAsync(ScheduleNotificationPlan.BroadcastKeys,
+            var templatesBySchedule = await uow.ResolveScheduleMessagesAsync(ScheduleNotificationPlan.BroadcastKeys,
                 after.ToDictionary(x => x.ScheduleId, x => x.PhotoTopicId), ct);
             foreach (var id in ids)
             {
                 oldById.TryGetValue(id, out var oldSchedule);
                 newById.TryGetValue(id, out var newSchedule);
-                IReadOnlyDictionary<string, NotificationTemplate> templates = newSchedule == null
-                    ? new Dictionary<string, NotificationTemplate>() : templatesBySchedule[id];
+                IReadOnlyDictionary<string, ScheduleMessageSetting> templates = newSchedule == null
+                    ? new Dictionary<string, ScheduleMessageSetting>() : templatesBySchedule[id];
                 var added = ScheduleNotificationPlan.Apply(oldSchedule, newSchedule, templates, rows, operationId, DateTime.Now);
                 staging.Added.AddRange(added);
                 uow.NotificationSchedules.AddRange(added);

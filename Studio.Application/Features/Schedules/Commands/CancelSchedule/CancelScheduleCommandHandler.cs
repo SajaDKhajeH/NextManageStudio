@@ -48,7 +48,7 @@ public class CancelScheduleCommandHandler(
             schedule.CanceledById = currentUserService.UserId;
             var legacyReminders = await uow.NotificationSchedules
                 .Where(x => x.EntityName == nameof(Schedule) && x.EntityId == schedule.Id
-                    && x.Template.Key == NotificationTemplateKeys.ScheduleReminder
+                    && x.TemplateKey == NotificationTemplateKeys.ScheduleReminder
                     && x.SentAt == null && !x.Canceled)
                 .ToListAsync(txCt);
             foreach (var reminder in legacyReminders)

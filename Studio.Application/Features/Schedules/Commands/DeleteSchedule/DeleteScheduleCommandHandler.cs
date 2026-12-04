@@ -51,7 +51,7 @@ public class DeleteScheduleCommandHandler(IStudioUnitOfWork uow, ICurrentTenantS
 
             var reminderNotifs = await uow.NotificationSchedules
                 .Where(x => x.EntityName == nameof(Schedule) && x.EntityId == request.Id
-                    && x.Template.Key == NotificationTemplateKeys.ScheduleReminder
+                    && x.TemplateKey == NotificationTemplateKeys.ScheduleReminder
                     && x.SentAt == null && !x.Canceled)
                 .ToListAsync(txCt);
             foreach (var reminder in reminderNotifs)

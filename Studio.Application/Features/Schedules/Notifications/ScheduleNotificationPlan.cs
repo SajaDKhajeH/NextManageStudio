@@ -33,7 +33,7 @@ public static class ScheduleNotificationPlan
             && before.DepositBalance > 0 == after.DepositBalance > 0;
 
     public static IReadOnlyList<NotificationSchedule> Apply(ScheduleNotificationSnapshot before,
-        ScheduleNotificationSnapshot after, IReadOnlyDictionary<string, NotificationTemplate> templates,
+        ScheduleNotificationSnapshot after, IReadOnlyDictionary<string, ScheduleMessageSetting> templates,
         IList<NotificationSchedule> existing, Guid operationId, DateTime now)
     {
         var schedule = after ?? before;
@@ -48,7 +48,7 @@ public static class ScheduleNotificationPlan
 
         var moved = before != null && after != null && (before.Date != after.Date || before.Time != after.Time);
         var pendingBooking = rows.Any(x => !x.Canceled && x.SentAt == null
-            && x.TemplateId == templates.GetValueOrDefault(ScheduleNotify.AfterReservScheduleKey)?.Id);
+            && x.TemplateKey == ScheduleNotify.AfterReservScheduleKey);
         foreach (var row in rows.Where(x => !x.Canceled && x.SentAt == null))
             row.SetCancel(SeedConstants.AdminId);
         if (after == null || !after.IsActive)
@@ -57,12 +57,12 @@ public static class ScheduleNotificationPlan
         var added = new List<NotificationSchedule>();
         void Add(string key, DateTime sendAt)
         {
-            if (!templates.TryGetValue(key, out var template) || !template.Active || !template.SendSms || template.Id <= 0)
+            if (!templates.TryGetValue(key, out var template) || !template.Active)
                 return;
-            var row = new NotificationSchedule(nameof(Schedule), after.ScheduleId, sendAt, template.Id)
-            {
-                TenantId = after.TenantId, CreatedById = SeedConstants.AdminId, OperationId = operationId
-            };
+            var row = NotificationSchedule.ForSchedule(after.ScheduleId, key, sendAt);
+            row.TenantId = after.TenantId;
+            row.CreatedById = SeedConstants.AdminId;
+            row.OperationId = operationId;
             existing.Add(row);
             added.Add(row);
         }

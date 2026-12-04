@@ -92,7 +92,7 @@ public sealed class MinutelySmsSenderWorker(
                 _scanSendAt = due[^1].SendAt;
                 _scanId = due[^1].Id;
 
-                var templateIds = due.Select(x => x.TemplateId).Distinct().ToList();
+                var templateIds = due.Where(x => x.TemplateId.HasValue).Select(x => x.TemplateId.Value).Distinct().ToList();
                 var templates = await _uow.NotificationTemplates
                         .IgnoreQueryFilters()
                         .Where(x => templateIds.Contains(x.Id))
@@ -147,16 +147,24 @@ public sealed class MinutelySmsSenderWorker(
                             _logger.LogWarning("ProjectTime queue row {NotificationScheduleId} requires explicit data review", n.Id);
                             continue;
                         }
-                        var template = templates.FirstOrDefault(x => x.Id == n.TemplateId && x.TenantId == n.TenantId);
-                        if (template == null)
-                        {
-                            await SetCanceledAsync(n, "template deleted", ct);
-                            continue;
-                        }
+                        // Appointment messages never use a global NotificationTemplate: the row's TemplateKey plus the
+                        // photo topic's settings (ProjectTypeNotificationTemplate) decide everything.
                         if (n.EntityName == nameof(Schedule)
-                            && (ScheduleNotificationPlan.BroadcastKeys.Contains(template.Key) || template.Key == PayUrl.SchedulePayUrlKey))
+                            && (ScheduleNotificationPlan.BroadcastKeys.Contains(n.TemplateKey)
+                                || n.TemplateKey == ScheduleMessageCatalog.DepositLinkKind))
                         {
                             await rowScope.ServiceProvider.GetRequiredService<ScheduleNotificationDelivery>().ProcessAsync(n, ct);
+                            continue;
+                        }
+                        if (n.EntityName == nameof(Schedule) && !ScheduleNotificationPlan.DepositKeys.Contains(n.TemplateKey))
+                        {
+                            await SetCanceledAsync(n, "نوع پیام نوبت معتبر نیست", ct);
+                            continue;
+                        }
+                        var template = templates.FirstOrDefault(x => x.Id == n.TemplateId && x.TenantId == n.TenantId);
+                        if (template == null && n.EntityName != nameof(Schedule))
+                        {
+                            await SetCanceledAsync(n, "template deleted", ct);
                             continue;
                         }
                         if (n.EntityName == nameof(Schedule))
@@ -189,11 +197,10 @@ public sealed class MinutelySmsSenderWorker(
                                 continue;
                             }
 
-                            if (ScheduleNotificationPlan.DepositKeys.Contains(template.Key))
+                            // Deposit follow-ups have no on/off switch and their recipient was chosen in the
+                            // payment popup; the topic setting only supplies the default text.
+                            var setting = await _uow.ResolveScheduleMessageAsync(n.TemplateKey, schedule.Id, false, ct);
                             {
-                                // Deposit follow-ups have no on/off switch and their recipient was chosen in the
-                                // payment popup; the topic template only supplies the default text.
-                                template = await _uow.ResolveScheduleNotificationTemplateAsync(template.Key, schedule.Id, false, ct) ?? template;
                                 if (schedule.Family == null || schedule.Family.Deleted || schedule.Family.TenantId != n.TenantId
                                     || !n.PersonId.HasValue
                                     || schedule.Family.FatherId != n.PersonId && schedule.Family.MotherId != n.PersonId)
@@ -203,7 +210,7 @@ public sealed class MinutelySmsSenderWorker(
                                 }
                             }
 
-                            if (template.Key == NotificationTemplateKeys.DepositPaymentReminder)
+                            if (n.TemplateKey == NotificationTemplateKeys.DepositPaymentReminder)
                             {
                                 #region Send schedule deposit pay reminder
                                 var depositBalance = await _uow.Transactions
@@ -240,7 +247,7 @@ public sealed class MinutelySmsSenderWorker(
                                 string templateText = n.CustomTemplateText;
                                 if (string.IsNullOrEmpty(templateText))
                                 {
-                                    templateText = template.TemplateText;
+                                    templateText = setting.TemplateText;
                                 }
 
                                 var fatherId = schedule.Family.FatherId;
@@ -252,7 +259,7 @@ public sealed class MinutelySmsSenderWorker(
                                     if (father != null)
                                     {
                                         await SendNotificationsAsync(
-                                            template.Id,
+                                            null,
                                             templateText,
                                             ct,
                                             notificationScheduleId: n.Id,
@@ -274,7 +281,7 @@ public sealed class MinutelySmsSenderWorker(
                                     {
 
                                         await SendNotificationsAsync(
-                                            template.Id,
+                                            null,
                                             templateText,
                                             ct,
                                             notificationScheduleId: n.Id,
@@ -287,7 +294,7 @@ public sealed class MinutelySmsSenderWorker(
                                 }
                                 #endregion
                             }
-                            else if (template.Key == NotificationTemplateKeys.DepositPaymentExpired)
+                            else if (n.TemplateKey == NotificationTemplateKeys.DepositPaymentExpired)
                             {
                                 #region Send cancel schedule for deposit not pay
                                 if (!await ScheduleDepositDeliveryPolicy.CanExpireAsync(_uow, n, ct))
@@ -356,7 +363,7 @@ public sealed class MinutelySmsSenderWorker(
                                 string templateText = n.CustomTemplateText;
                                 if (string.IsNullOrEmpty(templateText))
                                 {
-                                    templateText = template.TemplateText;
+                                    templateText = setting.TemplateText;
                                 }
 
                                 #region Send schedule cancled to father
@@ -369,7 +376,7 @@ public sealed class MinutelySmsSenderWorker(
                                     if (father != null)
                                     {
                                         await SendNotificationsAsync(
-                                            template.Id,
+                                            null,
                                             templateText,
                                             ct,
                                             notificationScheduleId: n.Id,
@@ -392,7 +399,7 @@ public sealed class MinutelySmsSenderWorker(
                                     if (mother != null)
                                     {
                                         await SendNotificationsAsync(
-                                            template.Id,
+                                            null,
                                             templateText,
                                             ct,
                                             notificationScheduleId: n.Id,
@@ -734,7 +741,7 @@ public sealed class MinutelySmsSenderWorker(
     }
 
     private async Task<int> SendNotificationsAsync(
-        long templateId,
+        long? templateId,
         string text,
         CancellationToken ct,
         long notificationScheduleId,

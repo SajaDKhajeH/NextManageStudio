@@ -17,41 +17,30 @@ public partial class GetProjectTypeTemplatesQueryHandler(IStudioUnitOfWork uow)
         if (projectTypeTitle == null)
             return Result<ProjectTypeTemplatesDto>.NotFound("نوع پروژه یافت نشد!");
 
-        var keys = PerProjectTypeTemplateKeys.All;
-
-        var globals = await uow.NotificationTemplates
-            .AsNoTracking()
-            .Where(x => keys.Contains(x.Key))
-            .OrderBy(x => x.Priority)
-            .ThenBy(x => x.Id)
-            .Select(x => new { x.Key, x.Title, x.Keywords, x.TemplateText, x.Active, x.SendToMother, x.SendToFather, x.SendHoursToEvent })
-            .ToListAsync(ct);
-
-        var overrides = await uow.ProjectTypeNotificationTemplates
+        var rows = await uow.ProjectTypeNotificationTemplates
             .AsNoTracking()
             .Where(x => x.ProjectTypeId == request.ProjectTypeId)
-            .Select(x => new { x.Key, x.TemplateText, x.Active, x.SendToMother, x.SendToFather, x.SendHoursToEvent })
             .ToListAsync(ct);
 
-        var templates = keys.Select(key =>
+        // Settings of the photo topic only; a message the topic has no row for shows the catalog defaults.
+        var templates = ScheduleMessageCatalog.All.Select(definition =>
         {
-            var global = globals.FirstOrDefault(x => x.Key == key);
-            var custom = overrides.FirstOrDefault(x => x.Key == key);
-            var textOnly = ScheduleNotificationPlan.DepositKeys.Contains(key);
+            var custom = rows.FirstOrDefault(x => x.Key == definition.Key);
+            var effective = ScheduleMessageCatalog.Effective(definition.Key, custom);
+            var isReminder = definition.Key == NotificationTemplateKeys.ScheduleReminder;
             return new ProjectTypeTemplateDto
             {
-                Key = key,
-                Title = global?.Title ?? key,
-                Keywords = ParseKeywords(global?.Keywords),
+                Key = definition.Key,
+                Title = definition.Title,
+                Keywords = ParseKeywords(definition.Keywords),
                 IsCustomized = custom != null,
-                IsTextOnly = textOnly,
-                Active = textOnly || (custom?.Active ?? global?.Active ?? false),
-                SendToMother = textOnly || (custom?.SendToMother ?? global?.SendToMother ?? true),
-                SendToFather = textOnly || (custom?.SendToFather ?? global?.SendToFather ?? true),
-                Text = custom?.TemplateText ?? global?.TemplateText ?? string.Empty,
-                CanSetSendHoursToEvent = key == NotificationTemplateKeys.ScheduleReminder,
-                SendHoursToEvent = key == NotificationTemplateKeys.ScheduleReminder
-                    ? custom?.SendHoursToEvent ?? global?.SendHoursToEvent ?? 0 : 0
+                IsTextOnly = definition.TextOnly,
+                Active = effective.Active,
+                SendToMother = effective.SendToMother,
+                SendToFather = effective.SendToFather,
+                Text = effective.TemplateText,
+                CanSetSendHoursToEvent = isReminder,
+                SendHoursToEvent = isReminder ? effective.SendHoursToEvent : 0
             };
         }).ToList();
 
