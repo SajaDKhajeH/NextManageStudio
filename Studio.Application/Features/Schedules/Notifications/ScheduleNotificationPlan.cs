@@ -70,7 +70,7 @@ public static class ScheduleNotificationPlan
         var upcoming = eventTime > now;
 
         // After booking: once, for an upcoming appointment that does not require a deposit.
-        if ((before == null || pendingBooking && !moved) && upcoming && !after.RequiresDeposit)
+        if ((before == null || pendingBooking && !moved) && upcoming && after.RequiresDeposit)
             Add(ScheduleNotify.AfterReservScheduleKey, now);
         if (before != null)
         {
