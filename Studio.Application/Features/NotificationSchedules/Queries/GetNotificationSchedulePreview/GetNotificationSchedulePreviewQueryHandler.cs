@@ -115,8 +115,8 @@ public class GetNotificationSchedulePreviewQueryHandler(
         if (key == ScheduleReminder.ScheduleReminderKey && schedule.State != ScheduleBookingState.Confirmed
             || key == ScheduleReminder.ScheduleFinalizedKey && schedule.DepositBalance <= 0)
             return Done(dto, S.WillCancel, "وضعیت نوبت تغییر کرده است.");
-        if (key == ScheduleNotify.AfterReservScheduleKey && schedule.RequiresDeposit)
-            return Done(dto, S.WillCancel, "برای این نوبت پرداخت بیعانه الزامی است.");
+        if (key == ScheduleNotify.AfterReservScheduleKey && !schedule.RequiresDeposit)
+            return Done(dto, S.WillCancel, "برای این نوبت پرداخت بیعانه الزامی نیست.");
         if (key == ScheduleReminder.ScheduleReminderKey)
         {
             // The worker re-times reminders from the current appointment time before sending.

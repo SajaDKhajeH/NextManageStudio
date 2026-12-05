@@ -242,18 +242,20 @@ public class ScheduleNotificationDeliveryTests
         Assert.All(links, x => Assert.StartsWith("pay portrait 1450/01/15 https://invalid.test/fake-", x.CustomTemplateText));
     }
 
-    [Fact]
-    public async Task After_booking_is_cancelled_at_delivery_when_a_deposit_is_required()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task After_booking_is_delivered_only_when_a_deposit_is_required(bool depositRequired)
     {
         var uow = ScheduleNotificationTests.Seed();
-        uow.Schedules.Single().RequiredGetDeposit = true;
+        uow.Schedules.Single().RequiredGetDeposit = depositRequired;
         var work = NotificationSchedule.ForSchedule(10, ScheduleNotify.AfterReservScheduleKey, DateTime.Now);
         (work.Id, work.TenantId) = (100, 1);
         uow.NotificationSchedules.Add(work);
         var sender = new Sms();
         await new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender).ProcessAsync(work, default);
-        Assert.Empty(sender.Sent);
-        Assert.True(work.Canceled);
+        Assert.Equal(depositRequired ? 2 : 0, sender.Sent.Count);
+        Assert.Equal(!depositRequired, work.Canceled);
     }
 
     private static CreatePaymentNotificationCommand PaymentRequest() => new(50, null, 900, 10, true, true, 100,

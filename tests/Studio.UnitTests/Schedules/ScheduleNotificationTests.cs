@@ -105,7 +105,7 @@ public class ScheduleNotificationTests
         ScheduleNotificationPlan.Apply(null!, Snapshot(20), templates, rows, Guid.NewGuid(), Now);
         var first = rows.Where(x => x.EntityId == 10).ToList();
         var other = rows.Where(x => x.EntityId == 20).ToList();
-        Assert.Equal(2, first.Count); // after booking + reminder
+        Assert.Equal(1, first.Count); // reminder only: no deposit required, so no after-booking message
         ScheduleNotificationPlan.Apply(Snapshot(), Snapshot() with { Time = TimeSpan.FromHours(15) }, templates, rows, Guid.NewGuid(), Now);
         Assert.All(first, row => Assert.True(row.Canceled));
         Assert.All(other, row => Assert.False(row.Canceled));
@@ -245,22 +245,23 @@ public class ScheduleNotificationTests
     }
 
     [Fact]
-    public void After_booking_is_sent_only_for_upcoming_bookings_without_a_required_deposit()
+    public void After_booking_is_sent_only_for_upcoming_bookings_with_a_required_deposit()
     {
         var templates = Templates();
         var afterBooking = ScheduleNotify.AfterReservScheduleKey;
 
         var rows = new List<NotificationSchedule>();
-        ScheduleNotificationPlan.Apply(null!, Snapshot(), templates, rows, Guid.NewGuid(), Now);
+        ScheduleNotificationPlan.Apply(null!, Snapshot(state: ScheduleBookingState.Reserved) with { RequiresDeposit = true },
+            templates, rows, Guid.NewGuid(), Now);
         Assert.Single(rows, x => x.TemplateKey == afterBooking);
 
         rows = [];
-        ScheduleNotificationPlan.Apply(null!, Snapshot(state: ScheduleBookingState.Reserved) with { RequiresDeposit = true },
-            templates, rows, Guid.NewGuid(), Now);
-        Assert.Empty(rows);
+        ScheduleNotificationPlan.Apply(null!, Snapshot(), templates, rows, Guid.NewGuid(), Now);
+        Assert.DoesNotContain(rows, x => x.TemplateKey == afterBooking); // no deposit required
 
         rows = [];
-        ScheduleNotificationPlan.Apply(null!, Snapshot() with { Date = "1400/01/15" }, templates, rows, Guid.NewGuid(), Now);
+        ScheduleNotificationPlan.Apply(null!, Snapshot(state: ScheduleBookingState.Reserved) with { Date = "1400/01/15", RequiresDeposit = true },
+            templates, rows, Guid.NewGuid(), Now);
         Assert.Empty(rows); // past appointment: no after-booking and no reminder
     }
 

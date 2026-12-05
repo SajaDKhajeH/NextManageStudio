@@ -44,9 +44,9 @@ public sealed class ScheduleNotificationDelivery(IStudioUnitOfWork uow, ISchedul
             await CancelAsync(work, "وضعیت نوبت تغییر کرده است", ct);
             return;
         }
-        if (key == ScheduleNotify.AfterReservScheduleKey && schedule.RequiresDeposit)
+        if (key == ScheduleNotify.AfterReservScheduleKey && !schedule.RequiresDeposit)
         {
-            await CancelAsync(work, "برای این نوبت پرداخت بیعانه الزامی است", ct);
+            await CancelAsync(work, "برای این نوبت پرداخت بیعانه الزامی نیست", ct);
             return;
         }
         if (key == ScheduleReminder.ScheduleReminderKey)
