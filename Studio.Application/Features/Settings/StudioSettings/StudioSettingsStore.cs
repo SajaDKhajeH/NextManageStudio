@@ -1,4 +1,5 @@
 using Studio.Domain.Entities;
+using Studio.Domain.Enums;
 using Studio.Shared.Constants;
 using Studio.Shared.Dtos.SettingJsons;
 using System.Globalization;
@@ -31,6 +32,13 @@ public static class StudioSettingsStore
     /// <summary>Suggested rate shown when tax was never configured.</summary>
     public const byte SuggestedTaxPercent = 10;
 
+    private sealed record ProfileKeys(string Tab, string PayType, string CashBank);
+
+    private static readonly ProfileKeys DepositKeys = new(
+        SettingKeys.DepositDefaultPaymentTab, SettingKeys.DepositDefaultPayTypeId, SettingKeys.DepositDefaultCashBankId);
+    private static readonly ProfileKeys DebtKeys = new(
+        SettingKeys.DebtDefaultPaymentTab, SettingKeys.DebtDefaultPayTypeId, SettingKeys.DebtDefaultCashBankId);
+
     private static readonly string[] ManagedKeys =
     [
         SettingKeys.DefaultDepositAmount,
@@ -40,7 +48,13 @@ public static class StudioSettingsStore
         SettingKeys.DefaultScheduleDurationMinutes,
         SettingKeys.RequireDepositToBook,
         SettingKeys.CustomerFastRegisterPriority,
-        SettingKeys.LoyaltyClubEnabled
+        SettingKeys.LoyaltyClubEnabled,
+        SettingKeys.DepositDefaultPaymentTab,
+        SettingKeys.DepositDefaultPayTypeId,
+        SettingKeys.DepositDefaultCashBankId,
+        SettingKeys.DebtDefaultPaymentTab,
+        SettingKeys.DebtDefaultPayTypeId,
+        SettingKeys.DebtDefaultCashBankId
     ];
 
     private static readonly JsonSerializerOptions ReadJson = new() { PropertyNameCaseInsensitive = true };
@@ -81,7 +95,9 @@ public static class StudioSettingsStore
                 DepositWhenNoDebtAmount = DepositAmount(raw),
                 InvoiceTaxEnabled = taxEnabled,
                 InvoiceTaxRatePercent = taxPercent is > 0 ? taxPercent.Value : (taxEnabled ? 0 : SuggestedTaxPercent),
-                DefaultPaymentTab = PaymentTab(raw)
+                DefaultPaymentTab = PaymentTab(raw),
+                DepositPaymentDefaults = Profile(raw, DepositKeys),
+                DebtPaymentDefaults = Profile(raw, DebtKeys)
             },
             Appointment = new AppointmentSettingsDto
             {
@@ -100,6 +116,8 @@ public static class StudioSettingsStore
     {
         DepositWhenNoDebtAmount = DepositAmount(raw),
         DefaultPaymentTab = PaymentTab(raw),
+        DepositPaymentDefaults = Profile(raw, DepositKeys),
+        DebtPaymentDefaults = Profile(raw, DebtKeys),
         DefaultDurationMinutes = Duration(raw),
         RequireDepositToBook = Get(raw, SettingKeys.RequireDepositToBook) == "1"
     };
@@ -131,8 +149,20 @@ public static class StudioSettingsStore
             matches.ForEach(x => x.Value = value); // keep duplicates consistent
         }
 
+        void SetProfile(ProfileKeys keys, PaymentDefaultsDto profile)
+        {
+            // null = an older client that does not know the profiles: leave the stored values alone.
+            if (profile == null)
+                return;
+            Set(keys.Tab, profile.DefaultPaymentTab);
+            Set(keys.PayType, profile.PayTypeId?.ToString(CultureInfo.InvariantCulture));
+            Set(keys.CashBank, profile.CashBankId?.ToString(CultureInfo.InvariantCulture));
+        }
+
         var f = settings.Financial;
         var a = settings.Appointment;
+        SetProfile(DepositKeys, f.DepositPaymentDefaults);
+        SetProfile(DebtKeys, f.DebtPaymentDefaults);
         Set(SettingKeys.DefaultDepositAmount, f.DepositWhenNoDebtAmount?.ToString(CultureInfo.InvariantCulture));
         Set(SettingKeys.InvoiceTaxEnabled, f.InvoiceTaxEnabled ? "1" : "0");
         Set(SettingKeys.TaxPercent, ((byte)f.InvoiceTaxRatePercent).ToString(CultureInfo.InvariantCulture));
@@ -145,6 +175,41 @@ public static class StudioSettingsStore
 
         var existingJson = rows.FirstOrDefault(x => x.Key == SettingKeys.CustomerFastRegisterPriority)?.Value;
         Set(SettingKeys.CustomerFastRegisterPriority, SectionOrderJson(existingJson, settings.CustomerRegistration.SectionOrder));
+    }
+
+    /// <summary>
+    /// False when <paramref name="settings"/> picks a pay type or cash/bank that is not an active item of that category.
+    /// An id equal to the stored one is not re-checked: the page sends back a since-deactivated default unchanged, and
+    /// that must not block saving other settings (the modal simply leaves such a field empty).
+    /// </summary>
+    public static async Task<bool> NewPaymentItemsAreValidAsync(IStudioUnitOfWork uow, int tenantId,
+        IReadOnlyDictionary<string, string> raw, StudioSettingsDto settings, CancellationToken ct)
+    {
+        var f = settings.Financial;
+        var picks = new[]
+            {
+                (Profile: f.DepositPaymentDefaults, Keys: DepositKeys),
+                (Profile: f.DebtPaymentDefaults, Keys: DebtKeys)
+            }
+            .Where(x => x.Profile != null)
+            .SelectMany(x => new[]
+            {
+                (Id: x.Profile.PayTypeId, Stored: ItemId(raw, x.Keys.PayType), Category: (short)Categories.PayType),
+                (Id: x.Profile.CashBankId, Stored: ItemId(raw, x.Keys.CashBank), Category: (short)Categories.FundAndBank)
+            })
+            .Where(x => x.Id.HasValue && x.Id != x.Stored)
+            .ToList();
+        if (picks.Count == 0)
+            return true;
+
+        var ids = picks.Select(x => x.Id.Value).Distinct().ToList();
+        var items = await uow.Items
+            .AsNoTracking()
+            .Where(x => x.TenantId == tenantId && x.Active && ids.Contains(x.Id))
+            .Select(x => new { x.Id, x.CategoryId })
+            .ToListAsync(ct);
+
+        return picks.All(p => items.Any(i => i.Id == p.Id && i.CategoryId == p.Category));
     }
 
     /// <summary>Tax percent invoices must apply: 0 when tax is switched off on the settings page.</summary>
@@ -185,6 +250,16 @@ public static class StudioSettingsStore
     private static string PaymentTab(IReadOnlyDictionary<string, string> raw)
         // Legacy modal opened on "in person".
         => Get(raw, SettingKeys.DefaultPaymentTab) == PaymentTabOnline ? PaymentTabOnline : PaymentTabInPerson;
+
+    private static PaymentDefaultsDto Profile(IReadOnlyDictionary<string, string> raw, ProfileKeys keys) => new()
+    {
+        DefaultPaymentTab = Get(raw, keys.Tab) is PaymentTabOnline or PaymentTabInPerson ? Get(raw, keys.Tab) : PaymentTab(raw),
+        PayTypeId = ItemId(raw, keys.PayType),
+        CashBankId = ItemId(raw, keys.CashBank)
+    };
+
+    private static long? ItemId(IReadOnlyDictionary<string, string> raw, string key)
+        => long.TryParse(Get(raw, key), NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0 ? id : null;
 
     private static int Duration(IReadOnlyDictionary<string, string> raw)
         => int.TryParse(Get(raw, SettingKeys.DefaultScheduleDurationMinutes), out var m) && AllowedDurations.Contains(m) ? m : 0;

@@ -35,6 +35,13 @@ public static class SettingKeys
     public const string InvoiceTaxEnabled = "InvoiceTaxEnabled";
     /// <summary>"online" | "inPerson" — tab opened first in the payment modal.</summary>
     public const string DefaultPaymentTab = "DefaultPaymentTab";
+    // Payment modal profiles (schedule deposit / debt). A missing tab follows DefaultPaymentTab; a missing id = choose manually.
+    public const string DepositDefaultPaymentTab = "DepositDefaultPaymentTab";
+    public const string DepositDefaultPayTypeId = "DepositDefaultPayTypeId";
+    public const string DepositDefaultCashBankId = "DepositDefaultCashBankId";
+    public const string DebtDefaultPaymentTab = "DebtDefaultPaymentTab";
+    public const string DebtDefaultPayTypeId = "DebtDefaultPayTypeId";
+    public const string DebtDefaultCashBankId = "DebtDefaultCashBankId";
     /// <summary>Minutes preselected in the new-appointment modal; "0" = none.</summary>
     public const string DefaultScheduleDurationMinutes = "DefaultScheduleDurationMinutes";
     /// <summary>"1": every appointment booked by staff requires a deposit (enforced by CreateSchedule).</summary>
