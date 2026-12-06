@@ -1,4 +1,5 @@
-﻿using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Abstractions;
+using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.NotificationTemplates;
 using Studio.Application.Features.Schedules.Notifications;
 using Studio.Domain.Entities;
@@ -48,9 +49,27 @@ public class RetrySendNotificationCommandHandler(ISmsSender smsSender, IStudioUn
                 if (eligible)
                 {
                     var template = await uow.ResolveScheduleMessageAsync(source.Key, schedule.ScheduleId, true, txCt);
-                    eligible = template != null && await uow.Families.AsNoTracking().AnyAsync(x =>
-                        x.Id == schedule.FamilyId && (template.SendToFather && x.FatherId == notification.PersonId
-                            || template.SendToMother && x.MotherId == notification.PersonId), txCt);
+                    if (template != null)
+                    {
+                        // Retry is valid for whoever the same father/mother policy (including its one-parent
+                        // fallback) would select now, so a fallback-attributed notification is not rejected.
+                        var family = await uow.Families.AsNoTracking()
+                            .Where(x => x.Id == schedule.FamilyId)
+                            .Select(x => new
+                            {
+                                x.FatherId, FatherMobile = x.Father == null ? "" : x.Father.Mobile,
+                                x.MotherId, MotherMobile = x.Mother == null ? "" : x.Mother.Mobile
+                            }).SingleOrDefaultAsync(txCt);
+                        eligible = family != null && ParentRecipientResolver.Resolve(
+                            template.SendToFather, template.SendToMother,
+                            new ParentRecipientResolver.Parent(family.FatherId, family.FatherMobile),
+                            new ParentRecipientResolver.Parent(family.MotherId, family.MotherMobile))
+                            .Any(x => x.PersonId == notification.PersonId);
+                    }
+                    else
+                    {
+                        eligible = false;
+                    }
                     if (eligible && source.Key == ScheduleReminder.ScheduleReminderKey)
                     {
                         var eventTime = schedule.Date.ToMiladi().Date.Add(schedule.Time ?? new TimeSpan(9, 0, 0));

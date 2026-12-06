@@ -1,4 +1,5 @@
-﻿using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Abstractions;
+using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.NotificationTemplates;
 using Studio.Application.Features.Projects.Notifications;
 using Studio.Application.Features.Schedules.Notifications;
@@ -151,12 +152,15 @@ public class GetNotificationSchedulePreviewQueryHandler(
         var text = isPayLink ? n.CustomTemplateText
             : ScheduleNotify.GenerateTextForReserv(template!.TemplateText, schedule.TopicTitle, family.Title,
                 schedule.Date, schedule.Time.HasValue ? schedule.Time.Value.ToTime() : "نامشخص");
-        var candidates = new List<(long Id, string Title, string Relation, string Mobile)>();
-        if ((isPayLink || template!.SendToFather) && family.FatherId.HasValue && family.FatherTenant == n.TenantId && family.FatherMobile.IsValidMobile())
-            candidates.Add((family.FatherId.Value, family.FatherTitle, Father, family.FatherMobile));
-        if ((isPayLink || template!.SendToMother) && family.MotherId.HasValue && family.MotherTenant == n.TenantId && family.MotherMobile.IsValidMobile()
-            && candidates.All(x => x.Id != family.MotherId.Value))
-            candidates.Add((family.MotherId.Value, family.MotherTitle, Mother, family.MotherMobile));
+        var parents = ParentRecipientResolver.Resolve(isPayLink || template!.SendToFather, isPayLink || template!.SendToMother,
+            new ParentRecipientResolver.Parent(family.FatherId, family.FatherMobile, family.FatherTenant == n.TenantId),
+            new ParentRecipientResolver.Parent(family.MotherId, family.MotherMobile, family.MotherTenant == n.TenantId));
+        var candidates = parents.Select(p =>
+        {
+            var isFather = p.PersonId == family.FatherId;
+            return (Id: p.PersonId.Value, Title: isFather ? family.FatherTitle : family.MotherTitle,
+                Relation: isFather ? Father : Mother, Mobile: p.Mobile);
+        }).ToList();
         foreach (var c in candidates.Where(x => !n.PersonId.HasValue || n.PersonId == x.Id))
             dto.Recipients.Add(new NotificationSchedulePreviewRecipientDto
             { PersonTitle = c.Title.Trim(), Relation = c.Relation, Mobile = c.Mobile, Text = text });
@@ -248,11 +252,18 @@ public class GetNotificationSchedulePreviewQueryHandler(
         if (invoice.Deleted)
             return Done(dto, S.WillCancel, "فاکتور حذف شده است.");
 
+        var contacts = await FamilyContactsAsync(invoice.FamilyId, ct);
+        IReadOnlyList<ParentRecipientResolver.Parent> parents = [];
+        if (contacts != null)
+            parents = ParentRecipientResolver.Resolve(template.SendToFather, template.SendToMother,
+                new ParentRecipientResolver.Parent(contacts.FatherId, contacts.FatherMobile),
+                new ParentRecipientResolver.Parent(contacts.MotherId, contacts.MotherMobile));
         var ids = new List<long>();
-        foreach (var p in await ParentsAsync(invoice.FamilyId, ct))
+        foreach (var parent in parents)
         {
-            if (p.Relation == Father ? !template.SendToFather : !template.SendToMother)
-                continue;
+            var isFather = parent.PersonId == contacts!.FatherId;
+            var p = new Parent(parent.PersonId.Value, (isFather ? contacts.FatherTitle : contacts.MotherTitle).Trim(),
+                isFather ? Father : Mother, parent.Mobile, contacts.Title);
             dto.Recipients.Add(Recipient(p, Render(template.TemplateText, p.FamilyTitle, null)));
             ids.Add(p.Id);
         }
@@ -346,6 +357,28 @@ public class GetNotificationSchedulePreviewQueryHandler(
     }
 
     private sealed record Parent(long Id, string Title, string Relation, string Mobile, string FamilyTitle);
+
+    private sealed record FamilyContacts(long? FatherId, string FatherTitle, string FatherMobile,
+        long? MotherId, string MotherTitle, string MotherMobile, string Title);
+
+    /// <summary>Both parents as read for the invoice branch, before the father/mother policy picks recipients.</summary>
+    private async Task<FamilyContacts> FamilyContactsAsync(long familyId, CancellationToken ct)
+    {
+        var f = await uow.Families.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.Id == familyId)
+            .Select(x => new
+            {
+                x.Title,
+                x.FatherId,
+                FatherTitle = x.Father == null ? "" : x.Father.FirstName + " " + x.Father.LastName,
+                FatherMobile = x.Father == null ? "" : x.Father.Mobile,
+                x.MotherId,
+                MotherTitle = x.Mother == null ? "" : x.Mother.FirstName + " " + x.Mother.LastName,
+                MotherMobile = x.Mother == null ? "" : x.Mother.Mobile
+            }).SingleOrDefaultAsync(ct);
+        return f == null ? null
+            : new FamilyContacts(f.FatherId, f.FatherTitle, f.FatherMobile, f.MotherId, f.MotherTitle, f.MotherMobile, f.Title);
+    }
 
     /// <summary>Father/mother with a valid mobile, as the worker's GetFatherAsync/GetMotherAsync return them.</summary>
     private async Task<List<Parent>> ParentsAsync(long familyId, CancellationToken ct)

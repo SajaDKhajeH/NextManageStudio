@@ -1,6 +1,6 @@
-﻿using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Abstractions;
+using Studio.Application.Common.Interfaces;
 using Studio.Domain.NotifyHelper;
-using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Families.Events;
 
@@ -36,24 +36,12 @@ internal sealed class FamilyRegisterEventHandler : INotificationHandler<FamilyRe
 
         if (welcomeNotif.SendSms)
         {
-            if (welcomeNotif.SendToFather && notification.FatherId.HasValue && notification.FatherMobile.IsValidMobile())
-            {
-                await SendSmsAsync(
-                    notification.FatherMobile,
-                    notification.FatherId.Value,
-                    text,
-                    welcomeNotif.Id,
-                    ct);
-            }
-
-
-            if (welcomeNotif.SendToMother && notification.MotherId.HasValue && notification.MotherMobile.IsValidMobile())
-                await SendSmsAsync(
-                    notification.MotherMobile,
-                    notification.MotherId.Value,
-                    text,
-                    welcomeNotif.Id,
-                    ct);
+            var recipients = ParentRecipientResolver.Resolve(
+                welcomeNotif.SendToFather, welcomeNotif.SendToMother,
+                new ParentRecipientResolver.Parent(notification.FatherId, notification.FatherMobile),
+                new ParentRecipientResolver.Parent(notification.MotherId, notification.MotherMobile));
+            foreach (var parent in recipients)
+                await SendSmsAsync(parent.Mobile, parent.PersonId.Value, text, welcomeNotif.Id, ct);
         }
     }
 

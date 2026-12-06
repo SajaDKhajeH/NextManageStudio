@@ -1,4 +1,5 @@
-﻿using Studio.Application.Common;
+﻿using Microsoft.Extensions.Logging.Abstractions;
+using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Application.Features.Families.Services;
@@ -31,7 +32,7 @@ public class ScheduleNotificationDeliveryTests
         });
         var work = Work(uow);
         var sender = new Sms();
-        var delivery = new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender);
+        var delivery = new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender, NullLogger<ScheduleNotificationDelivery>.Instance);
         await delivery.ProcessAsync(work, default);
         var sent = Assert.Single(sender.Sent);
         Assert.Equal("09121234568", sent.Mobile);
@@ -59,7 +60,7 @@ public class ScheduleNotificationDeliveryTests
             { ProjectTypeId = 4, ProjectType = new Item(), Key = ScheduleReminder.ScheduleTimeChangedKey,
                 Active = true, SendToFather = true, TemplateText = "new topic text" });
         var sender = new Sms();
-        await new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender).ProcessAsync(work, default);
+        await new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender, NullLogger<ScheduleNotificationDelivery>.Instance).ProcessAsync(work, default);
         var sent = Assert.Single(sender.Sent);
         Assert.Equal("new topic text", sent.Text);
         Assert.Equal("09121234567", sent.Mobile);
@@ -73,7 +74,7 @@ public class ScheduleNotificationDeliveryTests
         uow.ProjectTypeNotificationTemplates.Add(new ProjectTypeNotificationTemplate
             { ProjectTypeId = 3, ProjectType = new Item(), Key = ScheduleReminder.ScheduleTimeChangedKey, Active = false });
         var sender = new Sms();
-        await new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender).ProcessAsync(work, default);
+        await new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender, NullLogger<ScheduleNotificationDelivery>.Instance).ProcessAsync(work, default);
         Assert.Empty(sender.Sent);
         Assert.True(work.Canceled);
     }
@@ -85,7 +86,7 @@ public class ScheduleNotificationDeliveryTests
         var work = Work(uow);
         var sender = new Sms { Fail = true };
         var schedules = new ScheduleNotifications(uow);
-        await new ScheduleNotificationDelivery(uow, schedules, sender).ProcessAsync(work, default);
+        await new ScheduleNotificationDelivery(uow, schedules, sender, NullLogger<ScheduleNotificationDelivery>.Instance).ProcessAsync(work, default);
         var before = await schedules.CaptureSchedulesAsync([10], default);
         uow.Schedules.Single().Time = TimeSpan.FromHours(15);
         await schedules.StageAsync(before, await schedules.CaptureSchedulesAsync([10], default), Guid.NewGuid(), default);
@@ -103,7 +104,7 @@ public class ScheduleNotificationDeliveryTests
         var work = Work(uow);
         work.EntityName = "ProjectTime";
         var sender = new Sms();
-        await new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender).ProcessAsync(work, default);
+        await new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender, NullLogger<ScheduleNotificationDelivery>.Instance).ProcessAsync(work, default);
         Assert.Empty(sender.Sent);
         Assert.False(work.Canceled);
         Assert.Null(work.SentAt);
@@ -179,7 +180,7 @@ public class ScheduleNotificationDeliveryTests
             ShortUrlType = ShortUrlTypes.ScheduleDeposit, IsActive = active, ExpiresAt = DateTime.Now.AddHours(1) });
         Assert.False(await ScheduleDepositDeliveryPolicy.CanExpireAsync(uow, expiry, default));
         var sender = new Sms();
-        await new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender).ProcessAsync(work, default);
+        await new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender, NullLogger<ScheduleNotificationDelivery>.Instance).ProcessAsync(work, default);
         Assert.Equal(active ? 1 : 0, sender.Sent.Count);
         foreach (var log in uow.Notifications)
         {
@@ -202,6 +203,26 @@ public class ScheduleNotificationDeliveryTests
         Assert.False((await handler.Handle(PaymentRequest() with { FamilyId = 999 }, default)).Success);
         Assert.False((await handler.Handle(PaymentRequest() with { SendToFather = false, SendToMother = false }, default)).Success);
         Assert.Empty(uow.ShortUrls);
+        Assert.Empty(sender.Sent);
+    }
+
+    [Fact]
+    public async Task Father_only_deposit_link_falls_back_to_the_mother_when_the_father_has_no_mobile()
+    {
+        var uow = ScheduleNotificationTests.Seed();
+        uow.Families.Single().Father!.Mobile = "";
+        var sender = new Sms();
+        var renderer = new NotificationTemplateRenderer();
+        var handler = new CreatePaymentNotificationHandler(new Tenant(), uow, renderer,
+            new SendNotificationService(uow, new Tenant(), sender, renderer, new Links(uow), new User()));
+
+        var result = await handler.Handle(PaymentRequest() with { SendToFather = true, SendToMother = false }, default);
+
+        Assert.True(result.Success);
+        // The father cannot be reached, so the link, reminder and expiry are all staged for the mother (id 52).
+        var rows = uow.NotificationSchedules.ToArray();
+        Assert.Equal(3, rows.Length);
+        Assert.All(rows, row => Assert.Equal(52, row.PersonId));
         Assert.Empty(sender.Sent);
     }
 
@@ -253,9 +274,54 @@ public class ScheduleNotificationDeliveryTests
         (work.Id, work.TenantId) = (100, 1);
         uow.NotificationSchedules.Add(work);
         var sender = new Sms();
-        await new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender).ProcessAsync(work, default);
+        await new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender, NullLogger<ScheduleNotificationDelivery>.Instance).ProcessAsync(work, default);
         Assert.Equal(depositRequired ? 2 : 0, sender.Sent.Count);
         Assert.Equal(!depositRequired, work.Canceled);
+    }
+
+    [Fact]
+    public async Task Father_only_message_falls_back_to_mothers_mobile_when_father_has_none()
+    {
+        var uow = ScheduleNotificationTests.Seed(topicRows: false);
+        uow.Families.Single().Father.Mobile = null;
+        uow.ProjectTypeNotificationTemplates.Add(new ProjectTypeNotificationTemplate
+            { ProjectTypeId = 3, ProjectType = new Item(), Key = ScheduleReminder.ScheduleTimeChangedKey,
+                Active = true, SendToFather = true, SendToMother = false, TemplateText = "topic" });
+        var sender = new Sms();
+        await new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender,
+            NullLogger<ScheduleNotificationDelivery>.Instance).ProcessAsync(Work(uow), default);
+        var sent = Assert.Single(sender.Sent);
+        Assert.Equal("09121234568", sent.Mobile);
+    }
+
+    [Fact]
+    public async Task Mother_only_message_falls_back_to_fathers_mobile_when_mother_has_none()
+    {
+        var uow = ScheduleNotificationTests.Seed(topicRows: false);
+        uow.Families.Single().Mother.Mobile = null;
+        uow.ProjectTypeNotificationTemplates.Add(new ProjectTypeNotificationTemplate
+            { ProjectTypeId = 3, ProjectType = new Item(), Key = ScheduleReminder.ScheduleTimeChangedKey,
+                Active = true, SendToFather = false, SendToMother = true, TemplateText = "topic" });
+        var sender = new Sms();
+        await new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender,
+            NullLogger<ScheduleNotificationDelivery>.Instance).ProcessAsync(Work(uow), default);
+        var sent = Assert.Single(sender.Sent);
+        Assert.Equal("09121234567", sent.Mobile);
+    }
+
+    [Fact]
+    public async Task Father_only_message_without_any_reachable_parent_sends_nothing()
+    {
+        var uow = ScheduleNotificationTests.Seed(topicRows: false);
+        uow.Families.Single().Father.Mobile = null;
+        uow.Families.Single().Mother.Mobile = "invalid";
+        uow.ProjectTypeNotificationTemplates.Add(new ProjectTypeNotificationTemplate
+            { ProjectTypeId = 3, ProjectType = new Item(), Key = ScheduleReminder.ScheduleTimeChangedKey,
+                Active = true, SendToFather = true, SendToMother = false, TemplateText = "topic" });
+        var sender = new Sms();
+        await new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender,
+            NullLogger<ScheduleNotificationDelivery>.Instance).ProcessAsync(Work(uow), default);
+        Assert.Empty(sender.Sent);
     }
 
     private static CreatePaymentNotificationCommand PaymentRequest() => new(50, null, 900, 10, true, true, 100,

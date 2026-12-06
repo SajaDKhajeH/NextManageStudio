@@ -1,4 +1,5 @@
-﻿using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Abstractions;
+using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Application.Features.Families.Services;
@@ -391,32 +392,18 @@ public class CreatePaymentNotificationHandler(
 
         var tenantId = currentTenantService.CurrentTenant.TenantId;
         var persons = new List<PersonForSendSMS>();
-        if (sendToFather)
+        // A follow-up goes to whoever the same father/mother policy (including its one-parent fallback)
+        // selected for the link, so a fallback recipient still gets the reminder and the expiry notice.
+        var parents = ParentRecipientResolver.Resolve(sendToFather, sendToMother,
+            new ParentRecipientResolver.Parent(family.Father?.Id, family.Father?.Mobile),
+            new ParentRecipientResolver.Parent(family.Mother?.Id, family.Mother?.Mobile));
+        persons.AddRange(parents.Select(parent => new PersonForSendSMS
         {
-            if (family.Father?.Id != null && !string.IsNullOrEmpty(family.Father.Mobile))
-            {
-                persons.Add(new PersonForSendSMS
-                {
-                    Id = family.Father.Id.Value,
-                    Mobile = family.Father.Mobile,
-                    FamilyTitle = family.Title,
-                    TenantId = tenantId
-                });
-            }
-        }
-        if (sendToMother)
-        {
-            if (family.Mother?.Id != null && !string.IsNullOrEmpty(family.Mother.Mobile))
-            {
-                persons.Add(new PersonForSendSMS
-                {
-                    Id = family.Mother.Id.Value,
-                    Mobile = family.Mother.Mobile,
-                    FamilyTitle = family.Title,
-                    TenantId = tenantId
-                });
-            }
-        }
+            Id = parent.PersonId.Value,
+            Mobile = parent.Mobile,
+            FamilyTitle = family.Title,
+            TenantId = tenantId
+        }));
 
         var schedules = new List<NotificationSchedule>();
 
@@ -490,32 +477,18 @@ public class CreatePaymentNotificationHandler(
         var tenantId = currentTenantService.CurrentTenant.TenantId;
         var persons = new List<PersonForSendSMS>();
         var schedules = new List<NotificationSchedule>();
-        if (sendToFather)
+        // A follow-up goes to whoever the same father/mother policy (including its one-parent fallback)
+        // selected for the link, so a fallback recipient still gets the reminder and the expiry notice.
+        var parents = ParentRecipientResolver.Resolve(sendToFather, sendToMother,
+            new ParentRecipientResolver.Parent(family.Father?.Id, family.Father?.Mobile),
+            new ParentRecipientResolver.Parent(family.Mother?.Id, family.Mother?.Mobile));
+        persons.AddRange(parents.Select(parent => new PersonForSendSMS
         {
-            if (family.Father?.Id != null && !string.IsNullOrEmpty(family.Father.Mobile))
-            {
-                persons.Add(new PersonForSendSMS
-                {
-                    Id = family.Father.Id.Value,
-                    Mobile = family.Father.Mobile,
-                    FamilyTitle = family.Title,
-                    TenantId = tenantId
-                });
-            }
-        }
-        if (sendToMother)
-        {
-            if (family.Mother?.Id != null && !string.IsNullOrEmpty(family.Mother.Mobile))
-            {
-                persons.Add(new PersonForSendSMS
-                {
-                    Id = family.Mother.Id.Value,
-                    Mobile = family.Mother.Mobile,
-                    FamilyTitle = family.Title,
-                    TenantId = tenantId
-                });
-            }
-        }
+            Id = parent.PersonId.Value,
+            Mobile = parent.Mobile,
+            FamilyTitle = family.Title,
+            TenantId = tenantId
+        }));
 
         var expireDateTime = expireDate.ToDateTime(TimeOnly.Parse(expireTime));
 

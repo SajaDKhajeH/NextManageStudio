@@ -1,4 +1,6 @@
-﻿using Studio.Application.Common.Interfaces;
+﻿using Microsoft.Extensions.Logging;
+using Studio.Application.Common.Abstractions;
+using Studio.Application.Common.Interfaces;
 using Studio.Application.Constants;
 using Studio.Domain.Entities;
 using Studio.Domain.Enums;
@@ -9,7 +11,8 @@ using NotificationEntity = Studio.Domain.Entities.Notification;
 namespace Studio.Application.Features.Schedules.Notifications;
 
 /// <summary>Background delivery of Schedule-owned work. Caller holds ScheduleNotificationLock for the tenant.</summary>
-public sealed class ScheduleNotificationDelivery(IStudioUnitOfWork uow, IScheduleNotifications schedules, ISmsSender sender)
+public sealed class ScheduleNotificationDelivery(
+    IStudioUnitOfWork uow, IScheduleNotifications schedules, ISmsSender sender, ILogger<ScheduleNotificationDelivery> logger)
 {
     public async Task ProcessAsync(NotificationSchedule work, CancellationToken ct)
     {
@@ -83,11 +86,15 @@ public sealed class ScheduleNotificationDelivery(IStudioUnitOfWork uow, ISchedul
             await CancelAsync(work, "خانواده یافت نشد", ct);
             return;
         }
-        var recipients = new Dictionary<long, string>();
-        if ((isPayLink || template.SendToFather) && family.FatherId.HasValue && family.FatherTenant == work.TenantId && family.FatherMobile.IsValidMobile())
-            recipients[family.FatherId.Value] = family.FatherMobile;
-        if ((isPayLink || template.SendToMother) && family.MotherId.HasValue && family.MotherTenant == work.TenantId && family.MotherMobile.IsValidMobile())
-            recipients[family.MotherId.Value] = family.MotherMobile;
+        // The photo topic's father/mother flags pick the recipients; a single-parent message falls back to the other
+        // parent's mobile when the intended one is unreachable. Deposit links pass both flags and keep their old behaviour.
+        var parents = ParentRecipientResolver.Resolve(isPayLink || template.SendToFather, isPayLink || template.SendToMother,
+            new ParentRecipientResolver.Parent(family.FatherId, family.FatherMobile, family.FatherTenant == work.TenantId),
+            new ParentRecipientResolver.Parent(family.MotherId, family.MotherMobile, family.MotherTenant == work.TenantId));
+        if (parents.Count == 0)
+            logger.LogInformation("Tenant {TenantId} appointment {ScheduleId} message {TemplateKey} has no reachable parent",
+                work.TenantId, schedule.ScheduleId, key);
+        var recipients = parents.ToDictionary(x => x.PersonId.Value, x => x.Mobile);
         var text = isPayLink ? work.CustomTemplateText
             : ScheduleNotify.GenerateTextForReserv(template.TemplateText, schedule.TopicTitle, family.Title,
                 schedule.Date, schedule.Time.HasValue ? schedule.Time.Value.ToTime() : "نامشخص");

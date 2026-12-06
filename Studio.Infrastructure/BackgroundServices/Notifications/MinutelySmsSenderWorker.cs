@@ -3,11 +3,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Studio.Application.Common;
+using Studio.Application.Common.Abstractions;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Constants;
 using Studio.Application.Dtos;
 using Studio.Application.Features.Notification;
-using Studio.Application.Features.NotificationTemplates;
 using Studio.Application.Features.Projects.Notifications;
 using Studio.Application.Features.Schedules.Notifications;
 using Studio.Application.Notifications.Placeholders;
@@ -436,46 +436,26 @@ public sealed class MinutelySmsSenderWorker(
                                 continue;
                             }
 
-                            var fatherId = invoice.Family.FatherId;
-
-                            if (template.SendToFather && fatherId.HasValue)
+                            // Both parents are read so a single-parent invoice notice can fall back to the other
+                            // parent's mobile when the intended one has no valid number.
+                            var (father, mother) = await GetInvoiceParentsAsync(invoice.Family.Id, ct);
+                            foreach (var parent in ParentRecipientResolver.Resolve(template.SendToFather, template.SendToMother,
+                                new ParentRecipientResolver.Parent(father?.Id, father?.Mobile ?? ""),
+                                new ParentRecipientResolver.Parent(mother?.Id, mother?.Mobile ?? "")))
                             {
-                                var father = await GetFatherAsync(invoice.Family.Id, ct);
-
-                                if (father != null)
-                                {
-                                    await SendNotificationsAsync(
-                                        template.Id,
-                                        template.TemplateText,
-                                        ct,
-                                        notificationScheduleId: n.Id,
-                                        createdById: n.CreatedById,
-                                        projectId: null,
-                                        invoiceId: invoice.Id,
-                                        scheduleId: null,
-                                        father);
-                                }
-                            }
-
-                            var motherId = invoice.Family.MotherId;
-
-                            if (template.SendToMother && motherId.HasValue)
-                            {
-                                var mother = await GetMotherAsync(invoice.Family.Id, ct);
-
-                                if (mother != null)
-                                {
-                                    await SendNotificationsAsync(
-                                        template.Id,
-                                        template.TemplateText,
-                                        ct,
-                                        notificationScheduleId: n.Id,
-                                        createdById: n.CreatedById,
-                                        projectId: null,
-                                        invoiceId: invoice.Id,
-                                        scheduleId: null,
-                                        mother);
-                                }
+                                var person = parent.PersonId == father?.Id ? father : mother;
+                                if (person == null)
+                                    continue;
+                                await SendNotificationsAsync(
+                                    template.Id,
+                                    template.TemplateText,
+                                    ct,
+                                    notificationScheduleId: n.Id,
+                                    createdById: n.CreatedById,
+                                    projectId: null,
+                                    invoiceId: invoice.Id,
+                                    scheduleId: null,
+                                    person);
                             }
                         }
                         else if (n.EntityName == nameof(ProjectTime))
@@ -642,6 +622,30 @@ public sealed class MinutelySmsSenderWorker(
                 _logger.LogError(ex, "MinutelySmsSenderWorker loop error.");
             }
         }
+    }
+
+    /// <summary>Both parents for an invoice notice; the recipient resolver decides who can actually be texted.</summary>
+    private async Task<(PersonForSendSMS? Father, PersonForSendSMS? Mother)> GetInvoiceParentsAsync(long familyId, CancellationToken ct)
+    {
+        var family = await _uow.Families
+            .IgnoreQueryFilters()
+            .Where(x => x.Id == familyId)
+            .Select(x => new
+            {
+                x.Title,
+                x.TenantId,
+                x.FatherId,
+                FatherMobile = x.Father == null ? "" : x.Father.Mobile,
+                x.MotherId,
+                MotherMobile = x.Mother == null ? "" : x.Mother.Mobile
+            }).SingleOrDefaultAsync(ct);
+        if (family == null)
+            return (null, null);
+
+        PersonForSendSMS? Make(long? id, string mobile) => id.HasValue
+            ? new PersonForSendSMS { Id = id.Value, Mobile = mobile, FamilyTitle = family.Title, TenantId = family.TenantId }
+            : null;
+        return (Make(family.FatherId, family.FatherMobile), Make(family.MotherId, family.MotherMobile));
     }
 
     private async Task<PersonForSendSMS?> GetMotherAsync(long familyId, CancellationToken ct)

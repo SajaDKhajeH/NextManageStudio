@@ -1,4 +1,5 @@
-﻿using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Abstractions;
+using Studio.Application.Common.Interfaces;
 using Studio.Application.Constants;
 using Studio.Application.Dtos;
 using Studio.Application.Dtos.ShortUrl;
@@ -58,35 +59,22 @@ internal class SendNotificationService(IStudioUnitOfWork uow,
         var persons = new List<PersonForSendSMS>();
         foreach (var family in families)
         {
-            if (sendToFather)
+            // The father/mother policy picks the recipients; a single-parent choice falls back to the other
+            // parent's mobile when the chosen one cannot be reached, so the family is still notified.
+            var parents = ParentRecipientResolver.Resolve(sendToFather, sendToMother,
+                new ParentRecipientResolver.Parent(family.Father?.Id, family.Father?.Mobile),
+                new ParentRecipientResolver.Parent(family.Mother?.Id, family.Mother?.Mobile));
+            foreach (var parent in parents)
             {
-                if (family.Father?.Id != null && !string.IsNullOrEmpty(family.Father.Mobile))
+                persons.Add(new PersonForSendSMS
                 {
-                    persons.Add(new PersonForSendSMS
-                    {
-                        Id = family.Father.Id.Value,
-                        Mobile = family.Father.Mobile,
-                        FamilyTitle = family.Title,
-                        TenantId = tenantId,
-                        FatherName = family.Father.FullName,
-                        MotherName = family.Mother.FullName
-                    });
-                }
-            }
-            if (sendToMother)
-            {
-                if (family.Mother?.Id != null && !string.IsNullOrEmpty(family.Mother.Mobile))
-                {
-                    persons.Add(new PersonForSendSMS
-                    {
-                        Id = family.Mother.Id.Value,
-                        Mobile = family.Mother.Mobile,
-                        FamilyTitle = family.Title,
-                        TenantId = tenantId,
-                        FatherName = family.Father.FullName,
-                        MotherName = family.Mother.FullName
-                    });
-                }
+                    Id = parent.PersonId.Value,
+                    Mobile = parent.Mobile,
+                    FamilyTitle = family.Title,
+                    TenantId = tenantId,
+                    FatherName = family.Father.FullName,
+                    MotherName = family.Mother.FullName
+                });
             }
         }
 

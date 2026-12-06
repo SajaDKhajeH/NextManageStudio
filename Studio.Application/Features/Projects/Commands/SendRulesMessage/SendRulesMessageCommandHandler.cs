@@ -1,4 +1,5 @@
-﻿using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Abstractions;
+using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Application.Notifications.Placeholders;
@@ -89,31 +90,17 @@ public class SendRulesMessageCommandHandler(
             return Result<List<Result>>.Failed("شماره موبایلی برای پدر و مادر این خانواده ثبت نشده!");
         }
 
-        var persons = new List<PersonForSendSMS>();
-
-        if (request.SendToFather && family.FatherId.HasValue && family.FatherMobile.IsValidMobile())
+        var parents = ParentRecipientResolver.Resolve(request.SendToFather, request.SendToMother,
+            new ParentRecipientResolver.Parent(family.FatherId, family.FatherMobile),
+            new ParentRecipientResolver.Parent(family.MotherId, family.MotherMobile));
+        var persons = parents.Select(parent => new PersonForSendSMS
         {
-            persons.Add(new PersonForSendSMS()
-            {
-                Id = family.FatherId.Value,
-                FamilyTitle = family.Title,
-                Mobile = family.FatherMobile,
-                PersonTitle = family.FatherName,
-                TenantId = project.TenantId
-            });
-        }
-
-        if (request.SendToMother && family.MotherId.HasValue && family.MotherMobile.IsValidMobile())
-        {
-            persons.Add(new PersonForSendSMS()
-            {
-                Id = family.MotherId.Value,
-                FamilyTitle = family.Title,
-                Mobile = family.MotherMobile,
-                PersonTitle = family.MotherName,
-                TenantId = project.TenantId
-            });
-        }
+            Id = parent.PersonId.Value,
+            FamilyTitle = family.Title,
+            Mobile = parent.Mobile,
+            PersonTitle = parent.PersonId == family.FatherId ? family.FatherName : family.MotherName,
+            TenantId = project.TenantId
+        }).ToList();
 
         var res = new Result();
         var results = new List<Result>();
