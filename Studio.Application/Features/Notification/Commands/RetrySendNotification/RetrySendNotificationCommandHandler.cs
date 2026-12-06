@@ -1,6 +1,5 @@
 ﻿using Studio.Application.Common.Abstractions;
 using Studio.Application.Common.Interfaces;
-using Studio.Application.Features.NotificationTemplates;
 using Studio.Application.Features.Schedules.Notifications;
 using Studio.Domain.Entities;
 using Studio.Domain.NotifyHelper;
