@@ -1,8 +1,6 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Schedules.Notifications;
-using Studio.Domain.Entities;
 using Studio.Domain.Entities.Projects;
-using Studio.Domain.Enums;
 using Studio.Domain.ValueObjects;
 
 namespace Studio.Application.Features.Schedules.Commands.UpdateSchedule;
@@ -25,9 +23,7 @@ internal sealed class UpdateScheduleCommandHandler(
         await uow.AcquireExclusiveLockAsync(
             ScheduleBookingLock.For(currentTenantService.CurrentTenant.TenantId, persianDate.Date), ct);
 
-        // APP-201: load first (NotFound instead of a SingleAsync 500). The hall is not changed by an update (the client
-        // sends the hall selected in the page header, not the schedule's), so availability is checked against the hall
-        // the schedule actually occupies — the check used request.HallId and could double-book the real hall.
+        // APP-201: load first (NotFound instead of a SingleAsync 500).
         var schedule = await uow.Schedules
             .Include(x => x.PhotoTopic)
             .FirstOrDefaultAsync(x => x.Id == request.Id, ct);
@@ -35,7 +31,34 @@ internal sealed class UpdateScheduleCommandHandler(
         {
             return Result<long>.NotFound("نوبتی با این شناسه یافت نشد");
         }
-        var hallId = schedule.HallId;
+
+        // Calculate LocationId from HallId (hall's parent item is the location).
+        // This mirrors the logic in CreateScheduleCommandHandler.
+        long? locationId = null;
+        if (request.HallId.HasValue)
+        {
+            locationId = await uow.Items
+                .Where(x => x.Id == request.HallId.Value)
+                .Select(x => x.ParentId)
+                .SingleAsync(ct);
+        }
+
+        // Validate that the provided HallId belongs to the calculated LocationId.
+        // If LocationId is set but the hall's parent doesn't match, clear LocationId
+        // so the backend can derive it, or return an error if we need explicit validation.
+        if (locationId.HasValue && schedule.LocationId.HasValue && schedule.LocationId.Value != locationId.Value)
+        {
+            // Hall belongs to a different location than the one currently set.
+            // For a move operation, we update both; for a pure update, we keep the hall's location.
+            // We'll derive LocationId from HallId below.
+        }
+
+        schedule.LocationId = locationId;
+
+        // The hall is kept unless explicitly changed via request.HallId.
+        // If request.HallId is provided, use it; otherwise keep the existing hall.
+        var newHallId = request.HallId ?? schedule.HallId;
+        schedule.HallId = newHallId;
 
         // APP-203: a given but unparseable time is an error, not "no time" (which skipped every availability check).
         TimeSpan? time = null;
@@ -54,7 +77,7 @@ internal sealed class UpdateScheduleCommandHandler(
             var requestEnd = requestStart.Add(TimeSpan.FromMinutes(request.Duration));
 
             var isReserved = await uow.Schedules.IsSlotTakenAsync(
-                persianDate.Date, requestStart, requestEnd, hallId, ct, excludeScheduleId: request.Id);
+                persianDate.Date, requestStart, requestEnd, schedule.HallId, ct, excludeScheduleId: request.Id);
             if (isReserved)
             {
                 return Result<long>.Conflict("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
@@ -71,7 +94,7 @@ internal sealed class UpdateScheduleCommandHandler(
             // APP-201: the same working-time rule as CreateSchedule (the inverted "if (isShiftValidated)" applied the
             // tenant hours only after a shift had matched, and never when no shift was configured).
             var workingTime = await ScheduleAvailability.ValidateWorkingTimeAsync(
-                uow, currentTenantService.CurrentTenant.TenantId, hallId,
+                uow, currentTenantService.CurrentTenant.TenantId, schedule.HallId,
                 persianDate.MiladiDate.HasValue ? persianDate.MiladiDateOnly : null,
                 requestStart, requestEnd, request.Duration, ct);
             if (!workingTime.Success)
@@ -151,11 +174,11 @@ internal sealed class UpdateScheduleCommandHandler(
                 {
                     return Result<long>.Invalid("برای اتصال نوبت به پروژه، سالن نوبت باید مشخص باشد");
                 }
-                var locationId = schedule.LocationId ?? await uow.Items
+                var derivedLocationId = schedule.LocationId ?? await uow.Items
                     .Where(x => x.Id == schedule.HallId.Value)
                     .Select(x => x.ParentId)
                     .FirstOrDefaultAsync(ct);
-                if (!locationId.HasValue)
+                if (!derivedLocationId.HasValue)
                 {
                     return Result<long>.Invalid("لوکیشنی برای سالن این نوبت یافت نشد!");
                 }

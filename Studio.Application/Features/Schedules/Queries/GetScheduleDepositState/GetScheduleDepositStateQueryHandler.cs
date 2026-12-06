@@ -1,4 +1,5 @@
 ﻿using Studio.Application.Features.NotificationTemplates;
+using Studio.Application.Features.Schedules.Notifications;
 using Studio.Domain.Enums;
 using Studio.Shared.Extentions;
 
@@ -36,17 +37,14 @@ public class GetScheduleDepositStateQueryHandler(IStudioUnitOfWork uow)
             .Where(x => x.ScheduleId != null && x.ScheduleId == request.Id)
             .AnyAsync(ct);
 
-        var reminderTemplate = await uow.ResolveScheduleNotificationTemplateAsync(
-            NotificationTemplateKeys.DepositPaymentReminder, request.Id, onlyActive: true, ct);
-        reminderNotifText = reminderTemplate is { Active: true, SendSms: true }
-            ? reminderTemplate.TemplateText
-            : null;
+        // Deposit follow-ups have no on/off switch: the photo topic's texts are always the popup defaults.
+        var reminderTemplate = await uow.ResolveScheduleMessageAsync(
+            NotificationTemplateKeys.DepositPaymentReminder, request.Id, onlyActive: false, ct);
+        reminderNotifText = reminderTemplate?.TemplateText;
 
-        var cancelTemplate = await uow.ResolveScheduleNotificationTemplateAsync(
-            NotificationTemplateKeys.DepositPaymentExpired, request.Id, onlyActive: true, ct);
-        cancelNotifText = cancelTemplate is { Active: true, SendSms: true }
-            ? cancelTemplate.TemplateText
-            : null;
+        var cancelTemplate = await uow.ResolveScheduleMessageAsync(
+            NotificationTemplateKeys.DepositPaymentExpired, request.Id, onlyActive: false, ct);
+        cancelNotifText = cancelTemplate?.TemplateText;
 
         var result = new GetScheduleDepositStateDto()
         {

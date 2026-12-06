@@ -325,12 +325,31 @@ internal class NotificationTemplateTenantSeed(
             }
          new NotificationTemplate
             {
+                // Internal queue marker of deposit-link SMS rows; not configurable (its text comes from DepositPaymentReminder).
                 Key = PayUrl.SchedulePayUrlKey,
-                Title = "لینک پرداخت نوبت",
+                Title = "لینک پرداخت بیعانه (داخلی)",
                 Keywords = PayUrl.Keys.GetAllPayScheduleUrlKeys,
-                DescForUser = "لینک پرداخت نوبت",
+                DescForUser = "نشانگر داخلی پیامک لینک پرداخت بیعانه؛ متن آن از «یادآور پرداخت بیعانه» گرفته می‌شود",
                 TemplateText =
                     "سلام {{عنوان خانواده}} عزیز  لطفا برای تایید نهایی نوبت از طریق لینک زیر مبلغ {{مبلغ}} را پرداخت کنید {{لینک}}  با تشکر"
+            },
+         new NotificationTemplate
+            {
+                Key = ScheduleNotify.DepositPaymentReminderKey,
+                Title = "یادآور پرداخت بیعانه",
+                Keywords = PayUrl.Keys.GetAllPayScheduleUrlKeys,
+                DescForUser = "متن پیش‌فرض پیامک لینک پرداخت بیعانه در پنجره پرداخت؛ فعال/غیرفعال ندارد و گیرنده در همان پنجره انتخاب می‌شود",
+                TemplateText =
+                    "سلام {{عنوان خانواده}} عزیز  لطفا برای تایید نهایی نوبت از طریق لینک زیر مبلغ {{مبلغ}} را پرداخت کنید {{لینک}}  با تشکر"
+            },
+         new NotificationTemplate
+            {
+                Key = ScheduleNotify.DepositPaymentExpiredKey,
+                Title = "لغو نوبت و منقضی شدن لینک پرداخت بیعانه",
+                Keywords = ScheduleNotify.Keys.GetAllKeysForReserv,
+                DescForUser = "متن پیش‌فرض پیامک لغو نوبت در پنجره پرداخت بیعانه؛ فعال/غیرفعال ندارد و گیرنده در همان پنجره انتخاب می‌شود",
+                TemplateText =
+                    "سلام {{عنوان خانواده}} عزیز، به دلیل عدم پرداخت بیعانه، نوبت شما در تاریخ {{تاریخ نوبت}} ساعت {{ساعت نوبت}} لغو شد."
             },
          new NotificationTemplate
             {

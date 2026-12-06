@@ -1,4 +1,4 @@
-using Studio.Application.Features.NotificationTemplates;
+﻿using Studio.Application.Features.NotificationTemplates;
 using Studio.Application.Features.NotificationTemplates.Commands.SaveProjectTypeTemplates;
 
 namespace Studio.UnitTests.NotificationTemplates;
@@ -20,11 +20,12 @@ public class SaveProjectTypeTemplatesValidatorTests
     };
 
     [Fact]
-    public void All_seven_customizable_keys_are_accepted()
+    public void All_six_customizable_keys_are_accepted_and_the_payment_link_key_is_not()
     {
         var command = Command(PerProjectTypeTemplateKeys.All.Select(k => Valid(k)).ToArray());
         Assert.True(_sut.Validate(command).IsValid);
-        Assert.Equal(7, PerProjectTypeTemplateKeys.All.Length);
+        Assert.Equal(6, PerProjectTypeTemplateKeys.All.Length);
+        Assert.False(_sut.Validate(Command(Valid(Studio.Domain.NotifyHelper.PayUrl.SchedulePayUrlKey))).IsValid);
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-namespace Studio.Application.Features.NotificationTemplates.Queries.GetProjectTypeTemplates;
+﻿namespace Studio.Application.Features.NotificationTemplates.Queries.GetProjectTypeTemplates;
 
 /// <summary>All customizable appointment messages as they currently apply to one project type.</summary>
 public class GetProjectTypeTemplatesQuery : IRequest<Result<ProjectTypeTemplatesDto>>
@@ -18,6 +18,9 @@ public class ProjectTypeTemplateDto
     /// <summary>Template key (see <c>PerProjectTypeTemplateKeys</c>).</summary>
     public string Key { get; set; }
     public string Title { get; set; }
+
+    /// <summary>Only the text is configurable (deposit follow-ups): always on, recipients chosen in the payment popup.</summary>
+    public bool IsTextOnly { get; set; }
 
     /// <summary>Placeholders the sender replaces for this message, e.g. <c>{{عنوان خانواده}}</c>.</summary>
     public List<string> Keywords { get; set; } = [];

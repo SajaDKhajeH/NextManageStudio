@@ -1,5 +1,5 @@
 ﻿using Studio.Application.Features.Projects.Commands.Shared;
-using Studio.Application.Features.Projects.Events;
+using Studio.Application.Features.Projects.Notifications;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
 using Studio.Domain.Events;
@@ -14,7 +14,8 @@ public record CreateProjectsForDaySchedulesCommand(
 
 public class CreateProjectsForDaySchedulesHandler(
     IStudioUnitOfWork uow,
-        IDomainEventDispatcher domainEventDispatcher, IProjectAccessService projectAccess)
+        IDomainEventDispatcher domainEventDispatcher, IProjectAccessService projectAccess,
+        IProjectNotifications projectNotifications)
     : IRequestHandler<CreateProjectsForDaySchedulesCommand, Result<string>>
 {
     public async Task<Result<string>> Handle(
@@ -144,6 +145,13 @@ public class CreateProjectsForDaySchedulesHandler(
                 projects.Add(project);
             }
 
+            var saved = await uow.SaveChangesAsync(txCt);
+            if (!saved.Success)
+                return saved;
+
+            // Staff SMS queue rows need the generated ids; staged and saved in the same transaction.
+            foreach (var project in projects)
+                await projectNotifications.StageAsync(project, before: null, txCt);
             return await uow.SaveChangesAsync(txCt);
         }, ct);
 
@@ -155,17 +163,6 @@ public class CreateProjectsForDaySchedulesHandler(
         // MAJ-02: events only after a successful commit, from the in-memory projects.
         foreach (var project in projects)
         {
-            project.AddDomainEvent(new CreateOrUpdateProjectEvent
-            {
-                IsCreate = true,
-                ProjectId = project.Id,
-                ProjectStartDates = project.ProjectTimes.Select(x => new ProjectStartDateChangesEvent
-                {
-                    IsStartDateChanged = true,
-                    StartDate = x.Date
-                }).ToList()
-            });
-
             await domainEventDispatcher.DispatchEventsAsync(project.DomainEvents, ct);
             project.ClearDomainEvents();
         }

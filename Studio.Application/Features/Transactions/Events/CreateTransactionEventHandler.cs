@@ -1,7 +1,7 @@
-﻿using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Abstractions;
+using Studio.Application.Common.Interfaces;
 using Studio.Application.Constants;
 using Studio.Domain.NotifyHelper;
-using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Transactions.Events;
 
@@ -18,10 +18,12 @@ internal sealed class CreateTransactionEventHandler(
             return;
         var text = PayUrl.GeneratePayResultText(template.TemplateText, notification.FamilyTitle,
             notification.Receiver, notification.Price, notification.Date, notification.Time);
-        if (template.SendToFather && notification.FatherId.HasValue && notification.FatherMobile.IsValidMobile())
-            await SendAsync(notification, notification.FatherMobile, notification.FatherId.Value, text, template.Id, ct);
-        if (template.SendToMother && notification.MotherId.HasValue && notification.MotherMobile.IsValidMobile())
-            await SendAsync(notification, notification.MotherMobile, notification.MotherId.Value, text, template.Id, ct);
+        var recipients = ParentRecipientResolver.Resolve(
+            template.SendToFather, template.SendToMother,
+            new ParentRecipientResolver.Parent(notification.FatherId, notification.FatherMobile),
+            new ParentRecipientResolver.Parent(notification.MotherId, notification.MotherMobile));
+        foreach (var parent in recipients)
+            await SendAsync(notification, parent.Mobile, parent.PersonId.Value, text, template.Id, ct);
     }
 
     private async Task SendAsync(CreateTransactionEvent source, string mobile, long personId, string text, long templateId, CancellationToken ct)

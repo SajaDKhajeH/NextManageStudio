@@ -1,4 +1,5 @@
-﻿using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Abstractions;
+using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos;
 using Studio.Application.Dtos.ShortUrl;
 using Studio.Application.Features.Families.Services;
@@ -32,7 +33,9 @@ public class CreatePaymentNotificationHandler(
         var projectId = request.ProjectId ?? 0;
         var familyId = request.FamilyId ?? 0;
         long schedulePhotoTopicId = 0;
-        NotificationTemplate schedulePayTemplate = null;
+        // Deposit link SMS: its default text is the photo topic's "deposit reminder" text; it has no on/off switch and
+        // the popup chooses the recipients. The queued row is the DepositLinkKind marker (not a setting).
+        ScheduleMessageSetting depositLinkTemplate = null;
         if (isScheduleDeposit)
         {
             if (scheduleId <= 0)
@@ -55,14 +58,9 @@ public class CreatePaymentNotificationHandler(
             familyId = schedule.FamilyId;
             schedulePhotoTopicId = schedule.PhotoTopicId;
 
-            schedulePayTemplate = await uow.ResolveScheduleNotificationTemplateAsync(
-                NotificationTemplateKeys.PayUrlKey, scheduleId, onlyActive: true, ct);
-            if (schedulePayTemplate is not { Active: true, SendSms: true })
-            {
-                return Result.Failed("ارسال پیام لینک پرداخت بیعانه غیرفعال است!");
-            }
-            if (!(request.SendToFather && schedulePayTemplate.SendToFather)
-                && !(request.SendToMother && schedulePayTemplate.SendToMother))
+            depositLinkTemplate = await uow.ResolveScheduleMessageAsync(
+                NotificationTemplateKeys.DepositPaymentReminder, scheduleId, onlyActive: false, ct);
+            if (!request.SendToFather && !request.SendToMother)
             {
                 return Result.Failed("گیرنده ای برای ارسال پیام لینک پرداخت بیعانه انتخاب نشده!");
             }
@@ -260,35 +258,36 @@ public class CreatePaymentNotificationHandler(
                 ScheduleId = scheduleId <= 0 ? null : scheduleId
             };
             string text = isScheduleDeposit && string.IsNullOrWhiteSpace(request.Text)
-                ? schedulePayTemplate.TemplateText
+                ? depositLinkTemplate.TemplateText
                 : request.Text;
+            // Appointment placeholders offered by BasicData ({{تاریخ نوبت}}, {{ساعت نوبت}}, {{موضوع نوبت}}) are filled
+            // here for the link, reminder and cancellation texts alike; link/amount/family are filled per recipient.
+            Func<string, string> fillSchedule = t => t;
             if (shortUrlPaymentInfo.ScheduleId.HasValue)
             {
                 var schedule = await uow.Schedules
                     .Where(x => x.Id == shortUrlPaymentInfo.ScheduleId)
-                    .Select(x => new { x.Date, x.Time })
+                    .Select(x => new { x.Date, x.Time, Topic = x.PhotoTopic.Title })
                     .SingleOrDefaultAsync(ct);
 
                 if (schedule != null)
                 {
-                    text = PayUrl.GenerateSchedulePayUrlText(
-                        text,
-                        schedule.Date,
-                        schedule.Time?.ToTime()
-                        );
+                    fillSchedule = t => t == null ? null : PayUrl.GenerateSchedulePayUrlText(t, schedule.Date, schedule.Time?.ToTime())
+                        .Replace(ScheduleNotify.Keys.TopicTitle, schedule.Topic ?? "");
                 }
             }
+            text = fillSchedule(text);
 
             var res = await sendNotificationService.SendAllAsync(
                 familyIds.ToArray(),
-                request.SendToMother && (!isScheduleDeposit || schedulePayTemplate.SendToMother),
-                request.SendToFather && (!isScheduleDeposit || schedulePayTemplate.SendToFather),
+                request.SendToMother,
+                request.SendToFather,
                 text,
                 request.Price,
                 request.ScheduleId,
                 shortUrlPaymentInfo,
                 ct,
-                queueTemplateId: isScheduleDeposit ? schedulePayTemplate.Id : null,
+                queueAsDepositLink: isScheduleDeposit,
                 operationId: isScheduleDeposit ? operationId : null);
 
             // No eligible recipient/queued link means failure and no live link or auto-cancel work.
@@ -312,6 +311,7 @@ public class CreatePaymentNotificationHandler(
                     remindDateOnly,
                     remindTime,
                     request.RemindNotifText,
+                    fillSchedule,
                     reached,
                     operationId,
                     ct);
@@ -326,6 +326,7 @@ public class CreatePaymentNotificationHandler(
                     expireDateOnly,
                     expireTime,
                     request.ExpireNotifText,
+                    fillSchedule,
                     reached,
                     operationId,
                     ct);
@@ -353,21 +354,22 @@ public class CreatePaymentNotificationHandler(
         DateOnly remindDate,
         string remindTime,
         string notifyText,
+        Func<string, string> fillSchedule,
         IReadOnlyCollection<PersonSendResult> reached,
         Guid operationId,
         CancellationToken ct)
     {
-        var notificationTemplate = await uow.ResolveScheduleNotificationTemplateAsync(
-            NotificationTemplateKeys.DepositPaymentReminder, shortUrlPaymentInfo.ScheduleId.Value, onlyActive: true, ct);
+        var notificationTemplate = await uow.ResolveScheduleMessageAsync(
+            NotificationTemplateKeys.DepositPaymentReminder, shortUrlPaymentInfo.ScheduleId.Value, onlyActive: false, ct);
 
-        if (notificationTemplate is not { Active: true, SendSms: true })
+        // No on/off switch: staff asked for it in the popup, which also chose the recipients.
+        if (notificationTemplate == null)
         {
             return null;
         }
-        sendToFather &= notificationTemplate.SendToFather;
-        sendToMother &= notificationTemplate.SendToMother;
         if (string.IsNullOrWhiteSpace(notifyText))
             notifyText = notificationTemplate.TemplateText;
+        notifyText = fillSchedule(notifyText);
 
         var remindDateTime = remindDate.ToDateTime(TimeOnly.Parse(remindTime));
 
@@ -390,32 +392,18 @@ public class CreatePaymentNotificationHandler(
 
         var tenantId = currentTenantService.CurrentTenant.TenantId;
         var persons = new List<PersonForSendSMS>();
-        if (sendToFather)
+        // A follow-up goes to whoever the same father/mother policy (including its one-parent fallback)
+        // selected for the link, so a fallback recipient still gets the reminder and the expiry notice.
+        var parents = ParentRecipientResolver.Resolve(sendToFather, sendToMother,
+            new ParentRecipientResolver.Parent(family.Father?.Id, family.Father?.Mobile),
+            new ParentRecipientResolver.Parent(family.Mother?.Id, family.Mother?.Mobile));
+        persons.AddRange(parents.Select(parent => new PersonForSendSMS
         {
-            if (family.Father?.Id != null && !string.IsNullOrEmpty(family.Father.Mobile))
-            {
-                persons.Add(new PersonForSendSMS
-                {
-                    Id = family.Father.Id.Value,
-                    Mobile = family.Father.Mobile,
-                    FamilyTitle = family.Title,
-                    TenantId = tenantId
-                });
-            }
-        }
-        if (sendToMother)
-        {
-            if (family.Mother?.Id != null && !string.IsNullOrEmpty(family.Mother.Mobile))
-            {
-                persons.Add(new PersonForSendSMS
-                {
-                    Id = family.Mother.Id.Value,
-                    Mobile = family.Mother.Mobile,
-                    FamilyTitle = family.Title,
-                    TenantId = tenantId
-                });
-            }
-        }
+            Id = parent.PersonId.Value,
+            Mobile = parent.Mobile,
+            FamilyTitle = family.Title,
+            TenantId = tenantId
+        }));
 
         var schedules = new List<NotificationSchedule>();
 
@@ -436,19 +424,12 @@ public class CreatePaymentNotificationHandler(
             };
             var text = renderer.Render(notifyText, values);
 
-            schedules.Add(new NotificationSchedule
-            (
-                nameof(Schedule),
-                shortUrlPaymentInfo.ScheduleId.Value,
-                remindDateTime,
-                notificationTemplate.Id,
-                text
-            )
-            {
-                PersonId = person.Id,
-                TenantId = tenantId,
-                OperationId = ScheduleNotificationOperations.ForRecipient(operationId, person.Id)
-            });
+            var row = NotificationSchedule.ForSchedule(
+                shortUrlPaymentInfo.ScheduleId.Value, NotificationTemplateKeys.DepositPaymentReminder, remindDateTime, text);
+            row.PersonId = person.Id;
+            row.TenantId = tenantId;
+            row.OperationId = ScheduleNotificationOperations.ForRecipient(operationId, person.Id);
+            schedules.Add(row);
         }
         return schedules;
     }
@@ -459,21 +440,22 @@ public class CreatePaymentNotificationHandler(
     DateOnly expireDate,
     string expireTime,
     string notifyText,
+    Func<string, string> fillSchedule,
     IReadOnlyCollection<PersonSendResult> reached,
     Guid operationId,
     CancellationToken ct)
     {
-        var notificationTemplate = await uow.ResolveScheduleNotificationTemplateAsync(
-            NotificationTemplateKeys.DepositPaymentExpired, shortUrlPaymentInfo.ScheduleId.Value, onlyActive: true, ct);
+        var notificationTemplate = await uow.ResolveScheduleMessageAsync(
+            NotificationTemplateKeys.DepositPaymentExpired, shortUrlPaymentInfo.ScheduleId.Value, onlyActive: false, ct);
 
-        if (notificationTemplate is not { Active: true, SendSms: true })
+        // No on/off switch: staff asked for it in the popup, which also chose the recipients.
+        if (notificationTemplate == null)
         {
             return null;
         }
-        sendToFather &= notificationTemplate.SendToFather;
-        sendToMother &= notificationTemplate.SendToMother;
         if (string.IsNullOrWhiteSpace(notifyText))
             notifyText = notificationTemplate.TemplateText;
+        notifyText = fillSchedule(notifyText);
 
         var family = await uow.Families
                       .Where(x => x.Id == shortUrlPaymentInfo.FamilyId)
@@ -495,32 +477,18 @@ public class CreatePaymentNotificationHandler(
         var tenantId = currentTenantService.CurrentTenant.TenantId;
         var persons = new List<PersonForSendSMS>();
         var schedules = new List<NotificationSchedule>();
-        if (sendToFather)
+        // A follow-up goes to whoever the same father/mother policy (including its one-parent fallback)
+        // selected for the link, so a fallback recipient still gets the reminder and the expiry notice.
+        var parents = ParentRecipientResolver.Resolve(sendToFather, sendToMother,
+            new ParentRecipientResolver.Parent(family.Father?.Id, family.Father?.Mobile),
+            new ParentRecipientResolver.Parent(family.Mother?.Id, family.Mother?.Mobile));
+        persons.AddRange(parents.Select(parent => new PersonForSendSMS
         {
-            if (family.Father?.Id != null && !string.IsNullOrEmpty(family.Father.Mobile))
-            {
-                persons.Add(new PersonForSendSMS
-                {
-                    Id = family.Father.Id.Value,
-                    Mobile = family.Father.Mobile,
-                    FamilyTitle = family.Title,
-                    TenantId = tenantId
-                });
-            }
-        }
-        if (sendToMother)
-        {
-            if (family.Mother?.Id != null && !string.IsNullOrEmpty(family.Mother.Mobile))
-            {
-                persons.Add(new PersonForSendSMS
-                {
-                    Id = family.Mother.Id.Value,
-                    Mobile = family.Mother.Mobile,
-                    FamilyTitle = family.Title,
-                    TenantId = tenantId
-                });
-            }
-        }
+            Id = parent.PersonId.Value,
+            Mobile = parent.Mobile,
+            FamilyTitle = family.Title,
+            TenantId = tenantId
+        }));
 
         var expireDateTime = expireDate.ToDateTime(TimeOnly.Parse(expireTime));
 
@@ -539,19 +507,12 @@ public class CreatePaymentNotificationHandler(
             };
             var text = renderer.Render(notifyText, values);
 
-            schedules.Add(new NotificationSchedule
-        (
-            nameof(Schedule),
-            shortUrlPaymentInfo.ScheduleId.Value,
-            expireDateTime,
-            notificationTemplate.Id,
-            text
-        )
-            {
-                PersonId = person.Id,
-                TenantId = tenantId,
-                OperationId = ScheduleNotificationOperations.ForRecipient(operationId, person.Id)
-            });
+            var row = NotificationSchedule.ForSchedule(
+                shortUrlPaymentInfo.ScheduleId.Value, NotificationTemplateKeys.DepositPaymentExpired, expireDateTime, text);
+            row.PersonId = person.Id;
+            row.TenantId = tenantId;
+            row.OperationId = ScheduleNotificationOperations.ForRecipient(operationId, person.Id);
+            schedules.Add(row);
         }
 
         return schedules;

@@ -1,6 +1,7 @@
+﻿using Microsoft.Extensions.Logging;
+using Studio.Application.Common.Abstractions;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Constants;
-using Studio.Application.Features.NotificationTemplates;
 using Studio.Domain.Entities;
 using Studio.Domain.Enums;
 using Studio.Domain.NotifyHelper;
@@ -10,41 +11,49 @@ using NotificationEntity = Studio.Domain.Entities.Notification;
 namespace Studio.Application.Features.Schedules.Notifications;
 
 /// <summary>Background delivery of Schedule-owned work. Caller holds ScheduleNotificationLock for the tenant.</summary>
-public sealed class ScheduleNotificationDelivery(IStudioUnitOfWork uow, IScheduleNotifications schedules, ISmsSender sender)
+public sealed class ScheduleNotificationDelivery(
+    IStudioUnitOfWork uow, IScheduleNotifications schedules, ISmsSender sender, ILogger<ScheduleNotificationDelivery> logger)
 {
     public async Task ProcessAsync(NotificationSchedule work, CancellationToken ct)
     {
         if (work.EntityName != nameof(Schedule) || work.Canceled || work.SentAt != null)
             return;
         var schedule = (await schedules.CaptureSchedulesAsync([work.EntityId], ct)).SingleOrDefault(x => x.TenantId == work.TenantId);
-        var key = await uow.NotificationTemplates.AsNoTracking().Where(x => x.Id == work.TemplateId && x.TenantId == work.TenantId)
-            .Select(x => x.Key).SingleOrDefaultAsync(ct);
-        if (schedule?.IsActive != true || key == null)
+        var key = work.TemplateKey;
+        if (schedule?.IsActive != true || key == null
+            || key != ScheduleMessageCatalog.DepositLinkKind && !ScheduleNotificationPlan.BroadcastKeys.Contains(key))
         {
-            await CancelAsync(work, "نوبت یا قالب دیگر معتبر نیست", ct);
+            await CancelAsync(work, "نوبت یا نوع پیام دیگر معتبر نیست", ct);
             return;
         }
-        var template = await uow.ResolveScheduleNotificationTemplateAsync(key, schedule.ScheduleId, true, ct);
-        if (template?.SendSms != true || template.Id <= 0)
+        // Deposit-link rows: no setting at all; the text and the recipient were chosen in the payment popup.
+        // Every other message is read from the photo topic's settings at send time.
+        var isPayLink = key == ScheduleMessageCatalog.DepositLinkKind;
+        var template = isPayLink ? null : await uow.ResolveScheduleMessageAsync(key, schedule.ScheduleId, true, ct);
+        if (!isPayLink && template == null)
         {
             await CancelAsync(work, "ارسال پیام برای موضوع این نوبت غیرفعال است", ct);
             return;
         }
-        if ((key is ScheduleReminder.ScheduleReminderKey or ScheduleReminder.ScheduleFinalizedKey)
-            && schedule.State != ScheduleBookingState.Confirmed
-            || key == ScheduleNotify.AfterReservScheduleKey && schedule.State != ScheduleBookingState.Reserved)
+        var eventTime = ScheduleNotificationPlan.EventTime(schedule);
+        if ((key is ScheduleReminder.ScheduleReminderKey or ScheduleNotify.AfterReservScheduleKey) && eventTime <= DateTime.Now)
+        {
+            await CancelAsync(work, "زمان نوبت گذشته است", ct);
+            return;
+        }
+        if (key == ScheduleReminder.ScheduleReminderKey && schedule.State != ScheduleBookingState.Confirmed
+            || key == ScheduleReminder.ScheduleFinalizedKey && schedule.DepositBalance <= 0)
         {
             await CancelAsync(work, "وضعیت نوبت تغییر کرده است", ct);
             return;
         }
+        if (key == ScheduleNotify.AfterReservScheduleKey && !schedule.RequiresDeposit)
+        {
+            await CancelAsync(work, "برای این نوبت پرداخت بیعانه الزامی نیست", ct);
+            return;
+        }
         if (key == ScheduleReminder.ScheduleReminderKey)
         {
-            var eventTime = schedule.Date.ToMiladi().Date.Add(schedule.Time ?? new TimeSpan(9, 0, 0));
-            if (eventTime <= DateTime.Now)
-            {
-                await CancelAsync(work, "زمان نوبت گذشته است", ct);
-                return;
-            }
             var due = NotificationSchedule.ReminderTime(eventTime, template.SendHoursToEvent);
             if (work.SendAt != due)
             {
@@ -54,7 +63,7 @@ public sealed class ScheduleNotificationDelivery(IStudioUnitOfWork uow, ISchedul
             if (due > DateTime.Now)
                 return;
         }
-        if (key == PayUrl.SchedulePayUrlKey)
+        if (isPayLink)
         {
             if (!work.PersonId.HasValue || schedule.DepositBalance > 0 || string.IsNullOrWhiteSpace(work.CustomTemplateText)
                 || !await uow.ShortUrls.AsNoTracking().AnyAsync(x => x.TenantId == work.TenantId
@@ -77,19 +86,23 @@ public sealed class ScheduleNotificationDelivery(IStudioUnitOfWork uow, ISchedul
             await CancelAsync(work, "خانواده یافت نشد", ct);
             return;
         }
-        var recipients = new Dictionary<long, string>();
-        if (template.SendToFather && family.FatherId.HasValue && family.FatherTenant == work.TenantId && family.FatherMobile.IsValidMobile())
-            recipients[family.FatherId.Value] = family.FatherMobile;
-        if (template.SendToMother && family.MotherId.HasValue && family.MotherTenant == work.TenantId && family.MotherMobile.IsValidMobile())
-            recipients[family.MotherId.Value] = family.MotherMobile;
-        var text = key == PayUrl.SchedulePayUrlKey ? work.CustomTemplateText
+        // The photo topic's father/mother flags pick the recipients; a single-parent message falls back to the other
+        // parent's mobile when the intended one is unreachable. Deposit links pass both flags and keep their old behaviour.
+        var parents = ParentRecipientResolver.Resolve(isPayLink || template.SendToFather, isPayLink || template.SendToMother,
+            new ParentRecipientResolver.Parent(family.FatherId, family.FatherMobile, family.FatherTenant == work.TenantId),
+            new ParentRecipientResolver.Parent(family.MotherId, family.MotherMobile, family.MotherTenant == work.TenantId));
+        if (parents.Count == 0)
+            logger.LogInformation("Tenant {TenantId} appointment {ScheduleId} message {TemplateKey} has no reachable parent",
+                work.TenantId, schedule.ScheduleId, key);
+        var recipients = parents.ToDictionary(x => x.PersonId.Value, x => x.Mobile);
+        var text = isPayLink ? work.CustomTemplateText
             : ScheduleNotify.GenerateTextForReserv(template.TemplateText, schedule.TopicTitle, family.Title,
                 schedule.Date, schedule.Time.HasValue ? schedule.Time.Value.ToTime() : "نامشخص");
         foreach (var person in recipients.Where(x => !work.PersonId.HasValue || work.PersonId == x.Key))
         {
             if (await uow.Notifications.AnyAsync(x => x.TenantId == work.TenantId && x.NotificationScheduleId == work.Id && x.PersonId == person.Key, ct))
                 continue;
-            var notification = NotificationEntity.Full(work.TenantId, person.Value, text, person.Key, template.Id,
+            var notification = NotificationEntity.Full(work.TenantId, person.Value, text, person.Key, null,
                 work.CreatedById > 0 ? work.CreatedById : SeedConstants.AdminId, null, work.Id, null, schedule.ScheduleId);
             uow.Notifications.Add(notification);
             var saved = await uow.SaveChangesAsync(ct);

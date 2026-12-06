@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Studio.Application.Common;
+using Studio.Application.Common.Abstractions;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Constants;
 using Studio.Application.Dtos;
@@ -100,106 +101,91 @@ public sealed class BirthdaySmsSenderWorker(
                 int totalCount = 0;
                 foreach (var template in templates)
                 {
-                    if (template.SendToFather)
+                    if (template.Key == NotificationTemplateKeys.FatherBirthDate)
                     {
-                        if (template.Key == NotificationTemplateKeys.FatherBirthDate)
-                        {
-                            #region SendToFather
-                            var fathers = await _uow.Families.IgnoreQueryFilters().Where
-                                (x =>
-                                    x.TenantId == template.TenantId &&
-                                    x.Deleted == false &&
-                                    x.Active &&
-                                    x.Deleted == false &&
-                                    x.FatherId != null &&
-                                    (x.Father!.Mobile ?? "") != "" &&
-                                    x.Father.BirthDateMiladi!.Value.Month == today.Month &&
-                                    x.Father.BirthDateMiladi!.Value.Day == today.Day
-                                ).Select(x => new PersonForSendSMS
-                                {
-                                    Id = x.FatherId!.Value,
-                                    FamilyTitle = x.Title,
-                                    Mobile = x.Father.Mobile,
-                                    TenantId = x.TenantId
-                                }).ToListAsync(stoppingToken);
-                            fathers = fathers.Where(x => x.Mobile.IsValidMobile()).ToList();
-                            if (fathers.Any())
-                                totalCount += await SendNotificationsAsync(template.Id, template.TemplateText, fathers, stoppingToken);
-                            #endregion
-                        }
-                        else if (NotificationTemplateKeys.Mahgard.All.Contains(template.Key))
-                        {
-                            var events = await _reader.GetUpcomingEventsAsync(
-                                            template.TenantId,
-                                            today,
-                                            today,
-                                            stoppingToken);
-
-                            events = events.Where(x => x.Key == template.Key).ToList();
-                            var fathers = events
-                                .Where(x => (x.FatherMobile ?? "") != "")
-                                .Select(x => new PersonForSendSMS
-                                {
-                                    Id = x.FatherId,
-                                    FamilyTitle = x.FamilyTitle,
-                                    Mobile = x.FatherMobile,
-                                    TenantId = template.TenantId
-                                }).ToList();
-                            fathers = fathers.Where(x => x.Mobile.IsValidMobile()).ToList();
-                            if (fathers.Any())
-                                totalCount += await SendNotificationsAsync(template.Id, template.TemplateText, fathers, stoppingToken);
-                        }
+                        // Father's own birthday: the family is selected only when the father can actually be
+                        // reached. The message is about him, so it is not redirected to the mother.
+                        if (!template.SendToFather)
+                            continue;
+                        #region SendToFather
+                        var fathers = await _uow.Families.IgnoreQueryFilters().Where
+                            (x =>
+                                x.TenantId == template.TenantId &&
+                                x.Deleted == false &&
+                                x.Active &&
+                                x.FatherId != null &&
+                                (x.Father!.Mobile ?? "") != "" &&
+                                x.Father.BirthDateMiladi!.Value.Month == today.Month &&
+                                x.Father.BirthDateMiladi!.Value.Day == today.Day
+                            ).Select(x => new PersonForSendSMS
+                            {
+                                Id = x.FatherId!.Value,
+                                FamilyTitle = x.Title,
+                                Mobile = x.Father.Mobile,
+                                TenantId = x.TenantId
+                            }).ToListAsync(stoppingToken);
+                        fathers = fathers.Where(x => x.Mobile.IsValidMobile()).ToList();
+                        if (fathers.Any())
+                            totalCount += await SendNotificationsAsync(template.Id, template.TemplateText, fathers, stoppingToken);
+                        #endregion
                     }
-                    if (template.SendToMother)
+                    else if (template.Key == NotificationTemplateKeys.MotherBirthDate)
                     {
-                        if (template.Key == NotificationTemplateKeys.MotherBirthDate)
-                        {
-                            #region SendToMother
-                            var mothers = await _uow.Families.IgnoreQueryFilters().Where
-                                (x =>
-                                    x.TenantId == template.TenantId &&
-                                    x.Deleted == false &&
-                                    x.Active &&
-                                    x.Deleted == false &&
-                                    x.MotherId != null &&
-                                    (x.Mother!.Mobile ?? "") != "" &&
-                                    x.Mother.BirthDateMiladi!.Value.Month == today.Month &&
-                                    x.Mother.BirthDateMiladi!.Value.Day == today.Day
-                                ).Select(x => new PersonForSendSMS
-                                {
-                                    Id = x.MotherId!.Value,
-                                    FamilyTitle = x.Title,
-                                    Mobile = x.Mother.Mobile,
-                                    TenantId = x.TenantId
-                                }).ToListAsync(stoppingToken);
-                            mothers = mothers.Where(x => x.Mobile.IsValidMobile()).ToList();
-                            if (mothers.Any())
-                                totalCount += await SendNotificationsAsync(template.Id, template.TemplateText, mothers, stoppingToken);
-                            #endregion
-                        }
-                        else if (NotificationTemplateKeys.Mahgard.All.Contains(template.Key))
-                        {
-                            var events = await _reader.GetUpcomingEventsAsync(
-                                            template.TenantId,
-                                            today,
-                                            today,
-                                            stoppingToken);
+                        // Mother's own birthday: same reasoning as the father branch above.
+                        if (!template.SendToMother)
+                            continue;
+                        #region SendToMother
+                        var mothers = await _uow.Families.IgnoreQueryFilters().Where
+                            (x =>
+                                x.TenantId == template.TenantId &&
+                                x.Deleted == false &&
+                                x.Active &&
+                                x.MotherId != null &&
+                                (x.Mother!.Mobile ?? "") != "" &&
+                                x.Mother.BirthDateMiladi!.Value.Month == today.Month &&
+                                x.Mother.BirthDateMiladi!.Value.Day == today.Day
+                            ).Select(x => new PersonForSendSMS
+                            {
+                                Id = x.MotherId!.Value,
+                                FamilyTitle = x.Title,
+                                Mobile = x.Mother.Mobile,
+                                TenantId = x.TenantId
+                            }).ToListAsync(stoppingToken);
+                        mothers = mothers.Where(x => x.Mobile.IsValidMobile()).ToList();
+                        if (mothers.Any())
+                            totalCount += await SendNotificationsAsync(template.Id, template.TemplateText, mothers, stoppingToken);
+                        #endregion
+                    }
+                    else if (NotificationTemplateKeys.Mahgard.All.Contains(template.Key))
+                    {
+                        // Occasion message for the whole family: the father/mother policy picks the contact, and
+                        // a single-parent choice falls back to the other parent's mobile when needed.
+                        var events = await _reader.GetUpcomingEventsAsync(
+                                        template.TenantId,
+                                        today,
+                                        today,
+                                        stoppingToken);
 
-                            events = events.Where(x => x.Key == template.Key).ToList();
-                            var mothers = events
-                                .Where(x => (x.MotherMobile ?? "") != "")
-                                .Select(x => new PersonForSendSMS
+                        events = events.Where(x => x.Key == template.Key).ToList();
+                        var persons = new List<PersonForSendSMS>();
+                        foreach (var e in events)
+                        {
+                            foreach (var parent in ParentRecipientResolver.Resolve(
+                                template.SendToFather, template.SendToMother,
+                                new ParentRecipientResolver.Parent(e.FatherId <= 0 ? null : e.FatherId, e.FatherMobile),
+                                new ParentRecipientResolver.Parent(e.MotherId <= 0 ? null : e.MotherId, e.MotherMobile)))
+                            {
+                                persons.Add(new PersonForSendSMS
                                 {
-                                    Id = x.MotherId,
-                                    FamilyTitle = x.FamilyTitle,
-                                    Mobile = x.MotherMobile,
+                                    Id = parent.PersonId!.Value,
+                                    FamilyTitle = e.FamilyTitle,
+                                    Mobile = parent.Mobile,
                                     TenantId = template.TenantId
-                                }).ToList();
-
-                            mothers = mothers.Where(x => x.Mobile.IsValidMobile()).ToList();
-                            if (mothers.Any())
-                                totalCount += await SendNotificationsAsync(template.Id, template.TemplateText, mothers, stoppingToken);
+                                });
+                            }
                         }
+                        if (persons.Any())
+                            totalCount += await SendNotificationsAsync(template.Id, template.TemplateText, persons, stoppingToken);
                     }
                 }
 

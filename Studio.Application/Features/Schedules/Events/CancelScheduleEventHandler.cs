@@ -1,6 +1,6 @@
-﻿using Studio.Application.Common.Interfaces;
+﻿using Studio.Application.Common.Abstractions;
+using Studio.Application.Common.Interfaces;
 using Studio.Domain.NotifyHelper;
-using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Schedules.Events;
 
@@ -58,26 +58,18 @@ internal class CancelScheduleEventHandler(
                     ct);
             }
 
-            if (scheduleCancelNotif.SendToMother && notification.MotherId.HasValue && notification.MotherMobile.IsValidMobile())
-            {
+            var recipients = ParentRecipientResolver.Resolve(
+                scheduleCancelNotif.SendToFather, scheduleCancelNotif.SendToMother,
+                new ParentRecipientResolver.Parent(notification.FatherId, notification.FatherMobile),
+                new ParentRecipientResolver.Parent(notification.MotherId, notification.MotherMobile));
+            foreach (var parent in recipients)
                 await SendSmsAsync(
-                    mobile: notification.MotherMobile,
-                    personId: notification.MotherId.Value,
+                    mobile: parent.Mobile,
+                    personId: parent.PersonId.Value,
                     scheduleId: notification.ScheduleId,
                     templateId: scheduleCancelNotif.Id,
                     text,
                     ct);
-            }
-            if (scheduleCancelNotif.SendToFather && notification.FatherId.HasValue && notification.FatherMobile.IsValidMobile())
-            {
-                await SendSmsAsync(
-                    mobile: notification.FatherMobile,
-                    personId: notification.FatherId.Value,
-                    scheduleId: notification.ScheduleId,
-                    templateId: scheduleCancelNotif.Id,
-                    text,
-                    ct);
-            }
         }
     }
     private async Task SendSmsAsync(

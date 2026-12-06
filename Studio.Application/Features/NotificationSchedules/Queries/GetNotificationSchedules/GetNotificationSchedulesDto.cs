@@ -6,4 +6,5 @@ public class GetNotificationSchedulesDto
     public string Title { get; set; }
     public string SendAtDate { get; set; }
     public string SendAtTime { get; set; }
+    public string CreationDate { get; set; }
 }

@@ -1,4 +1,5 @@
-﻿using Studio.Shared.Extentions;
+﻿using Studio.Application.Features.Schedules.Notifications;
+using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Families.Queries.GetFamilyNotification;
 
@@ -11,9 +12,26 @@ public class GetFamilyNotificationQueryHandler(
         CancellationToken ct)
     {
         var data = new GetFamilyNotificationDto();
-        var notifySetting = await uow.NotificationTemplates
-            .Where(x => x.Key == request.NotificationKey)
-            .SingleAsync(ct);
+        // Appointment messages come only from the photo topic's settings (ProjectTypeNotificationTemplate).
+        bool isActive;
+        string text;
+        if (request.ScheduleId is > 0 && ScheduleMessageCatalog.Find(request.NotificationKey) != null)
+        {
+            var setting = await uow.ResolveScheduleMessageAsync(request.NotificationKey, request.ScheduleId.Value, onlyActive: false, ct);
+            if (setting == null)
+                return Result<GetFamilyNotificationDto>.NotFound("نوبت یافت نشد!");
+            (isActive, text) = (setting.Active, setting.TemplateText);
+        }
+        else
+        {
+            var global = await uow.NotificationTemplates.AsNoTracking()
+                .Where(x => x.Key == request.NotificationKey)
+                .OrderBy(x => x.Priority).ThenBy(x => x.Id)
+                .FirstOrDefaultAsync(ct);
+            if (global == null)
+                return Result<GetFamilyNotificationDto>.NotFound("قالب پیامک یافت نشد!");
+            (isActive, text) = (global.Active, global.TemplateText);
+        }
 
         var family = await uow.Families
             .Where(x => x.Id == request.Id)
@@ -24,8 +42,8 @@ public class GetFamilyNotificationQueryHandler(
                 x.Title
             }).SingleAsync(ct);
 
-        data.IsNotificationActive = notifySetting.Active;
-        data.NotificationText = notifySetting.TemplateText;
+        data.IsNotificationActive = isActive;
+        data.NotificationText = text;
         if (family.FatherId.HasValue)
         {
             var father = await uow.Persons

@@ -2,15 +2,11 @@
 
 namespace Studio.Application.Features.Projects.Events;
 
-internal class FailedProjectEvent : IDomainEvent, INotification
+/// <summary>Raised after a project was marked "finished unsuccessfully" and committed.</summary>
+internal sealed class FailedProjectEvent : IDomainEvent, INotification
 {
-    public long ProjectId { get; set; }
-    public long? FailedReasonId { get; set; }
-    public string FamilyTitle { get; set; }
-    public DateTime OccurredOn { get; private set; }
-
-    public FailedProjectEvent()
-    {
-        OccurredOn = DateTime.Now;
-    }
+    public long ProjectId { get; init; }
+    public long? FailedReasonId { get; init; }
+    public string FamilyTitle { get; init; }
+    public DateTime OccurredOn { get; } = DateTime.Now;
 }

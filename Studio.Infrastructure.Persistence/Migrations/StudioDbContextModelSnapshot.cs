@@ -1716,8 +1716,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("SentAt")
                         .HasColumnType("datetime2(0)");
 
-                    b.Property<long>("TemplateId")
+                    b.Property<long?>("TemplateId")
                         .HasColumnType("bigint");
+
+                    b.Property<string>("TemplateKey")
+                        .HasMaxLength(31)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(31)");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
@@ -1730,7 +1735,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TemplateId");
 
-                    b.HasIndex("TenantId", "OperationId", "EntityName", "EntityId", "TemplateId")
+                    b.HasIndex("TenantId", "OperationId", "EntityName", "EntityId", "TemplateId", "TemplateKey")
                         .IsUnique()
                         .HasFilter("[OperationId] IS NOT NULL");
 
@@ -5522,8 +5527,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasOne("Studio.Domain.Entities.NotificationTemplate", "Template")
                         .WithMany()
                         .HasForeignKey("TemplateId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("CanceledBy");
 
