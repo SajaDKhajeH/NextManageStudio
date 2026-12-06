@@ -3,6 +3,7 @@ using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Features.Notification.Commands.CreateNotification;
 using Studio.Application.Features.Notification.Commands.CreatePaymentNotification;
+using Studio.Application.Features.Notification.Commands.DeleteNotification;
 using Studio.Application.Features.Notification.Commands.RetrySendNotification;
 using Studio.Application.Features.Notification.Queries.GetNotifications;
 using Studio.Shared.Dtos;
@@ -23,6 +24,10 @@ public class NotificationController : BaseController
     [HttpPost]
     public async Task<ActionResult<Result<List<Result>>>> RetrySend(RetrySendNotificationCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
+
+    [HttpDelete]
+    public async Task<ActionResult<Result>> Delete([FromQuery] long id, CancellationToken ct)
+        => await Mediator.Send(new DeleteNotificationCommand(id), ct);
 
     [HttpGet]
     public async Task<ActionResult<PaginatedResultDto<GetNotificationsDto>>> GetNotifications(
