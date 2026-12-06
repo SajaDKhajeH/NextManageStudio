@@ -744,7 +744,7 @@ public sealed class MinutelySmsSenderWorker(
         n.CancelDesc = desc;
         await _uow.SaveChangesAsync(ct);
     }
-
+    static bool randomSuccess = false;
     private async Task<int> SendNotificationsAsync(
         long? templateId,
         string text,
@@ -800,14 +800,24 @@ public sealed class MinutelySmsSenderWorker(
 
             var sendSMSRes = new Result<SendSmsResult>
             {
-                Success = true,
-                Data = new SendSmsResult
-                {
-                    Cost = 1100,
-                    MessageId = Guid.NewGuid().ToString("N")
-                }
+                Success = false,
+                ErrorType = ErrorType.Failure,
+                Message = "random error"
             };
-            //var sendSMSRes = await _sms.SendSmsAsync(person.TenantId, person.Mobile, rendered, ct);
+            if (randomSuccess)
+            {
+                sendSMSRes = new Result<SendSmsResult>
+                {
+                    Success = true,
+                    Data = new SendSmsResult
+                    {
+                        Cost = 1100,
+                        MessageId = Guid.NewGuid().ToString("N")
+                    }
+                };
+            }
+
+            randomSuccess = !randomSuccess;
             if (sendSMSRes.Success)
             {
                 var data = sendSMSRes.Data;
