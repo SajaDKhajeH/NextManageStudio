@@ -1,5 +1,8 @@
 using Studio.Application.Features.Settings.StudioSettings;
+using Studio.Domain.Entities;
+using Studio.Domain.Enums;
 using Studio.Shared.Constants;
+using Studio.UnitTests.Schedules;
 
 namespace Studio.UnitTests.Validation;
 
@@ -74,6 +77,80 @@ public class StudioSettingsTests
         Assert.Equal(0, s.Appointment.DefaultDurationMinutes);
         Assert.Equal("inPerson", s.Financial.DefaultPaymentTab);
         Assert.Null(s.Financial.DepositWhenNoDebtAmount);
+    }
+
+    [Fact]
+    public void Unset_payment_profiles_follow_the_shared_tab_and_preselect_nothing()
+    {
+        var raw = new Dictionary<string, string>
+        {
+            [SettingKeys.DefaultPaymentTab] = "online",
+            [SettingKeys.DebtDefaultPayTypeId] = "abc",
+            [SettingKeys.DebtDefaultCashBankId] = "-4"
+        };
+        var s = StudioSettingsStore.Map(raw);
+
+        foreach (var profile in new[] { s.Financial.DepositPaymentDefaults, s.Financial.DebtPaymentDefaults })
+        {
+            Assert.Equal("online", profile.DefaultPaymentTab);
+            Assert.Null(profile.PayTypeId);
+            Assert.Null(profile.CashBankId);
+        }
+    }
+
+    [Fact]
+    public void Payment_profiles_are_independent_and_reach_the_modal_defaults()
+    {
+        var raw = new Dictionary<string, string>
+        {
+            [SettingKeys.DepositDefaultPaymentTab] = "online",
+            [SettingKeys.DepositDefaultPayTypeId] = "11",
+            [SettingKeys.DebtDefaultCashBankId] = "22"
+        };
+        var d = StudioSettingsStore.FormDefaults(raw);
+
+        Assert.Equal("online", d.DepositPaymentDefaults.DefaultPaymentTab);
+        Assert.Equal(11, d.DepositPaymentDefaults.PayTypeId);
+        Assert.Null(d.DepositPaymentDefaults.CashBankId);
+        Assert.Equal("inPerson", d.DebtPaymentDefaults.DefaultPaymentTab);
+        Assert.Null(d.DebtPaymentDefaults.PayTypeId);
+        Assert.Equal(22, d.DebtPaymentDefaults.CashBankId);
+        Assert.NotEqual(StudioSettingsStore.Version(raw), StudioSettingsStore.Version(new Dictionary<string, string>()));
+    }
+
+    [Theory]
+    [InlineData("cash", 1L)]
+    [InlineData(null, 1L)]
+    [InlineData("online", 0L)]
+    [InlineData("online", -1L)]
+    public void An_invalid_payment_profile_is_rejected(string tab, long payTypeId)
+    {
+        var s = Valid();
+        s.Financial.DebtPaymentDefaults = new PaymentDefaultsDto { DefaultPaymentTab = tab, PayTypeId = payTypeId };
+
+        Assert.False(new SaveStudioSettingsCommandValidator().Validate(new SaveStudioSettingsCommand(s, "v")).IsValid);
+    }
+
+    [Theory]
+    [InlineData(5L, true)]   // active pay type
+    [InlineData(6L, false)]  // inactive
+    [InlineData(7L, false)]  // wrong category (cash/bank)
+    [InlineData(8L, true)]   // inactive but already stored: must not block saving other settings
+    public async Task Only_a_newly_picked_payment_item_must_be_active_and_of_its_category(long payTypeId, bool expected)
+    {
+        var (uow, _) = ScheduleNotificationDoubles.Create();
+        foreach (var (id, category, active) in new[]
+        {
+            (5L, Categories.PayType, true), (6L, Categories.PayType, false),
+            (7L, Categories.FundAndBank, true), (8L, Categories.PayType, false)
+        })
+            uow.Items.Add(new Item { Id = id, TenantId = 1, CategoryId = (short)category, Title = "x", Active = active });
+        await uow.SaveChangesAsync(default);
+        var raw = new Dictionary<string, string> { [SettingKeys.DebtDefaultPayTypeId] = "8" };
+        var s = Valid();
+        s.Financial.DebtPaymentDefaults = new PaymentDefaultsDto { DefaultPaymentTab = "online", PayTypeId = payTypeId };
+
+        Assert.Equal(expected, await StudioSettingsStore.NewPaymentItemsAreValidAsync(uow, 1, raw, s, default));
     }
 
     [Fact]

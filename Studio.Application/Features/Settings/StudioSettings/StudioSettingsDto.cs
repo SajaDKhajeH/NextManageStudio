@@ -19,6 +19,19 @@ public class FinancialSettingsDto
     public decimal InvoiceTaxRatePercent { get; set; }
     /// <summary><c>online</c> | <c>inPerson</c>.</summary>
     public string DefaultPaymentTab { get; set; }
+    /// <summary>Payment modal opened for a schedule deposit. <c>null</c> on save = leave unchanged.</summary>
+    public PaymentDefaultsDto DepositPaymentDefaults { get; set; }
+    /// <summary>Payment modal opened for a debt / invoice. <c>null</c> on save = leave unchanged.</summary>
+    public PaymentDefaultsDto DebtPaymentDefaults { get; set; }
+}
+
+/// <summary>What one kind of payment modal preselects. The ids are <c>Item</c> ids; <c>null</c> = choose manually.</summary>
+public class PaymentDefaultsDto
+{
+    /// <summary><c>online</c> | <c>inPerson</c>.</summary>
+    public string DefaultPaymentTab { get; set; }
+    public long? PayTypeId { get; set; }
+    public long? CashBankId { get; set; }
 }
 
 public class AppointmentSettingsDto
@@ -46,6 +59,8 @@ public class FormDefaultsDto
 {
     public long? DepositWhenNoDebtAmount { get; set; }
     public string DefaultPaymentTab { get; set; }
+    public PaymentDefaultsDto DepositPaymentDefaults { get; set; }
+    public PaymentDefaultsDto DebtPaymentDefaults { get; set; }
     public int DefaultDurationMinutes { get; set; }
     public bool RequireDepositToBook { get; set; }
 }

@@ -34,6 +34,12 @@ public class SaveStudioSettingsCommandValidator : AbstractValidator<SaveStudioSe
                 RuleFor(x => x.Settings.Financial.DefaultPaymentTab)
                     .Must(t => t == StudioSettingsStore.PaymentTabOnline || t == StudioSettingsStore.PaymentTabInPerson)
                     .WithMessage("تب پیش‌فرض پرداخت معتبر نیست");
+                RuleFor(x => x.Settings.Financial.DepositPaymentDefaults)
+                    .Must(IsValidProfile)
+                    .WithMessage("پیش‌فرض پرداخت بیعانه معتبر نیست");
+                RuleFor(x => x.Settings.Financial.DebtPaymentDefaults)
+                    .Must(IsValidProfile)
+                    .WithMessage("پیش‌فرض پرداخت بدهی معتبر نیست");
             });
 
             When(x => x.Settings.Appointment != null, () =>
@@ -54,6 +60,12 @@ public class SaveStudioSettingsCommandValidator : AbstractValidator<SaveStudioSe
             });
         });
     }
+
+    private static bool IsValidProfile(PaymentDefaultsDto p)
+        => p == null
+           || p.DefaultPaymentTab is StudioSettingsStore.PaymentTabOnline or StudioSettingsStore.PaymentTabInPerson
+           && p.PayTypeId is null or > 0
+           && p.CashBankId is null or > 0;
 }
 
 public class SaveStudioSettingsCommandHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService)
@@ -76,6 +88,8 @@ public class SaveStudioSettingsCommandHandler(IStudioUnitOfWork uow, ICurrentTen
                 conflict = true;
                 return Result.Ok();
             }
+            if (!await StudioSettingsStore.NewPaymentItemsAreValidAsync(uow, tenantId, current, request.Settings, tct))
+                return Result.Invalid("طریقه پرداخت یا صندوق / بانک انتخاب‌شده معتبر یا فعال نیست؛ صفحه را مجدداً بارگذاری کنید");
             await StudioSettingsStore.ApplyAsync(uow, tenantId, request.Settings, tct);
             return await uow.SaveChangesAsync(tct);
         }, ct);
