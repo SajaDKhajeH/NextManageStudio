@@ -91,7 +91,8 @@ public sealed class ProjectNotifications(IStudioUnitOfWork uow) : IProjectNotifi
             DateTime? due = null;
             if (template != null && time != null && ProjectTeamSnapshot.Roster([time]).Count > 0
                 && TryEventDate(time.Date, out var eventDate) && eventDate >= today)
-                due = eventDate.AddDays(-template.SendDaysToEvent);
+                // Keep the project time's clock time (not just its date) so the queue row shows date + time.
+                due = EventTime(eventDate, time.Time).AddDays(-template.SendDaysToEvent);
 
             if (due == null)
             {
@@ -164,6 +165,10 @@ public sealed class ProjectNotifications(IStudioUnitOfWork uow) : IProjectNotifi
         foreach (var row in rows)
             row.SetCancel(SeedConstants.AdminId);
     }
+
+    /// <summary>Event date plus its clock time; a time outside 00:00–24:00 or a missing one leaves midnight.</summary>
+    private static DateTime EventTime(DateTime eventDate, TimeSpan? time)
+        => time is { } t && t >= TimeSpan.Zero && t < TimeSpan.FromDays(1) ? eventDate.Add(t) : eventDate;
 
     private static bool TryEventDate(string shamsiDate, out DateTime date)
     {
