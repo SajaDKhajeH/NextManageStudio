@@ -17,7 +17,7 @@ public record ManagedReleaseNotesDto(List<ManagedReleaseDto> Releases, int Total
 public record ManagedReleaseDto(string Date, List<ManagedItemDto> Items);
 
 public record ManagedItemDto(int Id, ReleaseNoteCategory Category, string Area, string Title, string Description,
-    ReleaseNoteStatus Status, int SortOrder, string SourceCommits);
+    ReleaseNoteStatus Status, int SortOrder);
 
 public class GetManagedReleaseNotesQueryValidator : AbstractValidator<GetManagedReleaseNotesQuery>
 {
@@ -48,7 +48,7 @@ public class GetManagedReleaseNotesQueryHandler(IStudioUnitOfWork uow)
             .Select(x => new
             {
                 x.ReleaseNote.ReleaseDate,
-                Item = new ManagedItemDto(x.Id, x.Category, x.Area, x.Title, x.Description, x.Status, x.SortOrder, x.SourceCommits)
+                Item = new ManagedItemDto(x.Id, x.Category, x.Area, x.Title, x.Description, x.Status, x.SortOrder)
             })
             .ToListAsync(ct);
 

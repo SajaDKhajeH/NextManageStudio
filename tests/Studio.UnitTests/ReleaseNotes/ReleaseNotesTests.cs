@@ -1,8 +1,5 @@
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Studio.Api.Filter;
 using Studio.Application.Common;
-using Studio.Application.Features.ReleaseNotes.Commands.IngestReleaseNotes;
+using Studio.Application.Features.ReleaseNotes.Commands.CreateReleaseNoteItem;
 using Studio.Application.Features.ReleaseNotes.Commands.SetReleaseNoteStatus;
 using Studio.Application.Features.ReleaseNotes.Queries.GetPublishedReleaseNotes;
 using Studio.Domain.Entities.ReleaseNotes;
@@ -14,8 +11,6 @@ namespace Studio.UnitTests.ReleaseNotes;
 
 public class ReleaseNotesTests
 {
-    private static readonly string ShaA = new('a', 40), ShaB = new('b', 40), ShaC = new('c', 40);
-
     private sealed class Clock(DateTimeOffset now) : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = now;
@@ -24,15 +19,12 @@ public class ReleaseNotesTests
 
     private static DateTimeOffset Utc(int day, int hour, int minute = 0) => new(2026, 12, day, hour, minute, 0, TimeSpan.Zero);
 
-    private static IngestReleaseNotesCommand Batch(string toSha, string repo = "backend", string title = "امکان جدید", bool visible = true)
-        => new(repo, "", toSha, "rules", [new IngestCommitDto(toSha, "feat: something", "")],
-            [new IngestItemDto(ReleaseNoteCategory.Feature, "عمومی", title, null!, [toSha], visible)]);
-
-    private static async Task<int> Ingest(IStudioUnitOfWork uow, TimeProvider clock, IngestReleaseNotesCommand command)
+    private static async Task Create(IStudioUnitOfWork uow, TimeProvider clock, string title = "امکان جدید", bool publish = false)
     {
-        var result = await new IngestReleaseNotesCommandHandler(uow, clock).Handle(command, default);
+        var result = await new CreateReleaseNoteItemCommandHandler(uow, clock,
+                new ScheduleNotificationDoubles.User(), new ScheduleNotificationDoubles.Tenant())
+            .Handle(new CreateReleaseNoteItemCommand(ReleaseNoteCategory.Feature, " عمومی ", title, " ", publish), default);
         Assert.True(result.Success);
-        return result.Data;
     }
 
     [Theory]
@@ -42,54 +34,27 @@ public class ReleaseNotesTests
     {
         var (uow, _) = ScheduleNotificationDoubles.Create();
 
-        await Ingest(uow, new Clock(Utc(7, hour, minute)), Batch(ShaA));
+        await Create(uow, new Clock(Utc(7, hour, minute)));
 
         Assert.Equal(new DateTime(2026, 12, expectedDay), Assert.Single(uow.ReleaseNotes).ReleaseDate);
     }
 
     [Fact]
-    public async Task Rerunning_the_same_range_adds_nothing()
-    {
-        var (uow, _) = ScheduleNotificationDoubles.Create();
-        var clock = new Clock(Utc(7, 8));
-
-        Assert.Equal(1, await Ingest(uow, clock, Batch(ShaA)));
-        Assert.Equal(0, await Ingest(uow, clock, Batch(ShaA)));
-
-        Assert.Single(uow.ReleaseNoteBatches);
-        Assert.Single(uow.ReleaseNoteItems);
-    }
-
-    [Fact]
-    public async Task Both_repositories_share_the_day_under_one_lock_and_published_items_are_left_alone()
+    public async Task Items_of_one_day_share_it_in_order_under_a_lock()
     {
         var (uow, state) = ScheduleNotificationDoubles.Create();
         var clock = new Clock(Utc(7, 8));
-        await Ingest(uow, clock, Batch(ShaA));
-        var first = Assert.Single(uow.ReleaseNoteItems);
-        first.SetStatus(ReleaseNoteStatus.Published, clock.Now.UtcDateTime);
 
-        await Ingest(uow, clock, Batch(ShaB, "frontend", "بهبود صفحه"));
+        await Create(uow, clock, publish: true);
+        await Create(uow, clock, "بهبود صفحه");
 
         Assert.Single(uow.ReleaseNotes);
-        Assert.Equal(2, uow.ReleaseNoteItems.Count());
-        Assert.Equal(ReleaseNoteStatus.Published, first.Status);
-        Assert.Equal("امکان جدید", first.Title);
-        Assert.Equal(ReleaseNoteStatus.Draft, uow.ReleaseNoteItems.Last().Status);
-        Assert.Contains("frontend bbbbbbb feat: something", uow.ReleaseNoteItems.Last().SourceCommits);
-        Assert.All(state.Locks, x => Assert.Equal("release-notes", x));
-        Assert.Equal(2, state.Locks.Count);
-    }
-
-    [Fact]
-    public async Task An_empty_batch_only_moves_the_watermark()
-    {
-        var (uow, _) = ScheduleNotificationDoubles.Create();
-
-        await Ingest(uow, new Clock(Utc(7, 8)), new IngestReleaseNotesCommand("backend", "", ShaA, "rules", [], []));
-
-        Assert.Single(uow.ReleaseNoteBatches);
-        Assert.Empty(uow.ReleaseNotes);
+        var items = uow.ReleaseNoteItems.ToList();
+        Assert.Equal([1, 2], items.Select(x => x.SortOrder));
+        Assert.Equal((ReleaseNoteStatus.Published, clock.Now.UtcDateTime), (items[0].Status, items[0].PublishedAtUtc!.Value));
+        Assert.Equal((ReleaseNoteStatus.Draft, (DateTime?)null), (items[1].Status, items[1].PublishedAtUtc));
+        Assert.Equal(("عمومی", (string?)null), (items[0].Area, items[0].Description));
+        Assert.Equal(["release-notes", "release-notes"], state.Locks);
     }
 
     [Fact]
@@ -97,13 +62,11 @@ public class ReleaseNotesTests
     {
         var (uow, _) = ScheduleNotificationDoubles.Create();
         var clock = new Clock(Utc(7, 8));
-        await Ingest(uow, clock, Batch(ShaA, title: "منتشرشده"));
-        await Ingest(uow, clock, Batch(ShaB, title: "پیش‌نویس"));
-        await Ingest(uow, clock, Batch(ShaC, title: "داخلی", visible: false));
+        await Create(uow, clock, "منتشرشده");
+        await Create(uow, clock, "پیش‌نویس");
         var items = uow.ReleaseNoteItems.ToList();
         for (var i = 0; i < items.Count; i++)
             items[i].Id = i + 1;
-        Assert.Equal(ReleaseNoteStatus.Hidden, items[2].Status);
 
         var published = await new SetReleaseNoteStatusCommandHandler(uow, clock,
                 new ScheduleNotificationDoubles.User(), new ScheduleNotificationDoubles.Tenant())
@@ -117,20 +80,12 @@ public class ReleaseNotesTests
         Assert.Equal(clock.Now.UtcDateTime, result.Data.LatestPublishedAtUtc);
     }
 
-    [Theory]
-    [InlineData("0123456789abcdef0123456789abcdef", "0123456789abcdef0123456789abcdef", true)]
-    [InlineData("0123456789abcdef0123456789abcdef", "0123456789abcdef0123456789abcdeX", false)]
-    [InlineData("0123456789abcdef0123456789abcdef", "", false)]
-    [InlineData("", "", false)] // not configured: everything is refused
-    public void Ci_key_must_match_a_configured_secret(string configured, string provided, bool allowed)
-        => Assert.Equal(allowed, ReleaseNotesCiKeyAttribute.Matches(configured, provided));
-
     [Fact]
     public void Release_notes_are_not_tenant_scoped()
     {
         using var context = TestStudioDbContext.Create(requestTenant: 7);
 
-        foreach (var type in new[] { typeof(ReleaseNote), typeof(ReleaseNoteItem), typeof(ReleaseNoteBatch) })
+        foreach (var type in new[] { typeof(ReleaseNote), typeof(ReleaseNoteItem) })
             Assert.Null(context.Model.FindEntityType(type)!.GetQueryFilter());
     }
 }

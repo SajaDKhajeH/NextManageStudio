@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Studio.Api;
 using Studio.Api.Authorization;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
@@ -39,6 +41,19 @@ public class PlatformAccessTests
     [Fact]
     public void Role_name_is_the_same_in_token_and_policy()
         => Assert.Equal(AuthRolesConstants.SystemAdmin, PlatformOptions.RoleName);
+
+    [Fact]
+    public void Platform_accounts_are_read_from_configuration_by_the_real_registrations()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Platform:Admins:0:UserName"] = "owner" })
+            .Build();
+        var services = new ServiceCollection().AddSingleton<IConfiguration>(configuration);
+        services.RegisterApiServices();
+        using var provider = services.BuildServiceProvider();
+
+        Assert.NotNull(provider.GetRequiredService<IOptionsMonitor<PlatformOptions>>().CurrentValue.Find("owner"));
+    }
 
     private sealed class Hasher : IPasswordHasher
     {

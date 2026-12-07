@@ -3629,53 +3629,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("ReleaseNote", "base");
                 });
 
-            modelBuilder.Entity("Studio.Domain.Entities.ReleaseNotes.ReleaseNoteBatch", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("CommitsJson")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("datetime2(0)");
-
-                    b.Property<string>("FromSha")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(40)");
-
-                    b.Property<string>("Generator")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(30)");
-
-                    b.Property<string>("Repo")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<string>("ToSha")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(40)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Repo", "ToSha", "FromSha")
-                        .IsUnique();
-
-                    b.ToTable("ReleaseNoteBatch", "base");
-                });
-
             modelBuilder.Entity("Studio.Domain.Entities.ReleaseNotes.ReleaseNoteItem", b =>
                 {
                     b.Property<int>("Id")
@@ -3713,10 +3666,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
-
-                    b.Property<string>("SourceCommits")
-                        .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)");
 
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
