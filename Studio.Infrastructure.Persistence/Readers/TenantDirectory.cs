@@ -61,6 +61,14 @@ internal sealed class TenantDirectory(
         return hosts;
     }
 
+    public void Evict(string apiKey, params string[] domainNames)
+    {
+        cache.Remove(OriginHostsCacheKey);
+        cache.Remove($"tenant:key:{apiKey}");
+        foreach (var host in domainNames.Select(OriginHost.Normalize).OfType<string>())
+            cache.Remove($"tenant:domain:{host}");
+    }
+
     private async Task<TenantContext?> FindCachedAsync(string cacheKey, string sql, string identifier, CancellationToken cancellationToken)
     {
         if (cache.TryGetValue(cacheKey, out TenantContext? cached))

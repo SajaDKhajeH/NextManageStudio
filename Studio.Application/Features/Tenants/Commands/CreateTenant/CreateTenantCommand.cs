@@ -5,5 +5,10 @@ public record CreateTenantCommand(
     string Mobile,
     string DomainName,
     string BusinessName,
-    string WebsiteUrl
+    string WebsiteUrl,
+    string Tel = null,
+    string Address = null,
+    string PostalCode = null,
+    string State = null,
+    string City = null
     ) : IRequest<Result<CreateTenantResultDto>>;

@@ -59,6 +59,13 @@ public class LoginAuditIntegrationTests
         }
     }
 
+    private sealed class NoPlatformAccounts : Microsoft.Extensions.Options.IOptionsMonitor<Studio.Application.Features.Authentication.PlatformOptions>
+    {
+        public Studio.Application.Features.Authentication.PlatformOptions CurrentValue { get; } = new();
+        public Studio.Application.Features.Authentication.PlatformOptions Get(string name) => CurrentValue;
+        public IDisposable OnChange(Action<Studio.Application.Features.Authentication.PlatformOptions, string> listener) => null;
+    }
+
     private sealed class FakeTokens : ITokenIssuer
     {
         public string IssueToken(LoginUserDto user, LoginUserRoleDto role) => "token-for-" + user.UserName;
@@ -206,7 +213,7 @@ public class LoginAuditIntegrationTests
             uow.UseTenant(tenantId);
             tenant.TenantId = tenantId; // the audit writer's own scope resolves the same request tenant
 
-            var login = new AuthenticationQueryHandler(uow, hasher, new FakeTokens(), audit, NullLogger<AuthenticationQueryHandler>.Instance);
+            var login = new AuthenticationQueryHandler(uow, hasher, new FakeTokens(), audit, NullLogger<AuthenticationQueryHandler>.Instance, new NoPlatformAccounts());
             var adminName = created.Data.AdminUserName;
 
             var ok = await login.Handle(new LoginQuery(adminName, created.Data.AdminPassword, ""), default);

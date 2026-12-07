@@ -1,18 +1,12 @@
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Studio.Api.Authorization;
 using Studio.Api.Filter;
-using Studio.Api.Options;
 using Studio.Application.Common;
 using Studio.Application.Features.ReleaseNotes.Commands.IngestReleaseNotes;
 using Studio.Application.Features.ReleaseNotes.Commands.SetReleaseNoteStatus;
 using Studio.Application.Features.ReleaseNotes.Queries.GetPublishedReleaseNotes;
 using Studio.Domain.Entities.ReleaseNotes;
 using Studio.Domain.Enums;
-using Studio.Shared.Constants;
 using Studio.UnitTests.Schedules;
 using Studio.UnitTests.Tenancy;
 
@@ -130,31 +124,6 @@ public class ReleaseNotesTests
     [InlineData("", "", false)] // not configured: everything is refused
     public void Ci_key_must_match_a_configured_secret(string configured, string provided, bool allowed)
         => Assert.Equal(allowed, ReleaseNotesCiKeyAttribute.Matches(configured, provided));
-
-    [Theory]
-    [InlineData("Admin", "1", "5", true)]
-    [InlineData("Admin", "2", "5", false)]       // same user id in another studio
-    [InlineData("Admin", "1", "6", false)]       // another admin of the listed studio
-    [InlineData("Secretary", "1", "5", false)]   // listed, but not an admin
-    public async Task Only_listed_studio_admins_may_publish(string role, string tenantId, string userId, bool allowed)
-    {
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddAuthorization(StudioPolicies.Configure);
-        services.AddSingleton<IAuthorizationHandler, PlatformAdminHandler>();
-        services.Configure<ReleaseNotesOptions>(o => o.PlatformAdmins.Add(new() { TenantId = 1, UserId = 5 }));
-        await using var provider = services.BuildServiceProvider();
-        var user = new ClaimsPrincipal(new ClaimsIdentity(
-        [
-            new Claim(ClaimTypes.Role, role),
-            new Claim(StudioClaimTypes.TenantId, tenantId),
-            new Claim(StudioClaimTypes.UserId, userId)
-        ], "test"));
-
-        var result = await provider.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, StudioPolicies.PlatformAdmin);
-
-        Assert.Equal(allowed, result.Succeeded);
-    }
 
     [Fact]
     public void Release_notes_are_not_tenant_scoped()

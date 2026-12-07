@@ -3,7 +3,6 @@
 public class TenantDto
 {
     public int Id { get; set; }
-    public string ApiKey { get; set; }
     public string FullName { get; set; }
     public string Mobile { get; set; }
     public string WebsiteUrl { get; set; }

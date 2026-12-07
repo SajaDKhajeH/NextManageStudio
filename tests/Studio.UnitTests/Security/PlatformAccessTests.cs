@@ -1,0 +1,139 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Studio.Api.Authorization;
+using Studio.Api.Constants.Authentication;
+using Studio.Application.Common;
+using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Authentication;
+using Studio.Application.Features.Authentication.Queries.Login;
+using Studio.Application.Features.Tenants.Commands.UpdateTenant;
+using Studio.Domain.Entities;
+using Studio.Shared.Constants;
+using Studio.Shared.Tenancy;
+using Studio.UnitTests.Schedules;
+
+namespace Studio.UnitTests.Security;
+
+public class PlatformAccessTests
+{
+    [Theory]
+    [InlineData("SystemAdmin", "-1", true, false)] // platform account: platform data only, no studio data
+    [InlineData("Admin", "7", false, true)]        // studio admin: no platform access
+    public async Task Platform_accounts_and_studio_staff_do_not_overlap(string role, string userRoleId, bool platform, bool staff)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAuthorization(StudioPolicies.Configure);
+        await using var provider = services.BuildServiceProvider();
+        var authorization = provider.GetRequiredService<IAuthorizationService>();
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.Role, role), new Claim(StudioClaimTypes.UserRoleId, userRoleId)], "test"));
+
+        Assert.Equal(platform, (await authorization.AuthorizeAsync(user, StudioPolicies.PlatformAdmin)).Succeeded);
+        Assert.Equal(staff, (await authorization.AuthorizeAsync(user, StudioPolicies.Staff)).Succeeded);
+    }
+
+    [Fact]
+    public void Role_name_is_the_same_in_token_and_policy()
+        => Assert.Equal(AuthRolesConstants.SystemAdmin, PlatformOptions.RoleName);
+
+    private sealed class Hasher : IPasswordHasher
+    {
+        public string Hash(string password) => "hash:" + password;
+
+        public PasswordVerificationOutcome Verify(string storedHash, string providedPassword)
+            => storedHash == Hash(providedPassword) ? PasswordVerificationOutcome.Success
+                : storedHash == providedPassword ? PasswordVerificationOutcome.SuccessRehashNeeded
+                : PasswordVerificationOutcome.Failed;
+    }
+
+    private sealed class Tokens : ITokenIssuer
+    {
+        public string IssueToken(LoginUserDto user, LoginUserRoleDto role) => $"{user.UserName}:{role.Name}";
+    }
+
+    private sealed class Monitor(PlatformOptions value) : IOptionsMonitor<PlatformOptions>
+    {
+        public PlatformOptions CurrentValue => value;
+        public PlatformOptions Get(string? name) => value;
+        public IDisposable? OnChange(Action<PlatformOptions, string?> listener) => null;
+    }
+
+    [Theory]
+    [InlineData("hash:secret", "secret", true)]
+    [InlineData("hash:secret", "wrong", false)]
+    [InlineData("secret", "secret", false)] // a clear-text password in configuration is never accepted
+    public async Task Platform_login_needs_the_hashed_password_and_touches_no_studio_data(
+        string configured, string provided, bool allowed)
+    {
+        var options = new PlatformOptions { Admins = { new() { UserName = "owner", PasswordHash = configured } } };
+        // No unit of work or login audit: a platform login must not read or write the studio's database.
+        var handler = new AuthenticationQueryHandler(null!, new Hasher(), new Tokens(), null!,
+            NullLogger<AuthenticationQueryHandler>.Instance, new Monitor(options));
+
+        var result = await handler.Handle(new LoginQuery("OWNER", provided, ""), default);
+
+        Assert.Equal(allowed, result.Success);
+        if (allowed)
+            Assert.Equal("owner:SystemAdmin", result.Data.Token);
+    }
+
+    private sealed class CurrentTenant(int id) : ICurrentTenantService
+    {
+        TenantContext ICurrentTenantService.CurrentTenant => new() { TenantId = id };
+    }
+
+    private sealed class Directory : ITenantDirectory
+    {
+        public List<string> Evicted { get; } = [];
+        public Task<TenantContext?> FindActiveByApiKeyAsync(string apiKey, CancellationToken ct) => throw new NotSupportedException();
+        public Task<TenantContext?> FindActiveByDomainAsync(string domain, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlySet<string>> GetActiveOriginHostsAsync(CancellationToken ct) => throw new NotSupportedException();
+        public void Evict(string apiKey, params string[] domainNames) => Evicted.AddRange(domainNames);
+    }
+
+    private static Tenant Row(int id, string domain) => new()
+    {
+        Id = id, DomainName = domain, ApiKey = "key" + id, FullName = "f", BusinessName = "b", Mobile = "09120000000",
+        WebsiteUrl = "", Active = true
+    };
+
+    private static UpdateTenantCommand Edit(int id, string domain, bool active = true)
+        => new(id, "نام", "09121111111", domain, "آتلیه", null!, "021", "تهران", null!, null!, null!, active);
+
+    private static async Task<(Result<int> Result, Tenant Tenant, Directory Directory)> Update(UpdateTenantCommand command)
+    {
+        var (uow, _) = ScheduleNotificationDoubles.Create();
+        uow.Tenants.Add(Row(1, "own.test"));
+        uow.Tenants.Add(Row(2, "two.test"));
+        var directory = new Directory();
+        var result = await new UpdateTenantCommandHandler(uow, new CurrentTenant(1), directory).Handle(command, default);
+        return (result, uow.Tenants.FirstOrDefault(x => x.Id == command.Id)!, directory);
+    }
+
+    [Fact]
+    public async Task Editing_a_tenant_saves_the_profile_and_drops_its_cached_lookups()
+    {
+        var (result, tenant, directory) = await Update(Edit(2, "new.test", active: false));
+
+        Assert.True(result.Success);
+        Assert.Equal(("new.test", false, "", "key2"), (tenant.DomainName, tenant.Active, tenant.WebsiteUrl, tenant.ApiKey));
+        Assert.Equal(["two.test", "new.test"], directory.Evicted);
+    }
+
+    [Theory]
+    [InlineData(2, "https://www.OWN.test", true, ErrorType.Conflict)] // another tenant's domain, written differently
+    [InlineData(1, "own.test", false, ErrorType.Validation)]           // deactivating the tenant we came through
+    [InlineData(1, "moved.test", true, ErrorType.Validation)]          // moving it
+    [InlineData(9, "nine.test", true, ErrorType.NotFound)]
+    public async Task Edits_that_would_break_access_are_refused(int id, string domain, bool active, ErrorType expected)
+    {
+        var (result, _, directory) = await Update(Edit(id, domain, active));
+
+        Assert.Equal(expected, result.ErrorType);
+        Assert.Empty(directory.Evicted);
+    }
+}

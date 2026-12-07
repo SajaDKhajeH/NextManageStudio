@@ -11,6 +11,8 @@ public class TenantCorsPolicyProviderTests
 {
     private sealed class FakeDirectory(params string[] hosts) : ITenantDirectory
     {
+        public void Evict(string apiKey, params string[] domainNames) { }
+
         public int OriginLookups { get; private set; }
         public Task<TenantContext?> FindActiveByApiKeyAsync(string apiKey, CancellationToken ct) => Task.FromResult<TenantContext?>(null);
         public Task<TenantContext?> FindActiveByDomainAsync(string domain, CancellationToken ct) => Task.FromResult<TenantContext?>(null);

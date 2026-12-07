@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
 using Studio.Domain.Enums;
@@ -11,13 +12,17 @@ public class AuthenticationQueryHandler(
     IPasswordHasher passwordHasher,
     ITokenIssuer tokenIssuer,
     ILoginAuditLogger auditLogger,
-    ILogger<AuthenticationQueryHandler> logger)
+    ILogger<AuthenticationQueryHandler> logger,
+    IOptionsMonitor<PlatformOptions> platform)
     : IRequestHandler<LoginQuery, Result<LoginUserDto>>
 {
     private const string InvalidCredentials = "نام کاربری یا کلمه عبور اشتباه است!";
 
     public async Task<Result<LoginUserDto>> Handle(LoginQuery request, CancellationToken cancellationToken)
     {
+        if (platform.CurrentValue.Find(request.Username) is { } account)
+            return PlatformLogin(account, request.Password);
+
         var selectedRole = (byte)Domain.Enums.Roles.Unknown;
         if (!string.IsNullOrEmpty(request.SelectedRole))
         {
@@ -91,6 +96,36 @@ public class AuthenticationQueryHandler(
         return await Audit(Result<LoginUserDto>.Ok(loginUser),
             issued ? LoginOutcomes.Succeeded : LoginOutcomes.RoleSelectionRequired,
             request, user.Id, issued ? ToRole(loginUser.Roles[0].Id) : requestedRole, cancellationToken);
+    }
+
+    /// <summary>
+    /// Platform accounts are logged to the server log only: the studio whose domain was used must not see them in its
+    /// own login audit.
+    /// </summary>
+    private Result<LoginUserDto> PlatformLogin(PlatformOptions.Account account, string password)
+    {
+        // Only a current hash is accepted (not the legacy plaintext fallback of studio users).
+        if (passwordHasher.Verify(account.PasswordHash, password) != PasswordVerificationOutcome.Success)
+        {
+            logger.LogWarning("Failed platform login for {UserName}.", account.UserName);
+            return Result<LoginUserDto>.Unauthorized(InvalidCredentials);
+        }
+
+        var role = new LoginUserRoleDto
+        {
+            Name = PlatformOptions.RoleName,
+            Title = "مدیر سامانه",
+            UserRoleId = PlatformOptions.UserRoleId
+        };
+        var user = new LoginUserDto
+        {
+            UserName = account.UserName,
+            FullName = account.FullName ?? account.UserName,
+            Roles = [role]
+        };
+        user.Token = tokenIssuer.IssueToken(user, role);
+        logger.LogInformation("Platform login: {UserName}.", account.UserName);
+        return Result<LoginUserDto>.Ok(user);
     }
 
     /// <summary>Records the attempt (never throws) and passes the result through unchanged.</summary>

@@ -60,7 +60,8 @@ public static class ConfigureServices
             .Validate(o => o.CiKey.Length == 0 || o.CiKey.Length >= ReleaseNotesOptions.MinCiKeyLength,
                 $"{ReleaseNotesOptions.SectionName}:{nameof(ReleaseNotesOptions.CiKey)} must be at least {ReleaseNotesOptions.MinCiKeyLength} characters.")
             .ValidateOnStart();
-        services.AddSingleton<IAuthorizationHandler, PlatformAdminHandler>();
+        services.AddOptions<Studio.Application.Features.Authentication.PlatformOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.PlatformOptions.SectionName);
     }
 
     private static void AddResultHttpMapping(IServiceCollection services)

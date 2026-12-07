@@ -35,10 +35,6 @@ public class ReleaseNoteController : BaseController
         => await Mediator.Send(query, ct);
 
     /// <summary>Lets the page decide whether to show the editor link (UX only; the editor actions enforce the policy).</summary>
-    [HttpGet]
-    public async Task<ActionResult<Result<bool>>> CanManage([FromServices] IAuthorizationService authorization)
-        => Result<bool>.Ok((await authorization.AuthorizeAsync(User, StudioPolicies.PlatformAdmin)).Succeeded);
-
     [HttpGet, Authorize(Policy = StudioPolicies.PlatformAdmin)]
     public async Task<ActionResult<Result<ManagedReleaseNotesDto>>> Manage([FromQuery] GetManagedReleaseNotesQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
