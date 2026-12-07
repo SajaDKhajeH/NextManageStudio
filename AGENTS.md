@@ -91,7 +91,7 @@ Only `Studio.Api` (composition root: `Program.cs`, `ConfigureServices.cs`) may k
 | Appointment SMS | `Application/Features/Schedules/Notifications/*` (`IScheduleNotifications`, `ScheduleNotificationPlan`, `ScheduleNotificationDelivery`, `ScheduleMessageCatalog`) | Stage `NotificationSchedule` rows inside the command's transaction; never send from handlers/events. Messages are identified by `NotificationSchedule.TemplateKey` and configured **only** per `Schedule.PhotoTopicId` in `ProjectTypeNotificationTemplate` (defaults in `ScheduleMessageCatalog`) — never read the global `NotificationTemplate` for them |
 | Project staff SMS | `Application/Features/Projects/Notifications/*` (`IProjectNotifications`) | Same staging pattern; only `FailedProjectEvent` stays a post-commit event |
 
-Open gaps: MAJ-01 (focused repositories instead of `DbSet` exposure), transactional outbox (MAJ-02 full), `Nullable` disabled in Domain/Application, `SystemAdmin` provisioning (see tracker OPS-NEW-03).
+Open gaps: MAJ-01 (focused repositories instead of `DbSet` exposure), transactional outbox (MAJ-02 full), `Nullable` disabled in Domain/Application.
 
 ## Working Rules for Agents
 - Read only files related to the current tracker item; use `grep` to locate.

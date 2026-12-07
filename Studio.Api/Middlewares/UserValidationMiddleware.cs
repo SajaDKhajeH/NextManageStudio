@@ -1,4 +1,8 @@
-﻿using MediatR;
+﻿using Microsoft.Extensions.Options;
+using Studio.Application.Features.Authentication;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Authentication.Queries.ValidateSession;
@@ -34,6 +38,23 @@ public sealed class UserValidationMiddleware(RequestDelegate next, ILogger<UserV
             logger.LogWarning("Rejected token issued for tenant {TokenTenant} on a request resolved to tenant {RequestTenant}.",
                 tokenTenantClaim, requestTenantId);
             await WriteUnauthorizedAsync(context, problemDetailsService);
+            return;
+        }
+
+        // Platform accounts have no database row: the token is valid only while the account is still configured.
+        if (context.User.IsInRole(PlatformOptions.RoleName))
+        {
+            var userName = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                           ?? context.User.FindFirst(JwtRegisteredClaimNames.NameId)?.Value;
+            var platform = context.RequestServices.GetRequiredService<IOptionsMonitor<PlatformOptions>>().CurrentValue;
+            if (platform.Find(userName) is null)
+            {
+                logger.LogWarning("Rejected token of a platform account that is no longer configured.");
+                await WriteUnauthorizedAsync(context, problemDetailsService);
+                return;
+            }
+
+            await next(context);
             return;
         }
 

@@ -97,6 +97,9 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Domain.Entities.Loyalty.LoyaltyReferral> LoyaltyReferrals { get; }
     public DbSet<Domain.Entities.Loyalty.LoyaltyCampaign> LoyaltyCampaigns { get; }
     public DbSet<Domain.Entities.Loyalty.LoyaltySettings> LoyaltySettings { get; }
+    public DbSet<Domain.Entities.ReleaseNotes.ReleaseNote> ReleaseNotes { get; }
+    public DbSet<Domain.Entities.ReleaseNotes.ReleaseNoteItem> ReleaseNoteItems { get; }
+    public DbSet<Domain.Entities.ReleaseNotes.ReleaseNoteBatch> ReleaseNoteBatches { get; }
 
 
 

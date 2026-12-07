@@ -43,7 +43,12 @@ public class CreateTenantCommandHandler(IStudioUnitOfWork uow, IPasswordHasher p
                 DomainName = request.DomainName.Trim(),
                 FullName = request.FullName,
                 Mobile = request.Mobile,
-                WebsiteUrl = request.WebsiteUrl
+                WebsiteUrl = request.WebsiteUrl?.Trim() ?? "",
+                Tel = request.Tel,
+                Address = request.Address,
+                PostalCode = request.PostalCode,
+                State = request.State,
+                City = request.City
             };
             uow.Tenants.Add(tenant);
             var saved = await uow.SaveChangesAsync(ct);

@@ -27,7 +27,6 @@ public class GetTenantsHandler(IStudioUnitOfWork uow)
                 Mobile = x.Mobile,
                 IsActive = x.Active,
                 Address = x.Address,
-                ApiKey = x.ApiKey,
                 BusinessName = x.BusinessName,
                 DomainName = x.DomainName,
                 Tel = x.Tel,

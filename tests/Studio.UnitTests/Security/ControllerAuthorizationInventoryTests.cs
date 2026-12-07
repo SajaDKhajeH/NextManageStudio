@@ -26,6 +26,8 @@ public class ControllerAuthorizationInventoryTests
         "PaymentGateway.Create",
         "PaymentGateway.Result",
         "ProjectRules.Create",
+        "ReleaseNote.Ingest",
+        "ReleaseNote.Watermark",
         "Setting.Enamad",
         "Setting.StudioName",
         "ShortUrl.Click",

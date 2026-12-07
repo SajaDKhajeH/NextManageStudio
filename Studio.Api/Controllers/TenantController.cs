@@ -1,9 +1,12 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Studio.Api.Authorization;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Tenants.Commands.CreateTenant;
+using Studio.Application.Features.Tenants.Commands.UpdateTenant;
+using Studio.Application.Features.Tenants.Queries.GetTenant;
 using Studio.Application.Features.Tenants.Queries.GetTenantInfoForReport;
 using Studio.Application.Features.Tenants.Queries.GetTenants;
 using Studio.Domain.Repositories;
@@ -20,15 +23,27 @@ public class TenantController(
 {
 
     [HttpPost]
-    [Authorize(Roles = AuthRolesConstants.SystemAdmin)]
+    [Authorize(Policy = StudioPolicies.PlatformAdmin)]
     public async Task<ActionResult<Result<CreateTenantResultDto>>> Create(CreateTenantCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 
 
     [HttpGet]
-    [Authorize(Roles = AuthRolesConstants.SystemAdmin)]
+    [Authorize(Policy = StudioPolicies.PlatformAdmin)]
     public async Task<ActionResult<PaginatedResultDto<TenantDto>>> GetTenants([FromQuery] GetTenantsQuery query, CancellationToken ct)
     => await Mediator.Send(query, ct);
+
+
+    [HttpGet]
+    [Authorize(Policy = StudioPolicies.PlatformAdmin)]
+    public async Task<ActionResult<Result<TenantDetailsDto>>> GetById([FromQuery] int id, CancellationToken ct)
+        => await Mediator.Send(new GetTenantQuery(id), ct);
+
+
+    [HttpPut]
+    [Authorize(Policy = StudioPolicies.PlatformAdmin)]
+    public async Task<ActionResult<Result<int>>> Update(UpdateTenantCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
 
 
     [HttpGet]

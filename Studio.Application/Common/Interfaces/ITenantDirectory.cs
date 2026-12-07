@@ -20,4 +20,7 @@ public interface ITenantDirectory
     /// of all active tenants' domain names and website URLs. Used to build the CORS allow-list.
     /// </summary>
     Task<IReadOnlySet<string>> GetActiveOriginHostsAsync(CancellationToken cancellationToken);
+
+    /// <summary>Drops the cached lookups of an edited tenant (its API key and old and new domain names).</summary>
+    void Evict(string apiKey, params string[] domainNames);
 }

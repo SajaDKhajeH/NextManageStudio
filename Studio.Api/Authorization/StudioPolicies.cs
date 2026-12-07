@@ -17,7 +17,7 @@ namespace Studio.Api.Authorization;
 /// </summary>
 public static class StudioPolicies
 {
-    /// <summary>Authenticated staff user (any role except the OTP-issued <c>Customer</c> token).</summary>
+    /// <summary>Authenticated studio staff (not a <c>Customer</c> token and not a platform account).</summary>
     public const string Staff = "Staff";
 
     /// <summary>Customer token issued by the OTP login (<c>Customer</c> role, <c>UserRoleId = 0</c>).</summary>
@@ -28,6 +28,9 @@ public static class StudioPolicies
 
     /// <summary>Tenant administrator.</summary>
     public const string Admin = "Admin";
+
+    /// <summary>A platform account from server configuration (<c>PlatformOptions</c>): platform-wide data only.</summary>
+    public const string PlatformAdmin = "PlatformAdmin";
 
     /// <summary><c>UserRoleId</c> claim value carried by customer tokens (see <c>VerifyOTPCommandHandler</c>).</summary>
     internal const string CustomerUserRoleId = "0";
@@ -52,6 +55,9 @@ public static class StudioPolicies
         options.AddPolicy(Admin, policy => policy
             .RequireAuthenticatedUser()
             .RequireRole(AuthRolesConstants.Admin));
+        options.AddPolicy(PlatformAdmin, policy => policy
+            .RequireAuthenticatedUser()
+            .RequireRole(AuthRolesConstants.SystemAdmin));
     }
 
     private static bool IsCustomer(ClaimsPrincipal user)
@@ -60,7 +66,7 @@ public static class StudioPolicies
 
     private static bool IsStaff(ClaimsPrincipal user)
     {
-        if (user.IsInRole(AuthRolesConstants.Customer))
+        if (user.IsInRole(AuthRolesConstants.Customer) || user.IsInRole(AuthRolesConstants.SystemAdmin))
             return false;
 
         var userRoleId = user.FindFirst(StudioClaimTypes.UserRoleId)?.Value;
