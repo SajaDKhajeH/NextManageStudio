@@ -3610,6 +3610,131 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("ProjectVideo", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.ReleaseNotes.ReleaseNote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ReleaseDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReleaseDate")
+                        .IsUnique();
+
+                    b.ToTable("ReleaseNote", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.ReleaseNotes.ReleaseNoteBatch", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CommitsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("FromSha")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("Generator")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("Repo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("ToSha")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Repo", "ToSha", "FromSha")
+                        .IsUnique();
+
+                    b.ToTable("ReleaseNoteBatch", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.ReleaseNotes.ReleaseNoteItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Area")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<byte>("Category")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int?>("ModifiedByTenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("ModifiedByUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("PublishedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int>("ReleaseNoteId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceCommits")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReleaseNoteId");
+
+                    b.HasIndex("Status", "ReleaseNoteId");
+
+                    b.ToTable("ReleaseNoteItem", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Role", b =>
                 {
                     b.Property<byte>("Id")
@@ -6118,6 +6243,17 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Editor");
 
                     b.Navigation("ProjectTime");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.ReleaseNotes.ReleaseNoteItem", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.ReleaseNotes.ReleaseNote", "ReleaseNote")
+                        .WithMany()
+                        .HasForeignKey("ReleaseNoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ReleaseNote");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Schedule", b =>

@@ -1,9 +1,11 @@
 ﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Studio.Api.Authorization;
 using Studio.Api.Cors;
 using Studio.Api.ExceptionHandling;
 using Studio.Api.Filter;
@@ -31,6 +33,7 @@ public static class ConfigureServices
         AddResultHttpMapping(services);
         AddTenantCors(services);
         AddJwtAuthentication(services);
+        AddReleaseNotes(services);
 
         return services;
     }
@@ -48,6 +51,16 @@ public static class ConfigureServices
                 "Authentication:Otp:ReturnCodeInResponse may only be enabled in the Development environment.")
             .ValidateOnStart();
         return services;
+    }
+
+    private static void AddReleaseNotes(IServiceCollection services)
+    {
+        services.AddOptions<ReleaseNotesOptions>()
+            .BindConfiguration(ReleaseNotesOptions.SectionName)
+            .Validate(o => o.CiKey.Length == 0 || o.CiKey.Length >= ReleaseNotesOptions.MinCiKeyLength,
+                $"{ReleaseNotesOptions.SectionName}:{nameof(ReleaseNotesOptions.CiKey)} must be at least {ReleaseNotesOptions.MinCiKeyLength} characters.")
+            .ValidateOnStart();
+        services.AddSingleton<IAuthorizationHandler, PlatformAdminHandler>();
     }
 
     private static void AddResultHttpMapping(IServiceCollection services)

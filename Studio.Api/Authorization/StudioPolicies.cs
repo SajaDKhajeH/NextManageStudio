@@ -29,6 +29,9 @@ public static class StudioPolicies
     /// <summary>Tenant administrator.</summary>
     public const string Admin = "Admin";
 
+    /// <summary>A studio admin who is also on the server's platform allow-list (platform-wide data).</summary>
+    public const string PlatformAdmin = "PlatformAdmin";
+
     /// <summary><c>UserRoleId</c> claim value carried by customer tokens (see <c>VerifyOTPCommandHandler</c>).</summary>
     internal const string CustomerUserRoleId = "0";
 
@@ -52,6 +55,10 @@ public static class StudioPolicies
         options.AddPolicy(Admin, policy => policy
             .RequireAuthenticatedUser()
             .RequireRole(AuthRolesConstants.Admin));
+        options.AddPolicy(PlatformAdmin, policy => policy
+            .RequireAuthenticatedUser()
+            .RequireRole(AuthRolesConstants.Admin)
+            .AddRequirements(new PlatformAdminRequirement()));
     }
 
     private static bool IsCustomer(ClaimsPrincipal user)

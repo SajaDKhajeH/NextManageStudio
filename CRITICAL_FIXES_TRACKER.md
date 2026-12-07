@@ -154,3 +154,7 @@ Additional fixes made during reconciliation (not separate audit items): `CreateS
 OPS-NEW-01 (upload excluded DLLs once), OPS-NEW-02 (enable migrations on the server — 3 new from this work: `WidenUserPasswordForHashing`, `ProjectTypeNotificationTemplate`, `ProjectLogLastActivityIndex`, plus any older ones not yet applied there), OPS-NEW-03 (`SystemAdmin` provisioning decision), rotate the production JWT secret and existing tenant API keys.
 
 Verification at end of session: `dotnet build` 0 warnings / 0 errors · `dotnet test` 72/72 · `has-pending-model-changes`: none · `dotnet list package --vulnerable`: clean.
+
+
+## Release notes feature (2026-12-07)
+New endpoints `ReleaseNote/{Watermark,Ingest,Published,CanManage,Manage,Item,SetStatus,Merge}`, platform-wide `base.ReleaseNote*` tables (migration `AddReleaseNotes`), anonymous CI actions guarded by `X-Release-Key`. Publishing uses a `PlatformAdmin` allow-list (`ReleaseNotes:PlatformAdmins`); it does **not** grant `SystemAdmin`, so OPS-NEW-03 stays open. Server and secret setup: `CLAUDE.md`. Pending: owner configuration and a first run on stage.
