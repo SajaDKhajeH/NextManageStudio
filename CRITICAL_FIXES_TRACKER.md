@@ -156,5 +156,8 @@ OPS-NEW-01 (upload excluded DLLs once), OPS-NEW-02 (enable migrations on the ser
 Verification at end of session: `dotnet build` 0 warnings / 0 errors · `dotnet test` 72/72 · `has-pending-model-changes`: none · `dotnet list package --vulnerable`: clean.
 
 
-## Release notes feature (2026-12-07)
-New endpoints `ReleaseNote/{Watermark,Ingest,Published,CanManage,Manage,Item,SetStatus,Merge}`, platform-wide `base.ReleaseNote*` tables (migration `AddReleaseNotes`), anonymous CI actions guarded by `X-Release-Key`. Publishing and tenant management (`Tenant/{Create,GetTenants,GetById,Update}`) require a configured platform account (OPS-NEW-03). Server and secret setup: `CLAUDE.md`. Pending: owner configuration and a first run on stage.
+## Release notes feature (2026-12-07, changed 2026-12-08)
+Endpoints `ReleaseNote/{Published,Manage,Create,Item,SetStatus}`; platform-wide `base.ReleaseNote` / `base.ReleaseNoteItem` tables.
+Publishing and tenant management (`Tenant/{Create,GetTenants,GetById,Update}`) require a configured platform account (OPS-NEW-03).
+**Breaking (2026-12-08):** commit-based generation removed (`Watermark`, `Ingest`, `Merge` endpoints, CI key, migration
+`ManualReleaseNotes` drops `ReleaseNoteBatch` and `SourceCommits`); items are written by hand.

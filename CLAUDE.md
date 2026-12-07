@@ -93,16 +93,11 @@ Only `Studio.Api` (composition root: `Program.cs`, `ConfigureServices.cs`) may k
 
 Open gaps: MAJ-01 (focused repositories instead of `DbSet` exposure), transactional outbox (MAJ-02 full), `Nullable` disabled in Domain/Application.
 
-## Commit messages and release notes
-After each successful deploy, CI (`.github/workflows/release-notes.yml` + `.github/release-notes/release-notes.mjs`, identical in
-both repos) drafts release notes from the new commits. Staff read them on `ReleaseNotes.aspx` once a platform admin publishes them.
-- Write subjects as `type(scope): subject`. `chore|ci|docs|test|build|style|refactor` are left out; the scope picks the area.
-- Add a body line `Release-Note: <متن فارسی برای کاربران>` to set the wording staff will see; without it the draft is the raw subject.
-- Add `Release-Note: skip` to keep a commit out entirely. Use it for security fixes.
-
-Server setup (never in committed appsettings): `ReleaseNotes__CiKey` (32+ random characters). GitHub secrets in **both**
-repos: `RELEASE_NOTES_API_URL`, `RELEASE_NOTES_KEY` (main) and `RELEASE_NOTES_API_URL_Stage`, `RELEASE_NOTES_KEY_Stage`; without them the
-job does nothing. The `base.ReleaseNote*` tables are platform-wide on purpose (no tenant filter).
+## Release notes («تازه‌ها»)
+Written by hand: a platform admin adds items on `Panels/Admin/ReleaseNotesAdmin.aspx` (`ReleaseNote/Create`) and publishes them; staff
+read them on `ReleaseNotes.aspx`. Nothing is generated from commits. The `base.ReleaseNote*` tables are platform-wide on purpose (no
+tenant filter). When asked to write the notes for a release, give short Persian text for studio staff, not commit subjects, and leave
+out security fixes and internal work.
 
 ## Platform admins (tenant management, release notes)
 Accounts live in server configuration (`PlatformOptions`): `Platform:Admins[] = { UserName, PasswordHash, FullName }`, in the server's

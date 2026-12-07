@@ -33,7 +33,7 @@ public static class ConfigureServices
         AddResultHttpMapping(services);
         AddTenantCors(services);
         AddJwtAuthentication(services);
-        AddReleaseNotes(services);
+        AddPlatformAccounts(services);
 
         return services;
     }
@@ -53,13 +53,9 @@ public static class ConfigureServices
         return services;
     }
 
-    private static void AddReleaseNotes(IServiceCollection services)
+    /// <summary>The people who run the platform; see <c>PlatformOptions</c>.</summary>
+    private static void AddPlatformAccounts(IServiceCollection services)
     {
-        services.AddOptions<ReleaseNotesOptions>()
-            .BindConfiguration(ReleaseNotesOptions.SectionName)
-            .Validate(o => o.CiKey.Length == 0 || o.CiKey.Length >= ReleaseNotesOptions.MinCiKeyLength,
-                $"{ReleaseNotesOptions.SectionName}:{nameof(ReleaseNotesOptions.CiKey)} must be at least {ReleaseNotesOptions.MinCiKeyLength} characters.")
-            .ValidateOnStart();
         services.AddOptions<Studio.Application.Features.Authentication.PlatformOptions>()
             .BindConfiguration(Studio.Application.Features.Authentication.PlatformOptions.SectionName);
     }

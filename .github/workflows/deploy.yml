@@ -170,9 +170,3 @@ jobs:
             parse_mode          = "Markdown"
           }
           Invoke-RestMethod -Uri "https://api.telegram.org/bot$env:TELEGRAM_BOT_TOKEN/sendMessage" -Method Post -Body $body
-
-  # Drafts release notes from the deployed commits. A separate job, so it cannot affect the deployment.
-  release-notes:
-    needs: build-and-deploy
-    uses: ./.github/workflows/release-notes.yml
-    secrets: inherit
