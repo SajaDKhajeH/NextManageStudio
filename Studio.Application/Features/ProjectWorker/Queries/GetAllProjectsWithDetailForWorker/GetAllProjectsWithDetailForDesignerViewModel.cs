@@ -20,6 +20,8 @@ public class GetAllProjectsWithDetailForWorkerVM
     public string CreationDate { get; set; }
     public string CreationTime { get; set; }
     public long StatusId { get; set; }
+    /// <summary>All matching projects of this step, including those cut off by TakePerStep.</summary>
+    public int StepTotal { get; set; }
     public string Date { get; set; }
     //public int RemindDays => EndDateMiladi is DateTime endDate
     //    ? Math.Max(0, (endDate.Date - DateTime.Today).Days)

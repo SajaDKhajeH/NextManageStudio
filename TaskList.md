@@ -2334,3 +2334,7 @@ Scope agreed with the owner: **read-only GET API for the 7 «گزارش‌های
 ## [FEATURE] Dashboard — projects from appointments (2026-12-08)
 
 - [x] **[DASH-PRJ-01]** Contract of `frontend/Claude_EN.md` and `Dashboard.aspx`: `GET /Project/GetAppointmentProjectOptions?scheduleId=` (the customer's non-failed, accessible projects of that day; `linkedProjectId` 0 = none), `POST /Project/AttachScheduleToProject {scheduleId, projectId}` (adds a project time with shift staff and the appointment's type, moves its deposit; repeating is harmless), `POST /Project/CreateGroupedProjectsForDaySchedules {date, locationId, groups:[{familyId, scheduleIds}]}` (one project per group, all or nothing) and `GET /Dashboard/DaySchedules?includeCanceled=true` (`canceledSchedules`). Linking runs under `ScheduleProjectLock`. The old `CreateProjectsForDaySchedules` route is unchanged and no longer called by the dashboard. Test: `Integration/DashboardProjectIntegrationTests` (opt-in, passed on LocalDB). **Not done:** browser check.
+
+## [PERF] Photo / video / album preparation boards (2026-12-09)
+
+- [x] **[PERF-BRD-01]** Per-step server paging for the three worker board queries (see `CRITICAL_FIXES_TRACKER.md`). Output compared with the previous query on seeded data for all three boards, admin and non-staff: identical apart from the deleted-creator project. Test: `Integration/WorkerBoardIntegrationTests` (opt-in, passed on LocalDB).

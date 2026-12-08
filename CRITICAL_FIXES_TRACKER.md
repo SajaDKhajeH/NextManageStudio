@@ -186,3 +186,10 @@ returns both. Migration `BookingMethodAndMinimumPhotoCount`: two `Schedule` colu
 Added the same day for `Dashboard.aspx` (additive, no migration): `Project/GetAppointmentProjectOptions`,
 `Project/AttachScheduleToProject`, `Project/CreateGroupedProjectsForDaySchedules` — see `TaskList.md` DASH-PRJ-01.
 `Dashboard/DaySchedules?includeCanceled=true` added the same day (additive `canceledSchedules`; `days` stays active-only).
+
+## Preparation boards performance (2026-12-09, photo / video / album)
+`ProjectWorker/GetAllProjectsWithDetailFor{Designer,AlbumDesigner,Editor}` (additive): optional `takePerStep`, `stepId`, `sortBy`
+(newest|oldest|code) and `stepTotal` on every row; without them every project is returned as before. Ids are picked from a narrow
+query first, details load with flat queries; no migration. Also fixed: search by project code returned nothing, and projects whose
+creator was deleted were not listed. LocalDB, 4000 projects: 349 ms / 1.9 MB before, 36 ms / 47 KB with `takePerStep=50`. Showing all 2000
+rows of one step with the plans cached by the paged load: 304 ms.
