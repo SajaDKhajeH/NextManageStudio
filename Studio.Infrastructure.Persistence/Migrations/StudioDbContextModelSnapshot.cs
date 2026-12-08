@@ -223,6 +223,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Id = (short)180,
                             IsSystemic = false,
                             Title = "علت عدم موفقیت پرونده پیگیری"
+                        },
+                        new
+                        {
+                            Id = (short)190,
+                            IsSystemic = false,
+                            Title = "طریقه نوبت‌گیری"
                         });
                 });
 
@@ -3766,6 +3772,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<long?>("BookingMethodId")
+                        .HasColumnType("bigint");
+
                     b.Property<long?>("CancelCauseId")
                         .HasColumnType("bigint");
 
@@ -3838,6 +3847,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("MiladiDate")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<int?>("MinimumPhotoCount")
+                        .HasColumnType("int");
+
                     b.Property<long?>("ModifiedById")
                         .HasColumnType("bigint");
 
@@ -3863,6 +3875,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("time(0)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BookingMethodId");
 
                     b.HasIndex("CancelCauseId");
 
@@ -6202,6 +6216,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Studio.Domain.Entities.Schedule", b =>
                 {
+                    b.HasOne("Studio.Domain.Entities.Item", "BookingMethod")
+                        .WithMany()
+                        .HasForeignKey("BookingMethodId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_Schedule_Item_BookingMethodId");
+
                     b.HasOne("Studio.Domain.Entities.Item", "CancelCause")
                         .WithMany()
                         .HasForeignKey("CancelCauseId");
@@ -6249,6 +6269,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasOne("Studio.Domain.Entities.User", "Scheduler")
                         .WithMany()
                         .HasForeignKey("SchedulerId");
+
+                    b.Navigation("BookingMethod");
 
                     b.Navigation("CancelCause");
 

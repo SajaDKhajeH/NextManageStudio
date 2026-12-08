@@ -29,6 +29,7 @@ internal static class CategorySeed
             new Category { Id = ((short)Categories.AlbumType), Title = "نوع آلبوم"},
             new Category { Id = ((short)Categories.TrackType), Title = "نوع پیگیری"},
             new Category { Id = ((short)Categories.TrackFailureReason), Title = "علت عدم موفقیت پرونده پیگیری"},
+            new Category { Id = ((short)Categories.BookingMethod), Title = "طریقه نوبت‌گیری"},
         ];
     }
 }

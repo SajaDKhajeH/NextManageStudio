@@ -23,4 +23,5 @@ public enum Categories : short
     AlbumType = 160,//نوع آلبوم
     TrackType = 170,//نوع پیگیری
     TrackFailureReason = 180,//علت عدم موفقیت پرونده پیگیری
+    BookingMethod = 190,//طریقه نوبت‌گیری
 }

@@ -27,6 +27,8 @@ public class DayScheduleItemDto
     public long? PhotographerId { get; set; }
     public decimal ScheduleDepositPaidPrice { get; set; }
     public bool RequiredGetDeposit { get; set; }
+    public long? BookingMethodId { get; set; }
+    public int? MinimumPhotoCount { get; set; }
 }
 
 public record GetDaySchedulesQuery(long HallId, string Date) : IRequest<Result<DayScheduleDto>>;
@@ -64,6 +66,8 @@ public class GetDaySchedulesQueryHandler(IStudioUnitOfWork uow, IMediator mediat
                 x.HallId,
                 Hall = x.Hall,
                 x.SchedulerId,
+                x.BookingMethodId,
+                x.MinimumPhotoCount,
                 ScheduleDepositPaidPrice = x.Transactions
                     .Where(t => t.PayRegard == PayRegards.ScheduleDeposit)
                     .Sum(t => (decimal?)t.BesPrice) ?? 0
@@ -89,7 +93,9 @@ public class GetDaySchedulesQueryHandler(IStudioUnitOfWork uow, IMediator mediat
             Hall = x.Hall.ToCombo(),
             PhotographerId = x.SchedulerId,
             ScheduleDepositPaidPrice = x.ScheduleDepositPaidPrice,
-            RequiredGetDeposit = x.RequiredGetDeposit
+            RequiredGetDeposit = x.RequiredGetDeposit,
+            BookingMethodId = x.BookingMethodId,
+            MinimumPhotoCount = x.MinimumPhotoCount
         }).ToList();
 
 

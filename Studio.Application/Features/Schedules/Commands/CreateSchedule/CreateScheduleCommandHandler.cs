@@ -71,6 +71,12 @@ public class CreateScheduleCommandHandler(
             }
         }
 
+        if (request.BookingMethodId is { } bookingMethodId
+            && !await ScheduleBookingMethod.IsSelectableAsync(uow, bookingMethodId, ct))
+        {
+            return Result<long>.Invalid(ScheduleBookingMethod.InvalidMessage);
+        }
+
         long? locationId = null;
         if (request.HallId.HasValue)
         {
@@ -90,6 +96,8 @@ public class CreateScheduleCommandHandler(
             LocationId = locationId,
             HallId = request.HallId,
             PhotoTopicId = request.PhotoTopicId.Value,
+            BookingMethodId = request.BookingMethodId,
+            MinimumPhotoCount = request.MinimumPhotoCount,
             Time = time,
             ProjectId = request.ProjectId,
             // Settings.aspx "deposit required to book": enforced here, the modal checkbox is only UX.

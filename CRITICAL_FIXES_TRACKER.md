@@ -174,3 +174,14 @@ new optional `skip` (additive). Migration `ProjectListPerformanceIndexes` adds `
 Fixed the same day: `startDate`/`endDate` filter by project time date (were ignored; invalid input now returns a validation failure); new
 optional `missingAssignment=photo|video|album` (the page filtered this client-side and matched nothing); projects of a deleted creator are
 listed again. Test: `Integration/ProjectListIntegrationTests`.
+
+
+## Settings.aspx: booking method, minimum photo count, project time layout (2026-12-08)
+Additive. `Setting/StudioSettings` gained `appointment.showMinimumPhotoCount`, `appointment.defaultBookingMethodId`,
+`projectRegistration.{teamRoleOrder, visibleTimeSections}` and `bookingMethods` (left out of a save = unchanged);
+`Setting/FormDefaults` returns the same values for all staff. `Schedule/Create|Update` accept `bookingMethodId` and
+`minimumPhotoCount` (1-50; on update a missing property keeps the stored value, `null` clears it); `Dashboard/DaySchedules`
+returns both. Migration `BookingMethodAndMinimumPhotoCount`: two `Schedule` columns, item category 190 «طریقه نوبت‌گیری»
+(editable in BasicData) with three starting items per tenant. Deploy the backend first.
+**Still missing** (called by `Dashboard.aspx` since 2026-12-08): `Project/GetAppointmentProjectOptions`,
+`Project/AttachScheduleToProject`, `Project/CreateGroupedProjectsForDaySchedules`, `DaySchedules?includeCanceled=true`.
