@@ -26,5 +26,7 @@ public class ProjectLogConfig : IEntityTypeConfiguration<ProjectLog>
         // Serves the FK and makes "last activity per project" (MAX(CreationTime) per ProjectId, used for
         // sorting the project list) a single index seek instead of key lookups over the whole log (MAJ-05).
         entity.HasIndex(x => new { x.ProjectId, x.CreationTime });
+        // "last activity" sort of the project board: latest log per project of one tenant.
+        entity.HasIndex(x => new { x.TenantId, x.ProjectId, x.CreationTime });
     }
 }

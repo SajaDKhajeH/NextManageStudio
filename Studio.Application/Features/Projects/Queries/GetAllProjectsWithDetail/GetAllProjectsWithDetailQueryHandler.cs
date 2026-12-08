@@ -1,8 +1,7 @@
 ﻿using Studio.Application.Dtos;
-using Studio.Application.Mappers;
 using Studio.Application.Specifications;
-using Studio.Domain.Entities;
 using Studio.Domain.Entities.Projects;
+using Studio.Domain.Enums;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
@@ -24,57 +23,10 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
 
         var count = await baseQuery.CountAsync(ct);
 
-        var dbQuery = BuildDbProjection(baseQuery);
-        dbQuery = ApplySort(dbQuery, request.SortBy);
-        if (request.Take is > 0)
-            dbQuery = dbQuery.Take(request.Take.Value);
-
-        var rawList = await dbQuery.AsNoTracking().ToListAsync(ct);
-
-        var projects = rawList.Select(x => new GetAllProjectsWithDetailItem
-        {
-            Id = x.Id,
-            Title = $"{x.FamilyTitle}({string.Join("-", x.Types.Select(t => t.Title))})",
-            Code = x.Code,
-            Types = x.Types.Select(t => t.ToCombo()).ToList(),
-            Family = x.FamilyTitle,
-            FamilyId = x.FamilyId,
-            FatherMobile = x.FatherMobile,
-            MotherMobile = x.MotherMobile,
-            Urgent = x.Urgent,
-            DebtAmount = x.DebtAmount,
-            CreationDateTime = x.CreationDateTime,
-            CreationDate = x.CreationDateTime.ToShamsi(),
-            CreationTime = x.CreationDateTime.TimeOfDay.ToTime(),
-            Creator = x.Creator,
-            StatusId = x.StatusId,
-            EditorStep = x.EditorStepTitle ?? "---",
-            DesignerStep = x.DesignerStepTitle ?? "---",
-            Designer = x.DesignerNames != null && x.DesignerNames.Any()
-                ? string.Join("، ", x.DesignerNames)
-                : "---",
-            Editor = x.EditorNames != null && x.EditorNames.Any()
-                ? string.Join("، ", x.EditorNames)
-                : "---",
-            AlbumDesigner = x.AlbumDesignerNames != null && x.AlbumDesignerNames.Any()
-                ? string.Join("، ", x.AlbumDesignerNames)
-                : "---",
-            Date = x.FirstDate?.Date ?? "---",
-            LastTime = x.LastTime == null ? null : new GetAllProjectsWithDetailProjectTimeModel
-            {
-                Date = x.LastTime.Date,
-                Time = x.LastTime.Time.ToTime(),
-                Location = x.LastTime.Location.ToCombo(),
-                Hall = x.LastTime.Hall.ToCombo(),
-                PhotoCount = x.LastTime.PhotoCount,
-                AlbumType = x.LastTime.AlbumType.ToCombo(),
-                VideoType = x.LastTime.VideoType.ToCombo(),
-                Staffs = x.LastTime.Staffs.Select(s => s.ToCombo()).ToList()
-            },
-            SumPayments = x.SumPayments,
-            SumInvoices = x.SumInvoices,
-
-        }).ToList();
+        // Two steps: first pick the ids of the requested page (only the sort key is computed), then load the details
+        // of those rows only.
+        var pageIds = await GetPageIdsAsync(baseQuery, request, ct);
+        var projects = pageIds.Count == 0 ? [] : await LoadItemsAsync(pageIds, ct);
 
         return Result<GetAllProjectsWithDetailVM>.Ok(new GetAllProjectsWithDetailVM
         {
@@ -137,159 +89,216 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
         return q;
     }
 
-    private record DbProjectDto
+    /// <summary>
+    /// Loads one flat query per child collection, filtered by the page's ids, and joins them in memory. A single
+    /// projection with all the collections multiplied their rows together and ranked whole child tables to find the
+    /// first/last time; an EF split query repeated that ranking once per collection.
+    /// </summary>
+    private async Task<List<GetAllProjectsWithDetailItem>> LoadItemsAsync(List<long> pageIds, CancellationToken ct)
     {
-        public long Id { get; init; }
-        public string Title { get; init; }
-        public string FatherMobile { get; init; }
-        public string MotherMobile { get; init; }
-        public string Code { get; init; }
-        public string FamilyTitle { get; init; }
-        public long FamilyId { get; init; }
-        public bool Urgent { get; init; }
-        public decimal DebtAmount { get; init; }
-        public DateTime CreationDateTime { get; init; }
-        public string Creator { get; init; }
-        public long StatusId { get; init; }
-        public string EditorStepTitle { get; init; }
-        public string DesignerStepTitle { get; init; }
-        public string AlbumDesignerStepTitle { get; init; }
-        public List<Item> Types { get; init; }
-        public DbProjectTimeDto FirstDate { get; init; }
-        public DbProjectTimeDto LastTime { get; init; }
-        public decimal SumPayments { get; set; }
-        public decimal SumInvoices { get; set; }
-        // Designer names from ProjectTimes.Photos
-        public List<string> DesignerNames { get; init; }
-        // Editor names from ProjectTimes.Videos
-        public List<string> EditorNames { get; init; }
-        // AlbumDesigner names from ProjectTimes.Albums
-        public List<string> AlbumDesignerNames { get; init; }
-    }
-
-    private record DbProjectTimeDto
-    {
-        public string Date { get; init; }
-        public TimeSpan? Time { get; init; }
-        public Item Location { get; init; }
-        public Item Hall { get; init; }
-        public int PhotoCount { get; init; }
-        public Item AlbumType { get; init; }
-        public Item VideoType { get; init; }
-        public List<DbProjectTimeStaffDto> Staffs { get; init; }
-    }
-
-    private record DbProjectTimeStaffDto
-    {
-        public long Id { get; set; }
-        public string FirstName { get; set; }
-        public string LastName { get; set; }
-        public decimal Fee { get; set; }
-        public ItemComboBoxDto ToCombo()
-        {
-            return new ItemComboBoxDto
+        var rows = await uow.Projects.AsNoTracking()
+            .Where(p => pageIds.Contains(p.Id))
+            .Join(uow.Users, p => p.CreatedById, u => u.Id, (p, u) => new { P = p, U = u })
+            .Select(x => new
             {
-                Id = Id,
-                Title = $"{FirstName} {LastName}"
-            };
-        }
-    }
-
-    private IQueryable<DbProjectDto> BuildDbProjection(IQueryable<Project> q)
-    {
-        return q
-            .Join(uow.Users,
-                p => p.CreatedById,
-                u => u.Id,
-                (p, u) => new { P = p, U = u })
-            .Select(x => new DbProjectDto
-            {
-                Id = x.P.Id,
-                Title = x.P.Title,
-                Code = x.P.Code,
+                x.P.Id,
+                x.P.Code,
                 FamilyTitle = x.P.Family.Title,
                 FatherMobile = x.P.Family.Father == null ? "" : x.P.Family.Father.Mobile,
                 MotherMobile = x.P.Family.Mother == null ? "" : x.P.Family.Mother.Mobile,
-                FamilyId = x.P.FamilyId,
+                x.P.FamilyId,
                 Urgent = x.P.IsForce,
                 DebtAmount = x.P.Family.Transactions.Sum(t => (decimal?)(t.BedPrice - t.BesPrice)) ?? 0,
-                CreationDateTime = x.P.CreationTime,
+                x.P.CreationTime,
                 Creator = x.U.FirstName + " " + x.U.LastName,
-                StatusId = x.P.StatusId,
+                x.P.StatusId,
                 EditorStepTitle = x.P.EditorStep != null ? x.P.EditorStep.Title : null,
                 DesignerStepTitle = x.P.DesignerStep != null ? x.P.DesignerStep.Title : null,
-                AlbumDesignerStepTitle = x.P.AlbumDesignerStep != null ? x.P.AlbumDesignerStep.Title : null,
-                Types = x.P.ProjectProjectTypes.Select(y => y.ProjectType).ToList(),
-                FirstDate = x.P.ProjectTimes
-                    .OrderBy(pt => pt.Id)
-                    .Select(pt => new DbProjectTimeDto
-                    {
-                        Date = pt.Date,
-                        Time = pt.Time
-                    })
-                    .FirstOrDefault(),
-                LastTime = x.P.ProjectTimes
-                    .OrderByDescending(pt => pt.Id)
-                    .Select(pt => new DbProjectTimeDto
-                    {
-                        Date = pt.Date,
-                        Time = pt.Time,
-                        Location = pt.Location,
-                        Hall = pt.Hall,
-                        PhotoCount = pt.Photos.Sum(ph => (int?)ph.SelectCount) ?? 0,
-                        AlbumType = pt.Albums.OrderByDescending(v => v.Id).Select(v => v.Type).FirstOrDefault(),
-                        VideoType = pt.Videos.OrderByDescending(v => v.Id).Select(v => v.ClipItem).FirstOrDefault(),
-                        Staffs = pt.Staffs.Select(y => new DbProjectTimeStaffDto
-                        {
-                            Id = y.Id,
-                            FirstName = y.StaffUserRole.User.FirstName,
-                            LastName = y.StaffUserRole.User.LastName,
-                        }).ToList()
-                    })
-                    .FirstOrDefault(),
                 SumInvoices = x.P.Invoices.Sum(i => i.SumPrice + i.TaxPrice - i.SumDiscount),
-                SumPayments = x.P.Payments.Where(p => p.PayRegard != Domain.Enums.PayRegards.InvoiceDiscount).Sum(p => p.BesPrice),
-                // Extract Designer names from all ProjectTimes.Photos - use GroupBy to avoid EF Core Distinct limitation
-                DesignerNames = x.P.ProjectTimes
-                    .SelectMany(pt => pt.Photos)
-                    .Where(ph => ph.DesignerId != null)
-                    .Select(ph => new { ph.DesignerId, Name = ph.Designer.FirstName + " " + ph.Designer.LastName })
-                    .GroupBy(x => x.DesignerId)
-                    .Select(g => g.First().Name)
-                    .ToList(),
-                // Extract Editor names from all ProjectTimes.Videos
-                EditorNames = x.P.ProjectTimes
-                    .SelectMany(pt => pt.Videos)
-                    .Where(v => v.EditorId != null)
-                    .Select(v => new { v.EditorId, Name = v.Editor.FirstName + " " + v.Editor.LastName })
-                    .GroupBy(x => x.EditorId)
-                    .Select(g => g.First().Name)
-                    .ToList(),
-                // Extract AlbumDesigner names from all ProjectTimes.Albums
-                AlbumDesignerNames = x.P.ProjectTimes
-                    .SelectMany(pt => pt.Albums)
-                    .Where(a => a.DesignerId != null)
-                    .Select(a => new { a.DesignerId, Name = a.Designer.FirstName + " " + a.Designer.LastName })
-                    .GroupBy(x => x.DesignerId)
-                    .Select(g => g.First().Name)
-                    .ToList()
-            });
+                SumPayments = x.P.Payments.Where(p => p.PayRegard != PayRegards.InvoiceDiscount).Sum(p => p.BesPrice)
+            })
+            .ToListAsync(ct);
+
+        var types = (await uow.ProjectProjectTypes.AsNoTracking()
+                .Where(x => pageIds.Contains(x.ProjectId))
+                .OrderBy(x => x.Id)
+                .Select(x => new { x.ProjectId, x.ProjectType.Id, x.ProjectType.Title })
+                .ToListAsync(ct))
+            .ToLookup(x => x.ProjectId, x => new ItemComboBoxDto { Id = x.Id, Title = x.Title });
+
+        var times = await uow.ProjectTimes.AsNoTracking()
+            .Where(x => pageIds.Contains(x.ProjectId))
+            .Select(x => new { x.Id, x.ProjectId, x.Date, x.Time, x.LocationId, x.HallId })
+            .ToListAsync(ct);
+        var timesByProject = times.GroupBy(x => x.ProjectId).ToDictionary(g => g.Key, g => g.OrderBy(t => t.Id).ToList());
+        var projectOfTime = times.ToDictionary(x => x.Id, x => x.ProjectId);
+        var timeIds = projectOfTime.Keys.ToList();
+        var lastTimeIds = timesByProject.Values.Select(x => x[^1].Id).ToList();
+
+        var staffs = (await uow.ProjectTimes.AsNoTracking()
+                .Where(t => lastTimeIds.Contains(t.Id))
+                .SelectMany(t => t.Staffs.Select(s => new
+                {
+                    TimeId = t.Id,
+                    s.Id,
+                    s.StaffUserRole.User.FirstName,
+                    s.StaffUserRole.User.LastName
+                }))
+                .ToListAsync(ct))
+            .OrderBy(x => x.Id)
+            .ToLookup(x => x.TimeId, x => new ItemComboBoxDto { Id = x.Id, Title = $"{x.FirstName} {x.LastName}" });
+
+        var photos = await uow.ProjectPhotos.AsNoTracking()
+            .Where(x => timeIds.Contains(x.ProjectTimeId))
+            .Select(x => new
+            {
+                x.ProjectTimeId,
+                x.SelectCount,
+                WorkerId = x.DesignerId,
+                Name = x.Designer.FirstName + " " + x.Designer.LastName
+            })
+            .ToListAsync(ct);
+
+        var videos = await uow.ProjectVideos.AsNoTracking()
+            .Where(x => timeIds.Contains(x.ProjectTimeId))
+            .Select(x => new
+            {
+                x.Id,
+                x.ProjectTimeId,
+                x.ClipTypeId,
+                WorkerId = (long?)x.EditorId,
+                Name = x.Editor.FirstName + " " + x.Editor.LastName
+            })
+            .ToListAsync(ct);
+
+        var albums = await uow.ProjectAlbums.AsNoTracking()
+            .Where(x => timeIds.Contains(x.ProjectTimeId))
+            .Select(x => new
+            {
+                x.Id,
+                x.ProjectTimeId,
+                x.TypeId,
+                WorkerId = x.DesignerId,
+                Name = x.Designer.FirstName + " " + x.Designer.LastName
+            })
+            .ToListAsync(ct);
+
+        var photoCounts = photos.GroupBy(x => x.ProjectTimeId).ToDictionary(g => g.Key, g => g.Sum(x => x.SelectCount ?? 0));
+        var albumTypeIds = albums.GroupBy(x => x.ProjectTimeId).ToDictionary(g => g.Key, g => g.MaxBy(x => x.Id).TypeId);
+        var videoTypeIds = videos.GroupBy(x => x.ProjectTimeId).ToDictionary(g => g.Key, g => g.MaxBy(x => x.Id).ClipTypeId);
+
+        var itemIds = times.SelectMany(x => new long?[] { x.LocationId, x.HallId })
+            .Concat(albumTypeIds.Values)
+            .Concat(videoTypeIds.Values)
+            .Where(x => x != null)
+            .Select(x => x.Value)
+            .Distinct()
+            .ToList();
+        var items = await uow.Items.AsNoTracking()
+            .Where(x => itemIds.Contains(x.Id))
+            .Select(x => new ItemComboBoxDto { Id = x.Id, Title = x.Title })
+            .ToDictionaryAsync(x => x.Id, ct);
+        ItemComboBoxDto Item(long? id) => id != null && items.TryGetValue(id.Value, out var item) ? item : null;
+
+        var designers = NamesByProject(photos.Select(x => (x.ProjectTimeId, x.WorkerId, x.Name)), projectOfTime);
+        var editors = NamesByProject(videos.Select(x => (x.ProjectTimeId, x.WorkerId, x.Name)), projectOfTime);
+        var albumDesigners = NamesByProject(albums.Select(x => (x.ProjectTimeId, x.WorkerId, x.Name)), projectOfTime);
+
+        var byId = rows.ToDictionary(x => x.Id);
+        return pageIds.Where(byId.ContainsKey).Select(id =>
+        {
+            var x = byId[id];
+            var projectTimes = timesByProject.GetValueOrDefault(id);
+            var last = projectTimes?[^1];
+            var projectTypes = types[id].ToList();
+            return new GetAllProjectsWithDetailItem
+            {
+                Id = x.Id,
+                Title = $"{x.FamilyTitle}({string.Join("-", projectTypes.Select(t => t.Title))})",
+                Code = x.Code,
+                Types = projectTypes,
+                Family = x.FamilyTitle,
+                FamilyId = x.FamilyId,
+                FatherMobile = x.FatherMobile,
+                MotherMobile = x.MotherMobile,
+                Urgent = x.Urgent,
+                DebtAmount = x.DebtAmount,
+                CreationDateTime = x.CreationTime,
+                CreationDate = x.CreationTime.ToShamsi(),
+                CreationTime = x.CreationTime.TimeOfDay.ToTime(),
+                Creator = x.Creator,
+                StatusId = x.StatusId,
+                EditorStep = x.EditorStepTitle ?? "---",
+                DesignerStep = x.DesignerStepTitle ?? "---",
+                Designer = designers.GetValueOrDefault(id, "---"),
+                Editor = editors.GetValueOrDefault(id, "---"),
+                AlbumDesigner = albumDesigners.GetValueOrDefault(id, "---"),
+                Date = projectTimes?[0].Date ?? "---",
+                LastTime = last == null ? null : new GetAllProjectsWithDetailProjectTimeModel
+                {
+                    Date = last.Date,
+                    Time = last.Time.ToTime(),
+                    Location = Item(last.LocationId),
+                    Hall = Item(last.HallId),
+                    PhotoCount = photoCounts.GetValueOrDefault(last.Id),
+                    AlbumType = Item(albumTypeIds.GetValueOrDefault(last.Id)),
+                    VideoType = Item(videoTypeIds.GetValueOrDefault(last.Id)),
+                    Staffs = staffs[last.Id].ToList()
+                },
+                SumPayments = x.SumPayments,
+                SumInvoices = x.SumInvoices
+            };
+        }).ToList();
     }
 
-    private IQueryable<DbProjectDto> ApplySort(
-        IQueryable<DbProjectDto> q,
-        string sortBy)
+    /// <summary>The distinct assigned workers of each project, as the comma separated text the list shows.</summary>
+    private static Dictionary<long, string> NamesByProject(
+        IEnumerable<(long TimeId, long? WorkerId, string Name)> assignments,
+        IReadOnlyDictionary<long, long> projectOfTime)
+        => assignments
+            .Where(x => x.WorkerId != null)
+            .GroupBy(x => projectOfTime[x.TimeId])
+            .ToDictionary(
+                g => g.Key,
+                g => string.Join("، ", g.DistinctBy(x => x.WorkerId).OrderBy(x => x.WorkerId).Select(x => x.Name)));
+
+    private async Task<List<long>> GetPageIdsAsync(
+        IQueryable<Project> q,
+        GetAllProjectsWithDetailQuery request,
+        CancellationToken ct)
     {
-        return sortBy?.ToLower() switch
+        // Same rows the detail projection can return (it inner-joins the creator and the family); applied before
+        // paging so a page is never short.
+        q = q.Where(p => p.Family != null && uow.Users.Any(u => u.Id == p.CreatedById));
+
+        IQueryable<long> ids = request.SortBy?.ToLower() switch
         {
-            "debt" => q.OrderByDescending(x => x.DebtAmount),
-            "asc" => q.OrderBy(x => x.CreationDateTime),
-            "des" => q.OrderByDescending(x => x.CreationDateTime),
-            "lastactivity" => q.OrderByDescending(x =>
-                                  uow.ProjectLogs
-                                     .Where(l => l.ProjectId == x.Id)
-                                     .Max(l => (DateTime?)l.CreationTime)),
-            _ => q.OrderByDescending(x => x.CreationDateTime)
+            // One grouped pass over the ledger / log instead of a sub-query per project.
+            "debt" => from p in q
+                      join d in uow.Transactions
+                              .GroupBy(t => t.FamilyId)
+                              .Select(g => new { FamilyId = (long?)g.Key, Debt = g.Sum(t => t.BedPrice - t.BesPrice) })
+                          on (long?)p.FamilyId equals d.FamilyId into debts
+                      from d in debts.DefaultIfEmpty()
+                      orderby ((decimal?)d.Debt ?? 0) descending, p.CreationTime descending, p.Id descending
+                      select p.Id,
+            "lastactivity" => from p in q
+                              join l in uow.ProjectLogs
+                                      .GroupBy(x => x.ProjectId)
+                                      .Select(g => new { ProjectId = g.Key, Last = g.Max(x => x.CreationTime) })
+                                  on p.Id equals l.ProjectId into logs
+                              from l in logs.DefaultIfEmpty()
+                              orderby (DateTime?)l.Last descending, p.CreationTime descending, p.Id descending
+                              select p.Id,
+            "asc" => q.OrderBy(p => p.CreationTime).ThenBy(p => p.Id).Select(p => p.Id),
+            _ => q.OrderByDescending(p => p.CreationTime).ThenByDescending(p => p.Id).Select(p => p.Id)
         };
+
+        if (request.Skip is > 0)
+            ids = ids.Skip(request.Skip.Value);
+        if (request.Take is > 0)
+            ids = ids.Take(request.Take.Value);
+
+        return await ids.ToListAsync(ct);
     }
 }

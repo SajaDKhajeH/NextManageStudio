@@ -20,6 +20,8 @@ public class GetAllProjectsWithDetailQuery : IRequest<Result<GetAllProjectsWithD
     public bool RulesSmsNotSent { get; set; }
     public string FilterText { get; set; }
     public int? Take { get; set; }
+    /// <summary>Rows to skip after sorting (server-side paging, used with <see cref="Take"/>).</summary>
+    public int? Skip { get; set; }
     public int? StatusId { get; set; }
     public string SortBy { get; set; }
 }

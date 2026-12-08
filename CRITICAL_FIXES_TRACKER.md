@@ -166,3 +166,9 @@ Publishing and tenant management (`Tenant/{Create,GetTenants,GetById,Update}`) r
 **Breaking:** `projectTimes[].rentalCost` and `projectTimes[].photos[].duration` removed; `projectTimes[].duration` (minutes, optional)
 added. Migration `MoveDurationToProjectTime` moves photo durations to `ProjectTime`, fills empty ones from the project appointment and
 drops the location rental cost columns. Deploy backend and frontend together.
+
+## Project list performance (2026-12-08, ManageProject.aspx)
+`Project/GetAllProjectsWithDetail`: page ids are selected first, then one flat query per child collection (same response shape);
+new optional `skip` (additive). Migration `ProjectListPerformanceIndexes` adds `Project(TenantId, StatusId, CreationTime)`,
+`Transaction(TenantId, FamilyId)` and `ProjectLog(TenantId, ProjectId, CreationTime)`. Deploy the backend before or with the frontend.
+Open: `startDate`/`endDate` are sent by the page but ignored by the query; projects whose creator was deleted are counted but not listed.

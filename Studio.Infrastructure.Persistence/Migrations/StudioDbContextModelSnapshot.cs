@@ -2796,6 +2796,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[Deleted] = 0 AND [Code] IS NOT NULL");
 
+                    b.HasIndex("TenantId", "StatusId", "CreationTime")
+                        .HasFilter("[Deleted] = 0");
+
                     b.HasIndex(new[] { "Code", "TenantId" }, "IX_Project_Code_TenantId")
                         .IsUnique()
                         .HasFilter("[Deleted] = 0 AND [Code] IS NOT NULL");
@@ -3166,6 +3169,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedById");
 
                     b.HasIndex("ProjectId", "CreationTime");
+
+                    b.HasIndex("TenantId", "ProjectId", "CreationTime");
 
                     b.ToTable("ProjectLog", "base");
                 });
@@ -4929,6 +4934,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProjectId");
 
                     b.HasIndex("ScheduleId");
+
+                    b.HasIndex("TenantId", "FamilyId");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("TenantId", "FamilyId"), new[] { "Deleted", "BedPrice", "BesPrice" });
 
                     b.ToTable("Transaction", "base");
                 });
