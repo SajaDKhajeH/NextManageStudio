@@ -9,7 +9,8 @@ public class GetLastProjectCodeQueryHandler(
         // Get the last numeric code
         var lastCode = await uow.Projects
             .Where(x => x.Code != null)
-            .OrderByDescending(x => x.Code)
+            .OrderByDescending(x => x.Code!.Length)
+            .ThenByDescending(x => x.Code)
             .Select(x => x.Code)
             .FirstOrDefaultAsync(ct);
 
