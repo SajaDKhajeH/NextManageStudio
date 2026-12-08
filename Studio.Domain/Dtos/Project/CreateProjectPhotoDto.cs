@@ -6,7 +6,6 @@ public record CreateProjectPhotoDto
     int TenantId,
     long ProjectTimeId,
     long? DesignerId,
-    int? Duration,
     int? SelectCount,
     int? ThemeCount,
     int? ShotCount,

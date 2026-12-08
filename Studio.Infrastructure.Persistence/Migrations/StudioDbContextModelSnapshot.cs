@@ -3213,9 +3213,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long?>("DesignerId")
                         .HasColumnType("bigint");
 
-                    b.Property<int?>("Duration")
-                        .HasColumnType("int");
-
                     b.Property<long?>("ModifiedById")
                         .HasColumnType("bigint");
 
@@ -3462,6 +3459,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<int?>("Duration")
+                        .HasColumnType("int");
+
                     b.Property<bool>("EquipmentsActive")
                         .HasColumnType("bit");
 
@@ -3497,20 +3497,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("VideosActive")
                         .HasColumnType("bit");
-
-                    b.ComplexProperty<Dictionary<string, object>>("LocationRentalCost", "Studio.Domain.Entities.Projects.ProjectTime.LocationRentalCost#IranianMoney", b1 =>
-                        {
-                            b1.IsRequired();
-
-                            b1.Property<decimal>("Amount")
-                                .HasPrecision(18, 2)
-                                .HasColumnType("decimal(18,2)")
-                                .HasColumnName("Cost_Amount");
-
-                            b1.Property<bool>("IsToman")
-                                .HasColumnType("bit")
-                                .HasColumnName("Cost_IsToman");
-                        });
 
                     b.HasKey("Id");
 

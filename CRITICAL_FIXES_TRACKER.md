@@ -161,3 +161,8 @@ Endpoints `ReleaseNote/{Published,Manage,Create,Item,SetStatus}`; platform-wide 
 Publishing and tenant management (`Tenant/{Create,GetTenants,GetById,Update}`) require a configured platform account (OPS-NEW-03).
 **Breaking (2026-12-08):** commit-based generation removed (`Watermark`, `Ingest`, `Merge` endpoints, CI key, migration
 `ManualReleaseNotes` drops `ReleaseNoteBatch` and `SourceCommits`); items are written by hand.
+
+## Project time duration (2026-12-08)
+**Breaking:** `projectTimes[].rentalCost` and `projectTimes[].photos[].duration` removed; `projectTimes[].duration` (minutes, optional)
+added. Migration `MoveDurationToProjectTime` moves photo durations to `ProjectTime`, fills empty ones from the project appointment and
+drops the location rental cost columns. Deploy backend and frontend together.

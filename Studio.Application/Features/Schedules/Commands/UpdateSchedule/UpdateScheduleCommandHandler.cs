@@ -128,6 +128,8 @@ internal sealed class UpdateScheduleCommandHandler(
                 existingProjectTime.Time = schedule.Time;
                 existingProjectTime.LocationId = schedule.LocationId ?? 0;
                 existingProjectTime.HallId = schedule.HallId ?? 0;
+                // a value typed on the project page wins; only an empty duration is taken from the schedule
+                existingProjectTime.Duration ??= schedule.Duration > 0 ? schedule.Duration : null;
 
                 // Re-sync staff if HallId/Time changed
                 if (schedule.HallId.HasValue && schedule.Time.HasValue && schedule.MiladiDate != default)
@@ -193,7 +195,7 @@ internal sealed class UpdateScheduleCommandHandler(
                     Time = schedule.Time,
                     LocationId = locationId.Value,
                     HallId = schedule.HallId.Value,
-                    LocationRentalCost = new IranianMoney(0),
+                    Duration = schedule.Duration > 0 ? schedule.Duration : null,
                     StaffsActive = true,
                     Staffs = new List<ProjectStaff>()
                 };

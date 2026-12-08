@@ -6,7 +6,6 @@ public class ProjectPhotoItemModel
 {
     public long? Id { get; set; }
     public ItemComboBoxDto Designer { get; set; }
-    public int? Duration { get; set; }
     public int? SelectCount { get; set; }
     public int? ThemeCount { get; set; }
     public int? ShotCount { get; set; }

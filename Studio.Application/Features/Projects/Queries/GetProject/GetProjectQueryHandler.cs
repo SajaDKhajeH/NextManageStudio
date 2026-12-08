@@ -58,7 +58,7 @@ public class GetProjectQueryHandler(
                 Id = t.Id,
                 Date = t.Date,
                 Time = t.Time == null ? null : t.Time.Value.ToString(@"hh\:mm"),
-                RentalCost = t.LocationRentalCost.Amount,
+                Duration = t.Duration,
                 Location = t.Location.ToCombo(),
                 Hall = t.Hall.ToCombo(),
                 EquipmentsActive = t.EquipmentsActive,

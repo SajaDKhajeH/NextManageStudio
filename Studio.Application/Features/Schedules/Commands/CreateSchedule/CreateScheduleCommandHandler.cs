@@ -111,7 +111,7 @@ public class CreateScheduleCommandHandler(
                 Time = schedule.Time,
                 LocationId = schedule.LocationId ?? 0,
                 HallId = schedule.HallId ?? 0,
-                LocationRentalCost = new IranianMoney(0),
+                Duration = schedule.Duration > 0 ? schedule.Duration : null,
                 StaffsActive = true,
                 Staffs = new List<ProjectStaff>()
             };
