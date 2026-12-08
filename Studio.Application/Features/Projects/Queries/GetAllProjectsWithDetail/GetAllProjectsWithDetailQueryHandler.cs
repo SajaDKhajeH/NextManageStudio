@@ -13,7 +13,10 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
         GetAllProjectsWithDetailQuery request,
         CancellationToken ct)
     {
-        var baseQuery = BuildFilteredQuery(request);
+        if (!TryNormalizeDate(request.StartDate, out var fromDate) || !TryNormalizeDate(request.EndDate, out var toDate))
+            return Result<GetAllProjectsWithDetailVM>.Invalid("تاریخ فیلتر نامعتبر است؛ نمونه درست: 1405/04/15");
+
+        var baseQuery = BuildFilteredQuery(request, fromDate, toDate);
 
         if (request.OnlyIndeptedFamilies)
         {
@@ -35,9 +38,45 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
         });
     }
 
-    private IQueryable<Project> BuildFilteredQuery(GetAllProjectsWithDetailQuery r)
+    /// <summary>Converts a typed Jalali date to the stored form (Latin digits, zero padded); empty means no filter.</summary>
+    private static bool TryNormalizeDate(string input, out string date)
     {
-        var q = uow.Projects.AsQueryable();
+        date = null;
+        if (string.IsNullOrWhiteSpace(input))
+            return true;
+
+        var parts = input.Trim().ToEnglishNumber().Split('/');
+        if (parts.Length != 3
+            || !int.TryParse(parts[0], out var year) || year is < 1300 or > 1599
+            || !int.TryParse(parts[1], out var month) || month is < 1 or > 12
+            || !int.TryParse(parts[2], out var day) || day is < 1 or > 31)
+            return false;
+
+        date = $"{year:0000}/{month:00}/{day:00}";
+        return true;
+    }
+
+    private IQueryable<Project> BuildFilteredQuery(GetAllProjectsWithDetailQuery r, string fromDate, string toDate)
+    {
+        // A project of a deleted family is not listed, so it must not be counted either.
+        var q = uow.Projects.Where(x => x.Family != null);
+
+        // Both bounds apply to the same time: one of the project's sessions falls inside the range.
+        if (fromDate != null || toDate != null)
+            q = q.Where(x => x.ProjectTimes.Any(t =>
+                (fromDate == null || t.Date.CompareTo(fromDate) >= 0) &&
+                (toDate == null || t.Date.CompareTo(toDate) <= 0)));
+
+        q = r.MissingAssignment?.ToLower() switch
+        {
+            "photo" => q.Where(x => x.ProjectTimes.Any(t => t.PhotosActive)
+                                    && !x.ProjectTimes.Any(t => t.Photos.Any(a => a.DesignerId != null))),
+            "video" => q.Where(x => x.ProjectTimes.Any(t => t.VideosActive)
+                                    && !x.ProjectTimes.Any(t => t.Videos.Any(a => a.EditorId != null))),
+            "album" => q.Where(x => x.ProjectTimes.Any(t => t.AlbumActive)
+                                    && !x.ProjectTimes.Any(t => t.Albums.Any(a => a.DesignerId != null))),
+            _ => q
+        };
 
         if (!string.IsNullOrWhiteSpace(r.FilterText))
         {
@@ -98,9 +137,11 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
     {
         var rows = await uow.Projects.AsNoTracking()
             .Where(p => pageIds.Contains(p.Id))
-            .Join(uow.Users, p => p.CreatedById, u => u.Id, (p, u) => new { P = p, U = u })
+            .Select(p => new { P = p })
             .Select(x => new
             {
+                x.P.TenantId,
+                x.P.CreatedById,
                 x.P.Id,
                 x.P.Code,
                 FamilyTitle = x.P.Family.Title,
@@ -110,7 +151,6 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
                 Urgent = x.P.IsForce,
                 DebtAmount = x.P.Family.Transactions.Sum(t => (decimal?)(t.BedPrice - t.BesPrice)) ?? 0,
                 x.P.CreationTime,
-                Creator = x.U.FirstName + " " + x.U.LastName,
                 x.P.StatusId,
                 EditorStepTitle = x.P.EditorStep != null ? x.P.EditorStep.Title : null,
                 DesignerStepTitle = x.P.DesignerStep != null ? x.P.DesignerStep.Title : null,
@@ -118,6 +158,14 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
                 SumPayments = x.P.Payments.Where(p => p.PayRegard != PayRegards.InvoiceDiscount).Sum(p => p.BesPrice)
             })
             .ToListAsync(ct);
+
+        // Creators are read without the soft-delete filter (their name stays on the projects they registered), with the
+        // tenant restated because IgnoreQueryFilters drops that filter too.
+        var creatorIds = rows.Select(x => x.CreatedById).Distinct().ToList();
+        var tenantId = rows.Count > 0 ? rows[0].TenantId : 0;
+        var creators = await uow.Users.IgnoreQueryFilters().AsNoTracking()
+            .Where(u => u.TenantId == tenantId && creatorIds.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.FirstName + " " + u.LastName, ct);
 
         var types = (await uow.ProjectProjectTypes.AsNoTracking()
                 .Where(x => pageIds.Contains(x.ProjectId))
@@ -226,7 +274,7 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
                 CreationDateTime = x.CreationTime,
                 CreationDate = x.CreationTime.ToShamsi(),
                 CreationTime = x.CreationTime.TimeOfDay.ToTime(),
-                Creator = x.Creator,
+                Creator = creators.GetValueOrDefault(x.CreatedById, "---"),
                 StatusId = x.StatusId,
                 EditorStep = x.EditorStepTitle ?? "---",
                 DesignerStep = x.DesignerStepTitle ?? "---",
@@ -267,10 +315,6 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
         GetAllProjectsWithDetailQuery request,
         CancellationToken ct)
     {
-        // Same rows the detail projection can return (it inner-joins the creator and the family); applied before
-        // paging so a page is never short.
-        q = q.Where(p => p.Family != null && uow.Users.Any(u => u.Id == p.CreatedById));
-
         IQueryable<long> ids = request.SortBy?.ToLower() switch
         {
             // One grouped pass over the ledger / log instead of a sub-query per project.

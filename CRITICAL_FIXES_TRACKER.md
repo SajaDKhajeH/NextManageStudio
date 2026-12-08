@@ -171,4 +171,6 @@ drops the location rental cost columns. Deploy backend and frontend together.
 `Project/GetAllProjectsWithDetail`: page ids are selected first, then one flat query per child collection (same response shape);
 new optional `skip` (additive). Migration `ProjectListPerformanceIndexes` adds `Project(TenantId, StatusId, CreationTime)`,
 `Transaction(TenantId, FamilyId)` and `ProjectLog(TenantId, ProjectId, CreationTime)`. Deploy the backend before or with the frontend.
-Open: `startDate`/`endDate` are sent by the page but ignored by the query; projects whose creator was deleted are counted but not listed.
+Fixed the same day: `startDate`/`endDate` filter by project time date (were ignored; invalid input now returns a validation failure); new
+optional `missingAssignment=photo|video|album` (the page filtered this client-side and matched nothing); projects of a deleted creator are
+listed again. Test: `Integration/ProjectListIntegrationTests`.
