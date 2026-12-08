@@ -24,8 +24,8 @@ public class DashboardController : BaseController
 
     [HttpGet]
     public async Task<ActionResult<Result<DayScheduleDto>>> DaySchedules(
-        [FromQuery] long hallId, [FromQuery] string date, CancellationToken ct)
-        => await Mediator.Send(new GetDaySchedulesQuery(hallId, date), ct);
+        [FromQuery] long hallId, [FromQuery] string date, [FromQuery] bool includeCanceled, CancellationToken ct)
+        => await Mediator.Send(new GetDaySchedulesQuery(hallId, date, includeCanceled), ct);
 
     [HttpGet]
     public async Task<ActionResult<List<GetScheduleFamilyInfoDto>>> GetScheduleFamilyInfo([FromQuery] GetScheduleFamilyInfoQuery query, CancellationToken ct)

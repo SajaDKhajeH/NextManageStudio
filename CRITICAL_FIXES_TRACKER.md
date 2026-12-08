@@ -183,5 +183,6 @@ Additive. `Setting/StudioSettings` gained `appointment.showMinimumPhotoCount`, `
 `minimumPhotoCount` (1-50; on update a missing property keeps the stored value, `null` clears it); `Dashboard/DaySchedules`
 returns both. Migration `BookingMethodAndMinimumPhotoCount`: two `Schedule` columns, item category 190 «طریقه نوبت‌گیری»
 (editable in BasicData) with three starting items per tenant. Deploy the backend first.
-**Still missing** (called by `Dashboard.aspx` since 2026-12-08): `Project/GetAppointmentProjectOptions`,
-`Project/AttachScheduleToProject`, `Project/CreateGroupedProjectsForDaySchedules`, `DaySchedules?includeCanceled=true`.
+Added the same day for `Dashboard.aspx` (additive, no migration): `Project/GetAppointmentProjectOptions`,
+`Project/AttachScheduleToProject`, `Project/CreateGroupedProjectsForDaySchedules` — see `TaskList.md` DASH-PRJ-01.
+`Dashboard/DaySchedules?includeCanceled=true` added the same day (additive `canceledSchedules`; `days` stays active-only).

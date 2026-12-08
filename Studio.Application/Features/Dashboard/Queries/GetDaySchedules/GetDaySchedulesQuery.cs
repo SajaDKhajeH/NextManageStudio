@@ -11,6 +11,20 @@ public class DayScheduleDto
 {
     public List<DayScheduleItemDto> Days { get; set; }
     public WorkDayScheduleDto ShiftInfo { get; set; }
+    /// <summary>Canceled schedules of the hall and day; only with <c>includeCanceled=true</c>, otherwise null.</summary>
+    public List<CanceledScheduleItemDto> CanceledSchedules { get; set; }
+}
+
+public class CanceledScheduleItemDto
+{
+    public long Id { get; set; }
+    public ItemComboBoxDto Family { get; set; }
+    public ItemComboBoxDto ProjectType { get; set; }
+    public ItemComboBoxDto Hall { get; set; }
+    public string Time { get; set; }
+    public int Duration { get; set; }
+    public string CancelReasonTitle { get; set; }
+    public string CancelDescription { get; set; }
 }
 
 public class DayScheduleItemDto
@@ -31,7 +45,7 @@ public class DayScheduleItemDto
     public int? MinimumPhotoCount { get; set; }
 }
 
-public record GetDaySchedulesQuery(long HallId, string Date) : IRequest<Result<DayScheduleDto>>;
+public record GetDaySchedulesQuery(long HallId, string Date, bool IncludeCanceled = false) : IRequest<Result<DayScheduleDto>>;
 
 public class GetDaySchedulesQueryHandler(IStudioUnitOfWork uow, IMediator mediator)
     : IRequestHandler<GetDaySchedulesQuery, Result<DayScheduleDto>>
@@ -117,8 +131,43 @@ public class GetDaySchedulesQueryHandler(IStudioUnitOfWork uow, IMediator mediat
         var result = new DayScheduleDto
         {
             Days = days,
-            ShiftInfo = shiftInfo
+            ShiftInfo = shiftInfo,
+            // Separate from Days: canceled schedules must never count as occupied slots or get projects.
+            CanceledSchedules = request.IncludeCanceled ? await CanceledAsync(request.HallId, date.Date, ct) : null
         };
         return Result<DayScheduleDto>.Ok(result);
+    }
+
+    private async Task<List<CanceledScheduleItemDto>> CanceledAsync(long hallId, string date, CancellationToken ct)
+    {
+        var rows = await uow.Schedules
+            .AsNoTracking()
+            .Where(x => x.IsCanceled && x.HallId == hallId && x.Date == date)
+            .OrderBy(x => x.Time)
+            .Select(x => new
+            {
+                x.Id,
+                x.FamilyId,
+                FamilyTitle = x.Family.Title,
+                ProjectType = x.PhotoTopic,
+                x.Hall,
+                x.Time,
+                x.Duration,
+                CancelReasonTitle = x.CancelCause.Title,
+                x.CancelDesc
+            })
+            .ToListAsync(ct);
+
+        return rows.Select(x => new CanceledScheduleItemDto
+        {
+            Id = x.Id,
+            Family = new ItemComboBoxDto { Id = x.FamilyId, Title = x.FamilyTitle },
+            ProjectType = x.ProjectType.ToCombo(),
+            Hall = x.Hall.ToCombo(),
+            Time = x.Time.HasValue ? x.Time.Value.ToString(@"hh\:mm") : null,
+            Duration = x.Duration,
+            CancelReasonTitle = x.CancelReasonTitle,
+            CancelDescription = x.CancelDesc
+        }).ToList();
     }
 }
