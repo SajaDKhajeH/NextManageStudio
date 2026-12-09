@@ -21,7 +21,11 @@ public class ProjectTime : BaseEntity
     public Item Location { get; set; }
     public long HallId { get; set; }
     public Item Hall { get; set; }
-    public IranianMoney LocationRentalCost { get; set; } = new IranianMoney(0);
+
+    /// <summary>
+    /// مدت زمان تایم پروژه (دقیقه)
+    /// </summary>
+    public int? Duration { get; set; }
 
     /// <summary>
     /// Staff team
@@ -53,7 +57,7 @@ public class ProjectTime : BaseEntity
                Time == other.Time &&
                LocationId == other.LocationId &&
                HallId == other.HallId &&
-               LocationRentalCost == other.LocationRentalCost &&
+               Duration == other.Duration &&
                StaffsActive == other.StaffsActive &&
                PhotosActive == other.PhotosActive &&
                VideosActive == other.VideosActive &&

@@ -55,6 +55,10 @@ public class ProjectConfig : IEntityTypeConfiguration<Project>
             .HasMaxLength(2000)
             .IsRequired(false);
 
+        // Project board: each column is "this tenant + status, newest first, top N".
+        entity.HasIndex(x => new { x.TenantId, x.StatusId, x.CreationTime })
+            .HasFilter("[Deleted] = 0");
+
         entity.HasOne(x => x.Status)
             .WithMany()
             .HasForeignKey(x => x.StatusId)

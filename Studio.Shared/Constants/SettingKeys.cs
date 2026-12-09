@@ -48,6 +48,14 @@ public static class SettingKeys
     public const string RequireDepositToBook = "RequireDepositToBook";
     /// <summary>"1"/"0": the loyalty club (باشگاه مشتریان) is switched on for the tenant. Missing = off.</summary>
     public const string LoyaltyClubEnabled = "LoyaltyClubEnabled";
+    /// <summary>Booking-method item preselected in the new-appointment modal; missing = none.</summary>
+    public const string DefaultBookingMethodId = "DefaultBookingMethodId";
+    /// <summary>"1": the appointment modal shows the minimum photo count field. Missing = hidden.</summary>
+    public const string ShowMinimumPhotoCount = "ShowMinimumPhotoCount";
+    /// <summary>Comma separated role ids: column order of the team in a project time. Missing = default order.</summary>
+    public const string ProjectTeamRoleOrder = "ProjectTeamRoleOrder";
+    /// <summary>Comma separated section names hidden in project times. Missing = all shown.</summary>
+    public const string ProjectHiddenTimeSections = "ProjectHiddenTimeSections";
 
     public class JsonKeys
     {

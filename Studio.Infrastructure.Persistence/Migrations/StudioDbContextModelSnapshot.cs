@@ -223,6 +223,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Id = (short)180,
                             IsSystemic = false,
                             Title = "علت عدم موفقیت پرونده پیگیری"
+                        },
+                        new
+                        {
+                            Id = (short)190,
+                            IsSystemic = false,
+                            Title = "طریقه نوبت‌گیری"
                         });
                 });
 
@@ -2796,6 +2802,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[Deleted] = 0 AND [Code] IS NOT NULL");
 
+                    b.HasIndex("TenantId", "StatusId", "CreationTime")
+                        .HasFilter("[Deleted] = 0");
+
                     b.HasIndex(new[] { "Code", "TenantId" }, "IX_Project_Code_TenantId")
                         .IsUnique()
                         .HasFilter("[Deleted] = 0 AND [Code] IS NOT NULL");
@@ -3167,6 +3176,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProjectId", "CreationTime");
 
+                    b.HasIndex("TenantId", "ProjectId", "CreationTime");
+
                     b.ToTable("ProjectLog", "base");
                 });
 
@@ -3212,9 +3223,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<long?>("DesignerId")
                         .HasColumnType("bigint");
-
-                    b.Property<int?>("Duration")
-                        .HasColumnType("int");
 
                     b.Property<long?>("ModifiedById")
                         .HasColumnType("bigint");
@@ -3462,6 +3470,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedTime")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<int?>("Duration")
+                        .HasColumnType("int");
+
                     b.Property<bool>("EquipmentsActive")
                         .HasColumnType("bit");
 
@@ -3497,20 +3508,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("VideosActive")
                         .HasColumnType("bit");
-
-                    b.ComplexProperty<Dictionary<string, object>>("LocationRentalCost", "Studio.Domain.Entities.Projects.ProjectTime.LocationRentalCost#IranianMoney", b1 =>
-                        {
-                            b1.IsRequired();
-
-                            b1.Property<decimal>("Amount")
-                                .HasPrecision(18, 2)
-                                .HasColumnType("decimal(18,2)")
-                                .HasColumnName("Cost_Amount");
-
-                            b1.Property<bool>("IsToman")
-                                .HasColumnType("bit")
-                                .HasColumnName("Cost_IsToman");
-                        });
 
                     b.HasKey("Id");
 
@@ -3649,6 +3646,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<Guid>("Key")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
+
                     b.Property<DateTime?>("ModifiedAtUtc")
                         .HasColumnType("datetime2(0)");
 
@@ -3676,6 +3678,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
 
                     b.HasIndex("ReleaseNoteId");
 
@@ -3775,6 +3780,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<long?>("BookingMethodId")
+                        .HasColumnType("bigint");
+
                     b.Property<long?>("CancelCauseId")
                         .HasColumnType("bigint");
 
@@ -3847,6 +3855,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("MiladiDate")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<int?>("MinimumPhotoCount")
+                        .HasColumnType("int");
+
                     b.Property<long?>("ModifiedById")
                         .HasColumnType("bigint");
 
@@ -3872,6 +3883,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("time(0)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BookingMethodId");
 
                     b.HasIndex("CancelCauseId");
 
@@ -4943,6 +4956,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProjectId");
 
                     b.HasIndex("ScheduleId");
+
+                    b.HasIndex("TenantId", "FamilyId");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("TenantId", "FamilyId"), new[] { "Deleted", "BedPrice", "BesPrice" });
 
                     b.ToTable("Transaction", "base");
                 });
@@ -6207,6 +6224,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Studio.Domain.Entities.Schedule", b =>
                 {
+                    b.HasOne("Studio.Domain.Entities.Item", "BookingMethod")
+                        .WithMany()
+                        .HasForeignKey("BookingMethodId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_Schedule_Item_BookingMethodId");
+
                     b.HasOne("Studio.Domain.Entities.Item", "CancelCause")
                         .WithMany()
                         .HasForeignKey("CancelCauseId");
@@ -6254,6 +6277,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasOne("Studio.Domain.Entities.User", "Scheduler")
                         .WithMany()
                         .HasForeignKey("SchedulerId");
+
+                    b.Navigation("BookingMethod");
 
                     b.Navigation("CancelCause");
 

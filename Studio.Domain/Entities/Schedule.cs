@@ -27,6 +27,11 @@ public class Schedule : BaseEntity
     public long PhotoTopicId { get; set; }
     public Item PhotoTopic { get; set; }
     public int Duration { get; set; }
+    /// <summary>طریقه نوبت‌گیری (<see cref="Enums.Categories.BookingMethod"/>)</summary>
+    public long? BookingMethodId { get; set; }
+    public Item BookingMethod { get; set; }
+    /// <summary>حداقل تعداد عکس</summary>
+    public int? MinimumPhotoCount { get; set; }
     public decimal Cost { get; set; }
     public bool IsCanceled { get; set; }
     public DateTime? CancelTime { get; set; }

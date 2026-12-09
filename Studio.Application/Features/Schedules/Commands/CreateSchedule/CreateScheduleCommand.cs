@@ -1,4 +1,6 @@
-﻿namespace Studio.Application.Features.Schedules.Commands.CreateSchedule;
+﻿using System.Text.Json.Serialization;
+
+namespace Studio.Application.Features.Schedules.Commands.CreateSchedule;
 
 public class CreateScheduleCommand : IRequest<Result<long>>
 {
@@ -12,4 +14,27 @@ public class CreateScheduleCommand : IRequest<Result<long>>
     public long? PhotoTopicId { get; set; }
     public long? ProjectId { get; set; }
     public bool RequiredGetDeposit { get; set; }
+
+    // The appointment modal leaves these two out when it does not show them (or could not load them), so the update must
+    // tell "not sent" (keep the stored value) from an explicit null (clear it).
+    private long? _bookingMethodId;
+    private int? _minimumPhotoCount;
+
+    public long? BookingMethodId
+    {
+        get => _bookingMethodId;
+        set { _bookingMethodId = value; BookingMethodSpecified = true; }
+    }
+
+    public int? MinimumPhotoCount
+    {
+        get => _minimumPhotoCount;
+        set { _minimumPhotoCount = value; MinimumPhotoCountSpecified = true; }
+    }
+
+    [JsonIgnore]
+    public bool BookingMethodSpecified { get; private set; }
+
+    [JsonIgnore]
+    public bool MinimumPhotoCountSpecified { get; private set; }
 }

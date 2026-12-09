@@ -8,7 +8,6 @@ public class ProjectPhoto : BaseEntity
     public ProjectTime ProjectTime { get; set; }
     public long? DesignerId { get; set; }
     public User Designer { get; set; }
-    public int? Duration { get; set; }
     public int? SelectCount { get; set; }
     public int? ThemeCount { get; set; }
     public int? ShotCount { get; set; }
@@ -28,7 +27,6 @@ public class ProjectPhoto : BaseEntity
             TenantId = photo.TenantId,
             ProjectTimeId = photo.ProjectTimeId,
             DesignerId = photo.DesignerId,
-            Duration = photo.Duration,
             SelectCount = photo.SelectCount,
             ThemeCount = photo.ThemeCount,
             ShotCount = photo.ShotCount,
@@ -46,7 +44,6 @@ public class ProjectPhoto : BaseEntity
         if (obj is not ProjectPhoto other) return false;
         return Id == other.Id &&
                DesignerId == other.DesignerId &&
-               Duration == other.Duration &&
                SelectCount == other.SelectCount &&
                ThemeCount == other.ThemeCount &&
                ShotCount == other.ShotCount &&
@@ -55,6 +52,6 @@ public class ProjectPhoto : BaseEntity
                DeliveryDate == other.DeliveryDate &&
                (Codes ?? []).SequenceEqual(other.Codes ?? []);
     }
-    public override int GetHashCode() => HashCode.Combine(Id, DesignerId, Duration, SelectCount);
+    public override int GetHashCode() => HashCode.Combine(Id, DesignerId, SelectCount);
 
 }

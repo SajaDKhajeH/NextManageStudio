@@ -26,6 +26,7 @@ public class ControllerAuthorizationInventoryTests
         "PaymentGateway.Create",
         "PaymentGateway.Result",
         "ProjectRules.Create",
+        "ReleaseNote.Export", // stage → production sync, guarded by the shared sync key
         "Setting.Enamad",
         "Setting.StudioName",
         "ShortUrl.Click",

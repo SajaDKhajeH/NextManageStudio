@@ -32,6 +32,13 @@ internal sealed class UpdateScheduleCommandHandler(
             return Result<long>.NotFound("نوبتی با این شناسه یافت نشد");
         }
 
+        // An unchanged (possibly since deactivated) method is not re-checked.
+        if (request.BookingMethodId is { } bookingMethodId && bookingMethodId != schedule.BookingMethodId
+            && !await ScheduleBookingMethod.IsSelectableAsync(uow, bookingMethodId, ct))
+        {
+            return Result<long>.Invalid(ScheduleBookingMethod.InvalidMessage);
+        }
+
         // Calculate LocationId from HallId (hall's parent item is the location).
         // This mirrors the logic in CreateScheduleCommandHandler.
         long? locationId = null;
@@ -111,6 +118,10 @@ internal sealed class UpdateScheduleCommandHandler(
         schedule.RequiredGetDeposit = request.RequiredGetDeposit;
         // The hall is kept (see above).
         schedule.PhotoTopicId = request.PhotoTopicId.Value;
+        if (request.BookingMethodSpecified)
+            schedule.BookingMethodId = request.BookingMethodId;
+        if (request.MinimumPhotoCountSpecified)
+            schedule.MinimumPhotoCount = request.MinimumPhotoCount;
         schedule.Time = time;
         schedule.ProjectId = request.ProjectId;
 
@@ -128,6 +139,8 @@ internal sealed class UpdateScheduleCommandHandler(
                 existingProjectTime.Time = schedule.Time;
                 existingProjectTime.LocationId = schedule.LocationId ?? 0;
                 existingProjectTime.HallId = schedule.HallId ?? 0;
+                // a value typed on the project page wins; only an empty duration is taken from the schedule
+                existingProjectTime.Duration ??= schedule.Duration > 0 ? schedule.Duration : null;
 
                 // Re-sync staff if HallId/Time changed
                 if (schedule.HallId.HasValue && schedule.Time.HasValue && schedule.MiladiDate != default)
@@ -193,7 +206,7 @@ internal sealed class UpdateScheduleCommandHandler(
                     Time = schedule.Time,
                     LocationId = locationId.Value,
                     HallId = schedule.HallId.Value,
-                    LocationRentalCost = new IranianMoney(0),
+                    Duration = schedule.Duration > 0 ? schedule.Duration : null,
                     StaffsActive = true,
                     Staffs = new List<ProjectStaff>()
                 };

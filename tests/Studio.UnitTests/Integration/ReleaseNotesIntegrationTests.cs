@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Studio.Application.Features.ReleaseNotes.Sync;
 using Studio.Application.Features.ReleaseNotes.Commands.CreateReleaseNoteItem;
 using Studio.Application.Features.ReleaseNotes.Commands.SetReleaseNoteStatus;
 using Studio.Application.Features.ReleaseNotes.Commands.UpdateReleaseNoteItem;
@@ -35,16 +37,16 @@ public class ReleaseNotesIntegrationTests
         var tenant = new ScheduleNotificationDoubles.Tenant();
 
         var title = "آزمون " + Guid.NewGuid().ToString("N")[..8];
-        var create = new CreateReleaseNoteItemCommandHandler(uow, TimeProvider.System, user, tenant);
+        var create = new CreateReleaseNoteItemCommandHandler(uow, TimeProvider.System, user, tenant, Options.Create(new ReleaseNoteSyncOptions()));
         var first = await create.Handle(new CreateReleaseNoteItemCommand(ReleaseNoteCategory.Feature, "عمومی", title, null!, false), default);
         // The second item exercises the "append to the existing day" path.
         var second = await create.Handle(new CreateReleaseNoteItemCommand(ReleaseNoteCategory.Fix, "مالی", title + " دوم", "توضیح", false), default);
         Assert.True(first.Success && second.Success);
         int[] ids = [first.Data, second.Data];
 
-        Assert.True((await new UpdateReleaseNoteItemCommandHandler(uow, TimeProvider.System, user, tenant)
+        Assert.True((await new UpdateReleaseNoteItemCommandHandler(uow, TimeProvider.System, user, tenant, Options.Create(new ReleaseNoteSyncOptions()))
             .Handle(new UpdateReleaseNoteItemCommand(ids[0], ReleaseNoteCategory.Improvement, "عمومی", title, "متن", 1), default)).Success);
-        Assert.True((await new SetReleaseNoteStatusCommandHandler(uow, TimeProvider.System, user, tenant)
+        Assert.True((await new SetReleaseNoteStatusCommandHandler(uow, TimeProvider.System, user, tenant, Options.Create(new ReleaseNoteSyncOptions()))
             .Handle(new SetReleaseNoteStatusCommand([ids[0], ids[1]], ReleaseNoteStatus.Published), default)).Success);
 
         var published = await new GetPublishedReleaseNotesQueryHandler(uow).Handle(

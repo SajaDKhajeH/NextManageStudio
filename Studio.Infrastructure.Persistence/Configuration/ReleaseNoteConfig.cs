@@ -22,6 +22,8 @@ public class ReleaseNoteItemConfig : IEntityTypeConfiguration<ReleaseNoteItem>
         entity.ToTable("ReleaseNoteItem");
         entity.HasKey(x => x.Id);
         entity.HasOne(x => x.ReleaseNote).WithMany().HasForeignKey(x => x.ReleaseNoteId).OnDelete(DeleteBehavior.Cascade);
+        entity.Property(x => x.Key).HasDefaultValueSql("NEWID()");
+        entity.HasIndex(x => x.Key).IsUnique();
         entity.Property(x => x.Category).HasConversion<byte>().HasColumnType("tinyint").IsRequired();
         entity.Property(x => x.Status).HasConversion<byte>().HasColumnType("tinyint").IsRequired();
         entity.Property(x => x.Area).HasMaxLength(ReleaseNoteItem.AreaMaxLength).IsRequired();

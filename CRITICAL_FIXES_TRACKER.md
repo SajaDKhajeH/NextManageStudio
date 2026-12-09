@@ -161,3 +161,35 @@ Endpoints `ReleaseNote/{Published,Manage,Create,Item,SetStatus}`; platform-wide 
 Publishing and tenant management (`Tenant/{Create,GetTenants,GetById,Update}`) require a configured platform account (OPS-NEW-03).
 **Breaking (2026-12-08):** commit-based generation removed (`Watermark`, `Ingest`, `Merge` endpoints, CI key, migration
 `ManualReleaseNotes` drops `ReleaseNoteBatch` and `SourceCommits`); items are written by hand.
+
+## Project time duration (2026-12-08)
+**Breaking:** `projectTimes[].rentalCost` and `projectTimes[].photos[].duration` removed; `projectTimes[].duration` (minutes, optional)
+added. Migration `MoveDurationToProjectTime` moves photo durations to `ProjectTime`, fills empty ones from the project appointment and
+drops the location rental cost columns. Deploy backend and frontend together.
+
+## Project list performance (2026-12-08, ManageProject.aspx)
+`Project/GetAllProjectsWithDetail`: page ids are selected first, then one flat query per child collection (same response shape);
+new optional `skip` (additive). Migration `ProjectListPerformanceIndexes` adds `Project(TenantId, StatusId, CreationTime)`,
+`Transaction(TenantId, FamilyId)` and `ProjectLog(TenantId, ProjectId, CreationTime)`. Deploy the backend before or with the frontend.
+Fixed the same day: `startDate`/`endDate` filter by project time date (were ignored; invalid input now returns a validation failure); new
+optional `missingAssignment=photo|video|album` (the page filtered this client-side and matched nothing); projects of a deleted creator are
+listed again. Test: `Integration/ProjectListIntegrationTests`.
+
+
+## Settings.aspx: booking method, minimum photo count, project time layout (2026-12-08)
+Additive. `Setting/StudioSettings` gained `appointment.showMinimumPhotoCount`, `appointment.defaultBookingMethodId`,
+`projectRegistration.{teamRoleOrder, visibleTimeSections}` and `bookingMethods` (left out of a save = unchanged);
+`Setting/FormDefaults` returns the same values for all staff. `Schedule/Create|Update` accept `bookingMethodId` and
+`minimumPhotoCount` (1-50; on update a missing property keeps the stored value, `null` clears it); `Dashboard/DaySchedules`
+returns both. Migration `BookingMethodAndMinimumPhotoCount`: two `Schedule` columns, item category 190 «طریقه نوبت‌گیری»
+(editable in BasicData) with three starting items per tenant. Deploy the backend first.
+Added the same day for `Dashboard.aspx` (additive, no migration): `Project/GetAppointmentProjectOptions`,
+`Project/AttachScheduleToProject`, `Project/CreateGroupedProjectsForDaySchedules` — see `TaskList.md` DASH-PRJ-01.
+`Dashboard/DaySchedules?includeCanceled=true` added the same day (additive `canceledSchedules`; `days` stays active-only).
+
+## Preparation boards performance (2026-12-09, photo / video / album)
+`ProjectWorker/GetAllProjectsWithDetailFor{Designer,AlbumDesigner,Editor}` (additive): optional `takePerStep`, `stepId`, `sortBy`
+(newest|oldest|code) and `stepTotal` on every row; without them every project is returned as before. Ids are picked from a narrow
+query first, details load with flat queries; no migration. Also fixed: search by project code returned nothing, and projects whose
+creator was deleted were not listed. LocalDB, 4000 projects: 349 ms / 1.9 MB before, 36 ms / 47 KB with `takePerStep=50`. Showing all 2000
+rows of one step with the plans cached by the paged load: 304 ms.

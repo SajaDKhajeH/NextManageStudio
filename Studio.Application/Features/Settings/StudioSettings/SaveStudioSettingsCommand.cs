@@ -47,7 +47,15 @@ public class SaveStudioSettingsCommandValidator : AbstractValidator<SaveStudioSe
                 RuleFor(x => x.Settings.Appointment.DefaultDurationMinutes)
                     .Must(m => StudioSettingsStore.AllowedDurations.Contains(m))
                     .WithMessage("مدت زمان پیش‌فرض باید یکی از گزینه‌های مجاز باشد");
+                RuleFor(x => x.Settings.Appointment.DefaultBookingMethodId)
+                    .Must(id => id is null or > 0)
+                    .WithMessage("طریقه نوبت‌گیری پیش‌فرض معتبر نیست");
             });
+
+            RuleFor(x => x.Settings.ProjectRegistration.TeamRoleOrder)
+                .Must(o => o.Count <= 20 && o.All(id => id > 0) && o.Distinct().Count() == o.Count)
+                .When(x => x.Settings.ProjectRegistration?.TeamRoleOrder != null)
+                .WithMessage("ترتیب نقش‌های تیم اجرایی معتبر نیست");
 
             When(x => x.Settings.CustomerRegistration != null, () =>
             {
@@ -88,8 +96,8 @@ public class SaveStudioSettingsCommandHandler(IStudioUnitOfWork uow, ICurrentTen
                 conflict = true;
                 return Result.Ok();
             }
-            if (!await StudioSettingsStore.NewPaymentItemsAreValidAsync(uow, tenantId, current, request.Settings, tct))
-                return Result.Invalid("طریقه پرداخت یا صندوق / بانک انتخاب‌شده معتبر یا فعال نیست؛ صفحه را مجدداً بارگذاری کنید");
+            if (!await StudioSettingsStore.NewItemsAreValidAsync(uow, tenantId, current, request.Settings, tct))
+                return Result.Invalid("طریقه پرداخت، صندوق / بانک یا طریقه نوبت‌گیری انتخاب‌شده معتبر یا فعال نیست؛ صفحه را مجدداً بارگذاری کنید");
             await StudioSettingsStore.ApplyAsync(uow, tenantId, request.Settings, tct);
             return await uow.SaveChangesAsync(tct);
         }, ct);
@@ -103,7 +111,8 @@ public class SaveStudioSettingsCommandHandler(IStudioUnitOfWork uow, ICurrentTen
         var result = Result<StudioSettingsEnvelope>.Ok(new StudioSettingsEnvelope
         {
             Settings = StudioSettingsStore.Map(raw),
-            Version = StudioSettingsStore.Version(raw)
+            Version = StudioSettingsStore.Version(raw),
+            BookingMethods = await StudioSettingsStore.BookingMethodsAsync(uow, tenantId, ct)
         });
         result.Message = "تنظیمات ذخیره شد";
         return result;

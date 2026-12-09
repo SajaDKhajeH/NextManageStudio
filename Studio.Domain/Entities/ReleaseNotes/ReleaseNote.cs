@@ -19,6 +19,8 @@ public class ReleaseNoteItem
     public const int DescriptionMaxLength = 2000;
 
     public int Id { get; set; }
+    /// <summary>Same item in every environment: stage edits the text, production copies it by this key.</summary>
+    public Guid Key { get; set; } = Guid.NewGuid();
     public int ReleaseNoteId { get; set; }
     public ReleaseNote ReleaseNote { get; set; }
     public ReleaseNoteCategory Category { get; set; }

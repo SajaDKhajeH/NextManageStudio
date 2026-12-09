@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Options;
 using Studio.Application.Common;
+using Studio.Application.Features.ReleaseNotes.Sync;
 using Studio.Application.Features.ReleaseNotes.Commands.CreateReleaseNoteItem;
 using Studio.Application.Features.ReleaseNotes.Commands.SetReleaseNoteStatus;
 using Studio.Application.Features.ReleaseNotes.Queries.GetPublishedReleaseNotes;
@@ -22,7 +24,7 @@ public class ReleaseNotesTests
     private static async Task Create(IStudioUnitOfWork uow, TimeProvider clock, string title = "امکان جدید", bool publish = false)
     {
         var result = await new CreateReleaseNoteItemCommandHandler(uow, clock,
-                new ScheduleNotificationDoubles.User(), new ScheduleNotificationDoubles.Tenant())
+                new ScheduleNotificationDoubles.User(), new ScheduleNotificationDoubles.Tenant(), Options.Create(new ReleaseNoteSyncOptions()))
             .Handle(new CreateReleaseNoteItemCommand(ReleaseNoteCategory.Feature, " عمومی ", title, " ", publish), default);
         Assert.True(result.Success);
     }
@@ -69,7 +71,7 @@ public class ReleaseNotesTests
             items[i].Id = i + 1;
 
         var published = await new SetReleaseNoteStatusCommandHandler(uow, clock,
-                new ScheduleNotificationDoubles.User(), new ScheduleNotificationDoubles.Tenant())
+                new ScheduleNotificationDoubles.User(), new ScheduleNotificationDoubles.Tenant(), Options.Create(new ReleaseNoteSyncOptions()))
             .Handle(new SetReleaseNoteStatusCommand([1], ReleaseNoteStatus.Published), default);
         var result = await new GetPublishedReleaseNotesQueryHandler(uow).Handle(new GetPublishedReleaseNotesQuery(), default);
 

@@ -10,11 +10,13 @@ public class GetStudioSettingsQueryHandler(IStudioUnitOfWork uow, ICurrentTenant
 {
     public async Task<Result<StudioSettingsEnvelope>> Handle(GetStudioSettingsQuery request, CancellationToken ct)
     {
-        var raw = await StudioSettingsStore.LoadRawAsync(uow, tenantService.CurrentTenant.TenantId, ct);
+        var tenantId = tenantService.CurrentTenant.TenantId;
+        var raw = await StudioSettingsStore.LoadRawAsync(uow, tenantId, ct);
         return Result<StudioSettingsEnvelope>.Ok(new StudioSettingsEnvelope
         {
             Settings = StudioSettingsStore.Map(raw),
-            Version = StudioSettingsStore.Version(raw)
+            Version = StudioSettingsStore.Version(raw),
+            BookingMethods = await StudioSettingsStore.BookingMethodsAsync(uow, tenantId, ct)
         });
     }
 }
@@ -37,7 +39,10 @@ public class GetFormDefaultsQueryHandler(IStudioUnitOfWork uow, ICurrentTenantSe
 {
     public async Task<Result<FormDefaultsDto>> Handle(GetFormDefaultsQuery request, CancellationToken ct)
     {
-        var raw = await StudioSettingsStore.LoadRawAsync(uow, tenantService.CurrentTenant.TenantId, ct);
-        return Result<FormDefaultsDto>.Ok(StudioSettingsStore.FormDefaults(raw));
+        var tenantId = tenantService.CurrentTenant.TenantId;
+        var raw = await StudioSettingsStore.LoadRawAsync(uow, tenantId, ct);
+        var defaults = StudioSettingsStore.FormDefaults(raw);
+        defaults.BookingMethods = await StudioSettingsStore.BookingMethodsAsync(uow, tenantId, ct);
+        return Result<FormDefaultsDto>.Ok(defaults);
     }
 }
