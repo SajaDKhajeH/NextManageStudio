@@ -96,18 +96,37 @@ Open gaps: MAJ-01 (focused repositories instead of `DbSet` exposure), transactio
 ## Release notes («تازه‌ها») — add a draft after every task
 **Rule:** when you finish any task that changes what studio staff see or do (backend **or frontend**), add its release note in the same
 task, without being asked, as a new migration in this repo. The same applies when the user asks to prepare a release: cover the commits
-of both repos that have no note yet.
+of both repos that have no note yet. Short, general Persian for studio staff, not commit subjects; leave out security fixes and internal
+work (then no migration).
 1. `cd Studio.Api && dotnet tool run dotnet-ef migrations add ReleaseNotes_<yyyyMMdd>_<Topic> -p ../Studio.Infrastructure.Persistence -s .`
    Check that `StudioDbContextModelSnapshot.cs` is unchanged and the new `Up` holds no schema operations; otherwise there is a pending
    model change that belongs in its own migration first.
-2. In `Up`, call `ReleaseNoteDrafts.Add(migrationBuilder, new DateTime(y, m, d), (category, area, title, description), …)`
-   (see `20261209000853_ReleaseNotes_20261209.cs`). Leave `Down` empty: the product manager may have edited the rows.
-3. `dotnet test Studio.sln` checks the texts.
+2. In `Up`, call `ReleaseNoteDrafts.AddKeyed(migrationBuilder, new DateTime(y, m, d), (category, area, title, description), …)`.
+   Never `Add` (it is frozen for the one migration written before the `Key` column existed). Leave `Down` empty: the product manager
+   edits the rows. Titles of one day must differ (the item's `Key` is a hash of day + title).
+3. `dotnet test Studio.sln` checks the texts and the keys.
 
-Short, general Persian for studio staff, not commit subjects; leave out security fixes and internal work (then no migration). Items are
-saved as drafts: a platform admin reviews and publishes them on `Panels/Admin/ReleaseNotesAdmin.aspx` (staff read `ReleaseNotes.aspx`).
-The note reaches the database only once the backend is deployed (migrations run on startup), also for a frontend-only change.
-Never edit an applied migration. The `base.ReleaseNote*` tables are platform-wide on purpose (no tenant filter).
+**One set of notes for stage and production.** Stage is the master:
+- The migration only decides *which* notes exist: it reaches production only when the code is merged to `main` and deployed, so notes of
+  unreleased work never show up early.
+- The product manager reviews, edits and publishes on stage (`Panels/Admin/ReleaseNotesAdmin.aspx`). Production then copies text, category,
+  area, order and status of the items it has, matched by `ReleaseNoteItem.Key` (`ReleaseNoteSynchronizer`): once after start-up (20 s),
+  every 15 minutes (`ReleaseNoteSyncWorker`) and on the page's «همگام‌سازی همین حالا» button. It never creates items or changes dates;
+  an item added by hand on stage stays on stage. Unreachable stage = nothing changes, a warning is logged.
+- Production refuses `Create`, `Item` and `SetStatus` (the page is read-only there): edit on stage only.
+- Server configuration (`appsettings.Production.json`, never committed; without it each environment manages its notes alone as before):
+  stage `ReleaseNotes:SyncKey` = long random value (≥ 32 chars); production the same `ReleaseNotes:SyncKey` plus
+  `ReleaseNotes:Source:BaseUrl` = the stage API (https; the key is sent in the `X-Release-Sync-Key` header of `GET ReleaseNote/Export`,
+  which answers 404 unless the environment is a configured master, 401 for a wrong key, and is rate limited).
+- Migrations run on startup only while `Database:MigrateOnStartup` is true on that server.
+
+The note reaches the database only once the backend is deployed, also for a frontend-only change. Merge backend and frontend to `main`
+together: the gate is the backend merge, so a note the product manager already published on stage would otherwise appear on production
+before its feature does. Rollout order: push the backend to stage (the `Key` migration runs) → set `SyncKey` on stage → after the merge set
+`SyncKey` + `Source:BaseUrl` on production. Before switching production over, review its panel: items written by hand there get a
+random key and can no longer be edited, and items written by hand on stage are never copied (the stage form says so).
+Never edit an applied migration.
+The `base.ReleaseNote*` tables are platform-wide on purpose (no tenant filter).
 
 ## Platform admins (tenant management, release notes)
 Accounts live in server configuration (`PlatformOptions`): `Platform:Admins[] = { UserName, PasswordHash, FullName }`, in the server's

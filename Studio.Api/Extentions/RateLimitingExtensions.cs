@@ -13,6 +13,9 @@ public static class RateLimitPolicies
 
     /// <summary>Login / captcha / OTP endpoints, partitioned by client IP (SEC-A02).</summary>
     public const string Auth = "AuthPolicy";
+
+    /// <summary>Release note export for production's sync; partitioned by client IP.</summary>
+    public const string ReleaseSync = "ReleaseSyncPolicy";
 }
 
 public static class RateLimitingExtensions
@@ -65,6 +68,17 @@ public static class RateLimitingExtensions
                     QueueLimit = 0
                 });
             });
+
+            options.AddPolicy(RateLimitPolicies.ReleaseSync, httpContext =>
+                RateLimitPartition.GetSlidingWindowLimiter(httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new SlidingWindowRateLimiterOptions
+                    {
+                        PermitLimit = 12,
+                        Window = TimeSpan.FromMinutes(1),
+                        SegmentsPerWindow = 4,
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        QueueLimit = 0
+                    }));
 
             // One budget per client IP across all Authentication/* actions, so an attacker cannot multiply it by
             // rotating endpoints. Partitioned by the connection address only — never by request data.

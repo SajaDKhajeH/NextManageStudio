@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Reflection;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Studio.Infrastructure.Persistence;
@@ -22,7 +24,12 @@ public class ReleaseNoteMigrationTests
             foreach (var type in migrations)
             {
                 var operation = Assert.Single(((Migration)Activator.CreateInstance(type)).UpOperations);
-                Assert.Matches(@"'20\d{6}'", Assert.IsType<SqlOperation>(operation).Sql);
+                var sql = Assert.IsType<SqlOperation>(operation).Sql;
+                Assert.Matches(@"'20\d{6}'", sql);
+                // Items need their Key (stage and production match notes by it); only the one migration older than the column may lack it.
+                var id = type.GetCustomAttribute<MigrationAttribute>().Id;
+                if (string.CompareOrdinal(id, "20261209051758") > 0)
+                    Assert.Contains("[Key]", sql);
             }
         }
         finally { CultureInfo.CurrentCulture = culture; }
