@@ -1,5 +1,7 @@
 using FluentValidation;
+using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.ReleaseNotes.Sync;
 using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.ReleaseNotes.Commands.SetReleaseNoteStatus;
@@ -17,11 +19,14 @@ public class SetReleaseNoteStatusCommandValidator : AbstractValidator<SetRelease
 }
 
 public class SetReleaseNoteStatusCommandHandler(IStudioUnitOfWork uow, TimeProvider clock,
-    ICurrentUserService currentUser, ICurrentTenantService tenantService)
+    ICurrentUserService currentUser, ICurrentTenantService tenantService, IOptions<ReleaseNoteSyncOptions> sync)
     : IRequestHandler<SetReleaseNoteStatusCommand, Result>
 {
     public async Task<Result> Handle(SetReleaseNoteStatusCommand request, CancellationToken ct)
     {
+        if (sync.Value.IsReplica)
+            return Result.Forbidden(ReleaseNoteRules.ReplicaMessage);
+
         var ids = request.Ids.Distinct().ToList();
         var items = await uow.ReleaseNoteItems.Where(x => ids.Contains(x.Id)).ToListAsync(ct);
         if (items.Count != ids.Count)

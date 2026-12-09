@@ -150,7 +150,74 @@ public class StudioSettingsTests
         var s = Valid();
         s.Financial.DebtPaymentDefaults = new PaymentDefaultsDto { DefaultPaymentTab = "online", PayTypeId = payTypeId };
 
-        Assert.Equal(expected, await StudioSettingsStore.NewPaymentItemsAreValidAsync(uow, 1, raw, s, default));
+        Assert.Equal(expected, await StudioSettingsStore.NewItemsAreValidAsync(uow, 1, raw, s, default));
+    }
+
+    [Fact]
+    public void Display_preferences_default_to_hidden_photo_count_and_every_section_shown()
+    {
+        var s = StudioSettingsStore.Map(new Dictionary<string, string>());
+
+        Assert.False(s.Appointment.ShowMinimumPhotoCount);
+        Assert.Null(s.Appointment.DefaultBookingMethodId);
+        Assert.Empty(s.ProjectRegistration.TeamRoleOrder);
+        var v = s.ProjectRegistration.VisibleTimeSections;
+        Assert.True(v.Team && v.Photo && v.Video && v.Album && v.Equipment);
+    }
+
+    [Fact]
+    public async Task Display_preferences_are_saved_and_a_save_without_them_keeps_them()
+    {
+        var (uow, _) = ScheduleNotificationDoubles.Create();
+        // exactly what the page posts: names in camelCase, ids possibly as strings
+        var web = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+        var page = System.Text.Json.JsonSerializer.Deserialize<StudioSettingsDto>(
+            """
+            {"financial":{"invoiceTaxRatePercent":9,"defaultPaymentTab":"online"},
+             "appointment":{"defaultDurationMinutes":0,"showMinimumPhotoCount":true,"defaultBookingMethodId":"5"},
+             "customerRegistration":{"sectionOrder":["child","mother","father"]},
+             "projectRegistration":{"teamRoleOrder":[4,2],"visibleTimeSections":{"team":true,"photo":false,"video":true,"album":false,"equipment":true}}}
+            """, web);
+
+        async Task<StudioSettingsDto> Save(StudioSettingsDto settings)
+        {
+            await StudioSettingsStore.ApplyAsync(uow, 1, settings, default);
+            await uow.SaveChangesAsync(default);
+            return StudioSettingsStore.Map(await StudioSettingsStore.LoadRawAsync(uow, 1, default));
+        }
+
+        var older = Valid(); // a client that knows none of the new fields
+        foreach (var s in new[] { await Save(page), await Save(older) })
+        {
+            Assert.True(s.Appointment.ShowMinimumPhotoCount);
+            Assert.Equal(5, s.Appointment.DefaultBookingMethodId);
+            Assert.Equal([4L, 2L], s.ProjectRegistration.TeamRoleOrder);
+            var v = s.ProjectRegistration.VisibleTimeSections;
+            Assert.Equal((true, false, true, false, true), (v.Team, v.Photo, v.Video, v.Album, v.Equipment));
+        }
+
+        var cleared = Valid();
+        cleared.Appointment.DefaultBookingMethodId = null; // explicitly "no default"
+        cleared.ProjectRegistration = new ProjectRegistrationSettingsDto { TeamRoleOrder = [], VisibleTimeSections = new() };
+        var after = await Save(cleared);
+        Assert.Null(after.Appointment.DefaultBookingMethodId);
+        Assert.Empty(after.ProjectRegistration.TeamRoleOrder);
+        Assert.True(after.ProjectRegistration.VisibleTimeSections.Photo);
+    }
+
+    [Theory]
+    [InlineData(5L, true)]
+    [InlineData(6L, false)] // a pay type is not a booking method
+    public async Task A_new_default_booking_method_must_be_one(long id, bool expected)
+    {
+        var (uow, _) = ScheduleNotificationDoubles.Create();
+        uow.Items.Add(new Item { Id = 5, TenantId = 1, CategoryId = (short)Categories.BookingMethod, Title = "x", Active = true });
+        uow.Items.Add(new Item { Id = 6, TenantId = 1, CategoryId = (short)Categories.PayType, Title = "x", Active = true });
+        await uow.SaveChangesAsync(default);
+        var s = Valid();
+        s.Appointment.DefaultBookingMethodId = id;
+
+        Assert.Equal(expected, await StudioSettingsStore.NewItemsAreValidAsync(uow, 1, new Dictionary<string, string>(), s, default));
     }
 
     [Fact]

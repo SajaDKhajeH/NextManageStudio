@@ -1,5 +1,7 @@
 using FluentValidation;
+using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.ReleaseNotes.Sync;
 using Studio.Domain.Entities.ReleaseNotes;
 using Studio.Domain.Enums;
 
@@ -22,11 +24,14 @@ public class UpdateReleaseNoteItemCommandValidator : AbstractValidator<UpdateRel
 }
 
 public class UpdateReleaseNoteItemCommandHandler(IStudioUnitOfWork uow, TimeProvider clock,
-    ICurrentUserService currentUser, ICurrentTenantService tenantService)
+    ICurrentUserService currentUser, ICurrentTenantService tenantService, IOptions<ReleaseNoteSyncOptions> sync)
     : IRequestHandler<UpdateReleaseNoteItemCommand, Result>
 {
     public async Task<Result> Handle(UpdateReleaseNoteItemCommand request, CancellationToken ct)
     {
+        if (sync.Value.IsReplica)
+            return Result.Forbidden(ReleaseNoteRules.ReplicaMessage);
+
         var item = await uow.ReleaseNoteItems.FirstOrDefaultAsync(x => x.Id == request.Id, ct);
         if (item == null)
             return Result.NotFound("مورد پیدا نشد");

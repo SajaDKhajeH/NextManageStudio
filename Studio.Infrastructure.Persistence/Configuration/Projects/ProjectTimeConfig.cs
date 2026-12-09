@@ -17,20 +17,6 @@ public class ProjectTimeConfig : IEntityTypeConfiguration<ProjectTime>
             .IsUnicode(false)
             .IsRequired();
 
-        entity.ComplexProperty(e => e.LocationRentalCost, costBuilder =>
-        {
-            costBuilder.IsRequired();
-
-            costBuilder.Property(m => m.Amount)
-                       .HasColumnName("Cost_Amount")
-                       .HasPrecision(18, 2)
-                       .IsRequired();
-
-            costBuilder.Property(m => m.IsToman)
-                       .HasColumnName("Cost_IsToman")
-                       .IsRequired();
-        });
-
         entity.Property(x => x.Time)
             .HasColumnType("time(0)")
             .IsRequired(false);

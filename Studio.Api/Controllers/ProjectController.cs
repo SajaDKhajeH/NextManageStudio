@@ -2,8 +2,10 @@
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Dtos;
+using Studio.Application.Features.Projects.Commands.AttachScheduleToProject;
 using Studio.Application.Features.Projects.Commands.ChangeProjectStatus;
 using Studio.Application.Features.Projects.Commands.CheckListDone;
+using Studio.Application.Features.Projects.Commands.CreateGroupedProjects;
 using Studio.Application.Features.Projects.Commands.CreateProject;
 using Studio.Application.Features.Projects.Commands.CreateProjectLog;
 using Studio.Application.Features.Projects.Commands.CreateProjectsForDaySchedules;
@@ -15,6 +17,7 @@ using Studio.Application.Features.Projects.Commands.SendRulesMessage;
 using Studio.Application.Features.Projects.Commands.UpdateProject;
 using Studio.Application.Features.Projects.Dtos;
 using Studio.Application.Features.Projects.Queries.GetAllProjects;
+using Studio.Application.Features.Projects.Queries.GetAppointmentProjectOptions;
 using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
 using Studio.Application.Features.Projects.Queries.GetCheckList;
 using Studio.Application.Features.Projects.Queries.GetCustomerProjects;
@@ -35,6 +38,15 @@ public class ProjectController : BaseController
         => await Mediator.Send(command, ct);
     [HttpPost]
     public async Task<ActionResult<Result<string>>> CreateProjectsForDaySchedules(CreateProjectsForDaySchedulesCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+    [HttpPost]
+    public async Task<ActionResult<Result<GroupedProjectsDto>>> CreateGroupedProjectsForDaySchedules(CreateGroupedProjectsForDaySchedulesCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+    [HttpGet]
+    public async Task<ActionResult<Result<AppointmentProjectOptionsDto>>> GetAppointmentProjectOptions([FromQuery] long scheduleId, CancellationToken ct)
+        => await Mediator.Send(new GetAppointmentProjectOptionsQuery(scheduleId), ct);
+    [HttpPost]
+    public async Task<ActionResult<Result<AttachScheduleToProjectDto>>> AttachScheduleToProject(AttachScheduleToProjectCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpPut]
     public async Task<ActionResult<Result>> Update(UpdateProjectCommand command, CancellationToken ct)

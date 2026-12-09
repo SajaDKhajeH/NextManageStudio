@@ -10,6 +10,8 @@ namespace Studio.Application.Features.Schedules;
 public static class ScheduleTimeRules
 {
     public const int MaxDurationMinutes = 24 * 60;
+    /// <summary>Largest choice of the minimum photo count select in the appointment modal.</summary>
+    public const int MaxMinimumPhotoCount = 50;
     private static readonly string[] Formats = [@"h\:mm", @"hh\:mm", @"h\:mm\:ss", @"hh\:mm\:ss"];
 
     /// <summary>Parses "HH:mm" (or "HH:mm:ss"; Persian/Arabic digits accepted) as a time of day.</summary>

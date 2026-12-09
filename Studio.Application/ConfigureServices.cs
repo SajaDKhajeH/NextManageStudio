@@ -31,6 +31,7 @@ public static class ConfigureServices
         services.AddScoped<Features.Projects.Notifications.IProjectNotifications, Features.Projects.Notifications.ProjectNotifications>();
         services.AddScoped<Features.Schedules.Notifications.ScheduleNotificationDelivery>();
         services.AddScoped<Features.Users.StaffManagement.IStaffManagementGuard, Features.Users.StaffManagement.StaffManagementGuard>(); // SEC-A03
+        services.AddScoped<Features.ReleaseNotes.Sync.ReleaseNoteSynchronizer>();
         services.AddScoped<Features.Projects.IProjectAccessService, Features.Projects.ProjectAccessService>(); // SEC-P04
 
 

@@ -2,8 +2,11 @@
 
 public class GetAllProjectsWithDetailQuery : IRequest<Result<GetAllProjectsWithDetailVM>>
 {
+    /// <summary>Jalali date (yyyy/MM/dd): keeps projects with a time on or after it (and on or before <see cref="EndDate"/>).</summary>
     public string StartDate { get; set; }
     public string EndDate { get; set; }
+    /// <summary><c>photo</c>, <c>video</c> or <c>album</c>: projects that have that work but nobody assigned to it.</summary>
+    public string MissingAssignment { get; set; }
     public long? FamilyId { get; set; }
     public long? ProjectTypeId { get; set; }
     public long? DesignerId { get; set; }
@@ -20,6 +23,8 @@ public class GetAllProjectsWithDetailQuery : IRequest<Result<GetAllProjectsWithD
     public bool RulesSmsNotSent { get; set; }
     public string FilterText { get; set; }
     public int? Take { get; set; }
+    /// <summary>Rows to skip after sorting (server-side paging, used with <see cref="Take"/>).</summary>
+    public int? Skip { get; set; }
     public int? StatusId { get; set; }
     public string SortBy { get; set; }
 }

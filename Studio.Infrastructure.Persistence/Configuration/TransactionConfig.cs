@@ -48,6 +48,10 @@ public class TransactionConfig : IEntityTypeConfiguration<Transaction>
             .HasConstraintName("FK_Transaction_OnlinePayment_OnlinePaymentId")
             .OnDelete(DeleteBehavior.Restrict);
 
+        // Family balances (SUM of debit - credit) of one tenant, answered from the index alone.
+        entity.HasIndex(x => new { x.TenantId, x.FamilyId })
+            .IncludeProperties(x => new { x.Deleted, x.BedPrice, x.BesPrice });
+
         entity.HasIndex(x => x.OnlinePaymentId)
             .IsUnique()
             .HasFilter("[OnlinePaymentId] IS NOT NULL")

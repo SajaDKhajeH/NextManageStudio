@@ -29,6 +29,10 @@ public abstract class ScheduleCommandValidator<T> : AbstractValidator<T> where T
             .InclusiveBetween(0, ScheduleTimeRules.MaxDurationMinutes)
             .WithMessage("مدت زمان نوبت معتبر نیست");
 
+        RuleFor(i => i.MinimumPhotoCount)
+            .InclusiveBetween(1, ScheduleTimeRules.MaxMinimumPhotoCount)
+            .WithMessage("حداقل تعداد عکس باید بین ۱ تا ۵۰ باشد");
+
         When(i => !string.IsNullOrWhiteSpace(i.Time), () =>
         {
             RuleFor(i => i.Time)

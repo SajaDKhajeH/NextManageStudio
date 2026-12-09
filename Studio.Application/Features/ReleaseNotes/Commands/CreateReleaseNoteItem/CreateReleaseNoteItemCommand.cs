@@ -1,5 +1,7 @@
 using FluentValidation;
+using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.ReleaseNotes.Sync;
 using Studio.Domain.Entities.ReleaseNotes;
 using Studio.Domain.Enums;
 
@@ -21,11 +23,14 @@ public class CreateReleaseNoteItemCommandValidator : AbstractValidator<CreateRel
 }
 
 public class CreateReleaseNoteItemCommandHandler(IStudioUnitOfWork uow, TimeProvider clock,
-    ICurrentUserService currentUser, ICurrentTenantService tenantService)
+    ICurrentUserService currentUser, ICurrentTenantService tenantService, IOptions<ReleaseNoteSyncOptions> sync)
     : IRequestHandler<CreateReleaseNoteItemCommand, Result<int>>
 {
     public async Task<Result<int>> Handle(CreateReleaseNoteItemCommand request, CancellationToken ct)
     {
+        if (sync.Value.IsReplica)
+            return Result.Forbidden(ReleaseNoteRules.ReplicaMessage).Failed<int>();
+
         ReleaseNoteItem item = null;
         var saved = await uow.ExecuteInTransactionAsync(async tct =>
         {

@@ -52,6 +52,12 @@ public class ScheduleConfig : IEntityTypeConfiguration<Schedule>
             .HasConstraintName("FK_Schedule_Item_PhotoTopicId")
             .OnDelete(DeleteBehavior.NoAction);
 
+        entity.HasOne(x => x.BookingMethod)
+            .WithMany()
+            .HasForeignKey(x => x.BookingMethodId)
+            .HasConstraintName("FK_Schedule_Item_BookingMethodId")
+            .OnDelete(DeleteBehavior.NoAction);
+
 
     }
 }

@@ -7,7 +7,8 @@ public class ProjectTimeModel
     public long? Id { get; set; }
     public string Date { get; set; }
     public string Time { get; set; }
-    public decimal RentalCost { get; set; }
+    /// <summary>مدت زمان (دقیقه)</summary>
+    public int? Duration { get; set; }
     public ItemComboBoxDto Location { get; set; }
     public ItemComboBoxDto Hall { get; set; }
 

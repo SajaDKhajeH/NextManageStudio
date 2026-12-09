@@ -40,9 +40,9 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
             }
         }
 
+        // A project of a deleted family is not listed, so it must not be counted either.
         var projectsQuery = uow.Projects
-            .Where(x => readyForDesignStatusIds.Contains(x.StatusId));
-
+            .Where(x => readyForDesignStatusIds.Contains(x.StatusId) && x.Family != null);
 
         var userId = currentUserService.UserId;
         var userRoleId = currentUserService.UserRoleId;
@@ -147,12 +147,7 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
             projectsQuery = projectsQuery
                 .Where(x =>
                     x.Family.Title.Contains(request.SearchText) ||
-                    x.Code.ToString().Contains(request.SearchText) ||
-                    x.Title.Contains(request.SearchText)
-                );
-            projectsQuery = projectsQuery
-                .Where(x =>
-                    x.Family.Title.Contains(request.SearchText) ||
+                    x.Code.Contains(request.SearchText) ||
                     x.Title.Contains(request.SearchText)
                 );
         }
@@ -170,34 +165,128 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
 
         long firstStep = firstStepRes.Data;
 
-        bool isDesigner = request.Category == CheckListCategories.ProjectDesignerStep;
-        bool isAlbumDesigner = request.Category == CheckListCategories.ProjectAlbumStep;
-        bool isEditor = request.Category == CheckListCategories.ProjectEditorStep;
-        var projects = await projectsQuery
-            .Join(uow.Users, p => p.CreatedById, u => u.Id, (p, u) => new { P = p, U = u })
-            .Select(x => new GetAllProjectsWithDetailForWorkerVM
+        // Two steps, like the project board: first pick the ids to show from a narrow row per project, then load the
+        // details of those rows only.
+        var steps = await projectsQuery.AsNoTracking()
+            .Select(p => new
             {
-                Id = x.P.Id,
-                Title = $"{x.P.Family.Title}({string.Join("-", x.P.ProjectProjectTypes.Select(t => t.ProjectType.Title))})",
-                Code = x.P.Code.ToString(),
-                Family = x.P.Family.Title,
-                Urgent = x.P.IsForce,
-                //TODO:IMPORTANT! بررسی بشه ببینیم نوع تخفیف فاکتور باید اینجا اعمال بشه یا نه باید فیلتر بشه
-                DebtAmount = x.P.Payments.Sum(y => y.BedPrice - y.BesPrice),
-                Date = x.P.ProjectTimes.First().Date,
-                //EndDateMiladi = x.P.EndDateMiladi,
-                CreationDate = x.P.CreationTime.ToShamsi(),
-                CreationTime = x.P.CreationTime.TimeOfDay.ToTime(),
-                Creator = $"{x.U.FirstName} {x.U.LastName}",
-                StatusId =
-                isDesigner
-                    ? (x.P.DesignerStepId ?? firstStep)//(x.P.DesignerId == null ? 0 : firstStep))
-                    :
-                isEditor ? (x.P.EditorStepId ?? firstStep)//(x.P.EditorId == null ? 0 : firstStep))
-                    :
-                (x.P.AlbumDesignerStepId ?? firstStep)//(x.P.AlbumDesignerId == null ? 0 : firstStep))
-            }).ToListAsync(ct);
+                p.Id,
+                p.Code,
+                p.CreationTime,
+                p.DesignerStepId,
+                p.EditorStepId,
+                p.AlbumDesignerStepId
+            })
+            .ToListAsync(ct);
+
+        var rows = steps.Select(x => new StepRow(
+            x.Id,
+            x.Code,
+            x.CreationTime,
+            (request.Category switch
+            {
+                CheckListCategories.ProjectDesignerStep => x.DesignerStepId,
+                CheckListCategories.ProjectEditorStep => x.EditorStepId,
+                _ => x.AlbumDesignerStepId
+            }) ?? firstStep));
+
+        var page = SelectPage(rows, request);
+        var projects = page.Count == 0 ? [] : await LoadItemsAsync(page, ct);
 
         return Result<List<GetAllProjectsWithDetailForWorkerVM>>.Ok(projects);
+    }
+
+    private sealed record StepRow(long Id, string Code, DateTime CreationTime, long StepId);
+
+    private static List<(StepRow Row, int StepTotal)> SelectPage(
+        IEnumerable<StepRow> rows,
+        GetAllProjectsWithDetailForWorkerQuery request)
+    {
+        if (request.StepId.HasValue)
+            rows = rows.Where(x => x.StepId == request.StepId.Value);
+
+        var take = request.TakePerStep is > 0 ? request.TakePerStep.Value : int.MaxValue;
+
+        return rows.GroupBy(x => x.StepId)
+            .SelectMany(step =>
+            {
+                var total = step.Count();
+                var ordered = request.SortBy?.ToLowerInvariant() switch
+                {
+                    "oldest" => step.OrderBy(x => x.CreationTime).ThenBy(x => x.Id),
+                    "code" => step.OrderBy(x => x.Code, CodeComparer).ThenByDescending(x => x.CreationTime),
+                    _ => step.OrderByDescending(x => x.CreationTime).ThenByDescending(x => x.Id)
+                };
+                return ordered.Take(take).Select(x => (x, total));
+            })
+            .ToList();
+    }
+
+    /// <summary>Codes made of digits compare as numbers (2 before 10), the way the board sorts them.</summary>
+    private static readonly Comparer<string> CodeComparer = Comparer<string>.Create((a, b) =>
+        long.TryParse(a, out var x) && long.TryParse(b, out var y)
+            ? x.CompareTo(y)
+            : string.CompareOrdinal(a ?? "", b ?? ""));
+
+    private async Task<List<GetAllProjectsWithDetailForWorkerVM>> LoadItemsAsync(
+        List<(StepRow Row, int StepTotal)> page,
+        CancellationToken ct)
+    {
+        var ids = page.Select(x => x.Row.Id).ToList();
+
+        var details = await uow.Projects.AsNoTracking()
+            .Where(p => ids.Contains(p.Id))
+            .Select(p => new { p.Id, p.TenantId, p.CreatedById, p.IsForce, FamilyTitle = p.Family.Title })
+            .ToDictionaryAsync(x => x.Id, ct);
+
+        // Creators are read without the soft-delete filter (their name stays on the projects they registered), with the
+        // tenant restated because IgnoreQueryFilters drops that filter too.
+        var creatorIds = details.Values.Select(x => x.CreatedById).Distinct().ToList();
+        var tenantId = details.Values.Select(x => x.TenantId).FirstOrDefault();
+        var creators = await uow.Users.IgnoreQueryFilters().AsNoTracking()
+            .Where(u => u.TenantId == tenantId && creatorIds.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.FirstName + " " + u.LastName, ct);
+
+        var types = (await uow.ProjectProjectTypes.AsNoTracking()
+                .Where(x => ids.Contains(x.ProjectId))
+                .OrderBy(x => x.Id)
+                .Select(x => new { x.ProjectId, x.ProjectType.Title })
+                .ToListAsync(ct))
+            .ToLookup(x => x.ProjectId, x => x.Title);
+
+        //TODO:IMPORTANT! بررسی بشه ببینیم نوع تخفیف فاکتور باید اینجا اعمال بشه یا نه باید فیلتر بشه
+        var debts = await uow.Transactions.AsNoTracking()
+            .Where(x => x.ProjectId != null && ids.Contains(x.ProjectId.Value))
+            .GroupBy(x => x.ProjectId.Value)
+            .Select(g => new { ProjectId = g.Key, Debt = g.Sum(x => x.BedPrice - x.BesPrice) })
+            .ToDictionaryAsync(x => x.ProjectId, x => x.Debt, ct);
+
+        var firstDates = (await uow.ProjectTimes.AsNoTracking()
+                .Where(x => ids.Contains(x.ProjectId))
+                .Select(x => new { x.Id, x.ProjectId, x.Date })
+                .ToListAsync(ct))
+            .GroupBy(x => x.ProjectId)
+            .ToDictionary(g => g.Key, g => g.MinBy(x => x.Id).Date);
+
+        return page.Where(x => details.ContainsKey(x.Row.Id)).Select(entry =>
+        {
+            var row = entry.Row;
+            var x = details[row.Id];
+            return new GetAllProjectsWithDetailForWorkerVM
+            {
+                Id = row.Id,
+                Title = $"{x.FamilyTitle}({string.Join("-", types[row.Id])})",
+                Code = row.Code,
+                Family = x.FamilyTitle,
+                Urgent = x.IsForce,
+                DebtAmount = debts.GetValueOrDefault(row.Id),
+                Date = firstDates.GetValueOrDefault(row.Id),
+                CreationDate = row.CreationTime.ToShamsi(),
+                CreationTime = row.CreationTime.TimeOfDay.ToTime(),
+                Creator = creators.GetValueOrDefault(x.CreatedById, "---"),
+                StatusId = row.StepId,
+                StepTotal = entry.StepTotal
+            };
+        }).ToList();
     }
 }

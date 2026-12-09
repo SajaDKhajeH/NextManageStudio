@@ -1,3 +1,4 @@
+using Studio.Application.Dtos;
 using Studio.Domain.Entities;
 using Studio.Domain.Enums;
 using Studio.Shared.Constants;
@@ -29,6 +30,16 @@ public static class StudioSettingsStore
     /// <summary>Same values as the <c>turn_Duration</c> select in MasPage.Master; 0 = "choose manually".</summary>
     public static readonly int[] AllowedDurations = [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180];
 
+    /// <summary>Project-time sections that can be hidden — the keys Settings.aspx and project-registration.js use.</summary>
+    private static readonly (string Name, Func<VisibleTimeSectionsDto, bool> IsVisible)[] TimeSections =
+    [
+        ("team", x => x.Team),
+        ("photo", x => x.Photo),
+        ("video", x => x.Video),
+        ("album", x => x.Album),
+        ("equipment", x => x.Equipment)
+    ];
+
     /// <summary>Suggested rate shown when tax was never configured.</summary>
     public const byte SuggestedTaxPercent = 10;
 
@@ -54,7 +65,11 @@ public static class StudioSettingsStore
         SettingKeys.DepositDefaultCashBankId,
         SettingKeys.DebtDefaultPaymentTab,
         SettingKeys.DebtDefaultPayTypeId,
-        SettingKeys.DebtDefaultCashBankId
+        SettingKeys.DebtDefaultCashBankId,
+        SettingKeys.DefaultBookingMethodId,
+        SettingKeys.ShowMinimumPhotoCount,
+        SettingKeys.ProjectTeamRoleOrder,
+        SettingKeys.ProjectHiddenTimeSections
     ];
 
     private static readonly JsonSerializerOptions ReadJson = new() { PropertyNameCaseInsensitive = true };
@@ -75,6 +90,15 @@ public static class StudioSettingsStore
             .GroupBy(x => x.Key)
             .ToDictionary(g => g.Key, g => g.First().Value);
     }
+
+    public static Task<List<ItemComboBoxDto>> BookingMethodsAsync(IStudioUnitOfWork uow, int tenantId, CancellationToken ct)
+        => uow.Items
+            .AsNoTracking()
+            .Where(x => x.TenantId == tenantId && x.Active && x.CategoryId == (short)Categories.BookingMethod)
+            .OrderBy(x => x.Priority)
+            .ThenBy(x => x.Id)
+            .Select(x => new ItemComboBoxDto { Id = x.Id, Title = x.Title })
+            .ToListAsync(ct);
 
     /// <summary>Opaque fingerprint of the stored values; changes whenever any managed row changes.</summary>
     public static string Version(IReadOnlyDictionary<string, string> raw)
@@ -102,7 +126,14 @@ public static class StudioSettingsStore
             Appointment = new AppointmentSettingsDto
             {
                 DefaultDurationMinutes = Duration(raw),
-                RequireDepositToBook = Get(raw, SettingKeys.RequireDepositToBook) == "1"
+                RequireDepositToBook = Get(raw, SettingKeys.RequireDepositToBook) == "1",
+                ShowMinimumPhotoCount = Get(raw, SettingKeys.ShowMinimumPhotoCount) == "1",
+                DefaultBookingMethodId = ItemId(raw, SettingKeys.DefaultBookingMethodId)
+            },
+            ProjectRegistration = new ProjectRegistrationSettingsDto
+            {
+                TeamRoleOrder = TeamRoleOrder(raw),
+                VisibleTimeSections = VisibleTimeSections(raw)
             },
             CustomerRegistration = new CustomerRegistrationSettingsDto
             {
@@ -119,7 +150,11 @@ public static class StudioSettingsStore
         DepositPaymentDefaults = Profile(raw, DepositKeys),
         DebtPaymentDefaults = Profile(raw, DebtKeys),
         DefaultDurationMinutes = Duration(raw),
-        RequireDepositToBook = Get(raw, SettingKeys.RequireDepositToBook) == "1"
+        RequireDepositToBook = Get(raw, SettingKeys.RequireDepositToBook) == "1",
+        DefaultBookingMethodId = ItemId(raw, SettingKeys.DefaultBookingMethodId),
+        ShowMinimumPhotoCount = Get(raw, SettingKeys.ShowMinimumPhotoCount) == "1",
+        TeamRoleOrder = TeamRoleOrder(raw),
+        VisibleTimeSections = VisibleTimeSections(raw)
     };
 
     /// <summary>
@@ -173,16 +208,29 @@ public static class StudioSettingsStore
         if (settings.LoyaltyClubEnabled.HasValue)
             Set(SettingKeys.LoyaltyClubEnabled, settings.LoyaltyClubEnabled.Value ? "1" : "0");
 
+        if (a.DefaultBookingMethodSpecified)
+            Set(SettingKeys.DefaultBookingMethodId, a.DefaultBookingMethodId?.ToString(CultureInfo.InvariantCulture));
+        if (a.ShowMinimumPhotoCount.HasValue)
+            Set(SettingKeys.ShowMinimumPhotoCount, a.ShowMinimumPhotoCount.Value ? "1" : "0");
+        if (settings.ProjectRegistration?.TeamRoleOrder is { } roleOrder)
+            Set(SettingKeys.ProjectTeamRoleOrder, roleOrder.Count == 0 ? null : string.Join(",", roleOrder));
+        if (settings.ProjectRegistration?.VisibleTimeSections is { } visible)
+        {
+            var hidden = TimeSections.Where(x => !x.IsVisible(visible)).Select(x => x.Name).ToList();
+            Set(SettingKeys.ProjectHiddenTimeSections, hidden.Count == 0 ? null : string.Join(",", hidden));
+        }
+
         var existingJson = rows.FirstOrDefault(x => x.Key == SettingKeys.CustomerFastRegisterPriority)?.Value;
         Set(SettingKeys.CustomerFastRegisterPriority, SectionOrderJson(existingJson, settings.CustomerRegistration.SectionOrder));
     }
 
     /// <summary>
-    /// False when <paramref name="settings"/> picks a pay type or cash/bank that is not an active item of that category.
+    /// False when <paramref name="settings"/> picks a pay type, cash/bank or booking method that is not an active item of
+    /// that category.
     /// An id equal to the stored one is not re-checked: the page sends back a since-deactivated default unchanged, and
     /// that must not block saving other settings (the modal simply leaves such a field empty).
     /// </summary>
-    public static async Task<bool> NewPaymentItemsAreValidAsync(IStudioUnitOfWork uow, int tenantId,
+    public static async Task<bool> NewItemsAreValidAsync(IStudioUnitOfWork uow, int tenantId,
         IReadOnlyDictionary<string, string> raw, StudioSettingsDto settings, CancellationToken ct)
     {
         var f = settings.Financial;
@@ -197,6 +245,8 @@ public static class StudioSettingsStore
                 (Id: x.Profile.PayTypeId, Stored: ItemId(raw, x.Keys.PayType), Category: (short)Categories.PayType),
                 (Id: x.Profile.CashBankId, Stored: ItemId(raw, x.Keys.CashBank), Category: (short)Categories.FundAndBank)
             })
+            .Append((Id: settings.Appointment?.DefaultBookingMethodId,
+                Stored: ItemId(raw, SettingKeys.DefaultBookingMethodId), Category: (short)Categories.BookingMethod))
             .Where(x => x.Id.HasValue && x.Id != x.Stored)
             .ToList();
         if (picks.Count == 0)
@@ -260,6 +310,29 @@ public static class StudioSettingsStore
 
     private static long? ItemId(IReadOnlyDictionary<string, string> raw, string key)
         => long.TryParse(Get(raw, key), NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0 ? id : null;
+
+    private static string[] Split(IReadOnlyDictionary<string, string> raw, string key)
+        => Get(raw, key)?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+
+    private static List<long> TeamRoleOrder(IReadOnlyDictionary<string, string> raw)
+        => Split(raw, SettingKeys.ProjectTeamRoleOrder)
+            .Select(x => long.TryParse(x, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : 0)
+            .Where(id => id > 0)
+            .Distinct()
+            .ToList();
+
+    private static VisibleTimeSectionsDto VisibleTimeSections(IReadOnlyDictionary<string, string> raw)
+    {
+        var hidden = Split(raw, SettingKeys.ProjectHiddenTimeSections);
+        return new VisibleTimeSectionsDto
+        {
+            Team = !hidden.Contains("team"),
+            Photo = !hidden.Contains("photo"),
+            Video = !hidden.Contains("video"),
+            Album = !hidden.Contains("album"),
+            Equipment = !hidden.Contains("equipment")
+        };
+    }
 
     private static int Duration(IReadOnlyDictionary<string, string> raw)
         => int.TryParse(Get(raw, SettingKeys.DefaultScheduleDurationMinutes), out var m) && AllowedDurations.Contains(m) ? m : 0;

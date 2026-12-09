@@ -54,6 +54,19 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
 
         #endregion
 
+        #region BookingMethods
+
+        var bookingMethods = GetBookingMethods();
+        for (int i = 0; i < bookingMethods.Length; i++)
+        {
+            bookingMethods[i].Priority = (short)(i + 1);
+            bookingMethods[i].CategoryId = ((short)Domain.Enums.Categories.BookingMethod);
+        }
+
+        basicDatas.AddRange(bookingMethods);
+
+        #endregion
+
         #region ExpenseTypes
 
         var expenseTypes = GetExpenseTypes();
@@ -262,6 +275,16 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
             new Item("تنخواه"),
             new Item("بدهی"),
             new Item("تخفیف")
+        ];
+    }
+
+    private Item[] GetBookingMethods()
+    {
+        return
+        [
+            new Item("تلفنی"),
+            new Item("حضوری"),
+            new Item("فضای مجازی")
         ];
     }
 

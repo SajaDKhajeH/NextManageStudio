@@ -110,7 +110,7 @@ public class CreateProjectsForDaySchedulesHandler(
                     Time = schedule.Time,
                     HallId = request.HallId,
                     LocationId = locationId,
-                    LocationRentalCost = IranianMoney.Empty,
+                    Duration = schedule.Duration > 0 ? schedule.Duration : null,
                     Schedule = schedule
                 };
 

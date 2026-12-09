@@ -66,6 +66,13 @@ public static class ConfigureServices
 
 
 
+        // Release notes («تازه‌ها»): production copies them from stage; both are inactive until the ReleaseNotes section is configured.
+        services.AddOptions<Studio.Application.Features.ReleaseNotes.Sync.ReleaseNoteSyncOptions>()
+            .BindConfiguration(Studio.Application.Features.ReleaseNotes.Sync.ReleaseNoteSyncOptions.SectionName);
+        services.AddHttpClient(Studio.Infrastructure.ReleaseNotes.HttpReleaseNoteSource.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false }); // the key must not follow a redirect
+        services.AddScoped<Studio.Application.Features.ReleaseNotes.Sync.IReleaseNoteSource, Studio.Infrastructure.ReleaseNotes.HttpReleaseNoteSource>();
+        services.AddHostedService<Studio.Infrastructure.ReleaseNotes.ReleaseNoteSyncWorker>();
         services.AddHostedService<BirthdaySmsSenderWorker>();
         services.AddHostedService<MinutelySmsSenderWorker>();
 
