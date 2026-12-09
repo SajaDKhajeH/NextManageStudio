@@ -45,8 +45,21 @@ public class DeleteScheduleCommandHandler(IStudioUnitOfWork uow, ICurrentTenantS
 
             var before = await appointmentNotifications.CaptureSchedulesAsync([schedule.Id], txCt);
             if (request.DeleteDeposit == true)
+            {
+                // Finance V3: a deleted deposit no longer pays anything (legacy deposits may have been allocated by the backfill).
+                foreach (var familyDeposits in deposits.Where(d => !d.IsVoided).GroupBy(d => d.FamilyId))
+                {
+                    var session = await Finance.FinanceSession.OpenAsync(uow, tenantService.CurrentTenant.TenantId, familyDeposits.Key, txCt);
+                    foreach (var deposit in familyDeposits)
+                    {
+                        var released = await session.ReleasePaymentAsync(deposit.Id, allowRefunded: false, txCt);
+                        if (!released.Success)
+                            return released.Failed<DeleteCommandDto>();
+                    }
+                }
                 foreach (var deposit in deposits)
                     uow.Transactions.Remove(deposit);
+            }
             uow.Schedules.Remove(schedule);
 
             var reminderNotifs = await uow.NotificationSchedules

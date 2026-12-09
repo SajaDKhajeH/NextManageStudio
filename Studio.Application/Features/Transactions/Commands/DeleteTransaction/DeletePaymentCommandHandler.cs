@@ -1,6 +1,7 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Domain.Enums;
 using Studio.Application.Features.Schedules.Notifications;
+using Studio.Application.Features.Finance;
 
 namespace Studio.Application.Features.Transactions.Commands.DeletePayment;
 
@@ -37,6 +38,21 @@ public class DeletePaymentCommandHandler(IStudioUnitOfWork uow, ICurrentUserServ
             // A cheque's payment and reversal are ledger history; correct them through the cheque lifecycle.
             if (await uow.Cheques.IgnoreQueryFilters().AnyAsync(x => x.TenantId == pay.TenantId && (x.PaymentTransactionId == pay.Id || x.ReversalTransactionId == pay.Id), ct))
                 return Result.Conflict("این پرداخت مربوط به یک چک است و قابل حذف نیست؛ وضعیت یا حذف چک را از صفحه مدیریت چک‌ها انجام دهید");
+
+            // Finance V3: a voided row and its counter-entry are history; a deleted payment no longer pays its invoices.
+            if (pay.IsVoided || pay.VoidOfTransactionId != null)
+                return Result.Conflict("این ردیف باطل شده و قابل حذف نیست");
+            var session = await FinanceSession.OpenAsync(uow, tenantService.CurrentTenant.TenantId, pay.FamilyId, ct);
+            if (pay.PayRegard == PayRegards.CreditRefund)
+            {
+                await session.ReleaseRefundAsync(pay.Id, ct);
+            }
+            else
+            {
+                var released = await session.ReleasePaymentAsync(pay.Id, allowRefunded: false, ct);
+                if (!released.Success)
+                    return released;
+            }
 
             long[] scheduleIds = pay.ScheduleId is > 0 ? [pay.ScheduleId.Value] : [];
             var before = await appointmentNotifications.CaptureSchedulesAsync(scheduleIds, ct);

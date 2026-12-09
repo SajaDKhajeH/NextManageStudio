@@ -10,6 +10,7 @@ public static class PayRegardsExtensions
             PayRegards.InvoicePrice => "مبلغ فاکتور",
             PayRegards.InvoiceDiscount => "تخفیف فاکتور",
             PayRegards.ScheduleDeposit => "بیعانه نوبت",
+            PayRegards.CreditRefund => "برگشت اعتبار به مشتری",
             _ => "نامشخص"
         };
     }

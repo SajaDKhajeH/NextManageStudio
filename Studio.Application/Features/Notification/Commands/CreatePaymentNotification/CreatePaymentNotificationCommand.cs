@@ -19,5 +19,7 @@ public sealed record CreatePaymentNotificationCommand(
     string RemindNotifText = null,
     string ExpireDate = null,
     string ExpireTime = null,
-    string ExpireNotifText = null
+    string ExpireNotifText = null,
+    // Finance V3 «بابت» (stored with the link, applied when the gateway confirms). null = server default.
+    Studio.Application.Features.Finance.Ledger.PaymentAllocationRequest Allocation = null
     ) : IRequest<Result>;

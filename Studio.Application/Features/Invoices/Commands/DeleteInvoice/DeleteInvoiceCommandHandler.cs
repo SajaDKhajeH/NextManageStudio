@@ -1,9 +1,12 @@
 ﻿namespace Studio.Application.Features.Invoices.Commands.DeleteInvoice;
 
-public class DeleteInvoiceCommandHandler(IStudioUnitOfWork uow)
+public class DeleteInvoiceCommandHandler(IStudioUnitOfWork uow, Studio.Application.Common.Interfaces.ICurrentTenantService tenantService)
  : IRequestHandler<DeleteInvoiceCommand, Result>
 {
     public async Task<Result> Handle(DeleteInvoiceCommand request, CancellationToken cancellationToken)
+        => await uow.ExecuteInTransactionAsync(ct => DeleteAsync(request, ct), cancellationToken);
+
+    private async Task<Result> DeleteAsync(DeleteInvoiceCommand request, CancellationToken cancellationToken)
     {
         var invoice = await uow.Invoices.FindAsync(request.Id, cancellationToken);
         if (invoice == null)
@@ -17,6 +20,11 @@ public class DeleteInvoiceCommandHandler(IStudioUnitOfWork uow)
         {
             return Result.Failed("برای این فاکتور پرداختی ثبت شده و امکان حذف آن وجود ندارد");
         }
+
+        // Finance V3: what other payments paid on this invoice moves to the project's oldest unpaid invoices, else to the
+        // payer's free credit (same rule as an invoice whose amount dropped).
+        var session = await Finance.FinanceSession.OpenAsync(uow, tenantService.CurrentTenant.TenantId, invoice.FamilyId, cancellationToken);
+        await session.ReleaseInvoiceSurplusAsync(invoice.Id, 0, "حذف فاکتور", cancellationToken);
 
         foreach (var pay in payments)
         {

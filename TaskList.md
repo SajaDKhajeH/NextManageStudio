@@ -2338,3 +2338,33 @@ Scope agreed with the owner: **read-only GET API for the 7 «گزارش‌های
 ## [PERF] Photo / video / album preparation boards (2026-12-09)
 
 - [x] **[PERF-BRD-01]** Per-step server paging for the three worker board queries (see `CRITICAL_FIXES_TRACKER.md`). Output compared with the previous query on seeded data for all three boards, admin and non-staff: identical apart from the deleted-creator project. Test: `Integration/WorkerBoardIntegrationTests` (opt-in, passed on LocalDB).
+
+## [FEATURE] Finance V3 — per invoice / project / customer status (2026-12-09)
+
+- [x] **[FIN-V3-01]** Contract of `finan-dev-doc/BACKEND-API-FOR-CLAUDE-CODE.md` (frontend `studio-finance-v3.js` unchanged).
+  - **Model** (migration `FinanceV3_PaymentAllocations`, additive only): `base.PaymentAllocation` (payment → invoice or refund, `Kind`, check constraints), `base.FinancialAuditLog`, and on `base.Transaction`: `RemainderToCredit`, `IsVoided`, `VoidReason`, `VoidedById`, `VoidedTime`, `VoidOfTransactionId` (unique, self FK). `PayRegards.CreditRefund = 4` (Bed row: the money left the studio).
+  - **Rule:** the customer total Σ(BedPrice − BesPrice) is unchanged everywhere (the 20+ debt queries were not touched). Invoice balance = price − discount − allocations; a payment's unallocated part is that project's prepayment (payment with a project and `RemainderToCredit = 0`), otherwise free credit; free credit is the residual, so `ProjectsDebt − PrepaymentAndCredit == Net` always. Logic: `Features/Finance/Ledger/FamilyLedger.cs` (pure), all writes through `FinanceSession` under the per-customer lock `finance:{tenant}:{family}` (taken last).
+  - **New routes:** `GET /Finance/{PaymentContext, InvoiceStatus, AvailableCredit, ProjectSummary, CustomerStatement}`, `POST /Finance/ApplyCredit` (CoreStaffs), `POST /Finance/RefundCredit` and `POST /Pay/Void` (Admin only, checked in the handler).
+  - **Changed paths:** `allocation` on Pay/Create (strict excess rule), CreateChequeBatch (checked on the batch total), Notification/Create (stored in the link JSON, applied without refusal when the gateway confirms); cheque reversal = voided pair and releases the payment's allocations, re-present re-allocates; Pay/Delete and DeleteSchedule (deposits) release allocations; Invoice/Create `applyCredits`; Invoice/Update in one transaction, releases the surplus (project's oldest unpaid invoices → free credit) and refuses a family change once paid; Invoice/Delete in a transaction, releases like a zero amount; PaymentBuilder checks the project/invoice/appointment belong to the customer. Read additions: kanban `projectBalance` / `customerDebt` (one batched load per page), InvoicesOfProject `paidAmount` / `balance`, PaymentsOfProject `allocations` / `isVoided` / `voidReason` (same rows as before, counter-entries of a void hidden).
+  - **Data:** migration `FinanceV3_BackfillAllocations` (SQL only, set-based, idempotent, `Down` reverses): marks cheque payment/reversal pairs and other matching negative receipts as voided pairs, then allocates in three passes decided with the product owner — invoice of the payment → invoices of its project → the customer's remaining invoices, oldest first (`Kind = 3`). Invoice order everywhere = Jalali `Date` then id (`DateMiladi` is not maintained).
+  - **Breaking:** none in routes or existing fields; Invoice/Update now returns Conflict for a family change of a paid invoice.
+  - Gateway confirm: if the customer lock is busy the payment is still credited, unallocated (logged warning); staff can use ApplyCredit. Startup migrations now run with a 10-minute command timeout (`DatabaseMigrationExtensions`) for the backfill.
+  - Tests: `Payments/FamilyLedgerTests` (18). Release note: `ReleaseNotes_20261209_FinanceV3`.
+  - **Not done:** the backfill has not run on any database (no DB was used); run it on a copy of stage first and check with the query below (every result must be empty). No integration test, no browser check against Studio.Api.
+
+```sql
+-- 1. Payment allocated more than it received / invoice allocated more than its payable
+SELECT a.PaymentId, SUM(a.Amount) s, MAX(t.BesPrice) bes FROM base.PaymentAllocation a JOIN base.[Transaction] t ON t.Id = a.PaymentId
+WHERE a.Deleted = 0 GROUP BY a.PaymentId HAVING SUM(a.Amount) > MAX(t.BesPrice);
+SELECT a.InvoiceId, SUM(a.Amount) s, MAX(p.Payable) payable FROM base.PaymentAllocation a
+JOIN (SELECT InvoiceId, SUM(BedPrice - BesPrice) Payable FROM base.[Transaction] WHERE Deleted = 0 AND PayRegard IN (1, 2) GROUP BY InvoiceId) p ON p.InvoiceId = a.InvoiceId
+WHERE a.Deleted = 0 GROUP BY a.InvoiceId HAVING SUM(a.Amount) > MAX(p.Payable);
+-- 2. Allocation across customers or tenants
+SELECT a.Id FROM base.PaymentAllocation a JOIN base.[Transaction] t ON t.Id = a.PaymentId JOIN base.Invoice i ON i.Id = a.InvoiceId
+WHERE a.Deleted = 0 AND (t.FamilyId <> i.FamilyId OR t.TenantId <> i.TenantId OR a.TenantId <> t.TenantId);
+-- 3. Voided pairs that do not net to zero
+SELECT o.Id FROM base.[Transaction] r JOIN base.[Transaction] o ON o.Id = r.VoidOfTransactionId
+WHERE r.Deleted = 0 AND (o.BesPrice + r.BesPrice <> 0 OR o.BedPrice + r.BedPrice <> 0 OR o.IsVoided = 0);
+-- 4. Customer totals unchanged: compare this result before and after the migration
+SELECT TenantId, FamilyId, SUM(BedPrice - BesPrice) Net FROM base.[Transaction] WHERE Deleted = 0 GROUP BY TenantId, FamilyId;
+```

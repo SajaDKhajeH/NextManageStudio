@@ -57,5 +57,21 @@ public class TransactionConfig : IEntityTypeConfiguration<Transaction>
             .HasFilter("[OnlinePaymentId] IS NOT NULL")
             .HasDatabaseName("UX_Transaction_OnlinePaymentId");
 
+        // Finance V3: void instead of delete. A row is cancelled by at most one counter-entry (database-enforced, so a
+        // retried void can never cancel twice).
+        entity.Property(x => x.RemainderToCredit).HasColumnType("bit").HasDefaultValue(false).IsRequired();
+        entity.Property(x => x.IsVoided).HasColumnType("bit").HasDefaultValue(false).IsRequired();
+        entity.Property(x => x.VoidReason).HasMaxLength(500);
+        entity.Property(x => x.VoidedTime).HasColumnType("datetime2(0)");
+        entity.HasOne(x => x.VoidOf)
+            .WithMany()
+            .HasForeignKey(x => x.VoidOfTransactionId)
+            .HasConstraintName("FK_Transaction_Transaction_VoidOfTransactionId")
+            .OnDelete(DeleteBehavior.Restrict);
+        entity.HasIndex(x => x.VoidOfTransactionId)
+            .IsUnique()
+            .HasFilter("[VoidOfTransactionId] IS NOT NULL")
+            .HasDatabaseName("UX_Transaction_VoidOfTransactionId");
+
     }
 }

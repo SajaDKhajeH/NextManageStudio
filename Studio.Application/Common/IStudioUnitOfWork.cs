@@ -60,6 +60,9 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Domain.Entities.Cheques.Cheque> Cheques { get; }
     public DbSet<Domain.Entities.Cheques.ChequeHistory> ChequeHistories { get; }
     public DbSet<OnlinePayment> OnlinePayments { get; }
+    /// <summary>Finance V3: which invoice (or refund) each payment pays for.</summary>
+    public DbSet<PaymentAllocation> PaymentAllocations { get; }
+    public DbSet<FinancialAuditLog> FinancialAuditLogs { get; }
     public DbSet<ShortUrl> ShortUrls { get; }
     public DbSet<Schedule> Schedules { get; }
     public DbSet<Domain.Entities.File> Files { get; }

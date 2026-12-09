@@ -11,4 +11,8 @@ public class InvoicesOfProjectDto
     public decimal Tax { get; set; }
     public decimal FinalPrice { get; set; }
     public decimal Discount { get; set; }
+    /// <summary>Finance V3: paid on this invoice (allocations).</summary>
+    public decimal PaidAmount { get; set; }
+    /// <summary>Finance V3: remaining of this invoice.</summary>
+    public decimal Balance { get; set; }
 }

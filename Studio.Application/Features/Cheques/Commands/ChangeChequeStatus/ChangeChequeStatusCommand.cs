@@ -96,6 +96,11 @@ public class ChangeChequeStatusCommandHandler(
                     built.Data.ClearDomainEvents(); // the customer was already told about this cheque
                     if (!cheque.TryRecordPayment(built.Data))
                         return Result.Conflict("پرداخت این چک قبلاً ثبت شده است");
+                    // Finance V3: the fresh payment is split again (server default: cheque's invoice → project → oldest debts).
+                    var session = await Finance.FinanceSession.OpenAsync(uow, cheque.TenantId, built.Data.FamilyId, tct);
+                    var allocated = session.AllocateReceipt(built.Data, null, strict: false);
+                    if (!allocated.Success)
+                        return allocated;
                     cheque.TryChangeStatus(next);
                     changes.Add(new ChequeChangeDto { Field = "payment", OldValue = null, NewValue = "ثبت شد" });
                 }

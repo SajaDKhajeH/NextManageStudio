@@ -38,6 +38,8 @@ public partial class StudioUnitOfWork
     public DbSet<Domain.Entities.Cheques.Cheque> Cheques => _context.Set<Domain.Entities.Cheques.Cheque>();
     public DbSet<Domain.Entities.Cheques.ChequeHistory> ChequeHistories => _context.Set<Domain.Entities.Cheques.ChequeHistory>();
     public DbSet<OnlinePayment> OnlinePayments => _context.Set<OnlinePayment>();
+    public DbSet<PaymentAllocation> PaymentAllocations => _context.Set<PaymentAllocation>();
+    public DbSet<FinancialAuditLog> FinancialAuditLogs => _context.Set<FinancialAuditLog>();
     public DbSet<ShortUrl> ShortUrls => _context.Set<ShortUrl>();
     public DbSet<Schedule> Schedules => _context.Set<Schedule>();
     public DbSet<Domain.Entities.File> Files => _context.Set<Domain.Entities.File>();
