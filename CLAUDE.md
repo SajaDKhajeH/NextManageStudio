@@ -93,11 +93,21 @@ Only `Studio.Api` (composition root: `Program.cs`, `ConfigureServices.cs`) may k
 
 Open gaps: MAJ-01 (focused repositories instead of `DbSet` exposure), transactional outbox (MAJ-02 full), `Nullable` disabled in Domain/Application.
 
-## Release notes («تازه‌ها»)
-Written by hand: a platform admin adds items on `Panels/Admin/ReleaseNotesAdmin.aspx` (`ReleaseNote/Create`) and publishes them; staff
-read them on `ReleaseNotes.aspx`. Nothing is generated from commits. The `base.ReleaseNote*` tables are platform-wide on purpose (no
-tenant filter). When asked to write the notes for a release, give short Persian text for studio staff, not commit subjects, and leave
-out security fixes and internal work.
+## Release notes («تازه‌ها») — add a draft after every task
+**Rule:** when you finish any task that changes what studio staff see or do (backend **or frontend**), add its release note in the same
+task, without being asked, as a new migration in this repo. The same applies when the user asks to prepare a release: cover the commits
+of both repos that have no note yet.
+1. `cd Studio.Api && dotnet tool run dotnet-ef migrations add ReleaseNotes_<yyyyMMdd>_<Topic> -p ../Studio.Infrastructure.Persistence -s .`
+   Check that `StudioDbContextModelSnapshot.cs` is unchanged and the new `Up` holds no schema operations; otherwise there is a pending
+   model change that belongs in its own migration first.
+2. In `Up`, call `ReleaseNoteDrafts.Add(migrationBuilder, new DateTime(y, m, d), (category, area, title, description), …)`
+   (see `20261209000853_ReleaseNotes_20261209.cs`). Leave `Down` empty: the product manager may have edited the rows.
+3. `dotnet test Studio.sln` checks the texts.
+
+Short, general Persian for studio staff, not commit subjects; leave out security fixes and internal work (then no migration). Items are
+saved as drafts: a platform admin reviews and publishes them on `Panels/Admin/ReleaseNotesAdmin.aspx` (staff read `ReleaseNotes.aspx`).
+The note reaches the database only once the backend is deployed (migrations run on startup), also for a frontend-only change.
+Never edit an applied migration. The `base.ReleaseNote*` tables are platform-wide on purpose (no tenant filter).
 
 ## Platform admins (tenant management, release notes)
 Accounts live in server configuration (`PlatformOptions`): `Platform:Admins[] = { UserName, PasswordHash, FullName }`, in the server's
