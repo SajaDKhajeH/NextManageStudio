@@ -10,6 +10,7 @@ public class SurveyVersionDto
     public long Id { get; set; }
     public int Number { get; set; }
     public string Name { get; set; }
+    public long? ProjectStatusId { get; set; }
     public DateTime CreationTime { get; set; }
     public bool IsPublished { get; set; }
     public List<SurveyQuestionDto> Questions { get; set; } = [];
@@ -46,6 +47,7 @@ public class GetSurveyTemplatesQueryHandler(IStudioUnitOfWork uow)
                 x.Name,
                 x.Type,
                 x.ProjectStatusId,
+                PublishedStatusId = (long?)x.PublishedVersion.ProjectStatusId,
                 x.IsActive,
                 x.DraftQuestionsJson,
                 PublishedId = (long?)x.PublishedVersion.Id,
@@ -76,6 +78,7 @@ public class GetSurveyTemplatesQueryHandler(IStudioUnitOfWork uow)
                     Id = id,
                     Number = x.PublishedNumber ?? 0,
                     Name = x.PublishedName,
+                    ProjectStatusId = x.PublishedStatusId ?? x.ProjectStatusId,
                     CreationTime = x.PublishedTime ?? default,
                     IsPublished = true,
                     Questions = SurveyQuestionSerializer.Deserialize(x.PublishedQuestions)
@@ -106,7 +109,7 @@ public class GetSurveyTemplateVersionsQueryHandler(IStudioUnitOfWork uow)
         var versions = await uow.SurveyTemplateVersions.AsNoTracking()
             .Where(x => x.TemplateId == request.TemplateId)
             .OrderByDescending(x => x.Number)
-            .Select(x => new { x.Id, x.Number, x.Name, x.CreationTime, x.QuestionsJson })
+            .Select(x => new { x.Id, x.Number, x.Name, x.ProjectStatusId, x.CreationTime, x.QuestionsJson })
             .ToListAsync(ct);
 
         return Result<List<SurveyVersionDto>>.Ok(versions.Select(v => new SurveyVersionDto
@@ -114,6 +117,7 @@ public class GetSurveyTemplateVersionsQueryHandler(IStudioUnitOfWork uow)
             Id = v.Id,
             Number = v.Number,
             Name = v.Name,
+            ProjectStatusId = v.ProjectStatusId,
             CreationTime = v.CreationTime,
             IsPublished = v.Id == template.PublishedVersionId,
             Questions = SurveyQuestionSerializer.Deserialize(v.QuestionsJson)
