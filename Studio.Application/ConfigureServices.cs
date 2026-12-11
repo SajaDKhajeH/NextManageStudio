@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Studio.Application.Common.Behaviours;
 using Studio.Application.Common.Interfaces.Logging;
@@ -33,6 +33,7 @@ public static class ConfigureServices
         services.AddScoped<Features.Users.StaffManagement.IStaffManagementGuard, Features.Users.StaffManagement.StaffManagementGuard>(); // SEC-A03
         services.AddScoped<Features.ReleaseNotes.Sync.ReleaseNoteSynchronizer>();
         services.AddScoped<Features.Projects.IProjectAccessService, Features.Projects.ProjectAccessService>(); // SEC-P04
+        services.AddScoped<Features.Alerts.IAlertAccess, Features.Alerts.AlertAccess>(); // Alert Center V2
 
 
         return services;
