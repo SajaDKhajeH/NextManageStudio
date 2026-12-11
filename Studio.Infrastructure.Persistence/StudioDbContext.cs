@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Studio.Application.Common.Interfaces;
 using Studio.Domain.Common;
 using Studio.Domain.Entities;
@@ -33,6 +33,7 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
     {
         // Tenant integrity first: it must see the original Added/Modified/Deleted states.
         optionsBuilder.AddInterceptors(TenantIntegrity);
+        optionsBuilder.AddInterceptors(new ProductionTransitionInterceptor(currentUserService));
         optionsBuilder.AddInterceptors(new SoftDeleteInterceptor(currentUserService));
         optionsBuilder.AddInterceptors(new CreationInfoInterceptor(currentUserService));
         optionsBuilder.AddInterceptors(new ModifyInfoInterceptor(currentUserService));

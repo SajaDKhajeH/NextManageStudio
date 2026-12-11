@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Studio.Domain.Entities;
+using Studio.Domain.Entities.Alerts;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Permissions;
 using Studio.Domain.Entities.Projects;
@@ -78,6 +79,15 @@ public partial class StudioDbContext
         modelBuilder.Entity<ProjectTypeNotificationTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<NotificationSchedule>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<ViewFamily>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        // Alert Center V2 (tenant-owned, no soft delete; history is append-only).
+        modelBuilder.Entity<AlertSettings>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AlertRule>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AlertRuleScope>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Alert>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AlertUserState>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AlertEvent>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AlertOutbox>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<ProductionTransition>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
 
         modelBuilder.Entity<TagGroup>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Domain.Entities.Surveys.SurveyTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);

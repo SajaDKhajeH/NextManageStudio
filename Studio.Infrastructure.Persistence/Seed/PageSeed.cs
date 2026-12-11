@@ -165,9 +165,19 @@ internal static class PageSeed
 </span>"}
             ,
             CustomerBalancesPage(),
+            .. AlertPages(),
             .. SurveyPages()
         ];
     }
+
+    /// <summary>Alert Center V2. Page 38 = view/act on alerts (menu key <c>alertcenter</c>); 39 = rules and settings, grantable to a secretary by the admin.</summary>
+    private static Page[] AlertPages() =>
+    [
+        new Page { Id = (short)Pages.AlertCenter, Title = "مرکز هشدارها", Name = "AlertCenter.aspx", Priority = 5, ShowOnMenu = true,
+            Icon = "<span class='menu-icon'><i class='fas fa-exclamation-circle'></i></span>" },
+        new Page { Id = (short)Pages.AlertSettings, Title = "مدیریت قوانین و تنظیمات هشدار", Name = "AlertSettings.aspx", Priority = 6, ShowOnMenu = false,
+            Icon = "<span class='menu-icon'><i class='fas fa-bell'></i></span>" },
+    ];
 
     /// <summary>Customer debtors and creditors (Finance &amp; Accounting menu). Id 37 follows the Survey block 30–36.</summary>
     private static Page CustomerBalancesPage() => new()
