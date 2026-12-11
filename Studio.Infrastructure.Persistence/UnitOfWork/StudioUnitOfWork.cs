@@ -112,6 +112,8 @@ public partial class StudioUnitOfWork(StudioDbContext studioDbContext, ILogger<S
     {
         _context.UseTenant(tenantId);
     }
+
+    public void DiscardPendingChanges() => _context.ChangeTracker.Clear();
     /// <summary>
     /// Columns <see cref="ChangeValues{T}"/> never takes from the incoming instance (APP-101): identity, tenant, audit,
     /// soft-delete, the link to the parent and the time's schedule link. Builders create detached instances without

@@ -81,6 +81,7 @@ public static class ConfigureServices
         services.AddSingleton<Studio.Application.Features.Alerts.IAlertEvaluationSignal>(
             sp => sp.GetRequiredService<Studio.Infrastructure.BackgroundServices.Alerts.AlertEvaluationSignal>());
         services.AddHostedService<Studio.Infrastructure.BackgroundServices.Alerts.AlertEvaluationWorker>();
+        services.AddHostedService<Studio.Infrastructure.BackgroundServices.Surveys.SurveyWorker>();
         services.AddHostedService<BirthdaySmsSenderWorker>();
         services.AddHostedService<MinutelySmsSenderWorker>();
 

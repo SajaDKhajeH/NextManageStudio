@@ -33,6 +33,8 @@ public interface IUnitOfWork : IDisposable, IAsyncDisposable
 public interface IStudioUnitOfWork : IUnitOfWork
 {
     public void UseTenant(int tenantId);
+    /// <summary>Forgets every tracked, unsaved change (after a failed save in a batch worker).</summary>
+    public void DiscardPendingChanges();
     public DbSet<Tenant> Tenants { get; }
     public DbSet<User> Users { get; }
     public DbSet<Item> Items { get; }
@@ -86,6 +88,9 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<SurveyTemplateVersion> SurveyTemplateVersions { get; }
     public DbSet<SurveyRule> SurveyRules { get; }
     public DbSet<SurveyRuleProjectType> SurveyRuleProjectTypes { get; }
+    public DbSet<SurveyInvitation> SurveyInvitations { get; }
+    public DbSet<SurveyAnswer> SurveyAnswers { get; }
+    public DbSet<SurveyFollowup> SurveyFollowups { get; }
     public DbSet<SurveySetting> SurveySettings { get; }
     public DbSet<Tag> Tags { get; }
     public DbSet<FamilyTag> FamilyTags { get; }

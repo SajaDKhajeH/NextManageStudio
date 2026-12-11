@@ -16,4 +16,9 @@ public class SurveySetting : BaseEntity
     public bool ConsentRequired { get; set; } = true;
     public string SmsInitialText { get; set; }
     public string SmsReminderText { get; set; }
+
+    /// <summary>When the switch last went off → on. Transitions before this instant never create invitations (no backlog).</summary>
+    public DateTime? EnabledAtUtc { get; set; }
+    /// <summary>Last <c>ProductionTransition.Id</c> already looked at by the invitation builder.</summary>
+    public long LastTransitionId { get; set; }
 }

@@ -12,6 +12,9 @@ public class SurveyRule : BaseEntity
     public SurveySendMode Mode { get; set; }
     public bool IsActive { get; set; }
 
+    /// <summary>One reminder SMS for unanswered invitations of this rule (also needs the global reminder setting).</summary>
+    public bool Reminder { get; set; } = true;
+
     /// <summary>Trigger: the project status that starts this rule. Null only on legacy rules (kept inactive).</summary>
     public long? ProjectStatusId { get; set; }
 

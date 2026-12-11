@@ -61,6 +61,9 @@ public partial class StudioUnitOfWork
     public DbSet<SurveyTemplateVersion> SurveyTemplateVersions => _context.Set<SurveyTemplateVersion>();
     public DbSet<SurveyRule> SurveyRules => _context.Set<SurveyRule>();
     public DbSet<SurveyRuleProjectType> SurveyRuleProjectTypes => _context.Set<SurveyRuleProjectType>();
+    public DbSet<SurveyInvitation> SurveyInvitations => _context.Set<SurveyInvitation>();
+    public DbSet<SurveyAnswer> SurveyAnswers => _context.Set<SurveyAnswer>();
+    public DbSet<SurveyFollowup> SurveyFollowups => _context.Set<SurveyFollowup>();
     public DbSet<SurveySetting> SurveySettings => _context.Set<SurveySetting>();
     public DbSet<Tag> Tags => _context.Set<Tag>();
     public DbSet<FamilyTag> FamilyTags => _context.Set<FamilyTag>();

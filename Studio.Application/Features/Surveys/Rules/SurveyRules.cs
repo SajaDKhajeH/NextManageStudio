@@ -1,4 +1,5 @@
 using FluentValidation;
+using Studio.Application.Common.Interfaces;
 using Studio.Domain.Entities.Surveys;
 using Studio.Domain.Enums;
 
@@ -18,6 +19,7 @@ public class SurveyRuleDto
     public SurveyReceiver Receiver { get; set; }
     public SurveySendMode Mode { get; set; }
     public bool IsActive { get; set; }
+    public bool Reminder { get; set; } = true;
 }
 
 public record GetSurveyRulesQuery : IRequest<List<SurveyRuleDto>>;
@@ -42,7 +44,8 @@ public class GetSurveyRulesQueryHandler(IStudioUnitOfWork uow)
                 DelayHours = x.DelayHours,
                 Receiver = x.Receiver,
                 Mode = x.Mode,
-                IsActive = x.IsActive
+                IsActive = x.IsActive,
+                Reminder = x.Reminder
             }).ToListAsync(ct);
         return rows;
     }
@@ -66,6 +69,7 @@ public class SaveSurveyRuleCommand : IRequest<Result<long>>
     public SurveyReceiver Receiver { get; set; }
     public SurveySendMode Mode { get; set; }
     public bool IsActive { get; set; }
+    public bool Reminder { get; set; } = true;
 }
 
 public class SaveSurveyRuleCommandValidator : AbstractValidator<SaveSurveyRuleCommand>
@@ -84,10 +88,18 @@ public class SaveSurveyRuleCommandValidator : AbstractValidator<SaveSurveyRuleCo
     }
 }
 
-public class SaveSurveyRuleCommandHandler(IStudioUnitOfWork uow)
+public class SaveSurveyRuleCommandHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService)
     : IRequestHandler<SaveSurveyRuleCommand, Result<long>>
 {
-    public async Task<Result<long>> Handle(SaveSurveyRuleCommand request, CancellationToken ct)
+    // The overlap check and the write run under one per-tenant lock, so two simultaneous saves cannot both pass it.
+    public Task<Result<long>> Handle(SaveSurveyRuleCommand request, CancellationToken ct)
+        => uow.ExecuteInTransactionAsync(async tct =>
+        {
+            await uow.AcquireExclusiveLockAsync($"survey-rule-save:{tenantService.CurrentTenant.TenantId}", tct);
+            return await SaveAsync(request, tct);
+        }, ct);
+
+    private async Task<Result<long>> SaveAsync(SaveSurveyRuleCommand request, CancellationToken ct)
     {
         var template = await uow.SurveyTemplates.AsNoTracking()
             .Where(x => x.Id == request.TemplateId)
@@ -153,6 +165,7 @@ public class SaveSurveyRuleCommandHandler(IStudioUnitOfWork uow)
         rule.Receiver = request.Receiver;
         rule.Mode = request.Mode;
         rule.IsActive = request.IsActive;
+        rule.Reminder = request.Reminder;
 
         var res = await uow.SaveChangesAsync(ct);
         return res.Success ? Result<long>.Ok(rule.Id) : res.Failed<long>();

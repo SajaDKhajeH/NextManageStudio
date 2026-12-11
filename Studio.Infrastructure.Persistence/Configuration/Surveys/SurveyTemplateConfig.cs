@@ -60,6 +60,7 @@ public class SurveyRuleConfig : IEntityTypeConfiguration<SurveyRule>
             .OnDelete(DeleteBehavior.NoAction);
 
         entity.HasIndex(x => new { x.TenantId, x.Event });
+        entity.Property(x => x.Reminder).HasDefaultValue(true);
         entity.HasIndex(x => new { x.TenantId, x.ProjectStatusId });
     }
 }

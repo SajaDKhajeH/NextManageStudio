@@ -42,3 +42,27 @@ public enum SurveyDeliveryPolicy : byte
     Separate = 2,
     PerRule = 3
 }
+
+/// <summary>Invitation lifecycle. Persisted as tinyint — never renumber.</summary>
+public enum SurveyInvitationStatus : byte
+{
+    /// <summary>Waits for staff approval (manual mode or manual receiver).</summary>
+    Manual = 1,
+    /// <summary>Approved/automatic; waits for its due time.</summary>
+    Scheduled = 2,
+    /// <summary>Claimed by the dispatcher; the provider outcome is not known yet.</summary>
+    Queued = 3,
+    /// <summary>The provider accepted the initial SMS. Expiry starts here.</summary>
+    Sent = 4,
+    Answered = 5,
+    Expired = 6,
+    Cancelled = 7,
+    Failed = 8
+}
+
+public enum SurveyFollowupStatus : byte
+{
+    Open = 1,
+    InProgress = 2,
+    Resolved = 3
+}

@@ -101,3 +101,40 @@ public class SurveyValidatorTests
         Assert.False(validator.Validate(ok).IsValid);
     }
 }
+
+public class SurveyPayloadTests
+{
+    // Exactly what survey-app.js posts for a rule: ids from <select> travel as strings, extra keys (scope) are ignored.
+    [Fact]
+    public void Rule_payload_with_string_ids_deserializes()
+    {
+        const string json = """
+            {"id":"7","name":"r","event":6,"projectStatusId":"12","projectTypeIds":["3","4"],"scope":"project_status","reminder":false,
+             "templateId":"9","delayHours":2,"receiver":1,"mode":1,"isActive":true}
+            """;
+        var cmd = System.Text.Json.JsonSerializer.Deserialize<SaveSurveyRuleCommand>(json,
+            new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+
+        Assert.Equal(7, cmd.Id);
+        Assert.Equal(12, cmd.ProjectStatusId);
+        Assert.Equal([3L, 4L], cmd.ProjectTypeIds);
+        Assert.Equal(9, cmd.TemplateId);
+        Assert.Equal(SurveyEvent.ProjectStatusChanged, cmd.Event);
+        Assert.False(cmd.Reminder);
+        Assert.True(new SaveSurveyRuleCommandValidator().Validate(cmd).IsValid);
+    }
+
+    [Fact]
+    public void Snapshot_json_uses_the_shape_the_ui_reads()
+    {
+        var json = new Studio.Application.Features.Surveys.Runtime.SurveySnapshot
+        {
+            TemplateId = 1, TemplateName = "t", ProjectStatusId = 2, VersionId = 3, VersionNumber = 4,
+            Questions = [new SurveyQuestionDto { Id = "q1", Title = "x", Kind = "stars", Required = true, IsOverall = true }]
+        }.ToJson();
+
+        Assert.Contains("\"versionNumber\":4", json);
+        Assert.Contains("\"templateName\":\"t\"", json);
+        Assert.Contains("\"isOverall\":true", json);
+    }
+}

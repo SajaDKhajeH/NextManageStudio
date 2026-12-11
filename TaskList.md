@@ -2271,7 +2271,18 @@ Scope agreed with the owner: **phased delivery**. Decisions: project events hook
 - [x] **[SVY-05]** Menu: `PageSeed` pages 30–36 (`SurveyDashboard/Templates/Rules/Responses/Reports/Settings/Guide.aspx`, priorities 120–126), migration `AddSurveyPages`. **Ops note:** admins must grant these pages to roles via the permissions screen before they appear in the menu.
 - [x] Tests: `tests/Studio.UnitTests/Surveys/SurveyValidatorTests.cs`; `dotnet build` 0 errors, 361/361 tests pass.
 
-### Phase 2 — runtime (NOT STARTED, needs the pieces below)
+### V6 handoff (2026-12-11, `new-feature/Mahya_Survey_V6_Claude_EN.md`) — trigger = real project status
+
+- [x] **[SVY-V6-01]** Templates/versions/rules reference `ProjectStatusId` (migration `SurveyV6_StatusTrigger`); rules take `ProjectTypeIds` (`SurveyRuleProjectType`, empty = all); event 6 only; overlapping active rules per status/type rejected under a per-tenant lock; published template's status immutable; `FailedFinished` not selectable; legacy rules set inactive. New studios: survey off, policy per-rule.
+- [x] **[SVY-V6-02]** One switch: `surveyEnabled` in `/Setting/StudioSettings` = `SurveySetting.Enabled` (in the settings version; both saves share lock `studio-settings:{tenant}`). Off cancels unsent invitations and suppresses reminders; on records `EnabledAtUtc` (no backlog).
+- [x] **[SVY-V6-03]** Runtime tables (migration `SurveyV6_Runtime`): `SurveyInvitation` (unique `(TenantId, ProjectId, ProjectStatusId)`, frozen snapshot, token hash/protected columns), `SurveyAnswer` (unique per invitation), `SurveyFollowup` (unique per answer). Cursor `SurveySetting.LastTransitionId`, backfilled to the current max so nothing is replayed.
+- [x] **[SVY-V6-04]** Trigger source = `ProductionTransition` (written by `ProductionTransitionInterceptor` in the same save as the status change, so every path — handlers, fail/reopen, bulk, workers — is covered and rollbacks leave nothing). `SurveyInvitationBuilder` (`SurveyWorker`, every 30 s, instance lock) creates invitations; creation of a project is not a transition; failed projects, rule conflicts (>1 match) and statuses reached while off are skipped and logged.
+- [x] **[SVY-V6-05]** `GET /SurveyWorkspace/Get?page=dashboard|responses|reports` (Admin+Secretary): capped at 1000 newest invitations with `hasMore`; dates epoch ms; statuses mapped to the UI strings.
+- [ ] **[SVY-V6-06]** Dispatch (token, SMS via `ISmsSender`, claim/retry, reminder, expiry), `SurveyInvitation/Approve|GetLink`.
+- [ ] **[SVY-V6-07]** `SurveyPublic/Get|Submit` (anonymous, rate-limited), answer + low-score follow-up through the existing tracking.
+- [ ] **[SVY-V6-08]** Reports/export; workspace `photographer`/`location` are placeholders (`—` / first time's location) until then.
+
+### Phase 2 — original plan (superseded by the V6 items above)
 
 - [ ] **[SVY-P2-01]** `SurveyInvitation` (random, expiring token; `TemplateVersionId` + frozen question snapshot; status queued/manual/sent/answered/expired), `SurveyAnswer`, `SurveyFollowup`; unique `(ProjectId, RuleId)` to prevent duplicate invitations.
 - [ ] **[SVY-P2-02]** Event hook on `ProjectStatus` changes → matching active rules → invitations (delay, auto/manual-approval, `Combined|Separate|PerRule` delivery policy). **Needs owner input:** which `ProjectStatus` values mean «شروع/پایان عکاسی» and «تحویل کامل» per tenant, and where photo/film/album delivery state lives (the UI assumes per-item flags that `Project` does not have today).
