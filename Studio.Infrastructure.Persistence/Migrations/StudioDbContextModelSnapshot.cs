@@ -4376,6 +4376,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<long?>("ProjectStatusId")
+                        .HasColumnType("bigint");
+
                     b.Property<byte>("Receiver")
                         .HasColumnType("tinyint");
 
@@ -4393,7 +4396,46 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "Event");
 
+                    b.HasIndex("TenantId", "ProjectStatusId");
+
                     b.ToTable("SurveyRule", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyRuleProjectType", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<long>("ProjectTypeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("RuleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("RuleId", "ProjectTypeId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "ProjectTypeId");
+
+                    b.ToTable("SurveyRuleProjectType", "base");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveySetting", b =>
@@ -4527,6 +4569,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<long?>("ProjectStatusId")
+                        .HasColumnType("bigint");
+
                     b.Property<long?>("PublishedVersionId")
                         .HasColumnType("bigint");
 
@@ -4587,6 +4632,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("Number")
                         .HasColumnType("int");
+
+                    b.Property<long?>("ProjectStatusId")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("QuestionsJson")
                         .IsRequired()
@@ -6677,6 +6725,25 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Template");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyRuleProjectType", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Surveys.SurveyRule", "Rule")
+                        .WithMany("ProjectTypes")
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Rule");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveySetting", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
@@ -7063,6 +7130,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Studio.Domain.Entities.ShiftSchedules.StudioWorkShift", b =>
                 {
                     b.Navigation("Staffs");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyRule", b =>
+                {
+                    b.Navigation("ProjectTypes");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyTemplate", b =>

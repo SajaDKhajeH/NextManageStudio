@@ -3,8 +3,8 @@ namespace Studio.Domain.Entities.Surveys;
 /// <summary>Survey module settings — exactly one row per tenant (unique index on TenantId).</summary>
 public class SurveySetting : BaseEntity
 {
-    public bool Enabled { get; set; } = true;
-    public SurveyDeliveryPolicy DeliveryPolicy { get; set; } = SurveyDeliveryPolicy.Combined;
+    public bool Enabled { get; set; }
+    public SurveyDeliveryPolicy DeliveryPolicy { get; set; } = SurveyDeliveryPolicy.PerRule;
     /// <summary>An overall score ≤ this value counts as dissatisfaction (1–3).</summary>
     public int LowThreshold { get; set; } = 2;
     public bool AutoFollowup { get; set; } = true;

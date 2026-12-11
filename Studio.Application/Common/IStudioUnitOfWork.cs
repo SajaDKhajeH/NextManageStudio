@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.EntityFrameworkCore.Storage;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Permissions;
@@ -85,6 +85,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<SurveyTemplate> SurveyTemplates { get; }
     public DbSet<SurveyTemplateVersion> SurveyTemplateVersions { get; }
     public DbSet<SurveyRule> SurveyRules { get; }
+    public DbSet<SurveyRuleProjectType> SurveyRuleProjectTypes { get; }
     public DbSet<SurveySetting> SurveySettings { get; }
     public DbSet<Tag> Tags { get; }
     public DbSet<FamilyTag> FamilyTags { get; }

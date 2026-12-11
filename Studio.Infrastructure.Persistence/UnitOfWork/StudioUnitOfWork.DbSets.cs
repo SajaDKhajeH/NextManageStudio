@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Permissions;
@@ -60,6 +60,7 @@ public partial class StudioUnitOfWork
     public DbSet<SurveyTemplate> SurveyTemplates => _context.Set<SurveyTemplate>();
     public DbSet<SurveyTemplateVersion> SurveyTemplateVersions => _context.Set<SurveyTemplateVersion>();
     public DbSet<SurveyRule> SurveyRules => _context.Set<SurveyRule>();
+    public DbSet<SurveyRuleProjectType> SurveyRuleProjectTypes => _context.Set<SurveyRuleProjectType>();
     public DbSet<SurveySetting> SurveySettings => _context.Set<SurveySetting>();
     public DbSet<Tag> Tags => _context.Set<Tag>();
     public DbSet<FamilyTag> FamilyTags => _context.Set<FamilyTag>();

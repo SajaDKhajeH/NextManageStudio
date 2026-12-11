@@ -13,7 +13,7 @@ public class SurveyValidatorTests
         new() { Id = id, Title = "رضایت", Kind = "stars", Required = true, IsOverall = overall };
 
     private static SaveSurveyTemplateDraftCommand Draft(params SurveyQuestionDto[] questions) =>
-        new() { Name = "پرسشنامه", Type = SurveyTemplateType.Shoot, Questions = [.. questions] };
+        new() { Name = "پرسشنامه", Type = SurveyTemplateType.Shoot, ProjectStatusId = 5, Questions = [.. questions] };
 
     [Fact]
     public void Valid_draft_passes()
@@ -74,7 +74,8 @@ public class SurveyValidatorTests
         var cmd = new SaveSurveyRuleCommand
         {
             Name = "r",
-            Event = SurveyEvent.ShootingCompleted,
+            Event = SurveyEvent.ProjectStatusChanged,
+            ProjectStatusId = 5,
             TemplateId = 1,
             DelayHours = delay,
             Receiver = SurveyReceiver.Mother,

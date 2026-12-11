@@ -14,7 +14,9 @@ public enum SurveyEvent : byte
     DeliveryCompleted = 2,
     PhotoDelivered = 3,
     FilmDelivered = 4,
-    AlbumDelivered = 5
+    AlbumDelivered = 5,
+    /// <summary>Actual configured project status reached (V6). Only value new rules use.</summary>
+    ProjectStatusChanged = 6
 }
 
 /// <summary>Who receives the survey SMS.</summary>

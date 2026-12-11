@@ -11,4 +11,10 @@ public class SurveyRule : BaseEntity
     public SurveyReceiver Receiver { get; set; }
     public SurveySendMode Mode { get; set; }
     public bool IsActive { get; set; }
+
+    /// <summary>Trigger: the project status that starts this rule. Null only on legacy rules (kept inactive).</summary>
+    public long? ProjectStatusId { get; set; }
+
+    /// <summary>Empty = all project types.</summary>
+    public ICollection<SurveyRuleProjectType> ProjectTypes { get; set; } = [];
 }

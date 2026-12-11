@@ -7,5 +7,6 @@ public class SurveyTemplateVersion : BaseEntity
     public SurveyTemplate Template { get; set; }
     public int Number { get; set; }
     public string Name { get; set; }
+    public long? ProjectStatusId { get; set; }
     public string QuestionsJson { get; set; }
 }
