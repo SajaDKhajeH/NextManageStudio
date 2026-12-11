@@ -46,6 +46,16 @@ public interface IAlertStore
     Task<Alert> GetVisibleAlertAsync(long id, AlertViewer viewer, CancellationToken ct);
     Task<AlertUserState> GetOrAddUserStateAsync(long alertId, long userId, CancellationToken ct);
 
+    // Notifications
+    Task<List<Notifications.AlertStaff>> GetStaffAsync(CancellationToken ct);
+    Task<HashSet<string>> GetExistingOutboxKeysAsync(IReadOnlyCollection<string> keys, CancellationToken ct);
+    void AddOutbox(AlertOutbox row);
+    Task<List<AlertOutbox>> GetDueOutboxAsync(DateTime now, int take, CancellationToken ct);
+    Task<Dictionary<long, Alert>> GetAlertsAsync(IReadOnlyCollection<long> ids, CancellationToken ct);
+    Task<Dictionary<long, AlertRule>> GetRulesByIdAsync(IReadOnlyCollection<long> ids, CancellationToken ct);
+    Task<Dictionary<(long AlertId, long UserId), AlertUserState>> GetUserStatesAsync(IReadOnlyCollection<long> alertIds, CancellationToken ct);
+    Task<Dictionary<long, int>> CountSentSinceAsync(DateTime sinceUtc, CancellationToken ct);
+    Task<string> GetTenantHostAsync(CancellationToken ct);
     Task<AlertLookupsDto> GetLookupsAsync(CancellationToken ct);
     Task<bool> IsTomanAsync(CancellationToken ct);
 }

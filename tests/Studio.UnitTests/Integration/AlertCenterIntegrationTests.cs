@@ -3,7 +3,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Alerts;
 using Studio.Application.Features.Alerts.Commands;
+using Studio.Application.Features.Alerts.Notifications;
 using Studio.Application.Features.Alerts.Queries;
+using Studio.Application.Common;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Alerts;
 using Studio.Domain.Entities.Projects;
@@ -205,6 +207,108 @@ public class AlertCenterIntegrationTests
                 Assert.True(await c.Db.Set<Alert>().CountAsync(a => a.Status == AlertStatus.Cancelled) >= 4);
                 Assert.True(await c.Db.Set<AlertEvent>().CountAsync(e => e.Type == AlertEventType.Cancelled) >= 4);
             }
+        }
+        finally
+        {
+            await setup.Db.Database.EnsureDeletedAsync();
+        }
+    }
+
+    private sealed class FakeSms : ISmsSender
+    {
+        public List<(string To, string Text)> Sent { get; } = [];
+        public bool Fail { get; set; }
+        public Task<Result<SendSmsResult>> SendSmsAsync(int tenantId, string receiver, string text, CancellationToken ct)
+        {
+            if (Fail)
+                return Task.FromResult(Result<SendSmsResult>.Failed("provider down"));
+            Sent.Add((receiver, text));
+            return Task.FromResult(Result<SendSmsResult>.Ok(new SendSmsResult { MessageId = "1", Cost = 1 }));
+        }
+        public Task<Result<SendSmsResult>> SendSmsOTPAsync(int tenantId, string receiver, string text, CancellationToken ct) => SendSmsAsync(tenantId, receiver, text, ct);
+    }
+
+    [Fact]
+    public async Task Sms_is_queued_deferred_in_quiet_hours_capped_and_sent_once()
+    {
+        if (string.IsNullOrWhiteSpace(ConnectionString))
+            return;
+        var name = "StudioAlertSms_" + Guid.NewGuid().ToString("N")[..8];
+        var connection = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(ConnectionString) { InitialCatalog = name }.ConnectionString;
+        var admin = new Staff(Roles.Admin, 1);
+        await using var setup = new Ctx(connection, admin);
+        try
+        {
+            await setup.Db.Database.MigrateAsync();
+            await Seed(setup.Db);
+
+            // A real admin account with a mobile number (the recipient).
+            var user = new User { TenantId = TenantId, CreatedById = 1, FirstName = "مدیر", LastName = "پیامک", Mobile = "09120000099", UserName = "sms-admin", Password = "x", Active = true, Gender = Gender.Male };
+            setup.Db.Add(user);
+            await setup.Db.SaveChangesAsync();
+            setup.Db.Add(new UserRole { TenantId = TenantId, CreatedById = 1, UserId = user.Id, RoleId = (byte)Roles.Admin, Active = true });
+            await setup.Db.SaveChangesAsync();
+
+            await using (var c = new Ctx(connection, admin))
+            {
+                Assert.True((await new SaveSettingsCommandHandler(c.Uow, c.Store, c.Access, new Tenancy()).Handle(new SaveSettingsCommand
+                {
+                    Enabled = true, DigestTime = "09:00",
+                    CategoryEnabled = Enum.GetValues<AlertCategory>().ToDictionary(AlertCatalog.CategoryName, _ => true),
+                }, default)).Success);
+                var rule = Rule("finance_debt_amount", "finance", hours: 0, amount: 100);
+                rule.Sms = true;
+                Assert.True((await new SaveRuleCommandHandler(c.Uow, c.Store, c.Access, new Tenancy()).Handle(Map(rule), default)).Success);
+                c.Db.UseTenant(TenantId);
+                await c.Db.Set<AlertSettings>().ExecuteUpdateAsync(s => s.SetProperty(x => x.DailySmsCap, 1)); // cap of one per day
+            }
+
+            async Task<AlertRunSummary> Evaluate()
+            {
+                await using var c = new Ctx(connection, admin);
+                return await new AlertEvaluationService(c.Uow, c.Store, new AlertSourceReader(c.Db, c.Uow, NullLogger<AlertSourceReader>.Instance),
+                    NullLogger<AlertEvaluationService>.Instance).RunAsync(TenantId, DateTime.UtcNow, default);
+            }
+            Assert.Equal(2, (await Evaluate()).Queued);        // two indebted families → two initial rows for the one admin
+            Assert.Equal(0, (await Evaluate()).Queued);        // a repeat queues nothing (idempotency keys)
+
+            var sms = new FakeSms();
+            async Task<AlertDeliverySummary> Deliver(DateTime now)
+            {
+                await using var c = new Ctx(connection, admin);
+                return await new AlertSmsDeliveryService(c.Uow, c.Store, sms, NullLogger<AlertSmsDeliveryService>.Instance).RunAsync(TenantId, now, default);
+            }
+
+            // Next local day 03:00 Tehran (inside quiet hours): everything is deferred, nothing is sent.
+            var tomorrow = AlertTime.ToTehran(DateTime.UtcNow).Date.AddDays(1);
+            var quiet = await Deliver(AlertTime.FromTehranWall(tomorrow.AddHours(3)));
+            Assert.Equal((0, 2), (quiet.Sent, quiet.Deferred));
+            Assert.Empty(sms.Sent);
+
+            // 09:00: the cap of one per user per day lets exactly one through; the other waits for the next day.
+            var morning = AlertTime.FromTehranWall(tomorrow.AddHours(9));
+            var first = await Deliver(morning);
+            Assert.Equal((1, 1), (first.Sent, first.Deferred));
+            var text = Assert.Single(sms.Sent);
+            Assert.Equal("09120000099", text.To);
+            Assert.DoesNotContain("بدهکار", text.Text); // no customer names or amounts in the text
+
+            Assert.Equal(0, (await Deliver(morning.AddMinutes(1))).Sent); // same day: capped, and the sent row is never resent
+
+            // A failing provider backs off instead of marking anything sent.
+            sms.Fail = true;
+            var nextDay = AlertTime.FromTehranWall(tomorrow.AddDays(1).AddHours(9));
+            var failed = await Deliver(nextDay);
+            Assert.Equal((0, 1), (failed.Sent, failed.Failed));
+            sms.Fail = false;
+
+            await using var check = new Ctx(connection, admin);
+            check.Db.UseTenant(TenantId);
+            var rows = await check.Db.Set<AlertOutbox>().AsNoTracking().ToListAsync();
+            Assert.Equal(1, rows.Count(r => r.Status == AlertOutboxStatus.Sent));
+            var pending = Assert.Single(rows, r => r.Status == AlertOutboxStatus.Pending);
+            Assert.Equal(1, pending.AttemptCount);
+            Assert.NotNull(pending.NextAttemptAtUtc);
         }
         finally
         {

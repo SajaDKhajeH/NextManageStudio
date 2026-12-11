@@ -4,6 +4,7 @@ using Studio.Domain.Entities;
 using Studio.Domain.Entities.Alerts;
 using Studio.Domain.Enums;
 using Studio.Shared.Constants;
+using Studio.Shared.Extentions;
 
 namespace Studio.Infrastructure.Persistence.Repositories;
 
@@ -231,6 +232,56 @@ public sealed class AlertStore(StudioDbContext db) : IAlertStore
         db.Add(state);
         return state;
     }
+
+    public async Task<List<Studio.Application.Features.Alerts.Notifications.AlertStaff>> GetStaffAsync(CancellationToken ct)
+    {
+        var rows = await db.Set<UserRole>().AsNoTracking()
+            .Where(ur => ur.Active && ur.User.Active && (ur.RoleId == (byte)Roles.Admin || ur.RoleId == (byte)Roles.Secretary))
+            .Select(ur => new { ur.Id, ur.UserId, ur.RoleId, ur.User.Mobile }).ToListAsync(ct);
+        if (rows.Count == 0)
+            return [];
+        var ids = rows.Select(r => r.Id).ToList();
+        var pages = (await db.Set<Studio.Domain.Entities.Permissions.Permission>().AsNoTracking()
+                .Where(p => ids.Contains(p.UserRoleId) && (p.PageId == (short)Pages.AlertCenter || p.PageId == (short)Pages.CustomerBalances))
+                .Select(p => new { p.UserRoleId, p.PageId }).ToListAsync(ct))
+            .ToLookup(p => p.UserRoleId, p => p.PageId);
+
+        return rows.GroupBy(r => r.UserId).Select(g =>
+        {
+            var admin = g.Any(r => r.RoleId == (byte)Roles.Admin);
+            var held = g.SelectMany(r => pages[r.Id]).ToHashSet();
+            return new Studio.Application.Features.Alerts.Notifications.AlertStaff(
+                g.Key, admin, g.First().Mobile?.NormalizeMobile(),
+                admin || held.Contains((short)Pages.AlertCenter), admin || held.Contains((short)Pages.CustomerBalances));
+        }).ToList();
+    }
+
+    public async Task<HashSet<string>> GetExistingOutboxKeysAsync(IReadOnlyCollection<string> keys, CancellationToken ct)
+        => (await db.Set<AlertOutbox>().AsNoTracking().Where(x => keys.Contains(x.IdempotencyKey)).Select(x => x.IdempotencyKey).ToListAsync(ct)).ToHashSet();
+
+    public void AddOutbox(AlertOutbox row) => db.Add(row);
+
+    public Task<List<AlertOutbox>> GetDueOutboxAsync(DateTime now, int take, CancellationToken ct)
+        => db.Set<AlertOutbox>()
+            .Where(x => x.Status == AlertOutboxStatus.Pending && x.DueAtUtc <= now && (x.NextAttemptAtUtc == null || x.NextAttemptAtUtc <= now))
+            .OrderBy(x => x.Id).Take(take).ToListAsync(ct);
+
+    public async Task<Dictionary<long, Alert>> GetAlertsAsync(IReadOnlyCollection<long> ids, CancellationToken ct)
+        => await db.Set<Alert>().Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, ct);
+
+    public async Task<Dictionary<long, AlertRule>> GetRulesByIdAsync(IReadOnlyCollection<long> ids, CancellationToken ct)
+        => await db.Set<AlertRule>().AsNoTracking().Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, ct);
+
+    public async Task<Dictionary<(long AlertId, long UserId), AlertUserState>> GetUserStatesAsync(IReadOnlyCollection<long> alertIds, CancellationToken ct)
+        => (await db.Set<AlertUserState>().AsNoTracking().Where(x => alertIds.Contains(x.AlertId)).ToListAsync(ct))
+            .ToDictionary(x => (x.AlertId, x.UserId));
+
+    public async Task<Dictionary<long, int>> CountSentSinceAsync(DateTime sinceUtc, CancellationToken ct)
+        => await db.Set<AlertOutbox>().AsNoTracking().Where(x => x.Status == AlertOutboxStatus.Sent && x.SentAtUtc >= sinceUtc)
+            .GroupBy(x => x.UserId).Select(g => new { UserId = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.UserId, x => x.Count, ct);
+
+    public async Task<string> GetTenantHostAsync(CancellationToken ct)
+        => await db.Set<Tenant>().AsNoTracking().Where(t => t.Id == db.CurrentTenantId).Select(t => t.DomainName).SingleOrDefaultAsync(ct);
 
     public async Task<AlertLookupsDto> GetLookupsAsync(CancellationToken ct)
     {

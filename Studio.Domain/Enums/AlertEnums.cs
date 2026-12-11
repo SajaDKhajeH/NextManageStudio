@@ -71,6 +71,7 @@ public enum AlertEventType : byte
     RuleChanged = 10,
     SettingsChanged = 11,
     NotificationFailed = 12,
+    NotificationSent = 13,
 }
 
 public enum AlertOutboxKind : byte

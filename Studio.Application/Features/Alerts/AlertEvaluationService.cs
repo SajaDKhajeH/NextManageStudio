@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Logging;
 using Studio.Application.Common;
+using Studio.Application.Features.Alerts.Notifications;
+using Studio.Domain.Entities.Alerts;
 using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Alerts;
 
-public sealed record AlertRunSummary(int Created, int Updated, int Resolved, int Cancelled, int Skipped, int UnreadableConditions);
+public sealed record AlertRunSummary(int Created, int Updated, int Resolved, int Cancelled, int Skipped, int UnreadableConditions, int Queued = 0);
 
 /// <summary>
 /// One evaluation pass for one tenant (called by the background worker). Never driven by a browser.
@@ -71,9 +73,14 @@ public sealed class AlertEvaluationService(
                     return Result<AlertRunSummary>.Failed(save.ErrorType, save.Message);
             }
 
+            // ---- staff SMS: queue (never send) inside the same transaction; delivery is a separate, re-checked step.
+            var queued = await QueueNotificationsAsync(settings, rules, active, output, nowUtc, token);
+            if (queued < 0)
+                return Result<AlertRunSummary>.Failed(ErrorType.Failure, "ذخیره صف اعلان ناموفق بود");
+
             return Result<AlertRunSummary>.Ok(new AlertRunSummary(
                 output.ToCreate.Count, output.Updated, output.Resolved, output.Cancelled, output.Skipped,
-                facts.Values.Count(f => f.Failed)));
+                facts.Values.Count(f => f.Failed), queued));
         }, ct);
 
         if (!result.Success)
@@ -85,5 +92,54 @@ public sealed class AlertEvaluationService(
             logger.LogWarning("Alert evaluation for tenant {TenantId}: {Count} condition source(s) could not be read; their alerts were left untouched",
                 tenantId, result.Data.UnreadableConditions);
         return result.Data;
+    }
+
+    /// <returns>Rows queued, or -1 when saving failed.</returns>
+    private async Task<int> QueueNotificationsAsync(AlertSettings settings, IReadOnlyList<AlertRule> rules, IReadOnlyList<Alert> active,
+        AlertReconciler.Output output, DateTime now, CancellationToken ct)
+    {
+        if (settings is not { Enabled: true })
+            return 0;
+
+        var alertsById = active.Concat(output.ToCreate).ToDictionary(a => a.Id);
+        var wantsSms = rules.Any(r => r.Enabled && r.Sms);
+        var digestDue = IsDigestDue(settings, now);
+        if (!wantsSms && !digestDue)
+            return 0;
+
+        var staff = await store.GetStaffAsync(ct);
+        var rows = wantsSms
+            ? AlertNotificationPlanner.Plan(settings, output.ToCreate, output.Events, alertsById, rules, staff, now)
+            : [];
+
+        if (digestDue)
+        {
+            var today = AlertTime.ToTehran(now).Date;
+            var stamp = long.Parse(today.ToString("yyyyMMdd"));
+            // "Once per studio-local date": the date is recorded in the same transaction as the queued rows.
+            settings.LastDigestLocalDate = today;
+            rows.AddRange(staff.Where(s => s.CanView && !string.IsNullOrWhiteSpace(s.Mobile)).Select(s => new AlertOutbox
+            {
+                UserId = s.UserId, Kind = AlertOutboxKind.Digest, Status = AlertOutboxStatus.Pending, DueAtUtc = now,
+                IdempotencyKey = AlertNotificationRules.Key(AlertOutboxKind.Digest, 0, s.UserId, stamp),
+            }));
+        }
+
+        var existing = rows.Count == 0 ? [] : await store.GetExistingOutboxKeysAsync(rows.Select(r => r.IdempotencyKey).ToList(), ct);
+        var fresh = rows.Where(r => !existing.Contains(r.IdempotencyKey)).ToList();
+        foreach (var row in fresh)
+            store.AddOutbox(row);
+        if (fresh.Count == 0 && !digestDue)
+            return 0;
+        var save = await uow.SaveChangesAsync(ct);
+        return save.Success ? fresh.Count : -1;
+    }
+
+    private static bool IsDigestDue(AlertSettings settings, DateTime now)
+    {
+        if (!settings.DigestEnabled)
+            return false;
+        var local = AlertTime.ToTehran(now);
+        return TimeOnly.FromDateTime(local) >= settings.DigestTime && settings.LastDigestLocalDate?.Date != local.Date;
     }
 }

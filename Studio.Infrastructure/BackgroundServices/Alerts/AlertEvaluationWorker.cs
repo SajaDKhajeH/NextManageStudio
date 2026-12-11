@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Studio.Application.Common;
 using Studio.Application.Features.Alerts;
+using Studio.Application.Features.Alerts.Notifications;
 
 namespace Studio.Infrastructure.BackgroundServices.Alerts;
 
@@ -102,6 +103,11 @@ public sealed class AlertEvaluationWorker(
                     using var scope = sp.CreateScope();
                     var summary = await scope.ServiceProvider.GetRequiredService<AlertEvaluationService>()
                         .RunAsync(tenantId, DateTime.UtcNow, ct);
+                    var delivery = await scope.ServiceProvider.GetRequiredService<AlertSmsDeliveryService>()
+                        .RunAsync(tenantId, DateTime.UtcNow, ct);
+                    if (delivery.Sent + delivery.Failed > 0)
+                        logger.LogInformation("Alert SMS for tenant {TenantId}: {Sent} sent, {Deferred} deferred, {Skipped} skipped, {Failed} failed",
+                            tenantId, delivery.Sent, delivery.Deferred, delivery.Skipped, delivery.Failed);
                     if (summary.Created + summary.Resolved + summary.Cancelled > 0)
                         logger.LogInformation(
                             "Alerts for tenant {TenantId}: {Created} created, {Updated} updated, {Resolved} resolved, {Cancelled} cancelled, {Skipped} skipped",
