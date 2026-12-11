@@ -11,6 +11,7 @@ using Studio.Application.Features.Cheques.Queries.GetCheques;
 using Studio.Application.Features.Finance.Commands;
 using Studio.Application.Features.Transactions.Commands.CreatePayment;
 using Studio.Application.Features.Transactions.Commands.DeletePayment;
+using Studio.Application.Features.Transactions.Queries.GetPaymentBreakdown;
 using Studio.Application.Features.Transactions.Queries.GetPayments;
 using Studio.Application.Features.Transactions.Queries.GetPaymentsOfProject;
 using Studio.Shared.Dtos;
@@ -33,6 +34,10 @@ public class PayController : BaseController
     [HttpGet]
     public async Task<ActionResult<PaginatedResultDto<PayDto>>> GetPayments([FromQuery] GetPaymentsQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
+    /// <summary>The invoices (and refunds) one payment was spent on, plus the unallocated remainder.</summary>
+    [HttpGet]
+    public async Task<ActionResult<Result<PaymentBreakdownDto>>> GetPaymentBreakdown([FromQuery] long paymentId, CancellationToken ct)
+        => await Mediator.Send(new GetPaymentBreakdownQuery(paymentId), ct);
     [HttpGet]
     public async Task<ActionResult<List<PaymentsOfProjectDto>>> PaymentsOfProject([FromQuery] GetAllPaymentsOfProjectQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
