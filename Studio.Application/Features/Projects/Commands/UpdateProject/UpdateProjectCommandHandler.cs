@@ -154,7 +154,8 @@ public class UpdateProjectCommandHandler(
             lockEnabled = await ScheduleLinkedTimeLock.IsEnabledAsync(uow, project.TenantId, ct);
             if (lockEnabled)
             {
-                var lockCheck = ScheduleLinkedTimeLock.CheckUpdate(project.ProjectTimes, newTimes);
+                var active = await ScheduleLinkedTimeLock.ActiveScheduleIdsAsync(uow, project.ProjectTimes, ct);
+                var lockCheck = ScheduleLinkedTimeLock.CheckUpdate(project.ProjectTimes, newTimes, active);
                 if (!lockCheck.Success)
                     return lockCheck.Failed<long>();
             }

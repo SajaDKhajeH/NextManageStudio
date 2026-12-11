@@ -14,7 +14,7 @@ public static class ScheduleLinkedTimeLock
     public const string DeleteMessage = "تایم متصل به نوبت طبق تنظیمات مجموعه قابل حذف نیست.";
     public const string ChangeMessage = "اطلاعات زمانی تایم متصل به نوبت (تاریخ، ساعت، لوکیشن، سالن، مدت زمان) طبق تنظیمات مجموعه قابل ویرایش نیست.";
     public const string SettingChangedMessage = "تنظیمات قفل تایم‌ها در این فاصله تغییر کرده است. صفحه را دوباره بارگذاری کنید.";
-    public const string ScheduleMismatchMessage = "اطلاعات زمانی تایم با نوبت انتخاب‌شده (تاریخ، ساعت، لوکیشن، سالن، مدت زمان) یکسان نیست.";
+    public const string ScheduleTimeUnknownMessage = "تایم مربوط به نوبت انتخاب‌شده در پروژه مشخص نیست.";
 
     /// <summary>Settings-save lock name: serializes a project save with a change of the setting.</summary>
     public static string SettingLockName(int tenantId) => $"studio-settings:{tenantId}";
@@ -47,21 +47,39 @@ public static class ScheduleLinkedTimeLock
            && Minute(time.Time) == Minute(schedule.Time)
            && time.HallId == (schedule.HallId ?? 0);
 
-    /// <param name="hallLocationId">The location the hall belongs to; the appointment's own location is accepted too.</param>
-    public static bool MatchesSchedule(ProjectTime time, Schedule schedule, long hallLocationId)
-        => Day(time.Date) == Day(schedule.Date)
-           && Minute(time.Time) == Minute(schedule.Time)
-           && (time.LocationId == hallLocationId || time.LocationId == schedule.LocationId)
-           && time.HallId == (schedule.HallId ?? 0)
-           && Minutes(time.Duration) == Math.Max(schedule.Duration, 0);
+    /// <summary>The appointment's own values replace the protected fields of its time (appointment is the source of truth).</summary>
+    public static void ApplySchedule(ProjectTime time, Schedule schedule, long locationId)
+    {
+        time.Date = schedule.Date;
+        time.Time = schedule.Time;
+        time.HallId = schedule.HallId ?? 0;
+        time.LocationId = locationId;
+        time.Duration = schedule.Duration > 0 ? schedule.Duration : null;
+    }
+
+    /// <summary>
+    /// Appointments that still own their time: found (not deleted) and not cancelled. A cancelled or deleted appointment
+    /// releases its time, which becomes an ordinary editable/deletable time again.
+    /// </summary>
+    public static async Task<HashSet<long>> ActiveScheduleIdsAsync(IStudioUnitOfWork uow, IEnumerable<ProjectTime> times, CancellationToken ct)
+    {
+        var ids = times.Where(x => x.ScheduleId != null).Select(x => x.ScheduleId.Value).Distinct().ToList();
+        if (ids.Count == 0)
+            return [];
+        var active = await uow.Schedules.AsNoTracking()
+            .Where(x => ids.Contains(x.Id) && !x.IsCanceled)
+            .Select(x => x.Id)
+            .ToListAsync(ct);
+        return active.ToHashSet();
+    }
 
     /// <summary>
     /// Compares a project update with the persisted times. Call it before the tracked times are touched.
-    /// Every persisted linked time must still be present (same id) with unchanged protected values.
+    /// Every persisted linked time (of a live appointment) must still be present (same id) with unchanged protected values.
     /// </summary>
-    public static Result CheckUpdate(IEnumerable<ProjectTime> persisted, IReadOnlyCollection<ProjectTime> incoming)
+    public static Result CheckUpdate(IEnumerable<ProjectTime> persisted, IReadOnlyCollection<ProjectTime> incoming, IReadOnlySet<long> activeScheduleIds)
     {
-        foreach (var time in persisted.Where(x => x.ScheduleId != null))
+        foreach (var time in persisted.Where(x => x.ScheduleId != null && activeScheduleIds.Contains(x.ScheduleId.Value)))
         {
             var next = incoming.FirstOrDefault(x => x.Id == time.Id);
             if (next == null)

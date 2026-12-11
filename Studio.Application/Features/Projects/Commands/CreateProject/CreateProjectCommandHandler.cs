@@ -153,9 +153,14 @@ public class CreateProjectCommandHandler(
                 var linker = await ScheduleProjectLinker.LoadAsync(uow, [source], ct);
                 if (!linker.TryGetLocation(source, out var locationId))
                     return Result<long>.Invalid("سالن یا لوکیشن نوبت مشخص نیست");
-                var candidates = (project.ProjectTimes ?? []).Where(x => ScheduleLinkedTimeLock.SameSlot(x, source)).ToList();
-                if (candidates.Count != 1 || !ScheduleLinkedTimeLock.MatchesSchedule(candidates[0], source, locationId))
-                    return Result<long>.Invalid(ScheduleLinkedTimeLock.ScheduleMismatchMessage);
+                var times = (project.ProjectTimes ?? []).ToList();
+                var candidates = times.Where(x => ScheduleLinkedTimeLock.SameSlot(x, source)).ToList();
+                if (candidates.Count == 0 && times.Count == 1)
+                    candidates = times; // the only time of the project is the appointment's time
+                if (candidates.Count != 1)
+                    return Result<long>.Invalid(ScheduleLinkedTimeLock.ScheduleTimeUnknownMessage);
+                // Product decision: the appointment's values replace whatever the form sent.
+                ScheduleLinkedTimeLock.ApplySchedule(candidates[0], source, locationId);
                 candidates[0].ScheduleId = source.Id;
             }
         }
