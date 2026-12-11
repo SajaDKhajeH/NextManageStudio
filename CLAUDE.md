@@ -93,7 +93,7 @@ Only `Studio.Api` (composition root: `Program.cs`, `ConfigureServices.cs`) may k
 
 Open gaps: MAJ-01 (focused repositories instead of `DbSet` exposure), transactional outbox (MAJ-02 full), `Nullable` disabled in Domain/Application.
 
-## Release notes («تازه‌ها») — add a draft after every task
+## Release notes («به‌روزرسانی‌ها») — add a draft after every task
 **Rule:** when you finish any task that changes what studio staff see or do (backend **or frontend**), add its release note in the same
 task, without being asked, as a new migration in this repo. The same applies when the user asks to prepare a release: cover the commits
 of both repos that have no note yet. Short, general Persian for studio staff, not commit subjects; leave out security fixes and internal
