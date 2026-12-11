@@ -16,10 +16,13 @@ public class GetAllPaymentsOfProjectQueryHandler(IStudioUnitOfWork uow) : IReque
         // Finance V3: counter-entries of a void are not listed (the voided row is, flagged).
         query = query.Where(x => x.VoidOfTransactionId == null);
 
-        if ((request.ProjectId ?? 0) > 0)
+        var currentProjectId = (request.ProjectId ?? 0) > 0 ? request.ProjectId : null;
+        if (currentProjectId != null)
         {
-            // Same rows as before Finance V3: the page sums `price` of this list (its legacy "paid" total).
-            query = query.Where(x => (x.ProjectId != null && x.ProjectId == request.ProjectId) || (x.Schedule != null && x.Schedule.ProjectId != null && x.Schedule.ProjectId == request.ProjectId));
+            // The project's own payments (recorded for it) plus payments of other projects that paid its invoices.
+            query = query.Where(x => (x.ProjectId != null && x.ProjectId == request.ProjectId)
+                || (x.Schedule != null && x.Schedule.ProjectId != null && x.Schedule.ProjectId == request.ProjectId)
+                || uow.PaymentAllocations.Any(a => a.PaymentId == x.Id && a.InvoiceId != null && a.Invoice.ProjectId == request.ProjectId));
         }
 
         if ((request.ScheduleId ?? 0) > 0)
@@ -53,6 +56,7 @@ public class GetAllPaymentsOfProjectQueryHandler(IStudioUnitOfWork uow) : IReque
                     a.Id,
                     a.InvoiceId,
                     InvoiceNumber = (int?)a.Invoice.InvoiceNumber,
+                    InvoiceProjectId = a.Invoice.ProjectId,
                     ProjectCode = a.Invoice.Project == null ? null : a.Invoice.Project.Code,
                     a.Amount
                 })
@@ -69,7 +73,8 @@ public class GetAllPaymentsOfProjectQueryHandler(IStudioUnitOfWork uow) : IReque
                 t.IsVoided,
                 t.PayRegard,
                 ProjectCode = t.Project == null ? null : t.Project.Code,
-                t.ProjectId
+                t.ProjectId,
+                ScheduleProjectId = t.Schedule == null ? null : t.Schedule.ProjectId
             })
             .ToDictionaryAsync(t => t.Id, ct);
         foreach (var p in payments)
@@ -81,7 +86,26 @@ public class GetAllPaymentsOfProjectQueryHandler(IStudioUnitOfWork uow) : IReque
                 ProjectCode = a.ProjectCode,
                 Amount = a.Amount
             }).ToList();
-            if (receipts.TryGetValue(p.Id, out var r) && !r.IsVoided && r.BesPrice > 0 && r.ProjectId != null && !r.RemainderToCredit
+            if (receipts.TryGetValue(p.Id, out var r))
+            {
+                var isReceipt = !r.IsVoided && r.BesPrice > 0
+                    && r.PayRegard is Domain.Enums.PayRegards.CustomerPay or Domain.Enums.PayRegards.ScheduleDeposit;
+                var split = PaymentSplit.Build(
+                    p.Price, r.ProjectId, r.ProjectCode,
+                    remainderIsProjectPrepayment: isReceipt && r.ProjectId != null && !r.RemainderToCredit,
+                    remainderIsFreeCredit: isReceipt && r.RemainderToCredit,
+                    listedByOwnRow: currentProjectId != null && (r.ProjectId == currentProjectId || r.ScheduleProjectId == currentProjectId),
+                    rows.Select(a => new PaymentSplit.Allocation(a.InvoiceProjectId, a.ProjectCode, a.Amount, a.InvoiceId != null)).ToList(),
+                    currentProjectId);
+                p.Parts = split.Parts;
+                p.ThisProjectAmount = split.ThisProjectAmount;
+                p.IsSplit = split.Parts.Any(x => !x.IsCurrentProject);
+            }
+            else
+            {
+                p.ThisProjectAmount = p.Price;
+            }
+            if (receipts.TryGetValue(p.Id, out r) && !r.IsVoided && r.BesPrice > 0 && r.ProjectId != null && !r.RemainderToCredit
                 && r.PayRegard is Domain.Enums.PayRegards.CustomerPay or Domain.Enums.PayRegards.ScheduleDeposit)
             {
                 var remaining = r.BesPrice - rows.Sum(a => a.Amount);
