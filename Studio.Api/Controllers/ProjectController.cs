@@ -25,6 +25,7 @@ using Studio.Application.Features.Projects.Queries.GetFiles;
 using Studio.Application.Features.Projects.Queries.GetLastProjectCode;
 using Studio.Application.Features.Projects.Queries.GetProject;
 using Studio.Application.Features.Projects.Queries.GetProjectLogs;
+using Studio.Application.Features.Projects.Queries.GetProjectSms;
 using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
@@ -83,6 +84,9 @@ public class ProjectController : BaseController
     [Authorize(Roles = AuthRolesConstants.Admin)]
     public async Task<ActionResult<PaginatedResultDto<GetProjectLogsDto>>> GetLogs([FromQuery] GetProjectLogsQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
+    [HttpGet]
+    public async Task<ActionResult<List<GetProjectSmsDto>>> GetSms([FromQuery] long projectId, CancellationToken ct)
+        => await Mediator.Send(new GetProjectSmsQuery(projectId), ct);
     [HttpPost]
     public async Task<ActionResult<Result<List<Result>>>> SendSms(ProjectSendMessageCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
