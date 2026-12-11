@@ -48,8 +48,6 @@ public class RefundCustomerBalanceCommandHandler(IStudioUnitOfWork uow, ICurrent
 
     public async Task<Result<CustomerBalanceRefundResultDto>> Handle(RefundCustomerBalanceCommand request, CancellationToken ct)
     {
-        if (currentUser.Role != Domain.Enums.Roles.Admin)
-            return Reject("برگشت وجه به مشتری فقط توسط مدیر سیستم امکان‌پذیر است", ErrorType.Forbidden);
         if (request.FamilyId <= 0)
             return Reject("مشتری مشخص نیست");
         if (request.Amount <= 0 || request.Amount != decimal.Truncate(request.Amount) || request.Amount > CustomerBalanceRules.MaxAmount)

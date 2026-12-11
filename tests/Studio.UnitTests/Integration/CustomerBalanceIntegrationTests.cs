@@ -197,6 +197,7 @@ public class CustomerBalanceIntegrationTests
         Assert.Equal(1, preview.Data.EligibleCustomerCount);
         Assert.Equal(2, preview.Data.RecipientCount); // father and mother
         Assert.Equal(1, preview.Data.SkippedCustomerCount);
+        Assert.Empty(preview.Data.Issues);
         Assert.Contains("1,800,000", preview.Data.Samples[0].Text);
 
         var send = new SendDebtSmsCommandHandler(uow, tenancy, admin, sms, NullLogger<SendDebtSmsCommandHandler>.Instance);
@@ -209,5 +210,25 @@ public class CustomerBalanceIntegrationTests
         Assert.Equal(sent.Data.BatchId, again.Data.BatchId);
         Assert.Equal(2, sms.Sent.Count); // no second delivery
         Assert.Equal(2, await uow.Notifications.CountAsync());
+
+        // ── father ticked but has no number → mother is texted; a missing name is reported, not silently dropped ──
+        var family = await uow.Families.Where(f => f.Id == debtor.FamilyId).Include(f => f.Father).Include(f => f.Mother).SingleAsync();
+        family.Father.Mobile = "";
+        family.Mother.FirstName = "";
+        family.Mother.LastName = "";
+        await uow.SaveChangesAsync(default);
+        var fallback = await new PreviewDebtSmsCommandHandler(uow, tenancy, admin).Handle(new PreviewDebtSmsCommand
+        {
+            FamilyIds = [debtor.FamilyId], Template = "{{اسم مشتری}} {{مبلغ بدهی}}", SendToFather = true, SendToMother = false
+        }, default);
+        Assert.Equal(1, fallback.Data.RecipientCount);
+        var report = await new PreviewDebtSmsCommandHandler(uow, tenancy, admin).Handle(new PreviewDebtSmsCommand
+        {
+            FamilyIds = [debtor.FamilyId], Template = "{{نام خانم}}", SendToFather = true, SendToMother = false
+        }, default);
+        Assert.True(report.Success, report.Message);
+        Assert.Equal(0, report.Data.RecipientCount);
+        Assert.Single(report.Data.Issues);
+        Assert.Contains("نام خانم", report.Data.Issues[0].Reason);
     }
 }

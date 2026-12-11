@@ -139,14 +139,12 @@ public static class CustomerBalanceReader
                 .ToListAsync(ct))
             .ToDictionary(x => x.FamilyId, x => x.Date);
 
-        // Project start = the earliest date of the project's times; the latest start up to today.
-        var starts = (await uow.ProjectTimes.AsNoTracking().Where(t => ids.Contains(t.Project.FamilyId))
-                .GroupBy(t => new { t.Project.FamilyId, t.ProjectId })
-                .Select(g => new { g.Key.FamilyId, Start = g.Min(t => t.Date) })
+        // Latest project time up to today.
+        var starts = (await uow.ProjectTimes.AsNoTracking()
+                .Where(t => ids.Contains(t.Project.FamilyId) && string.Compare(t.Date, today) <= 0)
+                .GroupBy(t => t.Project.FamilyId).Select(g => new { FamilyId = g.Key, Date = g.Max(t => t.Date) })
                 .ToListAsync(ct))
-            .Where(x => !string.IsNullOrEmpty(x.Start) && string.CompareOrdinal(x.Start, today) <= 0)
-            .GroupBy(x => x.FamilyId)
-            .ToDictionary(g => g.Key, g => g.Max(x => x.Start));
+            .ToDictionary(x => x.FamilyId, x => x.Date);
 
         // Amount and date of the SAME latest receipt (date/time, then id).
         var receipts = (await uow.Transactions.AsNoTracking()

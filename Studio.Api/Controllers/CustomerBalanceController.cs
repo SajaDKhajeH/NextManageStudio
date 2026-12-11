@@ -6,8 +6,8 @@ using Studio.Application.Features.CustomerBalances;
 namespace Studio.Api.Controllers;
 
 /// <summary>
-/// Customer debtors and creditors page (<c>CustomerBalances.aspx</c>). Admin and Secretary; the refund is Admin only
-/// (enforced in its handler, like <c>/Finance/RefundCredit</c>). Debt collection uses the existing <c>/Pay/Create</c>.
+/// Customer debtors and creditors page (<c>CustomerBalances.aspx</c>). Admin and Secretary (anyone who may open the page can
+/// also refund a customer's free credit, per product decision). Debt collection uses the existing <c>/Pay/Create</c>.
 /// </summary>
 [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
 public class CustomerBalanceController : BaseController
@@ -32,7 +32,7 @@ public class CustomerBalanceController : BaseController
     public async Task<ActionResult<Result<CustomerBalanceSelectionDto>>> Select([FromBody] SelectCustomerBalancesQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
 
-    /// <summary>Idempotent refund of a creditor's free credit (Admin only).</summary>
+    /// <summary>Idempotent refund of a creditor's free credit.</summary>
     [HttpPost]
     public async Task<ActionResult<Result<CustomerBalanceRefundResultDto>>> Refund([FromBody] RefundCustomerBalanceCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);

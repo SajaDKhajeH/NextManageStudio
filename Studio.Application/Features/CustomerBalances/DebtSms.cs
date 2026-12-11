@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Studio.Application.Common.Abstractions;
 using Studio.Application.Common.Interfaces;
 using Studio.Domain.Enums;
 using Studio.Shared.Constants;
@@ -58,11 +59,20 @@ public sealed class DebtSmsJob
     public string Signature => $"{FamilyId}|{PersonId}|{Mobile}|{Amount}|{CustomerBalanceRules.Hash(Text)}";
 }
 
+public sealed class DebtSmsIssue
+{
+    public long FamilyId { get; set; }
+    public string CustomerName { get; set; }
+    public string Reason { get; set; }
+}
+
 public sealed class DebtSmsPlan
 {
     public List<DebtSmsJob> Jobs { get; } = [];
     public int EligibleCustomerCount => Jobs.Select(j => j.FamilyId).Distinct().Count();
     public int SkippedCustomerCount { get; set; }
+    /// <summary>Debtors that cannot be texted and what to fix (no creditors/settled: those are skipped on purpose).</summary>
+    public List<DebtSmsIssue> Issues { get; } = [];
     public string Signature => CustomerBalanceRules.Hash(string.Join('\n', Jobs.OrderBy(j => j.FamilyId).ThenBy(j => j.PersonId).Select(j => j.Signature)));
 }
 
@@ -100,19 +110,21 @@ public static class DebtSmsPlanner
         var studio = await uow.Settings.AsNoTracking().Where(x => x.TenantId == tenantId && x.Key == SettingKeys.StudioName)
             .Select(x => x.Value).SingleOrDefaultAsync(ct);
 
-        // Candidate numbers per family (one entry per distinct number).
+        // Recipients per family: the father/mother policy (a single ticked parent falls back to the other parent).
         var candidates = new List<(long FamilyId, long PersonId, string Mobile)>();
         foreach (var f in families)
         {
+            var parents = ParentRecipientResolver.Resolve(toFather, toMother,
+                new ParentRecipientResolver.Parent(f.FatherId, f.FatherMobile?.NormalizeMobile()),
+                new ParentRecipientResolver.Parent(f.MotherId, f.MotherMobile?.NormalizeMobile()));
             var seen = new HashSet<string>();
-            void Add(bool wanted, long? personId, string mobile)
+            foreach (var parent in parents)
             {
-                var m = mobile?.NormalizeMobile();
-                if (wanted && personId != null && m != null && seen.Add(m))
-                    candidates.Add((f.Id, personId.Value, m));
+                if (seen.Add(parent.Mobile))
+                    candidates.Add((f.Id, parent.PersonId.Value, parent.Mobile));
             }
-            Add(toFather, f.FatherId, f.FatherMobile);
-            Add(toMother, f.MotherId, f.MotherMobile);
+            if (parents.Count == 0)
+                plan.Issues.Add(new DebtSmsIssue { FamilyId = f.Id, CustomerName = f.Title, Reason = "شماره‌ی موبایل معتبر برای گیرنده‌ی انتخاب‌شده ثبت نشده است" });
         }
 
         // A number seen on another family (selected or not) is ambiguous.
@@ -138,16 +150,24 @@ public static class DebtSmsPlanner
         }
 
         var currency = CustomerBalanceRules.CurrencyLabel(isToman);
+        var names = new Dictionary<string, string>
+        {
+            [DebtSmsTemplate.CustomerName] = "عنوان مشتری",
+            [DebtSmsTemplate.FatherName] = "نام آقا",
+            [DebtSmsTemplate.MotherName] = "نام خانم",
+            [DebtSmsTemplate.StudioName] = "نام آتلیه"
+        };
         foreach (var f in families)
         {
-            var added = false;
             foreach (var c in candidates.Where(x => x.FamilyId == f.Id))
             {
                 if (owners.TryGetValue(c.Mobile, out var set) && set.Any(id => id != f.Id))
+                {
+                    plan.Issues.Add(new DebtSmsIssue { FamilyId = f.Id, CustomerName = f.Title, Reason = "شماره‌ی موبایل برای چند مشتری ثبت شده است" });
                     continue;
+                }
                 var amount = debts[f.Id];
                 var text = template;
-                // A token whose value is missing makes the message unsendable (never send a half-filled text).
                 var values = new (string Token, string Value)[]
                 {
                     (DebtSmsTemplate.CustomerName, f.Title?.Trim()),
@@ -157,8 +177,19 @@ public static class DebtSmsPlanner
                     (DebtSmsTemplate.StudioName, studio?.Trim()),
                     (DebtSmsTemplate.Currency, currency)
                 };
-                if (values.Any(v => DebtSmsTemplate.Uses(template, v.Token) && string.IsNullOrWhiteSpace(v.Value)))
+                // A token whose value is missing makes the message unsendable (never send a half-filled text).
+                var missing = values.Where(v => DebtSmsTemplate.Uses(template, v.Token) && string.IsNullOrWhiteSpace(v.Value))
+                    .Select(v => names.GetValueOrDefault(v.Token, v.Token)).ToList();
+                if (missing.Count > 0)
+                {
+                    plan.Issues.Add(new DebtSmsIssue
+                    {
+                        FamilyId = f.Id,
+                        CustomerName = f.Title,
+                        Reason = $"مقدار «{string.Join("، ", missing)}» که در متن پیام استفاده شده ثبت نشده است"
+                    });
                     continue;
+                }
                 foreach (var (token, value) in values)
                     text = text.Replace(token, value ?? "");
                 plan.Jobs.Add(new DebtSmsJob
@@ -170,12 +201,10 @@ public static class DebtSmsPlanner
                     CustomerName = f.Title,
                     Text = text
                 });
-                added = true;
             }
-            if (!added)
-                plan.SkippedCustomerCount++;
         }
-        plan.SkippedCustomerCount += ids.Count - families.Count; // creditors, settled, unknown / other tenants
+        var eligible = plan.Jobs.Select(j => j.FamilyId).Distinct().Count();
+        plan.SkippedCustomerCount = ids.Count - eligible;
         return plan;
     }
 }
@@ -186,6 +215,9 @@ public class DebtSmsPreviewDto
     public int EligibleCustomerCount { get; set; }
     public int RecipientCount { get; set; }
     public int SkippedCustomerCount { get; set; }
+    /// <summary>Debtors that were left out and why, so staff can fix their data (first 100; see <see cref="IssueCount"/>).</summary>
+    public List<DebtSmsIssue> Issues { get; set; } = [];
+    public int IssueCount { get; set; }
     public List<DebtSmsSampleDto> Samples { get; set; } = [];
 }
 

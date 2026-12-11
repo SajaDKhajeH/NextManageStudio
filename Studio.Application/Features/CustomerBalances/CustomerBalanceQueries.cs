@@ -31,7 +31,7 @@ public class SearchCustomerBalancesQueryHandler(IStudioUnitOfWork uow, ICurrentT
         var summary = await CustomerBalanceReader.SummaryAsync(query, ct);
         var page = await CustomerBalanceReader.Ordered(query, criteria.Data.Sort)
             .Skip((request.Page - 1) * request.PageSize).Take(request.PageSize).ToListAsync(ct);
-        var items = await CustomerBalanceReader.BuildRowsAsync(uow, page, currentUser.Role == Domain.Enums.Roles.Admin, ct);
+        var items = await CustomerBalanceReader.BuildRowsAsync(uow, page, true, ct);
 
         return Result<CustomerBalanceListDto>.Ok(new CustomerBalanceListDto
         {
@@ -68,7 +68,7 @@ public class GetCustomerBalanceQueryHandler(IStudioUnitOfWork uow, ICurrentTenan
         var row = await CustomerBalanceReader.Query(uow, criteria.Data).ToListAsync(ct);
         if (row.Count == 0)
             return Result<CustomerBalanceDetailDto>.NotFound("این مشتری دیگر بدهکار یا بستانکار نیست یا یافت نشد");
-        var items = await CustomerBalanceReader.BuildRowsAsync(uow, row, currentUser.Role == Domain.Enums.Roles.Admin, ct);
+        var items = await CustomerBalanceReader.BuildRowsAsync(uow, row, true, ct);
         var isToman = await CustomerBalanceReader.IsTomanAsync(uow, tenantService.CurrentTenant.TenantId, ct);
         return Result<CustomerBalanceDetailDto>.Ok(new CustomerBalanceDetailDto
         {

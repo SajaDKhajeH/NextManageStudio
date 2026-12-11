@@ -51,8 +51,8 @@ public class PreviewDebtSmsCommandHandler(IStudioUnitOfWork uow, ICurrentTenantS
 
         var tenantId = tenantService.CurrentTenant.TenantId;
         var plan = await DebtSmsPlanner.PlanAsync(uow, tenantId, ids, template, request.SendToFather, request.SendToMother, ct);
-        if (plan.Jobs.Count == 0)
-            return Reject("هیچ مشتری بدهکاری با شماره‌ی قابل ارسال در انتخاب شما نیست");
+        if (plan.Jobs.Count == 0 && plan.Issues.Count == 0)
+            return Reject("هیچ مشتری بدهکاری در انتخاب شما نیست");
 
         var token = Base64Url(RandomNumberGenerator.GetBytes(32));
         var snapshot = new DebtSmsSnapshot
@@ -85,6 +85,8 @@ public class PreviewDebtSmsCommandHandler(IStudioUnitOfWork uow, ICurrentTenantS
             EligibleCustomerCount = plan.EligibleCustomerCount,
             RecipientCount = plan.Jobs.Count,
             SkippedCustomerCount = snapshot.SkippedCustomerCount,
+            IssueCount = plan.Issues.Count,
+            Issues = plan.Issues.Take(100).ToList(),
             Samples = plan.Jobs.DistinctBy(j => j.FamilyId).Take(3)
                 .Select(j => new DebtSmsSampleDto { CustomerName = j.CustomerName, Text = j.Text }).ToList()
         });
@@ -157,6 +159,8 @@ public class SendDebtSmsCommandHandler(IStudioUnitOfWork uow, ICurrentTenantServ
 
             var plan = await DebtSmsPlanner.PlanAsync(uow, tenantId, snapshot.FamilyIds, snapshot.Template,
                 snapshot.SendToFather, snapshot.SendToMother, tct);
+            if (plan.Jobs.Count == 0)
+                return Reject("گیرنده‌ی قابل ارسالی وجود ندارد");
             if (plan.Signature != snapshot.Signature || plan.Jobs.Count != snapshot.RecipientCount)
                 return Reject("مبلغ بدهی، گیرنده‌ها یا متن پیام از زمان پیش‌نمایش تغییر کرده است؛ دوباره پیش‌نمایش بگیرید");
 
