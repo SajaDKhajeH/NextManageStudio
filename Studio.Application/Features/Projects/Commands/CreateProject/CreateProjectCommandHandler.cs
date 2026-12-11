@@ -144,6 +144,20 @@ public class CreateProjectCommandHandler(
                 return Result<long>.Invalid("نوبت انتخاب‌شده لغو شده است");
             if (state.FamilyId != project.FamilyId)
                 return Result<long>.Invalid("نوبت انتخاب‌شده متعلق به این خانواده نیست");
+
+            // Lock rule: the time created for this appointment must carry the appointment's own values, and is linked now.
+            await uow.AcquireExclusiveLockAsync(ScheduleLinkedTimeLock.SettingLockName(target.TenantId), ct);
+            if (await ScheduleLinkedTimeLock.IsEnabledAsync(uow, target.TenantId, ct))
+            {
+                var source = await uow.Schedules.AsNoTracking().SingleAsync(x => x.Id == scheduleId.Value, ct);
+                var linker = await ScheduleProjectLinker.LoadAsync(uow, [source], ct);
+                if (!linker.TryGetLocation(source, out var locationId))
+                    return Result<long>.Invalid("سالن یا لوکیشن نوبت مشخص نیست");
+                var candidates = (project.ProjectTimes ?? []).Where(x => ScheduleLinkedTimeLock.SameSlot(x, source)).ToList();
+                if (candidates.Count != 1 || !ScheduleLinkedTimeLock.MatchesSchedule(candidates[0], source, locationId))
+                    return Result<long>.Invalid(ScheduleLinkedTimeLock.ScheduleMismatchMessage);
+                candidates[0].ScheduleId = source.Id;
+            }
         }
 
         uow.Projects.Add(project);
@@ -169,7 +183,8 @@ public class CreateProjectCommandHandler(
         if (schedule is null)
             return Result<long>.NotFound("نوبت انتخاب‌شده یافت نشد!");
 
-        var time = project.ProjectTimes?.FirstOrDefault(x => x.Date == schedule.Date && x.Time == schedule.Time);
+        var time = project.ProjectTimes?.FirstOrDefault(x => x.ScheduleId == schedule.Id)
+            ?? project.ProjectTimes?.FirstOrDefault(x => x.Date == schedule.Date && x.Time == schedule.Time);
         if (time != null)
             time.ScheduleId = schedule.Id;
 

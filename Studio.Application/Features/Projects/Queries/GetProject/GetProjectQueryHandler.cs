@@ -56,6 +56,8 @@ public class GetProjectQueryHandler(
             ProjectTimes = p.ProjectTimes.Select(t => new ProjectTimeModel
             {
                 Id = t.Id,
+                ScheduleId = t.ScheduleId,
+                IsScheduleLinked = t.ScheduleId != null,
                 Date = t.Date,
                 Time = t.Time == null ? null : t.Time.Value.ToString(@"hh\:mm"),
                 Duration = t.Duration,

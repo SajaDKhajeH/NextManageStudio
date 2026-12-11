@@ -21,6 +21,8 @@ public class ProjectRegistrationSettingsDto
     public List<long> TeamRoleOrder { get; set; }
     /// <summary>Which sections a project time shows. <c>null</c> on save = leave unchanged.</summary>
     public VisibleTimeSectionsDto VisibleTimeSections { get; set; }
+    /// <summary>Lock date/time/location/hall/duration of appointment-linked project times. Always sent on read; <c>null</c> on save = leave unchanged.</summary>
+    public bool? LockScheduleLinkedTimeFields { get; set; }
 }
 
 /// <summary>Display preference only: a hidden section keeps its data and its active switch.</summary>
@@ -106,4 +108,6 @@ public class FormDefaultsDto
     public bool ShowMinimumPhotoCount { get; set; }
     public List<long> TeamRoleOrder { get; set; }
     public VisibleTimeSectionsDto VisibleTimeSections { get; set; }
+    /// <summary>Explicit boolean for the project form; the server enforces the lock independently of the client.</summary>
+    public bool LockScheduleLinkedTimeFields { get; set; }
 }

@@ -69,7 +69,8 @@ public static class StudioSettingsStore
         SettingKeys.DefaultBookingMethodId,
         SettingKeys.ShowMinimumPhotoCount,
         SettingKeys.ProjectTeamRoleOrder,
-        SettingKeys.ProjectHiddenTimeSections
+        SettingKeys.ProjectHiddenTimeSections,
+        SettingKeys.LockScheduleLinkedTimeFields
     ];
 
     private static readonly JsonSerializerOptions ReadJson = new() { PropertyNameCaseInsensitive = true };
@@ -133,7 +134,8 @@ public static class StudioSettingsStore
             ProjectRegistration = new ProjectRegistrationSettingsDto
             {
                 TeamRoleOrder = TeamRoleOrder(raw),
-                VisibleTimeSections = VisibleTimeSections(raw)
+                VisibleTimeSections = VisibleTimeSections(raw),
+                LockScheduleLinkedTimeFields = LockEnabled(raw)
             },
             CustomerRegistration = new CustomerRegistrationSettingsDto
             {
@@ -154,8 +156,21 @@ public static class StudioSettingsStore
         DefaultBookingMethodId = ItemId(raw, SettingKeys.DefaultBookingMethodId),
         ShowMinimumPhotoCount = Get(raw, SettingKeys.ShowMinimumPhotoCount) == "1",
         TeamRoleOrder = TeamRoleOrder(raw),
-        VisibleTimeSections = VisibleTimeSections(raw)
+        VisibleTimeSections = VisibleTimeSections(raw),
+        LockScheduleLinkedTimeFields = LockEnabled(raw)
     };
+
+    private static bool LockEnabled(IReadOnlyDictionary<string, string> raw)
+        => Get(raw, SettingKeys.LockScheduleLinkedTimeFields) == "1";
+
+    /// <summary>Current tenant's lock preference, read inside the caller's transaction by project write paths.</summary>
+    public static async Task<bool> LockScheduleLinkedTimeFieldsAsync(IStudioUnitOfWork uow, int tenantId, CancellationToken ct)
+        => await uow.Settings
+            .AsNoTracking()
+            .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.LockScheduleLinkedTimeFields)
+            .OrderBy(x => x.Id)
+            .Select(x => x.Value)
+            .FirstOrDefaultAsync(ct) == "1";
 
     /// <summary>
     /// Writes <paramref name="settings"/> into tracked rows (the caller saves). An unset deposit removes its row, so
@@ -219,6 +234,9 @@ public static class StudioSettingsStore
             var hidden = TimeSections.Where(x => !x.IsVisible(visible)).Select(x => x.Name).ToList();
             Set(SettingKeys.ProjectHiddenTimeSections, hidden.Count == 0 ? null : string.Join(",", hidden));
         }
+
+        if (settings.ProjectRegistration?.LockScheduleLinkedTimeFields is { } lockFields)
+            Set(SettingKeys.LockScheduleLinkedTimeFields, lockFields ? "1" : "0");
 
         var existingJson = rows.FirstOrDefault(x => x.Key == SettingKeys.CustomerFastRegisterPriority)?.Value;
         Set(SettingKeys.CustomerFastRegisterPriority, SectionOrderJson(existingJson, settings.CustomerRegistration.SectionOrder));

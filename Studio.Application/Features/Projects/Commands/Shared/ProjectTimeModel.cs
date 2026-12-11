@@ -5,6 +5,10 @@ namespace Studio.Application.Features.Projects.Commands.Shared;
 public class ProjectTimeModel
 {
     public long? Id { get; set; }
+    /// <summary>Read-only: the appointment this time is persistently linked to. Ignored on create/update.</summary>
+    public long? ScheduleId { get; set; }
+    /// <summary>Read-only: true when <see cref="ScheduleId"/> is set. Ignored on create/update.</summary>
+    public bool IsScheduleLinked { get; set; }
     public string Date { get; set; }
     public string Time { get; set; }
     /// <summary>مدت زمان (دقیقه)</summary>

@@ -133,6 +133,8 @@ public class UpdateProjectCommandHandler(
         #endregion
 
         #region ProjectTimes
+        var lockEnabled = false;
+        var hadLinkedTimes = project.ProjectTimes.Any(x => x.ScheduleId != null);
         if (request.ProjectTimes?.Any() ?? false)
         {
             var isToman = (await mediator.Send(new GetSettingQuery(SettingKeys.IsToman), ct)) == "1";
@@ -147,6 +149,15 @@ public class UpdateProjectCommandHandler(
                 request.ProjectTimes,
                 teamUserRoles,
                 isToman);
+
+            // Lock rule: checked against the persisted values before anything tracked is changed.
+            lockEnabled = await ScheduleLinkedTimeLock.IsEnabledAsync(uow, project.TenantId, ct);
+            if (lockEnabled)
+            {
+                var lockCheck = ScheduleLinkedTimeLock.CheckUpdate(project.ProjectTimes, newTimes);
+                if (!lockCheck.Success)
+                    return lockCheck.Failed<long>();
+            }
 
             // APP-100: removing while enumerating the tracked collection threw "Collection was modified".
             ProjectTimeSync.RemoveMissing(project.ProjectTimes, newTimes);
@@ -190,6 +201,12 @@ public class UpdateProjectCommandHandler(
         // The project and its staff SMS queue rows commit together (new times need their ids before staging).
         var result = await uow.ExecuteInTransactionAsync(async txCt =>
         {
+            // A save that was validated while the lock was off must not slip past a lock switched on in between.
+            await uow.AcquireExclusiveLockAsync(ScheduleLinkedTimeLock.SettingLockName(project.TenantId), txCt);
+            if (!lockEnabled && await ScheduleLinkedTimeLock.IsEnabledAsync(uow, project.TenantId, txCt)
+                && (request.ProjectTimes?.Any() ?? false) && hadLinkedTimes)
+                return Result.Conflict(ScheduleLinkedTimeLock.SettingChangedMessage);
+
             var saved = await uow.SaveChangesAsync(txCt);
             if (!saved.Success)
                 return saved;

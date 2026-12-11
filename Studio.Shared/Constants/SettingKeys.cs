@@ -56,6 +56,8 @@ public static class SettingKeys
     public const string ProjectTeamRoleOrder = "ProjectTeamRoleOrder";
     /// <summary>Comma separated section names hidden in project times. Missing = all shown.</summary>
     public const string ProjectHiddenTimeSections = "ProjectHiddenTimeSections";
+    /// <summary>"1": date, time, location, hall and duration of a project time linked to an appointment cannot be edited. Missing = off.</summary>
+    public const string LockScheduleLinkedTimeFields = "LockScheduleLinkedTimeFields";
 
     public class JsonKeys
     {

@@ -123,6 +123,13 @@ internal sealed class UpdateScheduleCommandHandler(
         if (request.MinimumPhotoCountSpecified)
             schedule.MinimumPhotoCount = request.MinimumPhotoCount;
         schedule.Time = time;
+        // Lock rule: moving the appointment to another project (or out of its project) would orphan its linked time.
+        if (schedule.ProjectId != request.ProjectId
+            && await Studio.Application.Features.Projects.Commands.Shared.ScheduleLinkedTimeLock.IsEnabledAsync(uow, currentTenantService.CurrentTenant.TenantId, ct)
+            && await uow.ProjectTimes.AnyAsync(x => x.ScheduleId == schedule.Id && x.ProjectId != request.ProjectId, ct))
+        {
+            return Result<long>.Conflict("این نوبت به تایمی در پروژه متصل است و طبق تنظیمات مجموعه، تغییر پروژه‌ی آن امکان‌پذیر نیست.");
+        }
         schedule.ProjectId = request.ProjectId;
 
         // Sync ProjectTime if ProjectId is provided
