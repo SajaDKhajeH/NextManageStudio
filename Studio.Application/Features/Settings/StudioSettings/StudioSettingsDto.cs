@@ -11,6 +11,8 @@ public class StudioSettingsDto
     public CustomerRegistrationSettingsDto CustomerRegistration { get; set; } = new();
     /// <summary>Loyalty club on/off (Settings.aspx). Always sent on read; <c>null</c> on save = leave unchanged.</summary>
     public bool? LoyaltyClubEnabled { get; set; }
+    /// <summary>Survey module switch — alias of <c>SurveySetting.Enabled</c>. Always sent on read; <c>null</c> on save = leave unchanged.</summary>
+    public bool? SurveyEnabled { get; set; }
     /// <summary>Always sent on read; <c>null</c> on save = leave unchanged.</summary>
     public ProjectRegistrationSettingsDto ProjectRegistration { get; set; }
 }

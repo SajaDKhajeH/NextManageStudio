@@ -1,4 +1,6 @@
 using FluentValidation;
+using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Surveys.Common;
 using Studio.Domain.Entities.Surveys;
 using Studio.Domain.Enums;
 
@@ -75,10 +77,19 @@ public class SaveSurveySettingsCommandValidator : AbstractValidator<SaveSurveySe
     }
 }
 
-public class SaveSurveySettingsCommandHandler(IStudioUnitOfWork uow)
+public class SaveSurveySettingsCommandHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService)
     : IRequestHandler<SaveSurveySettingsCommand, Result>
 {
-    public async Task<Result> Handle(SaveSurveySettingsCommand request, CancellationToken ct)
+    // Same lock as Setting/StudioSettings: the shared switch changes atomically with that page's version check, and a
+    // stale general-settings form (its version covers the switch) gets a conflict instead of silently reverting it.
+    public Task<Result> Handle(SaveSurveySettingsCommand request, CancellationToken ct)
+        => uow.ExecuteInTransactionAsync(async tct =>
+        {
+            await uow.AcquireExclusiveLockAsync($"studio-settings:{tenantService.CurrentTenant.TenantId}", tct);
+            return await SaveAsync(request, tct);
+        }, ct);
+
+    private async Task<Result> SaveAsync(SaveSurveySettingsCommand request, CancellationToken ct)
     {
         if (request.FollowupAssigneeUserId is long userId
             && !await uow.Users.AnyAsync(u => u.Id == userId, ct))
@@ -86,12 +97,7 @@ public class SaveSurveySettingsCommandHandler(IStudioUnitOfWork uow)
             return Result.NotFound("کاربر انتخاب‌شده برای رسیدگی یافت نشد");
         }
 
-        var row = await uow.SurveySettings.FirstOrDefaultAsync(ct);
-        if (row is null)
-        {
-            row = new SurveySetting();
-            uow.SurveySettings.Add(row);
-        }
+        var row = await SurveyEnabledStore.GetOrCreateRowAsync(uow, ct);
 
         row.Enabled = request.Enabled;
         row.DeliveryPolicy = request.DeliveryPolicy;

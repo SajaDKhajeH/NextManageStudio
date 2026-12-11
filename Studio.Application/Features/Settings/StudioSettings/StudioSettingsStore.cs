@@ -17,6 +17,9 @@ namespace Studio.Application.Features.Settings.StudioSettings;
 /// </summary>
 public static class StudioSettingsStore
 {
+    /// <summary>Pseudo key (never stored in <c>Setting</c>) that carries the survey module switch.</summary>
+    public const string SurveyEnabledKey = "survey.enabled";
+
     public const string PaymentTabOnline = "online";
     public const string PaymentTabInPerson = "inPerson";
 
@@ -86,10 +89,15 @@ public static class StudioSettingsStore
             .ToListAsync(ct);
 
         // Duplicate keys (no unique index guaranteed): the first row wins, as in GetSettingQuery.
-        return rows
+        var raw = rows
             .OrderBy(x => x.Id)
             .GroupBy(x => x.Key)
             .ToDictionary(g => g.Key, g => g.First().Value);
+
+        // The survey switch is not a Setting row: it is the survey module's own persisted flag (one source of truth),
+        // surfaced here as a pseudo key so the page model and its version fingerprint both cover it.
+        raw[SurveyEnabledKey] = await Surveys.Common.SurveyEnabledStore.IsEnabledAsync(uow, ct) ? "1" : "0";
+        return raw;
     }
 
     public static Task<List<ItemComboBoxDto>> BookingMethodsAsync(IStudioUnitOfWork uow, int tenantId, CancellationToken ct)
@@ -104,7 +112,7 @@ public static class StudioSettingsStore
     /// <summary>Opaque fingerprint of the stored values; changes whenever any managed row changes.</summary>
     public static string Version(IReadOnlyDictionary<string, string> raw)
     {
-        var canonical = string.Join("\n", ManagedKeys.Select(k => k + "=" + (raw.TryGetValue(k, out var v) ? v : "\0")));
+        var canonical = string.Join("\n", ManagedKeys.Append(SurveyEnabledKey).Select(k => k + "=" + (raw.TryGetValue(k, out var v) ? v : "\0")));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)))[..16];
     }
 
@@ -141,7 +149,8 @@ public static class StudioSettingsStore
             {
                 SectionOrder = SectionOrder(Get(raw, SettingKeys.CustomerFastRegisterPriority))
             },
-            LoyaltyClubEnabled = Get(raw, SettingKeys.LoyaltyClubEnabled) == "1"
+            LoyaltyClubEnabled = Get(raw, SettingKeys.LoyaltyClubEnabled) == "1",
+            SurveyEnabled = Get(raw, SurveyEnabledKey) == "1"
         };
     }
 
@@ -220,6 +229,8 @@ public static class StudioSettingsStore
         Set(SettingKeys.DefaultScheduleDurationMinutes, a.DefaultDurationMinutes.ToString(CultureInfo.InvariantCulture));
         Set(SettingKeys.RequireDepositToBook, a.RequireDepositToBook ? "1" : "0");
         // null = an older client that does not know the switch: leave the stored value alone.
+        if (settings.SurveyEnabled.HasValue)
+            await Surveys.Common.SurveyEnabledStore.SetEnabledAsync(uow, settings.SurveyEnabled.Value, ct);
         if (settings.LoyaltyClubEnabled.HasValue)
             Set(SettingKeys.LoyaltyClubEnabled, settings.LoyaltyClubEnabled.Value ? "1" : "0");
 
