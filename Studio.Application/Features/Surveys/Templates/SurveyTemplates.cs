@@ -150,7 +150,8 @@ public class SaveSurveyTemplateDraftCommandValidator : AbstractValidator<SaveSur
     {
         RuleFor(x => x.Name).NotEmpty().WithMessage("عنوان پرسشنامه الزامی است")
             .MaximumLength(100).WithMessage("عنوان پرسشنامه نباید بیشتر از 100 کاراکتر باشد");
-        RuleFor(x => x.Type).IsInEnum();
+        // V6 clients send no stage type any more (the project status replaced it); 0 = unspecified is accepted.
+        RuleFor(x => x.Type).Must(x => x == 0 || Enum.IsDefined(x));
         RuleFor(x => x.ProjectStatusId).NotNull().GreaterThan(0).WithMessage("وضعیت پروژه الزامی است");
         RuleFor(x => x.Questions).MustBeValidQuestionnaire();
     }
@@ -186,7 +187,7 @@ public class SaveSurveyTemplateDraftCommandHandler(IStudioUnitOfWork uow)
         }
 
         template.Name = name;
-        template.Type = request.Type;
+        template.Type = request.Type == 0 ? (template.Type == 0 ? SurveyTemplateType.Shoot : template.Type) : request.Type;
         template.ProjectStatusId = request.ProjectStatusId;
         template.DraftQuestionsJson = json;
 

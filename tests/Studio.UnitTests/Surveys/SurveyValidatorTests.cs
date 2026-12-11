@@ -257,3 +257,16 @@ public class SurveyAnswerRulesTests
     public void Low_is_decided_against_the_threshold(int score, int threshold, bool low)
         => Assert.Equal(low, Studio.Application.Features.Surveys.Runtime.SurveyAnswerRules.IsLow(score, threshold));
 }
+
+public class SurveyTemplatePayloadTests
+{
+    [Fact]
+    public void V6_draft_payload_without_a_type_is_valid()
+    {
+        const string json = """{"id":null,"name":"n","projectStatusId":"9","questions":[{"id":"q1","title":"t","kind":"stars","required":true,"options":[],"isOverall":true}]}""";
+        var cmd = System.Text.Json.JsonSerializer.Deserialize<SaveSurveyTemplateDraftCommand>(json,
+            new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        Assert.Equal(9, cmd.ProjectStatusId);
+        Assert.True(new SaveSurveyTemplateDraftCommandValidator().Validate(cmd).IsValid);
+    }
+}
