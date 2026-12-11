@@ -10,7 +10,7 @@ public class SurveyInvitationController : BaseController
 {
     public class ApproveBody
     {
-        public string Recipient { get; set; }
+        public string? Recipient { get; set; }
     }
 
     [HttpPost]

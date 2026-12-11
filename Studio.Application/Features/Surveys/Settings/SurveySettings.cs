@@ -108,7 +108,8 @@ public class SaveSurveySettingsCommandHandler(IStudioUnitOfWork uow, ICurrentTen
 
         var row = await SurveyEnabledStore.GetOrCreateRowAsync(uow, ct);
 
-        row.Enabled = request.Enabled;
+        // The one shared switch: going off cancels unsent invitations, going on starts the no-backlog window.
+        await SurveyEnabledStore.SetEnabledAsync(uow, request.Enabled, ct);
         row.DeliveryPolicy = request.DeliveryPolicy;
         row.LowThreshold = request.LowThreshold;
         row.AutoFollowup = request.AutoFollowup;
