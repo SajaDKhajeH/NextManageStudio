@@ -40,6 +40,7 @@ public partial class StudioUnitOfWork
     public DbSet<OnlinePayment> OnlinePayments => _context.Set<OnlinePayment>();
     public DbSet<PaymentAllocation> PaymentAllocations => _context.Set<PaymentAllocation>();
     public DbSet<FinancialAuditLog> FinancialAuditLogs => _context.Set<FinancialAuditLog>();
+    public DbSet<CustomerBalanceOperation> CustomerBalanceOperations => _context.Set<CustomerBalanceOperation>();
     public DbSet<ShortUrl> ShortUrls => _context.Set<ShortUrl>();
     public DbSet<Schedule> Schedules => _context.Set<Schedule>();
     public DbSet<Domain.Entities.File> Files => _context.Set<Domain.Entities.File>();

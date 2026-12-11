@@ -63,6 +63,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     /// <summary>Finance V3: which invoice (or refund) each payment pays for.</summary>
     public DbSet<PaymentAllocation> PaymentAllocations { get; }
     public DbSet<FinancialAuditLog> FinancialAuditLogs { get; }
+    public DbSet<CustomerBalanceOperation> CustomerBalanceOperations { get; }
     public DbSet<ShortUrl> ShortUrls { get; }
     public DbSet<Schedule> Schedules { get; }
     public DbSet<Domain.Entities.File> Files { get; }

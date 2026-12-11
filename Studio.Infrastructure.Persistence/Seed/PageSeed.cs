@@ -1,4 +1,4 @@
-﻿using Studio.Domain.Entities.Permissions;
+using Studio.Domain.Entities.Permissions;
 using Studio.Domain.Enums;
 
 namespace Studio.Infrastructure.Persistence.Seed;
@@ -164,9 +164,28 @@ internal static class PageSeed
     </span>
 </span>"}
             ,
+            CustomerBalancesPage(),
             .. SurveyPages()
         ];
     }
+
+    /// <summary>Customer debtors and creditors (Finance &amp; Accounting menu). Id 37 follows the Survey block 30–36.</summary>
+    private static Page CustomerBalancesPage() => new()
+    {
+        Id = 37,
+        Title = "بدهکاران و بستانکاران",
+        Name = "CustomerBalances.aspx",
+        Priority = 55,
+        ShowOnMenu = true,
+        Icon = @"<span class='menu-icon'>
+    <span class='svg-icon svg-icon-2'>
+        <!-- Icon: Customer balances -->
+        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>
+            <path d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15.5V19h-2v-1.52c-1.3-.25-2.4-1-2.9-2.1l1.8-.9c.3.7 1 1.2 1.9 1.2 1 0 1.7-.5 1.7-1.2 0-.8-.6-1.1-2-1.6-1.6-.6-3.2-1.2-3.2-3.1 0-1.4 1-2.5 2.7-2.9V5h2v1.4c1 .2 1.9.8 2.4 1.7l-1.7 1c-.3-.5-.8-.8-1.5-.8-.9 0-1.5.4-1.5 1 0 .7.6.9 1.9 1.4 1.8.7 3.3 1.3 3.3 3.3 0 1.5-1.1 2.6-2.9 3z' fill='black'/>
+        </svg>
+    </span>
+</span>"
+    };
 
     /// <summary>Customer-survey module pages (staff area). Ids 30–36 are reserved for Survey.</summary>
     private static Page[] SurveyPages() =>

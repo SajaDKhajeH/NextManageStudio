@@ -2368,3 +2368,14 @@ WHERE r.Deleted = 0 AND (o.BesPrice + r.BesPrice <> 0 OR o.BedPrice + r.BedPrice
 -- 4. Customer totals unchanged: compare this result before and after the migration
 SELECT TenantId, FamilyId, SUM(BedPrice - BesPrice) Net FROM base.[Transaction] WHERE Deleted = 0 GROUP BY TenantId, FamilyId;
 ```
+
+## [FEATURE] Customer debtors and creditors — `CustomerBalances.aspx` (2026-12-11)
+
+- **Status:** backend done; verified against a real SQL Server (LocalDB) by `Integration/CustomerBalanceIntegrationTests` (opt-in via `STUDIO_INTEGRATION_DB`). **Not done:** browser check of the page against Studio.Api on Stage, real payment/SMS provider run, query plan on a large tenant.
+- **Semantics:** one row per family with `Σ(BedPrice − BesPrice) ≠ 0` (`FamilyLedger.Net`): > 0 debtor, < 0 creditor. `refundableAmount` = `FamilyLedger.UsableFreeCredit` (capped by the credit), `0` for debtors. Last payment = latest receipt (`CustomerPay`/`ScheduleDeposit`, not voided) by `MiladiDate`, then id; amount and date come from that same row. Last appointment = latest non-cancelled `Schedule.Date` ≤ today. Last project = latest project start (earliest `ProjectTime.Date` of the project) ≤ today.
+- **New routes** (`CustomerBalanceController`, CoreStaffs): `POST /CustomerBalance/{Search, Select, Refund, PreviewDebtSms, SendDebtSms}`, `GET /CustomerBalance/{Get, Customers}`. Refund is Admin only (same rule as `/Finance/RefundCredit`).
+- **Refund:** `RefundCustomerBalanceCommand` = canonical `FinanceSession.Refund` + request key (`CustomerBalanceOperation`, unique per tenant/kind/key, actor-scoped) + `balanceVersion` (hash of the ledger state) checked under the customer lock. Definitive rejections set `noSideEffects:true` (new optional property on `Result`).
+- **Debt SMS:** preview pins recipients/texts/amounts (`DebtSmsSnapshot`, token valid 15 min, actor-bound); send re-plans and rejects the whole preview if anything changed; replay by token returns the stored batch. Delivery path = existing bulk SMS (`Notification` row + `ISmsSender`), failures keep the row failed so `/Notification/RetrySend` applies. No fallback to the other parent; a number shared by several families is skipped.
+- **Data:** migration `CustomerBalances` (table `base.CustomerBalanceOperation`, page 37 `CustomerBalances.aspx` in `PageSeed`), release note `ReleaseNotes_20261211_CustomerBalances`. Page permission rows are granted per role in the permission screen as for any page.
+- **Breaking:** none. `Result` gained the optional `noSideEffects` property (omitted unless true).
+- **Open:** SMS credit/entitlement and opt-out are not checked (the system has no opt-out concept); expired preview rows are not purged.
