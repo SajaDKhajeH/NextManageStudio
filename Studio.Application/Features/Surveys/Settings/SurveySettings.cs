@@ -12,6 +12,8 @@ public class SurveySettingsDto
     public SurveyDeliveryPolicy DeliveryPolicy { get; set; }
     public int LowThreshold { get; set; }
     public bool AutoFollowup { get; set; }
+    [System.Text.Json.Serialization.JsonNumberHandling(System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString)]
+    public long? TrackingTypeId { get; set; }
     public long? FollowupAssigneeUserId { get; set; }
     public int FollowupWithinHours { get; set; }
     public bool Reminder { get; set; }
@@ -36,6 +38,7 @@ public class SurveySettingsDto
         DeliveryPolicy = s.DeliveryPolicy,
         LowThreshold = s.LowThreshold,
         AutoFollowup = s.AutoFollowup,
+        TrackingTypeId = s.TrackingTypeId,
         FollowupAssigneeUserId = s.FollowupAssigneeUserId,
         FollowupWithinHours = s.FollowupWithinHours,
         Reminder = s.Reminder,
@@ -97,12 +100,19 @@ public class SaveSurveySettingsCommandHandler(IStudioUnitOfWork uow, ICurrentTen
             return Result.NotFound("کاربر انتخاب‌شده برای رسیدگی یافت نشد");
         }
 
+        if (request.TrackingTypeId is long typeId
+            && !await uow.Items.AnyAsync(i => i.Id == typeId && i.Active && i.CategoryId == (short)Categories.TrackType, ct))
+        {
+            return Result.NotFound("نوع پیگیری انتخاب‌شده یافت نشد");
+        }
+
         var row = await SurveyEnabledStore.GetOrCreateRowAsync(uow, ct);
 
         row.Enabled = request.Enabled;
         row.DeliveryPolicy = request.DeliveryPolicy;
         row.LowThreshold = request.LowThreshold;
         row.AutoFollowup = request.AutoFollowup;
+        row.TrackingTypeId = request.TrackingTypeId;
         row.FollowupAssigneeUserId = request.FollowupAssigneeUserId;
         row.FollowupWithinHours = request.FollowupWithinHours;
         row.Reminder = request.Reminder;

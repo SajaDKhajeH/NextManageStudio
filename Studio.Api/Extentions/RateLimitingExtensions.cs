@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Studio.Api.Options;
 using System.Threading.RateLimiting;
@@ -16,6 +16,9 @@ public static class RateLimitPolicies
 
     /// <summary>Release note export for production's sync; partitioned by client IP.</summary>
     public const string ReleaseSync = "ReleaseSyncPolicy";
+
+    /// <summary>Anonymous customer survey page (<c>SurveyPublic/*</c>); partitioned by client IP.</summary>
+    public const string SurveyPublic = "SurveyPublicPolicy";
 }
 
 public static class RateLimitingExtensions
@@ -68,6 +71,18 @@ public static class RateLimitingExtensions
                     QueueLimit = 0
                 });
             });
+
+            // The token is the only credential here, so guessing is throttled hard per client address.
+            options.AddPolicy(RateLimitPolicies.SurveyPublic, httpContext =>
+                RateLimitPartition.GetSlidingWindowLimiter(httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new SlidingWindowRateLimiterOptions
+                    {
+                        PermitLimit = 30,
+                        Window = TimeSpan.FromMinutes(1),
+                        SegmentsPerWindow = 4,
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        QueueLimit = 0
+                    }));
 
             options.AddPolicy(RateLimitPolicies.ReleaseSync, httpContext =>
                 RateLimitPartition.GetSlidingWindowLimiter(httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",

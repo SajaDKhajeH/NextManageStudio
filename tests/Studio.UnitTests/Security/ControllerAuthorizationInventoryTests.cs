@@ -22,6 +22,8 @@ public class ControllerAuthorizationInventoryTests
         "Authentication.ValidateCaptcha",
         "Authentication.VerifyOTP",
         "HealthCheck.Check",
+        "SurveyPublic.Get",
+        "SurveyPublic.Submit",
         "Invoice.GetForPrint",
         "PaymentGateway.Create",
         "PaymentGateway.Result",

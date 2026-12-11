@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
@@ -84,6 +84,15 @@ public static class ConfigureServices
             .BindConfiguration(JwtOptions.SectionName)
             .ValidateDataAnnotations()
             .ValidateOnStart();
+
+        // Survey token key: explicit Survey:TokenKey when configured, else derived from the JWT signing key (always present),
+        // so no extra server configuration is needed to turn the feature on.
+        services.AddOptions<Studio.Application.Features.Surveys.Runtime.SurveyOptions>()
+            .Configure<IOptions<JwtOptions>>((survey, jwt) =>
+            {
+                if (string.IsNullOrWhiteSpace(survey.TokenKey))
+                    survey.TokenKey = "survey:" + jwt.Value.Secret;
+            });
 
         services.AddAuthentication(options =>
             {

@@ -81,6 +81,9 @@ public static class ConfigureServices
         services.AddSingleton<Studio.Application.Features.Alerts.IAlertEvaluationSignal>(
             sp => sp.GetRequiredService<Studio.Infrastructure.BackgroundServices.Alerts.AlertEvaluationSignal>());
         services.AddHostedService<Studio.Infrastructure.BackgroundServices.Alerts.AlertEvaluationWorker>();
+        services.AddOptions<Studio.Application.Features.Surveys.Runtime.SurveyOptions>()
+            .BindConfiguration(Studio.Application.Features.Surveys.Runtime.SurveyOptions.SectionName);
+        services.AddSingleton<Studio.Application.Features.Surveys.Runtime.ISurveyTokenService, Studio.Infrastructure.Services.Surveys.SurveyTokenService>();
         services.AddHostedService<Studio.Infrastructure.BackgroundServices.Surveys.SurveyWorker>();
         services.AddHostedService<BirthdaySmsSenderWorker>();
         services.AddHostedService<MinutelySmsSenderWorker>();

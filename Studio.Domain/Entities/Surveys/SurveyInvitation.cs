@@ -82,6 +82,7 @@ public class SurveyFollowup : ITenantOwned
     public long Id { get; set; }
     public int TenantId { get; set; }
     public long AnswerId { get; set; }
+    public SurveyAnswer Answer { get; set; }
     public long ProjectId { get; set; }
     public long? AssigneeUserId { get; set; }
     public SurveyFollowupStatus Status { get; set; }

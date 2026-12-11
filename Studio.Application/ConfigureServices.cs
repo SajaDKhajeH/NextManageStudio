@@ -37,6 +37,8 @@ public static class ConfigureServices
         services.AddScoped<Features.Alerts.AlertEvaluationService>();
         services.AddScoped<Features.Alerts.Notifications.AlertSmsDeliveryService>();
         services.AddScoped<Features.Surveys.Runtime.SurveyInvitationBuilder>();
+        services.AddScoped<Features.Surveys.Runtime.SurveyDispatchService>();
+        services.AddScoped<Features.Surveys.Runtime.SurveyFollowupService>();
 
 
         return services;

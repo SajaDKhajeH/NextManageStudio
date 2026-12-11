@@ -8,6 +8,8 @@ public class SurveySetting : BaseEntity
     /// <summary>An overall score ≤ this value counts as dissatisfaction (1–3).</summary>
     public int LowThreshold { get; set; } = 2;
     public bool AutoFollowup { get; set; } = true;
+    /// <summary>Tracking case type (Item, category TrackType) used for low-answer follow-ups.</summary>
+    public long? TrackingTypeId { get; set; }
     public long? FollowupAssigneeUserId { get; set; }
     public int FollowupWithinHours { get; set; } = 4;
     public bool Reminder { get; set; } = true;

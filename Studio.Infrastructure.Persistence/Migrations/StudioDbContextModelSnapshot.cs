@@ -3147,6 +3147,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<bool>("SurveyOptOut")
+                        .HasColumnType("bit");
+
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
@@ -5272,6 +5275,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
+                    b.Property<long?>("TrackingTypeId")
+                        .HasColumnType("bigint");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedById");
@@ -6162,6 +6168,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Gender = (byte)2,
                             LastName = "اصلی",
                             Mobile = "",
+                            SurveyOptOut = false,
                             TenantId = 1,
                             Active = false,
                             Address = "",
@@ -7484,6 +7491,17 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyFollowup", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Surveys.SurveyAnswer", "Answer")
+                        .WithMany()
+                        .HasForeignKey("AnswerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Answer");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyRule", b =>

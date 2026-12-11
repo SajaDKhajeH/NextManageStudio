@@ -57,6 +57,13 @@ public sealed class SurveyWorker(IServiceProvider sp, ILogger<SurveyWorker> logg
                 {
                     using var scope = sp.CreateScope();
                     var built = await scope.ServiceProvider.GetRequiredService<SurveyInvitationBuilder>().RunAsync(tenantId, ct);
+                    var sent = await scope.ServiceProvider.GetRequiredService<SurveyDispatchService>().RunAsync(tenantId, DateTime.UtcNow, ct);
+                    if (sent.Sent + sent.Failed + sent.Cancelled + sent.Expired + sent.Reminded > 0)
+                        logger.LogInformation("Survey dispatch for tenant {TenantId}: {Sent} sent, {Failed} failed, {Cancelled} cancelled, {Expired} expired, {Reminded} reminders",
+                            tenantId, sent.Sent, sent.Failed, sent.Cancelled, sent.Expired, sent.Reminded);
+                    var cases = await scope.ServiceProvider.GetRequiredService<SurveyFollowupService>().RunAsync(tenantId, DateTime.UtcNow, ct);
+                    if (cases > 0)
+                        logger.LogInformation("Survey follow-up cases for tenant {TenantId}: {Count} opened", tenantId, cases);
                     if (built.Created > 0)
                         logger.LogInformation("Survey invitations for tenant {TenantId}: {Created} created, {Skipped} skipped", tenantId, built.Created, built.Skipped);
                 }

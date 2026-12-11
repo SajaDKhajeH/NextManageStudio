@@ -181,17 +181,22 @@ public class GetSurveyWorkspaceQueryHandler(IStudioUnitOfWork uow, ISender media
         var assigneeIds = followups.Where(f => f.AssigneeUserId != null).Select(f => f.AssigneeUserId.Value).Distinct().ToList();
         var assignees = await uow.Users.AsNoTracking().Where(u => assigneeIds.Contains(u.Id))
             .Select(u => new { u.Id, u.FirstName, u.LastName }).ToListAsync(ct);
+        // The case itself lives in the tracking module: its state is the follow-up's state (never copied, never guessed).
+        var caseIds = followups.Where(f => f.TrackingCaseId != null).Select(f => f.TrackingCaseId.Value).ToList();
+        var tracks = await uow.Tracks.AsNoTracking().Where(t => caseIds.Contains(t.Id))
+            .Select(t => new { t.Id, t.IsCaseClosed, Details = t.Details.Count(d => !d.Deleted), LastDetailId = t.Details.Where(d => !d.Deleted).Max(d => (long?)d.Id) })
+            .ToListAsync(ct);
         dto.Followups = followups.Select(f => new SurveyWorkspaceFollowupDto
         {
             Id = f.Id,
             AnswerId = f.AnswerId,
             ProjectId = f.ProjectId,
-            Status = SurveyStatusNames.ToUi(f.Status),
+            Status = TrackState(f, tracks.FirstOrDefault(t => t.Id == f.TrackingCaseId)?.IsCaseClosed, tracks.FirstOrDefault(t => t.Id == f.TrackingCaseId)?.Details ?? 0),
             Assignee = assignees.Where(u => u.Id == f.AssigneeUserId).Select(u => $"{u.FirstName} {u.LastName}").FirstOrDefault() ?? "—",
             Note = f.Note,
             Due = AlertTime.ToTehran(f.DueAtUtc).ToShamsiWithTime(),
             TrackingCaseId = f.TrackingCaseId,
-            LastTrackById = f.LastTrackId
+            LastTrackById = tracks.FirstOrDefault(t => t.Id == f.TrackingCaseId)?.LastDetailId ?? f.LastTrackId
         }).ToList();
 
         dto.Sms = invitations.Where(i => i.SentAtUtc != null || i.Status == SurveyInvitationStatus.Failed).Select(i => new SurveyWorkspaceSmsDto
@@ -205,6 +210,9 @@ public class GetSurveyWorkspaceQueryHandler(IStudioUnitOfWork uow, ISender media
 
         return Result<SurveyWorkspaceDto>.Ok(dto);
     }
+
+    private static string TrackState(SurveyFollowup f, bool? closed, int details)
+        => f.TrackingCaseId is null ? "open" : closed == true ? "resolved" : details > 1 ? "progress" : "open";
 
     private static long Epoch(DateTime utc) => new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
 
