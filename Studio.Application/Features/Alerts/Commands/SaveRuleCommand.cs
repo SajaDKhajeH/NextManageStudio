@@ -37,7 +37,7 @@ public sealed class SaveRuleCommandHandler(
         return await uow.ExecuteInTransactionAsync(async token =>
         {
             // The overlap check is check-then-act: serialize rule edits of the tenant.
-            await uow.AcquireExclusiveLockAsync($"alert-rules:{tenant.CurrentTenant.TenantId}", token);
+            await uow.AcquireExclusiveLockAsync(AlertLocks.For(tenant.CurrentTenant.TenantId), token);
 
             var rules = await store.GetRulesAsync(token);
             AlertRule rule;

@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Config;
@@ -73,6 +73,14 @@ public static class ConfigureServices
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false }); // the key must not follow a redirect
         services.AddScoped<Studio.Application.Features.ReleaseNotes.Sync.IReleaseNoteSource, Studio.Infrastructure.ReleaseNotes.HttpReleaseNoteSource>();
         services.AddHostedService<Studio.Infrastructure.ReleaseNotes.ReleaseNoteSyncWorker>();
+        // Alert Center V2: evaluation worker + the hint box the DbContext's save interceptor writes to.
+        services.AddOptions<Studio.Application.Features.Alerts.AlertEvaluationOptions>()
+            .BindConfiguration(Studio.Application.Features.Alerts.AlertEvaluationOptions.SectionName)
+            .ValidateDataAnnotations().ValidateOnStart();
+        services.AddSingleton<Studio.Infrastructure.BackgroundServices.Alerts.AlertEvaluationSignal>();
+        services.AddSingleton<Studio.Application.Features.Alerts.IAlertEvaluationSignal>(
+            sp => sp.GetRequiredService<Studio.Infrastructure.BackgroundServices.Alerts.AlertEvaluationSignal>());
+        services.AddHostedService<Studio.Infrastructure.BackgroundServices.Alerts.AlertEvaluationWorker>();
         services.AddHostedService<BirthdaySmsSenderWorker>();
         services.AddHostedService<MinutelySmsSenderWorker>();
 

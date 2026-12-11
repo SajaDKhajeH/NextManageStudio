@@ -30,7 +30,8 @@ public static class AlertCatalog
     private const string NoInstallments = "منبع سررسید اقساط در دسترس نیست";
     private const string NoComplaint = "منبع نارضایتی پرونده‌ها تعریف نشده است";
     private const string Legacy = "قانون قدیمی و در این نسخه پشتیبانی نمی‌شود";
-    private const string SourcePending = "منبع داده این شرط هنوز تأیید نشده است";
+    private const string NoCompletion = "ثبت واقعی انجام شدن جلسه در سیستم وجود ندارد و از گذشتن زمان نوبت نمی‌توان آن را حدس زد";
+    private const string SourcePending = "برای این شرط در سیستم منبع معتبر (موعد تحویل یا مسئول پروژه) ثبت نمی‌شود";
 
     private static readonly AlertConditionInfo[] All =
     [
@@ -60,7 +61,7 @@ public static class AlertCatalog
         new("track_complaint", AlertCategory.Track, true, TrackFilters: true, UnsupportedReason: NoComplaint),
 
         new("schedule_due", AlertCategory.Schedule, true, PositiveThreshold: true),
-        new("schedule_no_project", AlertCategory.Schedule, true),
+        new("schedule_no_project", AlertCategory.Schedule, true, UnsupportedReason: NoCompletion),
         new("schedule_no_deposit", AlertCategory.Schedule, true),
     ];
 

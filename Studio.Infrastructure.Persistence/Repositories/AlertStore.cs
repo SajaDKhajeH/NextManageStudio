@@ -27,6 +27,20 @@ public sealed class AlertStore(StudioDbContext db) : IAlertStore
     public Task<List<AlertRule>> GetRulesAsync(CancellationToken ct)
         => db.Set<AlertRule>().Include(x => x.Scopes).OrderBy(x => x.Id).ToListAsync(ct);
 
+    public Task<AlertSettings> PeekSettingsAsync(CancellationToken ct)
+        => db.Set<AlertSettings>().AsNoTracking().SingleOrDefaultAsync(ct);
+
+    public Task<List<string>> PeekEnabledConditionsAsync(CancellationToken ct)
+        => db.Set<AlertRule>().AsNoTracking().Where(x => x.Enabled).Select(x => x.Condition).Distinct().ToListAsync(ct);
+
+    public Task<bool> PeekHasActiveAlertsAsync(CancellationToken ct)
+        => db.Set<Alert>().AsNoTracking().AnyAsync(x => x.Status == AlertStatus.Active, ct);
+
+    public Task<List<Alert>> GetActiveAlertsAsync(CancellationToken ct)
+        => db.Set<Alert>().Where(x => x.Status == AlertStatus.Active).ToListAsync(ct);
+
+    public void AddAlert(Alert alert) => db.Add(alert);
+
     public void AddRule(AlertRule rule) => db.Add(rule);
     public void AddEvent(AlertEvent alertEvent) => db.Add(alertEvent);
 

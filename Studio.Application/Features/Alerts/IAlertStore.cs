@@ -20,6 +20,14 @@ public interface IAlertStore
     Task<AlertSettings> GetOrCreateSettingsAsync(CancellationToken ct);
 
     Task<List<AlertRule>> GetRulesAsync(CancellationToken ct);
+
+    // Evaluation support. The Peek* reads are untracked and made OUTSIDE the tenant lock only to decide what to read; the
+    // evaluation itself re-reads settings, rules and alerts (tracked) inside the lock.
+    Task<AlertSettings> PeekSettingsAsync(CancellationToken ct);
+    Task<List<string>> PeekEnabledConditionsAsync(CancellationToken ct);
+    Task<bool> PeekHasActiveAlertsAsync(CancellationToken ct);
+    Task<List<Alert>> GetActiveAlertsAsync(CancellationToken ct);
+    void AddAlert(Alert alert);
     void AddRule(AlertRule rule);
     void AddEvent(AlertEvent alertEvent);
 
