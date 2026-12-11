@@ -46,23 +46,28 @@ public class GetNotificationsQueryHandler(
         if (request.FamilyId.HasValue)
         {
             var family = await uow.Families
+                .AsNoTracking()
                 .Where(x => x.Id == request.FamilyId)
+                .Select(x => new { x.FatherId, x.MotherId })
                 .SingleOrDefaultAsync(ct);
-            if (family != null)
-            {
-                var familyPersons = new List<long>();
-                if (family.FatherId.HasValue)
-                {
-                    familyPersons.Add(family.FatherId.Value);
-                }
 
-                if (family.MotherId.HasValue)
-                {
-                    familyPersons.Add(family.MotherId.Value);
-                }
+            var familyPersons = new List<long>();
+            if (family?.FatherId != null) familyPersons.Add(family.FatherId.Value);
+            if (family?.MotherId != null) familyPersons.Add(family.MotherId.Value);
 
-                notifQuery = notifQuery.Where(x => familyPersons.Contains(x.PersonId ?? 0));
-            }
+            // Notifications are linked by person, but some rows only carry the mobile number
+            // (PersonId null), so also match the parents' mobiles.
+            var familyMobiles = familyPersons.Count == 0
+                ? new List<string>()
+                : await uow.Persons.AsNoTracking()
+                    .Where(p => familyPersons.Contains(p.Id) && p.Mobile != null && p.Mobile != "")
+                    .Select(p => p.Mobile)
+                    .ToListAsync(ct);
+
+            // An unknown family or one without parents must yield an empty list, not every SMS.
+            notifQuery = notifQuery.Where(x =>
+                (x.PersonId != null && familyPersons.Contains(x.PersonId.Value)) ||
+                familyMobiles.Contains(x.Mobile));
         }
 
         if (request.CreatorId.HasValue)
