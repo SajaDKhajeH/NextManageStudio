@@ -94,7 +94,8 @@ provider call and the "sent" save can repeat that one text after the 10-minute c
 ## Before activating on a real tenant
 
 1. Deploy the backend (migrations create the tables and pages; global switch stays off). Review `Permission` rows if a secretary should get pages 38/39 (and 37).
-2. Frontend: read `canManage` from `Workspace` for the save buttons; set `MahyaAlertConfig.mode = 'live'` only per deployment; keep demo loopback-only.
+2. Frontend (done in the frontend working copy, not committed yet): rule/settings UI follows `Workspace.canManage`; go live per deployment with
+   web.config appSettings `AlertCenterMode=live` (or `appSettings.local.config`). Without it: demo on loopback, disabled elsewhere. Not browser-tested yet.
 3. Send one real SMS to a controlled number on a test tenant (not done yet): rule `finance_debt_amount`, SMS on, recipient Admin, outside 00:00–08:00 Tehran.
 4. Merge backend and frontend to `main` together (release notes drafted in `ReleaseNotes_20261211_AlertCenter`; the product manager publishes them on stage).
 5. Phase 2 / open items: stage history conditions (needs time to collect transitions), per-stage deadline field (answer to Q3), project due date and owner (to enable
