@@ -2964,6 +2964,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Id = (short)40,
+                            Icon = "<span class='menu-icon'><i class='fas fa-id-card'></i></span>",
+                            Name = "CustomerProfile.aspx",
+                            Priority = 22,
+                            ShowOnMenu = false,
+                            Title = "پرونده مشتری"
+                        },
+                        new
+                        {
                             Id = (short)38,
                             Icon = "<span class='menu-icon'><i class='fas fa-exclamation-circle'></i></span>",
                             Name = "AlertCenter.aspx",

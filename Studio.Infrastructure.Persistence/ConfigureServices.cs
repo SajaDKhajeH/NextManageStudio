@@ -66,6 +66,7 @@ public static class ConfigureServices
         services.AddScoped<IOtpChallengeStore, OtpChallengeStore>();
         services.AddScoped<ICaptchaStore, CaptchaStore>();
         services.AddScoped<Studio.Application.Features.Alerts.IAlertStore, AlertStore>(); // Alert Center V2
+        services.AddScoped<Studio.Application.Features.CustomerProfile.ICustomerProfileReader, Studio.Infrastructure.Persistence.Repositories.CustomerProfileReader>();
         services.AddScoped<Studio.Application.Features.Alerts.IAlertSourceReader, AlertSourceReader>();
         services.AddScoped<Studio.Application.Features.Surveys.Runtime.ISurveyTransitionReader, SurveyTransitionReader>();
         services.AddScoped<IEntityUsageChecker, EntityUsageChecker>(); // APP-403

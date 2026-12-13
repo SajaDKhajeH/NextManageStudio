@@ -165,6 +165,7 @@ internal static class PageSeed
 </span>"}
             ,
             CustomerBalancesPage(),
+            CustomerProfilePage(),
             .. AlertPages(),
             .. SurveyPages()
         ];
@@ -178,6 +179,17 @@ internal static class PageSeed
         new Page { Id = (short)Pages.AlertSettings, Title = "مدیریت قوانین و تنظیمات هشدار", Name = "AlertSettings.aspx", Priority = 6, ShowOnMenu = false,
             Icon = "<span class='menu-icon'><i class='fas fa-bell'></i></span>" },
     ];
+
+    /// <summary>Customer 360 profile. Not a menu item: it opens from a customer name. Admin always; a secretary needs this grant.</summary>
+    private static Page CustomerProfilePage() => new()
+    {
+        Id = (short)Pages.CustomerProfile,
+        Title = "پرونده مشتری",
+        Name = "CustomerProfile.aspx",
+        Priority = 22,
+        ShowOnMenu = false,
+        Icon = "<span class='menu-icon'><i class='fas fa-id-card'></i></span>"
+    };
 
     /// <summary>Customer debtors and creditors (Finance &amp; Accounting menu). Id 37 follows the Survey block 30–36.</summary>
     private static Page CustomerBalancesPage() => new()

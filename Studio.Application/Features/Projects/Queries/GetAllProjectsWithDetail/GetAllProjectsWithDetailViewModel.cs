@@ -10,6 +10,7 @@ public class GetAllProjectsWithDetailVM
 }
 public class GetAllProjectsWithDetailItem : GetAllProjectsWithDetailForWorkerVM
 {
+    public bool CanViewCustomerProfile { get; set; }
     public string Designer { get; set; }
     public string DesignerStep { get; set; }
     public string Editor { get; set; }

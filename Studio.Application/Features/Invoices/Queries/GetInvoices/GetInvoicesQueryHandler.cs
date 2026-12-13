@@ -4,7 +4,7 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Invoices.Queries.GetInvoices;
 
-public class GetInvoicesQueryHandler(IStudioUnitOfWork uow)
+public class GetInvoicesQueryHandler(IStudioUnitOfWork uow, CustomerProfile.ICustomerProfileAccess profileAccess)
  : IRequestHandler<GetInvoicesQuery, PaginatedResultDto<InvoiceDto>>
 {
     public async Task<PaginatedResultDto<InvoiceDto>> Handle(GetInvoicesQuery request, CancellationToken cancellationToken)
@@ -58,8 +58,10 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork uow)
 
         // Balances come from the Finance V3 ledger, loaded once for all families on this page (no per-row queries).
         var ledgers = await FamilyLedgerReader.LoadManyAsync(uow, items.Select(x => x.FamilyId).ToList(), cancellationToken);
+        var canViewProfile = await profileAccess.CanViewAsync(cancellationToken);
         foreach (var item in items)
         {
+            item.CanViewCustomerProfile = canViewProfile;
             var ledger = ledgers[item.FamilyId];
             item.InvoiceBalance = Math.Max(0, ledger.Invoice(item.Id)?.Balance ?? 0);
             item.ProjectBalance = Math.Max(0, item.ProjectId is { } projectId

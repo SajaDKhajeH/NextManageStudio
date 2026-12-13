@@ -13,4 +13,5 @@ public enum Pages : short
     CustomerBalances = 37,
     AlertCenter = 38,
     AlertSettings = 39,
+    CustomerProfile = 40,
 }

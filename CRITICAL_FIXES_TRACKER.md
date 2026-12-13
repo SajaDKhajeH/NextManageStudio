@@ -193,3 +193,10 @@ Added the same day for `Dashboard.aspx` (additive, no migration): `Project/GetAp
 query first, details load with flat queries; no migration. Also fixed: search by project code returned nothing, and projects whose
 creator was deleted were not listed. LocalDB, 4000 projects: 349 ms / 1.9 MB before, 36 ms / 47 KB with `takePerStep=50`. Showing all 2000
 rows of one step with the plans cached by the paged load: 304 ms.
+
+## Customer profile, phase 1 (2026-12-13)
+Additive API: `GET CustomerProfile/Get?familyId=` and `GET CustomerProfile/Section?familyId&section&pageIndex&pageSize&q&type&from&to`
+(read-only; Admin always, Secretary with page 40, others 403), and a new field `canViewCustomerProfile` on the rows of
+`Family/GetFamilies`, `Project/GetAllProjectsWithDetail`, `Invoice/GetInvoices` and `Track/ManageGrid`.
+Migrations `CustomerProfilePage` (page 40; grants it to existing secretaries) and its release note. Assigning a new Secretary role
+also grants the page. No branch restriction (there is no branch entity). Integration test: `CustomerProfileIntegrationTests`.

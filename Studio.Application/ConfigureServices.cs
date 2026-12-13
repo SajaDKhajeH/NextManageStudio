@@ -34,6 +34,7 @@ public static class ConfigureServices
         services.AddScoped<Features.ReleaseNotes.Sync.ReleaseNoteSynchronizer>();
         services.AddScoped<Features.Projects.IProjectAccessService, Features.Projects.ProjectAccessService>(); // SEC-P04
         services.AddScoped<Features.Alerts.IAlertAccess, Features.Alerts.AlertAccess>(); // Alert Center V2
+        services.AddScoped<Features.CustomerProfile.ICustomerProfileAccess, Features.CustomerProfile.CustomerProfileAccess>();
         services.AddScoped<Features.Alerts.AlertEvaluationService>();
         services.AddScoped<Features.Alerts.Notifications.AlertSmsDeliveryService>();
         services.AddScoped<Features.Surveys.Runtime.SurveyInvitationBuilder>();

@@ -8,6 +8,7 @@ public class InvoiceDto
     public long? ProjectId { get; set; }
     public long FamilyId { get; set; }
     public string FamilyTitle { get; set; }
+    public bool CanViewCustomerProfile { get; set; }
     public string Date { get; set; }
     public decimal SumPrice { get; set; }
     public decimal SumDiscount { get; set; }
