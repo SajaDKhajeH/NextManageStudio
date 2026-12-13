@@ -100,6 +100,7 @@ public class GetNotificationsQueryHandler(
                 x.CreatedById,
                 x.SendAt,
                 x.FailedTime,
+                x.FailedText,
                 x.SentTime
             }).ToListAsync(ct);
 
@@ -117,7 +118,9 @@ public class GetNotificationsQueryHandler(
             Text = x.Text,
             Creator = creators.TryGetValue(x.CreatedById, out var creator) ? $"{creator.FirstName} {creator.LastName}" : "سیستم",
             SendDateTime = x.SendAt.ToShamsiWithTime(),
-            Status = x.FailedTime != null ? -1 : x.SentTime != null ? 3 : (x.SendAt < now ? 1 : 2)
+            Status = x.FailedTime != null ? -1 : x.SentTime != null ? 3 : (x.SendAt < now ? 1 : 2),
+            // A successful retry clears FailedTime but keeps the old text, so it is not sent for such rows.
+            FailedText = x.FailedTime != null ? x.FailedText : null
         }).ToList();
 
         return new PaginatedResultDto<GetNotificationsDto>
