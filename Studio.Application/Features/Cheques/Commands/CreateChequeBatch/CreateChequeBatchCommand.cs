@@ -192,7 +192,7 @@ public class CreateChequeBatchCommandHandler(
             }).ToList();
 
             // The money is received now: one payment per cheque, built exactly like Pay/Create. Any failure rolls the batch back.
-            FinanceSession session = null;
+            List<Transaction> receipts = [];
             foreach (var cheque in cheques)
             {
                 var built = await PaymentBuilder.BuildAsync(uow, currentUserService, tenantService,
@@ -200,23 +200,16 @@ public class CreateChequeBatchCommandHandler(
                 if (!built.Success)
                     return built;
 
-                // Finance V3: the excess rule is checked once on the batch total, then each cheque's payment is split in
-                // order (the in-memory ledger carries what the previous cheques already paid).
-                if (session == null)
-                {
-                    session = await FinanceSession.OpenAsync(uow, tenantId, familyId.Value, tct);
-                    var check = session.ValidateReceipt(request.Checks.Sum(c => c.Amount), built.Data.PayRegard,
-                        built.Data.ProjectId, built.Data.InvoiceId, request.Allocation);
-                    if (!check.Success)
-                        return check;
-                }
-                var allocated = session.AllocateReceipt(built.Data, request.Allocation, strict: false);
-                if (!allocated.Success)
-                    return allocated;
-
                 cheque.TryRecordPayment(built.Data);
-                payments.Add(built.Data);
+                receipts.Add(built.Data);
             }
+
+            // Finance V3: «بابت» and the excess rule apply to the batch total, then it is spread over the cheques in order.
+            var session = await FinanceSession.OpenAsync(uow, tenantId, familyId.Value, tct);
+            var allocated = session.AllocateReceiptBatch(receipts, request.Allocation, strict: request.Allocation != null);
+            if (!allocated.Success)
+                return allocated;
+            payments.AddRange(receipts);
 
             uow.Cheques.AddRange(cheques);
             var result = await uow.SaveChangesAsync(tct);

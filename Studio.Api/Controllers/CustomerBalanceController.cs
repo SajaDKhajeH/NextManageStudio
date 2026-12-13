@@ -6,8 +6,8 @@ using Studio.Application.Features.CustomerBalances;
 namespace Studio.Api.Controllers;
 
 /// <summary>
-/// Customer debtors and creditors page (<c>CustomerBalances.aspx</c>). Admin and Secretary (anyone who may open the page can
-/// also refund a customer's free credit, per product decision). Debt collection uses the existing <c>/Pay/Create</c>.
+/// Customer debtors and creditors page (<c>CustomerBalances.aspx</c>). Admin, and a Secretary granted the page (checked by
+/// every handler, <see cref="CustomerBalanceAccess"/>; anyone who may open the page can also refund a customer's free credit, per product decision). Debt collection uses the existing <c>/Pay/Create</c>.
 /// </summary>
 [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
 public class CustomerBalanceController : BaseController

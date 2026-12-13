@@ -348,6 +348,59 @@ public class FamilyLedgerTests
         Assert.True(second.RemainderToCredit);
     }
 
+    [Theory]
+    [InlineData("project")]
+    [InlineData("credit")]
+    public void A_batch_applies_the_excess_target_to_its_total(string excessTarget)
+    {
+        var d = new Data();
+        var a = d.Project(1);
+        var b = d.Project(2);
+        var invoiceA = d.Invoice(100, a);
+        var invoiceB = d.Invoice(200, b);
+        var l = d.Build();
+        var alloc = new PaymentAllocationRequest { Mode = "project", ExcessTarget = excessTarget, ExcessProjectId = b };
+
+        var plans = l.PlanReceiptBatch([100m, 100m, 100m], PayRegards.CustomerPay, a, null, alloc, strict: true);
+
+        Assert.All(plans, p => Assert.False(p.Failed));
+        Assert.All(plans, p => Assert.True(p.RemainderToCredit));
+        Assert.Equal([new PlannedAllocation(0, invoiceA, 100)], plans[0].Allocations);
+        var toB = excessTarget == "project" ? new[] { new PlannedAllocation(0, invoiceB, 100) } : [];
+        Assert.Equal(toB, plans[1].Allocations);
+        Assert.Equal(toB, plans[2].Allocations);
+    }
+
+    [Fact]
+    public void A_batch_splits_an_allocation_across_receipts()
+    {
+        var d = new Data();
+        var p = d.Project(1);
+        var first = d.Invoice(150, p);
+        var second = d.Invoice(100, p);
+        var l = d.Build();
+
+        var plans = l.PlanReceiptBatch([100m, 100m, 100m], PayRegards.CustomerPay, p, null, null, strict: false);
+
+        Assert.Equal([new PlannedAllocation(0, first, 100)], plans[0].Allocations);
+        Assert.Equal([new PlannedAllocation(0, first, 50), new PlannedAllocation(0, second, 50)], plans[1].Allocations);
+        Assert.Equal([new PlannedAllocation(0, second, 50)], plans[2].Allocations);
+        Assert.All(plans, x => Assert.False(x.RemainderToCredit));
+    }
+
+    [Fact]
+    public void The_same_prepayment_picked_twice_is_not_spent_twice()
+    {
+        var d = new Data();
+        var p = d.Project(1);
+        var prepay = d.Pay(1000, p);
+        var l = d.Build();
+
+        var plan = l.PlanInvoiceCredits(p, 2000, [(prepay, 1000m), (prepay, 1000m)]);
+
+        Assert.Equal(1000, plan.Data.Sum(x => x.Amount));
+    }
+
     [Fact]
     public void Void_rules()
     {

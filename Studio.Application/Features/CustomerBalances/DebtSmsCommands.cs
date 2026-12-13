@@ -30,15 +30,17 @@ public class PreviewDebtSmsCommandHandler(IStudioUnitOfWork uow, ICurrentTenantS
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(15);
 
-    private static Result<DebtSmsPreviewDto> Reject(string message)
+    private static Result<DebtSmsPreviewDto> Reject(string message, ErrorType type = ErrorType.Validation)
     {
-        var r = Result<DebtSmsPreviewDto>.Invalid(message);
+        var r = Result<DebtSmsPreviewDto>.Failed(type, message);
         r.NoSideEffects = true;
         return r;
     }
 
     public async Task<Result<DebtSmsPreviewDto>> Handle(PreviewDebtSmsCommand request, CancellationToken ct)
     {
+        if (!await CustomerBalanceAccess.IsAllowedAsync(uow, currentUser, ct))
+            return Reject(CustomerBalanceAccess.ForbiddenMessage, ErrorType.Forbidden);
         var ids = (request.FamilyIds ?? []).Distinct().ToList();
         if (ids.Count == 0 || ids.Count > CustomerBalanceRules.MaxSelection || ids.Any(x => x <= 0))
             return Reject($"بین ۱ تا {CustomerBalanceRules.MaxSelection} مشتری انتخاب کنید");
@@ -123,6 +125,8 @@ public class SendDebtSmsCommandHandler(IStudioUnitOfWork uow, ICurrentTenantServ
 
     public async Task<Result<DebtSmsSendResultDto>> Handle(SendDebtSmsCommand request, CancellationToken ct)
     {
+        if (!await CustomerBalanceAccess.IsAllowedAsync(uow, currentUser, ct))
+            return Reject(CustomerBalanceAccess.ForbiddenMessage, ErrorType.Forbidden);
         var token = request.PreviewToken?.Trim();
         if (string.IsNullOrEmpty(token) || token.Length > 100)
             return Reject("پیش‌نمایش نامعتبر است؛ دوباره پیش‌نمایش بگیرید", ErrorType.Validation);

@@ -92,6 +92,31 @@ public sealed class FinanceSession
         if (plan.Failed)
             return Result.Invalid(plan.Error);
 
+        Record(pay, plan);
+        return Result.Ok();
+    }
+
+    /// <summary>
+    /// <see cref="AllocateReceipt"/> for the receipts of one cheque batch (same customer, project, invoice and «بابت»):
+    /// split on their total, see <see cref="FamilyLedger.PlanReceiptBatch"/>.
+    /// </summary>
+    public Result AllocateReceiptBatch(IReadOnlyList<Transaction> pays, PaymentAllocationRequest allocation, bool strict)
+    {
+        if (pays.Any(p => p.FamilyId != FamilyId))
+            return Result.Invalid("پرداخت متعلق به این مشتری نیست");
+        var first = pays[0];
+        var plans = Ledger.PlanReceiptBatch(pays.Select(p => p.BesPrice).ToList(), first.PayRegard, first.ProjectId,
+            first.InvoiceId, allocation, strict);
+        if (plans[0].Failed)
+            return Result.Invalid(plans[0].Error);
+
+        for (var i = 0; i < pays.Count; i++)
+            Record(pays[i], plans[i]);
+        return Result.Ok();
+    }
+
+    private void Record(Transaction pay, ReceiptPlan plan)
+    {
         pay.RemainderToCredit = plan.RemainderToCredit;
         var key = Ledger.RegisterNewReceipt(RowOf(pay));
         _newPayments[key] = pay;
@@ -103,7 +128,6 @@ public sealed class FinanceSession
             _uow.PaymentAllocations.Add(row);
             Ledger.RegisterAllocation(key, a.InvoiceId, a.Amount);
         }
-        return Result.Ok();
     }
 
     /// <summary>Checks a payment of <paramref name="amount"/> could be split as requested (no changes).</summary>

@@ -16,7 +16,8 @@ public static class SurveyEnabledStore
     /// <summary>Creates the tenant's settings row (defaults, disabled) when missing and returns it tracked.</summary>
     public static async Task<SurveySetting> GetOrCreateRowAsync(IStudioUnitOfWork uow, CancellationToken ct)
     {
-        var row = await uow.SurveySettings.FirstOrDefaultAsync(ct);
+        // Local first: a row added earlier in the same unit of work is not in the database yet.
+        var row = uow.SurveySettings.Local.FirstOrDefault() ?? await uow.SurveySettings.FirstOrDefaultAsync(ct);
         if (row is not null)
             return row;
         row = new SurveySetting

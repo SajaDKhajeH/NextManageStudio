@@ -390,6 +390,37 @@ public sealed class FamilyLedger
         return plan;
     }
 
+    /// <summary>
+    /// Splits several receipts that are ONE payment to the customer (a cheque batch): «بابت» and the excess rule apply to
+    /// their total once, then the planned allocations are handed out to the receipts in order. Planning each receipt alone
+    /// would turn every receipt after the target is paid into a prepayment of that project and ignore the excess target.
+    /// Returns one plan per amount, in the same order.
+    /// </summary>
+    public List<ReceiptPlan> PlanReceiptBatch(IReadOnlyList<decimal> amounts, PayRegards payRegard, long? projectId,
+        long? invoiceId, PaymentAllocationRequest allocation, bool strict)
+    {
+        var total = PlanReceipt(amounts.Sum(), payRegard, projectId, invoiceId, allocation, strict);
+        var pending = new Queue<PlannedAllocation>(total.Allocations);
+        var open = pending.Count > 0 ? pending.Peek().Amount : 0m;
+        return amounts.Select(amount =>
+        {
+            var plan = new ReceiptPlan { Error = total.Error, RemainderToCredit = total.RemainderToCredit };
+            var left = amount;
+            while (left > 0 && pending.Count > 0)
+            {
+                var take = Math.Min(open, left);
+                plan.Allocations.Add(pending.Peek() with { Amount = take });
+                left -= take;
+                open -= take;
+                if (open > 0)
+                    continue;
+                pending.Dequeue();
+                open = pending.Count > 0 ? pending.Peek().Amount : 0m;
+            }
+            return plan;
+        }).ToList();
+    }
+
     /// <summary>Free credit used for an invoice or for a project's unpaid invoices (oldest first). No new payment.</summary>
     public Result<List<PlannedAllocation>> PlanApplyCredit(decimal amount, long? projectId, long? invoiceId)
     {
@@ -434,6 +465,8 @@ public sealed class FamilyLedger
         IEnumerable<(long PaymentId, decimal Amount)> picks)
     {
         var free = UsableFreeSources().ToDictionary(x => x.Payment.Key, x => x.Usable);
+        // What each picked payment can still give: the same payment may be picked more than once.
+        var remaining = new Dictionary<long, decimal>();
         var result = new List<(long, decimal)>();
         var left = payable;
         foreach (var (paymentId, requested) in picks)
@@ -444,22 +477,14 @@ public sealed class FamilyLedger
             if (payment == null)
                 return Result<List<(long, decimal)>>.Invalid("اعتبار انتخاب‌شده متعلق به این مشتری نیست یا دیگر وجود ندارد");
 
-            decimal usable;
-            if (payment.IsPrepayment)
-            {
-                if (payment.Row.ProjectId != invoiceProjectId)
-                    return Result<List<(long, decimal)>>.Invalid("پیش‌پرداخت پروژه‌ی دیگری را نمی‌توان روی این فاکتور استفاده کرد");
-                usable = payment.Remaining;
-            }
-            else
-            {
-                usable = free.GetValueOrDefault(paymentId);
-            }
+            if (payment.IsPrepayment && payment.Row.ProjectId != invoiceProjectId)
+                return Result<List<(long, decimal)>>.Invalid("پیش‌پرداخت پروژه‌ی دیگری را نمی‌توان روی این فاکتور استفاده کرد");
+            if (!remaining.TryGetValue(paymentId, out var usable))
+                usable = payment.IsPrepayment ? payment.Remaining : free.GetValueOrDefault(paymentId);
             var take = Math.Min(Math.Min(requested, usable), left);
             if (take <= 0)
                 continue;
-            if (!payment.IsPrepayment)
-                free[paymentId] = usable - take;
+            remaining[paymentId] = usable - take;
             left -= take;
             result.Add((paymentId, take));
         }

@@ -17,6 +17,8 @@ public class PaymentBreakdownDto
     public decimal RemainderAmount { get; set; }
     /// <summary>«پیش‌پرداخت پروژه» or «اعتبار قابل استفاده مشتری».</summary>
     public string RemainderLabel { get; set; }
+    /// <summary>Voided payment (also a bounced / returned cheque): the money was never received, nothing remains of it.</summary>
+    public bool IsVoided { get; set; }
 }
 
 public class PaymentBreakdownInvoiceDto
@@ -52,6 +54,7 @@ public class GetPaymentBreakdownQueryHandler(IStudioUnitOfWork uow)
                 Family = x.Family.Title,
                 Price = x.BedPrice == 0 ? x.BesPrice : x.BedPrice,
                 x.RemainderToCredit,
+                x.IsVoided,
                 x.ProjectId,
                 ProjectTitle = x.Project == null ? null : x.Project.Title
             })
@@ -103,7 +106,8 @@ public class GetPaymentBreakdownQueryHandler(IStudioUnitOfWork uow)
                 dto.Refunds.Add(new PaymentBreakdownRefundDto { Amount = a.Amount, Date = a.RefundDate });
         }
 
-        dto.RemainderAmount = Math.Max(0, payment.Price - allocations.Sum(a => a.Amount));
+        dto.IsVoided = payment.IsVoided;
+        dto.RemainderAmount = payment.IsVoided ? 0 : Math.Max(0, payment.Price - allocations.Sum(a => a.Amount));
         dto.RemainderLabel = payment.ProjectId != null && !payment.RemainderToCredit
             ? "پیش‌پرداخت پروژه"
             : "اعتبار قابل استفاده مشتری";

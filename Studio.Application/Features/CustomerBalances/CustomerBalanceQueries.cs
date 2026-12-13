@@ -20,6 +20,8 @@ public class SearchCustomerBalancesQueryHandler(IStudioUnitOfWork uow, ICurrentT
 
     public async Task<Result<CustomerBalanceListDto>> Handle(SearchCustomerBalancesQuery request, CancellationToken ct)
     {
+        if (!await CustomerBalanceAccess.IsAllowedAsync(uow, currentUser, ct))
+            return Result<CustomerBalanceListDto>.Forbidden(CustomerBalanceAccess.ForbiddenMessage);
         if (request.Page < 1 || request.Page > 100_000 || !PageSizes.Contains(request.PageSize))
             return Result<CustomerBalanceListDto>.Invalid("صفحه‌بندی نامعتبر است");
         var criteria = CustomerBalanceRules.Validate(request);
@@ -62,6 +64,8 @@ public class GetCustomerBalanceQueryHandler(IStudioUnitOfWork uow, ICurrentTenan
 {
     public async Task<Result<CustomerBalanceDetailDto>> Handle(GetCustomerBalanceQuery request, CancellationToken ct)
     {
+        if (!await CustomerBalanceAccess.IsAllowedAsync(uow, currentUser, ct))
+            return Result<CustomerBalanceDetailDto>.Forbidden(CustomerBalanceAccess.ForbiddenMessage);
         if (request.FamilyId <= 0)
             return Result<CustomerBalanceDetailDto>.Invalid("مشتری نامعتبر است");
         var criteria = CustomerBalanceRules.Validate(new CustomerBalanceFilter { FamilyId = request.FamilyId });
@@ -89,11 +93,13 @@ public class SelectCustomerBalancesQuery : CustomerBalanceFilter, IRequest<Resul
 {
 }
 
-public class SelectCustomerBalancesQueryHandler(IStudioUnitOfWork uow)
+public class SelectCustomerBalancesQueryHandler(IStudioUnitOfWork uow, ICurrentUserService currentUser)
     : IRequestHandler<SelectCustomerBalancesQuery, Result<CustomerBalanceSelectionDto>>
 {
     public async Task<Result<CustomerBalanceSelectionDto>> Handle(SelectCustomerBalancesQuery request, CancellationToken ct)
     {
+        if (!await CustomerBalanceAccess.IsAllowedAsync(uow, currentUser, ct))
+            return Result<CustomerBalanceSelectionDto>.Forbidden(CustomerBalanceAccess.ForbiddenMessage);
         var criteria = CustomerBalanceRules.Validate(request);
         if (!criteria.Success)
             return criteria.Failed<CustomerBalanceSelectionDto>();
@@ -119,11 +125,13 @@ public class SearchBalanceCustomersQuery : IRequest<Result<BalanceCustomerLookup
     public string Search { get; set; }
 }
 
-public class SearchBalanceCustomersQueryHandler(IStudioUnitOfWork uow)
+public class SearchBalanceCustomersQueryHandler(IStudioUnitOfWork uow, ICurrentUserService currentUser)
     : IRequestHandler<SearchBalanceCustomersQuery, Result<BalanceCustomerLookupResultDto>>
 {
     public async Task<Result<BalanceCustomerLookupResultDto>> Handle(SearchBalanceCustomersQuery request, CancellationToken ct)
     {
+        if (!await CustomerBalanceAccess.IsAllowedAsync(uow, currentUser, ct))
+            return Result<BalanceCustomerLookupResultDto>.Forbidden(CustomerBalanceAccess.ForbiddenMessage);
         if (request.Search?.Length > CustomerBalanceRules.MaxSearchLength)
             return Result<BalanceCustomerLookupResultDto>.Invalid("متن جستجو بیش از حد طولانی است");
         var text = CustomerBalanceRules.NormalizeText(request.Search);

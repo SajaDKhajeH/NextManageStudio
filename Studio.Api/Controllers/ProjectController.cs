@@ -89,6 +89,7 @@ public class ProjectController : BaseController
     public async Task<ActionResult<PaginatedResultDto<GetProjectLogsDto>>> GetLogs([FromQuery] GetProjectLogsQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
     [HttpGet]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<List<GetProjectSmsDto>>> GetSms([FromQuery] long projectId, CancellationToken ct)
         => await Mediator.Send(new GetProjectSmsQuery(projectId), ct);
     [HttpPost]

@@ -48,6 +48,8 @@ public class RefundCustomerBalanceCommandHandler(IStudioUnitOfWork uow, ICurrent
 
     public async Task<Result<CustomerBalanceRefundResultDto>> Handle(RefundCustomerBalanceCommand request, CancellationToken ct)
     {
+        if (!await CustomerBalanceAccess.IsAllowedAsync(uow, currentUser, ct))
+            return Reject(CustomerBalanceAccess.ForbiddenMessage, ErrorType.Forbidden);
         if (request.FamilyId <= 0)
             return Reject("مشتری مشخص نیست");
         if (request.Amount <= 0 || request.Amount != decimal.Truncate(request.Amount) || request.Amount > CustomerBalanceRules.MaxAmount)

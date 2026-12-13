@@ -3,13 +3,17 @@ using Studio.Shared.Extentions;
 namespace Studio.Application.Features.Projects.Queries.GetProjectSms;
 
 /// <summary>SMS history of one project, newest first. OTP rows are never listed.</summary>
-public class GetProjectSmsQueryHandler(IStudioUnitOfWork uow)
+public class GetProjectSmsQueryHandler(IStudioUnitOfWork uow, IProjectAccessService projectAccess)
     : IRequestHandler<GetProjectSmsQuery, List<GetProjectSmsDto>>
 {
     private const int MaxItems = 200;
 
     public async Task<List<GetProjectSmsDto>> Handle(GetProjectSmsQuery request, CancellationToken ct)
     {
+        // A project of a denied type (or an unknown one) has no history for this user.
+        if (!(await projectAccess.CanAccessProjectAsync(request.ProjectId, ct)).Success)
+            return [];
+
         var rows = await uow.Notifications.AsNoTracking()
             .Where(n => n.ProjectId == request.ProjectId && n.IsSms && n.OTPCode == null)
             .OrderByDescending(n => n.CreationTime)

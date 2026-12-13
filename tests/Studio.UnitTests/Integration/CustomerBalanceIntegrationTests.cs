@@ -153,9 +153,9 @@ public class CustomerBalanceIntegrationTests
             .Handle(new SearchCustomerBalancesQuery { Sort = "lastPaymentAsc" }, default)).Data;
         Assert.Equal(2, byPayDate.Items.Count);
 
-        var selected = (await new SelectCustomerBalancesQueryHandler(uow).Handle(new SelectCustomerBalancesQuery(), default)).Data;
+        var selected = (await new SelectCustomerBalancesQueryHandler(uow, admin).Handle(new SelectCustomerBalancesQuery(), default)).Data;
         Assert.Equal(2, selected.FamilyIds.Count);
-        var customers = (await new SearchBalanceCustomersQueryHandler(uow).Handle(new SearchBalanceCustomersQuery { Search = "کریمی" }, default)).Data;
+        var customers = (await new SearchBalanceCustomersQueryHandler(uow, admin).Handle(new SearchBalanceCustomersQuery { Search = "کریمی" }, default)).Data;
         Assert.Single(customers.Items);
         var get = await new GetCustomerBalanceQueryHandler(uow, tenancy, admin).Handle(new GetCustomerBalanceQuery { FamilyId = creditor.FamilyId }, default);
         Assert.Equal(creditor.BalanceVersion, get.Data.Item.BalanceVersion);
