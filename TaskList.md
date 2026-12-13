@@ -2392,3 +2392,32 @@ SELECT TenantId, FamilyId, SUM(BedPrice - BesPrice) Net FROM base.[Transaction] 
 - **Data:** migration `CustomerBalances` (table `base.CustomerBalanceOperation`, page 37 `CustomerBalances.aspx` in `PageSeed`), release note `ReleaseNotes_20261211_CustomerBalances`. Page permission rows are granted per role in the permission screen as for any page.
 - **Breaking:** none. `Result` gained the optional `noSideEffects` property (omitted unless true).
 - **Open:** SMS credit/entitlement and opt-out are not checked (the system has no opt-out concept); expired preview rows are not purged.
+
+---
+
+## PP-V1 — Personnel profile, read-only (2026-12-13)
+
+Spec `../new-feature/Mahya_PersonnelProfile_V1_Claude_EN.md`; decisions `..._Questions.md` (all proposals approved).
+
+**Implemented**
+- `GET PersonnelProfile/Get` and `/Section` (`Features/PersonnelProfile`). personnelId = user id; role ids `legacy_<UserRoleId>`.
+  Access: self always; Admin anyone; Secretary anyone except active Admins; other roles only themselves.
+- Sections: overview, tasks, shifts, projects, production, followups (tracking roles), alerts (Alert Center access), personal, timeline.
+- Hidden because no data source exists: completed, performance (actual performer / completion not recorded), finance (the
+  `ExecutionRole` / `Commission` backend the frontend calls is **not in this repo**), feedback, attendance. No branches.
+- **Contract change (additive):** `User/GetUsers` items now carry `personnelId` and `canViewPersonnelProfile`.
+- Frontend: name links in `Personnel.aspx`; «میز کار من» menu entry for every staff role (client-side, no `Page`/`Permission` rows);
+  Secretary/Videographer/Helishot/Crane now land on it after login; release note migration `ReleaseNotes_20261213_PersonnelProfile`.
+
+**Verified:** build 0 errors; unit tests; integration test on SQL Server (LocalDB); `aspnet_compiler`; headless Edge walk of the
+admin view and a photographer's own view (every tab, date picker, detail dialog, forbidden id, 390px width).
+
+**Not verified:** secretary / videographer login redirect in a browser; real tenant data and volume (query plans); alerts with rows.
+
+**Also fixed:** roles outside `AllStaffs` got «عدم دسترسی» toasts from the shared shell; `MasPage.Master` and
+`tracking-modals.js` no longer ask for menus, follow-ups or staff lookups on their behalf.
+
+**Known limit:** shifts, projects and production load the person's full history on each request.
+
+**Rollout:** deploy backend first (only schema-free release-note migration), then frontend. Rollback: revert both; the release-note
+draft row stays unpublished and can be archived from the admin panel.
