@@ -200,3 +200,9 @@ Additive API: `GET CustomerProfile/Get?familyId=` and `GET CustomerProfile/Secti
 `Family/GetFamilies`, `Project/GetAllProjectsWithDetail`, `Invoice/GetInvoices` and `Track/ManageGrid`.
 Migrations `CustomerProfilePage` (page 40; grants it to existing secretaries) and its release note. Assigning a new Secretary role
 also grants the page. No branch restriction (there is no branch entity). Integration test: `CustomerProfileIntegrationTests`.
+
+## Execution team V2, phase 1 (2026-12-13)
+
+TEAM-ROLES-V2 — see `TaskList.md` (TR-V2-*). Additive schema (`ExecutionTeamV1`) and release note. `ChangeProjectStatus` now runs in a
+transaction under a per-project lock. Verified: build 0 errors, unit tests, end-to-end integration test on a throw-away LocalDB.
+Not verified: browser, real data.

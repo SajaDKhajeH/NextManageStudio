@@ -73,7 +73,9 @@ public static class StudioSettingsStore
         SettingKeys.ShowMinimumPhotoCount,
         SettingKeys.ProjectTeamRoleOrder,
         SettingKeys.ProjectHiddenTimeSections,
-        SettingKeys.LockScheduleLinkedTimeFields
+        SettingKeys.LockScheduleLinkedTimeFields,
+        SettingKeys.ExecutionTeamEnabled,
+        SettingKeys.ExecutionTeamOrder
     ];
 
     private static readonly JsonSerializerOptions ReadJson = new() { PropertyNameCaseInsensitive = true };
@@ -143,7 +145,9 @@ public static class StudioSettingsStore
             {
                 TeamRoleOrder = TeamRoleOrder(raw),
                 VisibleTimeSections = VisibleTimeSections(raw),
-                LockScheduleLinkedTimeFields = LockEnabled(raw)
+                LockScheduleLinkedTimeFields = LockEnabled(raw),
+                ExecutionTeamEnabled = Get(raw, SettingKeys.ExecutionTeamEnabled) == "1",
+                ExecutionTeamOrder = Execution.ExecutionOrder.Read(Get(raw, SettingKeys.ExecutionTeamOrder))
             },
             CustomerRegistration = new CustomerRegistrationSettingsDto
             {
@@ -248,6 +252,11 @@ public static class StudioSettingsStore
 
         if (settings.ProjectRegistration?.LockScheduleLinkedTimeFields is { } lockFields)
             Set(SettingKeys.LockScheduleLinkedTimeFields, lockFields ? "1" : "0");
+
+        if (settings.ProjectRegistration?.ExecutionTeamEnabled is { } executionEnabled)
+            Set(SettingKeys.ExecutionTeamEnabled, executionEnabled ? "1" : "0");
+        if (settings.ProjectRegistration?.ExecutionTeamOrder is { } executionOrder)
+            Set(SettingKeys.ExecutionTeamOrder, Execution.ExecutionOrder.Write(executionOrder));
 
         var existingJson = rows.FirstOrDefault(x => x.Key == SettingKeys.CustomerFastRegisterPriority)?.Value;
         Set(SettingKeys.CustomerFastRegisterPriority, SectionOrderJson(existingJson, settings.CustomerRegistration.SectionOrder));

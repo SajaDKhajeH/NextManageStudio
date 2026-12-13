@@ -33,6 +33,8 @@ public class Schedule : BaseEntity
     /// <summary>حداقل تعداد عکس</summary>
     public int? MinimumPhotoCount { get; set; }
     public decimal Cost { get; set; }
+    /// <summary>Who actually arranged this appointment (execution responsibility). Not the signed-in creator; null = unknown.</summary>
+    public long? ReservationPersonnelId { get; set; }
     public bool IsCanceled { get; set; }
     public DateTime? CancelTime { get; set; }
     public long? CancelCauseId { get; set; }

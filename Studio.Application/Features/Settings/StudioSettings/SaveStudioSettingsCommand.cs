@@ -57,6 +57,11 @@ public class SaveStudioSettingsCommandValidator : AbstractValidator<SaveStudioSe
                 .When(x => x.Settings.ProjectRegistration?.TeamRoleOrder != null)
                 .WithMessage("ترتیب نقش‌های تیم اجرایی معتبر نیست");
 
+            RuleFor(x => x.Settings.ProjectRegistration.ExecutionTeamOrder)
+                .Must(Execution.ExecutionOrder.IsValid)
+                .When(x => x.Settings.ProjectRegistration?.ExecutionTeamOrder != null)
+                .WithMessage("ترتیب نقش‌های اجرایی معتبر نیست");
+
             When(x => x.Settings.CustomerRegistration != null, () =>
             {
                 RuleFor(x => x.Settings.CustomerRegistration.SectionOrder)
@@ -112,7 +117,8 @@ public class SaveStudioSettingsCommandHandler(IStudioUnitOfWork uow, ICurrentTen
         {
             Settings = StudioSettingsStore.Map(raw),
             Version = StudioSettingsStore.Version(raw),
-            BookingMethods = await StudioSettingsStore.BookingMethodsAsync(uow, tenantId, ct)
+            BookingMethods = await StudioSettingsStore.BookingMethodsAsync(uow, tenantId, ct),
+            ExecutionTeamOrderItems = await Execution.ExecutionOrder.ItemsAsync(uow, ct)
         });
         result.Message = "تنظیمات ذخیره شد";
         return result;

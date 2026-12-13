@@ -16,7 +16,8 @@ public class GetStudioSettingsQueryHandler(IStudioUnitOfWork uow, ICurrentTenant
         {
             Settings = StudioSettingsStore.Map(raw),
             Version = StudioSettingsStore.Version(raw),
-            BookingMethods = await StudioSettingsStore.BookingMethodsAsync(uow, tenantId, ct)
+            BookingMethods = await StudioSettingsStore.BookingMethodsAsync(uow, tenantId, ct),
+            ExecutionTeamOrderItems = await Execution.ExecutionOrder.ItemsAsync(uow, ct)
         });
     }
 }
@@ -34,7 +35,7 @@ public class GetEffectiveTaxPercentQueryHandler(IStudioUnitOfWork uow, ICurrentT
 /// <summary>Defaults the staff payment / appointment modals apply when they open.</summary>
 public record GetFormDefaultsQuery : IRequest<Result<FormDefaultsDto>>;
 
-public class GetFormDefaultsQueryHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService)
+public class GetFormDefaultsQueryHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService, ICurrentUserService currentUser)
     : IRequestHandler<GetFormDefaultsQuery, Result<FormDefaultsDto>>
 {
     public async Task<Result<FormDefaultsDto>> Handle(GetFormDefaultsQuery request, CancellationToken ct)
@@ -43,6 +44,7 @@ public class GetFormDefaultsQueryHandler(IStudioUnitOfWork uow, ICurrentTenantSe
         var raw = await StudioSettingsStore.LoadRawAsync(uow, tenantId, ct);
         var defaults = StudioSettingsStore.FormDefaults(raw);
         defaults.BookingMethods = await StudioSettingsStore.BookingMethodsAsync(uow, tenantId, ct);
+        defaults.ExecutionTeamV1 = await Execution.ExecutionCapabilities.BuildAsync(uow, raw, currentUser, ct);
         return Result<FormDefaultsDto>.Ok(defaults);
     }
 }

@@ -106,6 +106,8 @@ public class AttachScheduleToProjectCommandHandler(
         if (!saved.Success)
             return saved.Failed<AttachScheduleToProjectDto>();
 
+        await Features.Execution.ExecutionAssignments.ApplyReservationAsync(uow, schedule.TenantId,
+            project.ProjectTimes.Where(x => x.ScheduleId == schedule.Id).ToList(), ct);
         await projectNotifications.StageAsync(project, teamBefore, ct);
         saved = await uow.SaveChangesAsync(ct);
         return saved.Success ? done : saved.Failed<AttachScheduleToProjectDto>();

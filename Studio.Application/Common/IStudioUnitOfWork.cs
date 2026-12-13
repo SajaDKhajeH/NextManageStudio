@@ -92,6 +92,13 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<SurveyAnswer> SurveyAnswers { get; }
     public DbSet<SurveyFollowup> SurveyFollowups { get; }
     public DbSet<SurveySetting> SurveySettings { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionRole> ExecutionRoles { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionRoleEligibility> ExecutionRoleEligibilities { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionAssignment> ExecutionAssignments { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionActivity> ExecutionActivities { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionActivityPerformer> ExecutionActivityPerformers { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionActivityEvent> ExecutionActivityEvents { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionStatusMapping> ExecutionStatusMappings { get; }
     public DbSet<Tag> Tags { get; }
     public DbSet<FamilyTag> FamilyTags { get; }
     public DbSet<ProjectTag> ProjectTags { get; }

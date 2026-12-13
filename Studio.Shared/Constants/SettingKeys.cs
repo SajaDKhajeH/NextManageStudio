@@ -59,6 +59,11 @@ public static class SettingKeys
     /// <summary>"1": date, time, location, hall and duration of a project time linked to an appointment cannot be edited. Missing = off.</summary>
     public const string LockScheduleLinkedTimeFields = "LockScheduleLinkedTimeFields";
 
+    /// <summary>"1": execution responsibilities (reservation, reception, …) are on. Missing = off.</summary>
+    public const string ExecutionTeamEnabled = "ExecutionTeamEnabled";
+    /// <summary>Column order of the combined team: <c>l7,e101</c> (l = staff role id, e = execution role id).</summary>
+    public const string ExecutionTeamOrder = "ExecutionTeamOrder";
+
     public class JsonKeys
     {
         public class FastRegister

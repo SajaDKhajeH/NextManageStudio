@@ -43,6 +43,8 @@ public class DayScheduleItemDto
     public bool RequiredGetDeposit { get; set; }
     public long? BookingMethodId { get; set; }
     public int? MinimumPhotoCount { get; set; }
+    public long? ReservationPersonnelId { get; set; }
+    public string ReservationPersonnelTitle { get; set; }
 }
 
 public record GetDaySchedulesQuery(long HallId, string Date, bool IncludeCanceled = false) : IRequest<Result<DayScheduleDto>>;
@@ -82,6 +84,7 @@ public class GetDaySchedulesQueryHandler(IStudioUnitOfWork uow, IMediator mediat
                 x.SchedulerId,
                 x.BookingMethodId,
                 x.MinimumPhotoCount,
+                x.ReservationPersonnelId,
                 ScheduleDepositPaidPrice = x.Transactions
                     .Where(t => t.PayRegard == PayRegards.ScheduleDeposit)
                     .Sum(t => (decimal?)t.BesPrice) ?? 0
@@ -109,8 +112,14 @@ public class GetDaySchedulesQueryHandler(IStudioUnitOfWork uow, IMediator mediat
             ScheduleDepositPaidPrice = x.ScheduleDepositPaidPrice,
             RequiredGetDeposit = x.RequiredGetDeposit,
             BookingMethodId = x.BookingMethodId,
-            MinimumPhotoCount = x.MinimumPhotoCount
+            MinimumPhotoCount = x.MinimumPhotoCount,
+            ReservationPersonnelId = x.ReservationPersonnelId
         }).ToList();
+
+        var reservationNames = await Features.Execution.ExecutionPeople.NamesAsync(uow,
+            days.Where(x => x.ReservationPersonnelId != null).Select(x => x.ReservationPersonnelId.Value), ct);
+        days.ForEach(x => x.ReservationPersonnelTitle =
+            x.ReservationPersonnelId is { } id ? reservationNames.GetValueOrDefault(id) : null);
 
 
         var miladiDate = date.MiladiDate;

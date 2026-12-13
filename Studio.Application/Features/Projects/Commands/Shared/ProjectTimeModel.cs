@@ -22,6 +22,8 @@ public class ProjectTimeModel
     /// تیم اجرایی (ذینفعان با نقش ثابت)
     /// </summary>
     public List<ProjectBeneficiaryModel> Team { get; set; }
+    /// <summary>Execution responsibilities. On write: omitted = keep, empty = clear the unlocked ones.</summary>
+    public List<Features.Execution.ExecutionAssignmentDto> ExecutionAssignments { get; set; }
     public bool EquipmentsActive { get; set; }
     public List<ProjectEquipmentModel> Equipments { get; set; }
     public bool PhotosActive { get; set; }

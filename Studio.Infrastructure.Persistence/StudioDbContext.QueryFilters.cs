@@ -57,6 +57,15 @@ public partial class StudioDbContext
         modelBuilder.Entity<ProjectVideo>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<ProjectEquipment>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
 
+        // Execution responsibilities (no soft delete: roles are deactivated, activities are history).
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionRole>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionRoleEligibility>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionAssignment>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionActivity>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionActivityPerformer>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionActivityEvent>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionStatusMapping>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+
         modelBuilder.Entity<Holiday>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Setting>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
 

@@ -14,4 +14,8 @@ public enum Pages : short
     AlertCenter = 38,
     AlertSettings = 39,
     CustomerProfile = 40,
+    PersonnelPerformance = 41,
+    CommissionRules = 42,
+    CommissionCalculation = 43,
+    CommissionSettlements = 44,
 }

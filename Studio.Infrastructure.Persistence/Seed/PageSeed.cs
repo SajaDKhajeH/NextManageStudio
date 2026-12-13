@@ -167,7 +167,8 @@ internal static class PageSeed
             CustomerBalancesPage(),
             CustomerProfilePage(),
             .. AlertPages(),
-            .. SurveyPages()
+            .. SurveyPages(),
+            .. ExecutionPages()
         ];
     }
 
@@ -178,6 +179,22 @@ internal static class PageSeed
             Icon = "<span class='menu-icon'><i class='fas fa-exclamation-circle'></i></span>" },
         new Page { Id = (short)Pages.AlertSettings, Title = "مدیریت قوانین و تنظیمات هشدار", Name = "AlertSettings.aspx", Priority = 6, ShowOnMenu = false,
             Icon = "<span class='menu-icon'><i class='fas fa-bell'></i></span>" },
+    ];
+
+    /// <summary>
+    /// Execution team. The performance report is a grantable menu page; the commission pages stay off the menu until
+    /// commission itself is implemented.
+    /// </summary>
+    private static Page[] ExecutionPages() =>
+    [
+        new Page { Id = (short)Pages.PersonnelPerformance, Title = "گزارش عملکرد پرسنل", Name = "PersonnelPerformance.aspx", Priority = 11, ShowOnMenu = true,
+            Icon = "<span class='menu-icon'><i class='fas fa-user-check'></i></span>" },
+        new Page { Id = (short)Pages.CommissionRules, Title = "قوانین پورسانت", Name = "CommissionRules.aspx", Priority = 12, ShowOnMenu = false,
+            Icon = "<span class='menu-icon'><i class='fas fa-percent'></i></span>" },
+        new Page { Id = (short)Pages.CommissionCalculation, Title = "محاسبه پورسانت", Name = "CommissionCalculation.aspx", Priority = 13, ShowOnMenu = false,
+            Icon = "<span class='menu-icon'><i class='fas fa-calculator'></i></span>" },
+        new Page { Id = (short)Pages.CommissionSettlements, Title = "تسویه پورسانت", Name = "CommissionSettlements.aspx", Priority = 14, ShowOnMenu = false,
+            Icon = "<span class='menu-icon'><i class='fas fa-money-check'></i></span>" },
     ];
 
     /// <summary>Customer 360 profile. Not a menu item: it opens from a customer name. Admin always; a secretary needs this grant.</summary>

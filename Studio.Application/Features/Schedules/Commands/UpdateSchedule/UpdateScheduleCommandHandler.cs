@@ -1,5 +1,6 @@
 ﻿using Studio.Application.Features.Projects.Commands.Shared;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Execution;
 using Studio.Application.Features.Schedules.Notifications;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.ValueObjects;
@@ -38,6 +39,13 @@ internal sealed class UpdateScheduleCommandHandler(
             && !await ScheduleBookingMethod.IsSelectableAsync(uow, bookingMethodId, ct))
         {
             return Result<long>.Invalid(ScheduleBookingMethod.InvalidMessage);
+        }
+
+        // An unchanged performer is not re-checked (eligibility changes affect new choices only).
+        if (request.ReservationPersonnelId is { } reservationId && reservationId != schedule.ReservationPersonnelId
+            && !await ExecutionAssignments.IsSelectableReservationAsync(uow, reservationId, ct))
+        {
+            return Result<long>.Invalid(ExecutionAssignments.InvalidReservationMessage);
         }
 
         // Calculate LocationId from HallId (hall's parent item is the location).
@@ -123,6 +131,8 @@ internal sealed class UpdateScheduleCommandHandler(
             schedule.BookingMethodId = request.BookingMethodId;
         if (request.MinimumPhotoCountSpecified)
             schedule.MinimumPhotoCount = request.MinimumPhotoCount;
+        if (request.ReservationPersonnelSpecified)
+            schedule.ReservationPersonnelId = request.ReservationPersonnelId;
         schedule.Time = time;
         // Lock rule: moving the appointment to another project (or out of its project) would orphan its linked time.
         if (schedule.ProjectId != request.ProjectId && !schedule.IsCanceled
@@ -264,6 +274,9 @@ internal sealed class UpdateScheduleCommandHandler(
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
             return result.Failed<long>();
+
+        await ExecutionAssignments.RefreshReservationAsync(uow, currentTenantService.CurrentTenant.TenantId,
+            schedule.Id, schedule.ReservationPersonnelId, ct);
 
         var after = await appointmentNotifications.CaptureSchedulesAsync([schedule.Id], ct);
         await appointmentNotifications.StageAsync(before, after, operationId, ct);

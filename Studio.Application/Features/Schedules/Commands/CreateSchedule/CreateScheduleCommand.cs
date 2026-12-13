@@ -19,6 +19,17 @@ public class CreateScheduleCommand : IRequest<Result<long>>
     // tell "not sent" (keep the stored value) from an explicit null (clear it).
     private long? _bookingMethodId;
     private int? _minimumPhotoCount;
+    private long? _reservationPersonnelId;
+
+    /// <summary>Actual reservation performer; not the signed-in creator. Not sent = keep, null = unknown.</summary>
+    public long? ReservationPersonnelId
+    {
+        get => _reservationPersonnelId;
+        set { _reservationPersonnelId = value; ReservationPersonnelSpecified = true; }
+    }
+
+    [JsonIgnore]
+    public bool ReservationPersonnelSpecified { get; private set; }
 
     public long? BookingMethodId
     {

@@ -73,6 +73,13 @@ public partial class StudioUnitOfWork
     public DbSet<LoginAuditLog> LoginAuditLogs => _context.Set<LoginAuditLog>();
     public DbSet<StudioWorkDay> StudioWorkDays => _context.Set<StudioWorkDay>();
     public DbSet<Track> Tracks => _context.Set<Track>();
+    public DbSet<Domain.Entities.Execution.ExecutionRole> ExecutionRoles => _context.Set<Domain.Entities.Execution.ExecutionRole>();
+    public DbSet<Domain.Entities.Execution.ExecutionRoleEligibility> ExecutionRoleEligibilities => _context.Set<Domain.Entities.Execution.ExecutionRoleEligibility>();
+    public DbSet<Domain.Entities.Execution.ExecutionAssignment> ExecutionAssignments => _context.Set<Domain.Entities.Execution.ExecutionAssignment>();
+    public DbSet<Domain.Entities.Execution.ExecutionActivity> ExecutionActivities => _context.Set<Domain.Entities.Execution.ExecutionActivity>();
+    public DbSet<Domain.Entities.Execution.ExecutionActivityPerformer> ExecutionActivityPerformers => _context.Set<Domain.Entities.Execution.ExecutionActivityPerformer>();
+    public DbSet<Domain.Entities.Execution.ExecutionActivityEvent> ExecutionActivityEvents => _context.Set<Domain.Entities.Execution.ExecutionActivityEvent>();
+    public DbSet<Domain.Entities.Execution.ExecutionStatusMapping> ExecutionStatusMappings => _context.Set<Domain.Entities.Execution.ExecutionStatusMapping>();
     public DbSet<TrackDetail> TrackDetails => _context.Set<TrackDetail>();
     public DbSet<CustomerFileReaction> CustomerFileReactions => _context.Set<CustomerFileReaction>();
     public DbSet<Domain.Entities.Loyalty.LoyaltyAccount> LoyaltyAccounts => _context.Set<Domain.Entities.Loyalty.LoyaltyAccount>();

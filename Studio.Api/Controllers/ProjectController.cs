@@ -2,6 +2,7 @@
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Dtos;
+using Studio.Application.Features.Execution;
 using Studio.Application.Features.Projects.Commands.AttachScheduleToProject;
 using Studio.Application.Features.Projects.Commands.ChangeProjectStatus;
 using Studio.Application.Features.Projects.Commands.CheckListDone;
@@ -54,6 +55,9 @@ public class ProjectController : BaseController
         => await Mediator.Send(command, ct);
     [HttpPatch]
     public async Task<ActionResult<Result>> ChangeStatus(ChangeProjectStatusCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+    [HttpPost]
+    public async Task<ActionResult<Result<PrepareStatusTransitionDto>>> PrepareStatusTransition(PrepareStatusTransitionCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpPatch]
     public async Task<ActionResult<Result>> Failed(FailedProjectCommand command, CancellationToken ct)

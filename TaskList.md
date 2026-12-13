@@ -2421,3 +2421,17 @@ admin view and a photographer's own view (every tab, date picker, detail dialog,
 
 **Rollout:** deploy backend first (only schema-free release-note migration), then frontend. Rollback: revert both; the release-note
 draft row stays unpublished and can be archived from the admin panel.
+
+## [FEATURE] Execution team V2, phase 1 (2026-12-13, TEAM-ROLES-V2)
+
+- [x] **[TR-V2-01]** Dynamic execution roles per project time, personnel eligibility, status mapping, reservation performer on appointments,
+  performer confirmation on status change, performance report / correction / Excel export. Notes:
+  `../new-feature/Mahya_TeamRoles_V2_ClaudeCode_Notes.md`; assumptions awaiting review: `../new-feature/Mahya_TeamRoles_V2_Questions.md`.
+- [ ] **[TR-V2-02]** Phase 2: commission rules, calculation, approval, settlement (needs the financial policy). The endpoints answer closed
+  workspaces today.
+- [ ] **[TR-V2-03]** Alert center `personnel` category.
+- [ ] **[TR-V2-04]** Browser check (desktop, phone) and migration on a copy of real data before release.
+
+API changes are additive: `executionTeamV1` in `Setting/FormDefaults`, two fields in `StudioSettings`, `executionAssignments` per project
+time, `reservationPersonnelId` on schedules, optional `transitionToken`/`activityConfirmations` on `Project/ChangeStatus`. With the feature
+on, a status that requires confirmation refuses a change without them.

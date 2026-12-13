@@ -34,6 +34,7 @@ public static class ConfigureServices
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IClientInfoAccessor, ClientInfoAccessor>();
         services.AddScoped<IExportService, ExcelExportService>();
+        services.AddScoped<IExecutionPerformanceExporter, ExecutionPerformanceExporter>();
 
         services.AddScoped<IFileUploader, FtpUploader>();
 

@@ -25,6 +25,10 @@ public class ProjectRegistrationSettingsDto
     public VisibleTimeSectionsDto VisibleTimeSections { get; set; }
     /// <summary>Lock date/time/location/hall/duration of appointment-linked project times. Always sent on read; <c>null</c> on save = leave unchanged.</summary>
     public bool? LockScheduleLinkedTimeFields { get; set; }
+    /// <summary>Execution responsibilities on/off. Always sent on read; <c>null</c> on save = leave unchanged.</summary>
+    public bool? ExecutionTeamEnabled { get; set; }
+    /// <summary>Typed keys <c>legacy:{roleId}</c> / <c>execution:{id}</c>. Empty = default; <c>null</c> on save = leave unchanged.</summary>
+    public List<string> ExecutionTeamOrder { get; set; }
 }
 
 /// <summary>Display preference only: a hidden section keeps its data and its active switch.</summary>
@@ -94,6 +98,8 @@ public class StudioSettingsEnvelope
     public string Version { get; set; }
     /// <summary>Active booking methods, the choices of <see cref="AppointmentSettingsDto.DefaultBookingMethodId"/>.</summary>
     public List<ItemComboBoxDto> BookingMethods { get; set; }
+    /// <summary>Every column <see cref="ProjectRegistrationSettingsDto.ExecutionTeamOrder"/> can hold, inactive roles included.</summary>
+    public List<Execution.ExecutionOrderItem> ExecutionTeamOrderItems { get; set; }
 }
 
 /// <summary>What the staff modals (payment / appointment) need when they open — readable by every staff role.</summary>
@@ -112,4 +118,6 @@ public class FormDefaultsDto
     public VisibleTimeSectionsDto VisibleTimeSections { get; set; }
     /// <summary>Explicit boolean for the project form; the server enforces the lock independently of the client.</summary>
     public bool LockScheduleLinkedTimeFields { get; set; }
+    /// <summary>Execution responsibilities capability of the current user.</summary>
+    public Execution.ExecutionCapability ExecutionTeamV1 { get; set; }
 }

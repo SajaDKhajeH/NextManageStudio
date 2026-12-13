@@ -149,6 +149,9 @@ public class CreateProjectsForDaySchedulesHandler(
             if (!saved.Success)
                 return saved;
 
+            // Each time takes the reservation performer of its own appointment.
+            await Features.Execution.ExecutionAssignments.ApplyReservationAsync(uow, schedules[0].TenantId,
+                projects.SelectMany(x => x.ProjectTimes).ToList(), txCt);
             // Staff SMS queue rows need the generated ids; staged and saved in the same transaction.
             foreach (var project in projects)
                 await projectNotifications.StageAsync(project, before: null, txCt);
