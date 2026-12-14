@@ -4,6 +4,7 @@ using Studio.Api.Authorization;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.TenantFeatures;
 using Studio.Application.Features.Tenants.Commands.CreateTenant;
 using Studio.Application.Features.Tenants.Commands.SetTenantUserPassword;
 using Studio.Application.Features.Tenants.Commands.UpdateTenant;
@@ -57,6 +58,18 @@ public class TenantController(
     [HttpPost]
     [Authorize(Policy = StudioPolicies.PlatformAdmin)]
     public async Task<ActionResult<Result>> SetUserPassword(SetTenantUserPasswordCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+
+
+    [HttpGet]
+    [Authorize(Policy = StudioPolicies.PlatformAdmin)]
+    public async Task<ActionResult<Result<List<TenantFeatureDto>>>> GetFeatures([FromQuery] int tenantId, CancellationToken ct)
+        => await Mediator.Send(new GetTenantFeaturesQuery(tenantId), ct);
+
+
+    [HttpPost]
+    [Authorize(Policy = StudioPolicies.PlatformAdmin)]
+    public async Task<ActionResult<Result>> SetFeature(SetTenantFeatureCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 
 

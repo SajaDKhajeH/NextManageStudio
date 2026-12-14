@@ -107,6 +107,7 @@ public partial class StudioDbContext
         modelBuilder.Entity<Domain.Entities.Surveys.SurveyFollowup>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Domain.Entities.Surveys.SurveyRuleProjectType>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Domain.Entities.Surveys.SurveySetting>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Domain.Entities.TenantFeature>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Tag>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<FamilyTag>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<ProjectTag>().HasQueryFilter(x => x.TenantId == CurrentTenantId);

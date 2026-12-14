@@ -1,3 +1,5 @@
+using Studio.Api.Filter;
+using Studio.Shared.Constants;
 using Microsoft.AspNetCore.Mvc;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
@@ -6,6 +8,7 @@ using Studio.Application.Features.Surveys.Runtime;
 namespace Studio.Api.Controllers;
 
 [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
+[RequireTenantFeature(TenantFeatureKeys.Survey)]
 public class SurveyInvitationController : BaseController
 {
     public class ApproveBody

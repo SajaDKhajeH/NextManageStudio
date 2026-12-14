@@ -1,5 +1,7 @@
 using FluentValidation;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.TenantFeatures;
+using Studio.Shared.Constants;
 
 namespace Studio.Application.Features.Settings.StudioSettings;
 
@@ -108,6 +110,9 @@ public class SaveStudioSettingsCommandHandler(IStudioUnitOfWork uow, ICurrentTen
             }
             if (!await StudioSettingsStore.NewItemsAreValidAsync(uow, tenantId, current, request.Settings, tct))
                 return Result.Invalid("طریقه پرداخت، صندوق / بانک یا طریقه نوبت‌گیری انتخاب‌شده معتبر یا فعال نیست؛ صفحه را مجدداً بارگذاری کنید");
+            var features = await TenantFeatureStore.EnabledKeysAsync(uow, tct);
+            if (!KeepUnavailableSwitches(features, current, request.Settings))
+                return Result.Forbidden(TenantFeatureStore.UnavailableMessage);
             await StudioSettingsStore.ApplyAsync(uow, tenantId, request.Settings, tct);
             return await uow.SaveChangesAsync(tct);
         }, ct);
@@ -123,9 +128,33 @@ public class SaveStudioSettingsCommandHandler(IStudioUnitOfWork uow, ICurrentTen
             Settings = StudioSettingsStore.Map(raw),
             Version = StudioSettingsStore.Version(raw),
             BookingMethods = await StudioSettingsStore.BookingMethodsAsync(uow, tenantId, ct),
-            ExecutionTeamOrderItems = await Execution.ExecutionOrder.ItemsAsync(uow, ct)
+            ExecutionTeamOrderItems = await Execution.ExecutionOrder.ItemsAsync(uow, ct),
+            Features = await TenantFeatureStore.EnabledKeysAsync(uow, ct)
         });
         result.Message = "تنظیمات ذخیره شد";
         return result;
+    }
+
+    /// <summary>
+    /// The switch of a module the tenant does not have is left as stored (the page sends it back unchanged).
+    /// False when the save tries to switch such a module on.
+    /// </summary>
+    internal static bool KeepUnavailableSwitches(IReadOnlyCollection<string> features,
+        IReadOnlyDictionary<string, string> stored, StudioSettingsDto settings)
+    {
+        var current = StudioSettingsStore.Map(stored);
+        if (!features.Contains(TenantFeatureKeys.Survey))
+        {
+            if (settings.SurveyEnabled == true && current.SurveyEnabled != true)
+                return false;
+            settings.SurveyEnabled = null;
+        }
+        if (!features.Contains(TenantFeatureKeys.Loyalty))
+        {
+            if (settings.LoyaltyClubEnabled == true && current.LoyaltyClubEnabled != true)
+                return false;
+            settings.LoyaltyClubEnabled = null;
+        }
+        return true;
     }
 }

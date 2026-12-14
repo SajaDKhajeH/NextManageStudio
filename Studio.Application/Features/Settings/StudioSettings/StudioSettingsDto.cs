@@ -113,6 +113,8 @@ public class StudioSettingsEnvelope
     public List<ItemComboBoxDto> BookingMethods { get; set; }
     /// <summary>Every column <see cref="ProjectRegistrationSettingsDto.ExecutionTeamOrder"/> can hold, inactive roles included.</summary>
     public List<Execution.ExecutionOrderItem> ExecutionTeamOrderItems { get; set; }
+    /// <summary>Keys of the optional modules the platform made available to this tenant.</summary>
+    public List<string> Features { get; set; }
 }
 
 /// <summary>What the staff modals (payment / appointment) need when they open — readable by every staff role.</summary>
