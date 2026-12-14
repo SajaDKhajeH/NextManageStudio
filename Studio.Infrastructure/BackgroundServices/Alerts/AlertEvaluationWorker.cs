@@ -22,7 +22,7 @@ public sealed class AlertEvaluationSignal : IAlertEvaluationSignal
             _wake.Release();
     }
 
-    /// <summary>Waits for a hint; false when the timeout elapsed first (time for a full sweep).</summary>
+    /// <summary>Waits for a hint; false when the timeout elapsed first.</summary>
     public Task<bool> WaitAsync(TimeSpan timeout, CancellationToken ct) => _wake.WaitAsync(timeout, ct);
 
     public List<int> TakeDirty()
@@ -34,6 +34,26 @@ public sealed class AlertEvaluationSignal : IAlertEvaluationSignal
         while (_wake.CurrentCount > 0 && _wake.Wait(0)) { }
         return ids;
     }
+}
+
+/// <summary>
+/// When the next full sweep is due. Only a full sweep moves the deadline: hints of busy tenants must not postpone the sweep
+/// that the quiet ones depend on. The first call is due.
+/// </summary>
+internal sealed class FullSweepSchedule(TimeSpan interval)
+{
+    private DateTime _next = DateTime.MinValue;
+
+    public bool TakeIfDue(DateTime now)
+    {
+        if (now < _next)
+            return false;
+        _next = now + interval;
+        return true;
+    }
+
+    /// <summary>Time left until the next full sweep, never negative.</summary>
+    public TimeSpan Remaining(DateTime now) => _next > now ? _next - now : TimeSpan.Zero;
 }
 
 /// <summary>
@@ -60,13 +80,11 @@ public sealed class AlertEvaluationWorker(
         {
             await Task.Delay(FirstRun, stoppingToken);
             var interval = TimeSpan.FromMinutes(options.Value.IntervalMinutes);
-            var full = true;
+            var sweeps = new FullSweepSchedule(interval);
             while (!stoppingToken.IsCancellationRequested)
             {
-                await RunAsync(full, stoppingToken);
-                var hinted = await signal.WaitAsync(interval, stoppingToken);
-                full = !hinted;
-                if (hinted)
+                await RunAsync(sweeps.TakeIfDue(DateTime.UtcNow), stoppingToken);
+                if (await signal.WaitAsync(sweeps.Remaining(DateTime.UtcNow), stoppingToken))
                     await Task.Delay(Debounce, stoppingToken); // let a burst of saves settle
             }
         }

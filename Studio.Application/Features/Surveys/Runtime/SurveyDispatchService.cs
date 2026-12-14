@@ -25,7 +25,8 @@ public static class SurveyLinkBuilder
 /// <summary>
 /// Sends due invitations and their single reminder through the existing SMS provider port, expires old links and cancels
 /// invitations that can no longer be sent. A row is claimed (optimistic concurrency) before the provider call, so two
-/// workers can never both send; a provider answer that is not known (exception) is never retried blindly.
+/// workers can never both send; a provider answer that is not known (<see cref="ErrorType.OutcomeUnknown"/> or an
+/// exception) is never retried blindly.
 /// </summary>
 public sealed class SurveyDispatchService(
     IStudioUnitOfWork uow, ISmsSender sms, ISurveyTokenService tokens, IOptions<SurveyOptions> options, ILogger<SurveyDispatchService> logger)
@@ -56,7 +57,7 @@ public sealed class SurveyDispatchService(
         foreach (var inv in await uow.SurveyInvitations.Where(i => i.Status == SurveyInvitationStatus.Queued && i.NextAttemptAtUtc <= now).Take(BatchSize).ToListAsync(ct))
         {
             inv.Status = SurveyInvitationStatus.Failed;
-            inv.StatusReason = "نتیجه ارسال از سرویس پیامک نامشخص ماند؛ برای جلوگیری از ارسال تکراری دوباره ارسال نشد";
+            inv.StatusReason = "نتیجه ارسال از سرویس پیامک نامشخص ماند؛ برای جلوگیری از ارسال تکراری دوباره ارسال نشد. اگر پیامک رسیده باشد، لینک آن کار می‌کند";
             inv.NextAttemptAtUtc = null;
             failed++;
         }
@@ -158,6 +159,8 @@ public sealed class SurveyDispatchService(
         inv.NextAttemptAtUtc = now.AddMinutes(10);
         inv.TokenHash = token.Hash;
         inv.TokenProtected = token.Protected;
+        // Set with the token: if the provider's answer is lost, the link the customer may have received still works.
+        inv.ExpiresAtUtc = now.AddDays(inv.ExpiryDays);
         inv.RecipientMask = SurveyContacts.Mask(eligibility.Mobile);
         var claim = await uow.SaveChangesAsync(ct);
         if (!claim.Success)
@@ -183,6 +186,14 @@ public sealed class SurveyDispatchService(
             return Outcome.Deferred;
         }
 
+        if (result.ErrorType == Studio.Application.Common.ErrorType.OutcomeUnknown)
+        {
+            // Not resent: the customer may already have the SMS, and the link works until it expires
+            // (SurveyPublic.StatusOf). The sweep above marks the row Failed for staff.
+            logger.LogWarning("Survey SMS of invitation {InvitationId} (tenant {TenantId}) has an unknown outcome", inv.Id, tenantId);
+            return Outcome.Deferred;
+        }
+
         if (result.Success)
         {
             inv.Status = SurveyInvitationStatus.Sent;
@@ -200,6 +211,7 @@ public sealed class SurveyDispatchService(
         inv.LastError = Truncate(result.Message, 300);
         inv.TokenHash = null;
         inv.TokenProtected = null;
+        inv.ExpiresAtUtc = null;
         if (inv.AttemptCount >= MaxAttempts)
         {
             inv.Status = SurveyInvitationStatus.Failed;

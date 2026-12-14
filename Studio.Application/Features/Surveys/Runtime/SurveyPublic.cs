@@ -34,13 +34,19 @@ internal static class SurveyPublicToken
     public static bool LooksValid(string token)
         => !string.IsNullOrEmpty(token) && token.Length <= MaxLength && token.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
-    /// <summary>Lifecycle of an invitation as the customer sees it. Queued/unsent/failed rows look like an unknown token.</summary>
+    /// <summary>
+    /// Lifecycle of an invitation as the customer sees it. A queued or failed row found by its token with an expiry is one
+    /// whose SMS got no answer from the provider (a definite refusal drops both): the customer may hold the link, so it
+    /// works. Other unsent rows look like an unknown token.
+    /// </summary>
     public static string StatusOf(SurveyInvitation i, DateTime now) => i.Status switch
     {
         SurveyInvitationStatus.Answered => "answered",
         SurveyInvitationStatus.Cancelled => "cancelled",
         SurveyInvitationStatus.Expired => "expired",
         SurveyInvitationStatus.Sent => i.ExpiresAtUtc <= now ? "expired" : "sent",
+        SurveyInvitationStatus.Queued or SurveyInvitationStatus.Failed when i.ExpiresAtUtc != null
+            => i.ExpiresAtUtc <= now ? "expired" : "sent",
         _ => "invalid"
     };
 }
@@ -145,6 +151,8 @@ public class SubmitSurveyAnswerCommandHandler(IStudioUnitOfWork uow, ISurveyToke
             };
             uow.SurveyAnswers.Add(answer);
             inv.Status = SurveyInvitationStatus.Answered;
+            // An answer proves the SMS arrived, also when the provider never confirmed it: it was sent at the claim.
+            inv.SentAtUtc ??= inv.ExpiresAtUtc?.AddDays(-inv.ExpiryDays);
             inv.AnsweredAtUtc = now;
             inv.ReminderDueAtUtc = null;
 
