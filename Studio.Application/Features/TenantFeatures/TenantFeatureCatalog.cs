@@ -1,0 +1,19 @@
+using Studio.Shared.Constants;
+
+namespace Studio.Application.Features.TenantFeatures;
+
+public sealed record TenantFeatureDefinition(string Key, string Title, string Description);
+
+/// <summary>Every module the platform can switch per tenant; ManageTenants.aspx renders this list as it is.</summary>
+public static class TenantFeatureCatalog
+{
+    public static readonly IReadOnlyList<TenantFeatureDefinition> All =
+    [
+        new(TenantFeatureKeys.Survey, "نظرسنجی و رضایت مشتری",
+            "پرسشنامه‌ها، قوانین ارسال، پاسخ‌ها و گزارش‌ها. پس از فعال‌سازی، مدیر آتلیه باید نظرسنجی را در تنظیمات مجموعه روشن کند."),
+        new(TenantFeatureKeys.Loyalty, "باشگاه مشتریان",
+            "اعضا، معرف‌ها، کمپین‌ها و اعتبار مشتریان. اگر آتلیه قبلاً باشگاه را روشن کرده باشد همان وضعیت برمی‌گردد؛ در غیر این صورت مدیر آتلیه باید آن را در تنظیمات مجموعه روشن کند.")
+    ];
+
+    public static bool Contains(string key) => All.Any(x => x.Key == key);
+}

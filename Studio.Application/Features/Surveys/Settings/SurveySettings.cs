@@ -1,6 +1,7 @@
 using FluentValidation;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Surveys.Common;
+using Studio.Application.Features.TenantFeatures;
 using Studio.Domain.Entities.Surveys;
 using Studio.Domain.Enums;
 
@@ -105,6 +106,9 @@ public class SaveSurveySettingsCommandHandler(IStudioUnitOfWork uow, ICurrentTen
         {
             return Result.NotFound("نوع پیگیری انتخاب‌شده یافت نشد");
         }
+
+        if (request.Enabled && !await TenantFeatureStore.IsEnabledAsync(uow, Studio.Shared.Constants.TenantFeatureKeys.Survey, ct))
+            return Result.Forbidden(TenantFeatureStore.UnavailableMessage);
 
         var row = await SurveyEnabledStore.GetOrCreateRowAsync(uow, ct);
 

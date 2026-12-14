@@ -30,8 +30,11 @@ public static class SurveyEnabledStore
     }
 
     public static async Task SetEnabledAsync(IStudioUnitOfWork uow, bool enabled, CancellationToken ct)
+        => await SetEnabledAsync(uow, await GetOrCreateRowAsync(uow, ct), enabled, ct);
+
+    /// <summary>The same switch for a tracked settings row the caller already holds.</summary>
+    public static async Task SetEnabledAsync(IStudioUnitOfWork uow, SurveySetting row, bool enabled, CancellationToken ct)
     {
-        var row = await GetOrCreateRowAsync(uow, ct);
         if (row.Enabled == enabled)
             return;
         row.Enabled = enabled;

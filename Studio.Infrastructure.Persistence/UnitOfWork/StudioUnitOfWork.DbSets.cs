@@ -65,6 +65,7 @@ public partial class StudioUnitOfWork
     public DbSet<SurveyAnswer> SurveyAnswers => _context.Set<SurveyAnswer>();
     public DbSet<SurveyFollowup> SurveyFollowups => _context.Set<SurveyFollowup>();
     public DbSet<SurveySetting> SurveySettings => _context.Set<SurveySetting>();
+    public DbSet<Studio.Domain.Entities.TenantFeature> TenantFeatures => _context.Set<Studio.Domain.Entities.TenantFeature>();
     public DbSet<Tag> Tags => _context.Set<Tag>();
     public DbSet<FamilyTag> FamilyTags => _context.Set<FamilyTag>();
     public DbSet<ProjectTag> ProjectTags => _context.Set<ProjectTag>();

@@ -36,6 +36,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     /// <summary>Forgets every tracked, unsaved change (after a failed save in a batch worker).</summary>
     public void DiscardPendingChanges();
     public DbSet<Tenant> Tenants { get; }
+    public DbSet<TenantFeature> TenantFeatures { get; }
     public DbSet<User> Users { get; }
     public DbSet<Item> Items { get; }
     public DbSet<Category> Categories { get; }

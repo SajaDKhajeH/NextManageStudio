@@ -17,7 +17,8 @@ public class GetStudioSettingsQueryHandler(IStudioUnitOfWork uow, ICurrentTenant
             Settings = StudioSettingsStore.Map(raw),
             Version = StudioSettingsStore.Version(raw),
             BookingMethods = await StudioSettingsStore.BookingMethodsAsync(uow, tenantId, ct),
-            ExecutionTeamOrderItems = await Execution.ExecutionOrder.ItemsAsync(uow, ct)
+            ExecutionTeamOrderItems = await Execution.ExecutionOrder.ItemsAsync(uow, ct),
+            Features = await TenantFeatures.TenantFeatureStore.EnabledKeysAsync(uow, ct)
         });
     }
 }
