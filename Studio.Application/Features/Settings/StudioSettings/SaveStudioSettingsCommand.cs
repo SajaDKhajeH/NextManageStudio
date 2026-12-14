@@ -40,6 +40,11 @@ public class SaveStudioSettingsCommandValidator : AbstractValidator<SaveStudioSe
                 RuleFor(x => x.Settings.Financial.DebtPaymentDefaults)
                     .Must(IsValidProfile)
                     .WithMessage("پیش‌فرض پرداخت بدهی معتبر نیست");
+                RuleFor(x => x.Settings.Financial.DepositReminderDefaults)
+                    .Must(r => r == null
+                               || r.CancelHoursBefore >= 1 && r.ReminderHoursBefore <= DepositReminderDefaultsDto.MaxHours
+                               && r.ReminderHoursBefore > r.CancelHoursBefore)
+                    .WithMessage($"ساعت یادآوری و لغو باید بین ۱ تا {DepositReminderDefaultsDto.MaxHours} باشد و یادآوری پیش از لغو انجام شود");
             });
 
             When(x => x.Settings.Appointment != null, () =>

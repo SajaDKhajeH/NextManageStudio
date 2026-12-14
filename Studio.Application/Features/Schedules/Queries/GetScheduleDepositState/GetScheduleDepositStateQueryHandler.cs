@@ -1,11 +1,14 @@
-﻿using Studio.Application.Features.NotificationTemplates;
+﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Alerts;
+using Studio.Application.Features.NotificationTemplates;
+using Studio.Application.Features.Settings.StudioSettings;
 using Studio.Application.Features.Schedules.Notifications;
 using Studio.Domain.Enums;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Schedules.Queries.GetScheduleDepositState;
 
-public class GetScheduleDepositStateQueryHandler(IStudioUnitOfWork uow)
+public class GetScheduleDepositStateQueryHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService)
     : IRequestHandler<GetScheduleDepositStateQuery, Result<GetScheduleDepositStateDto>>
 {
     public async Task<Result<GetScheduleDepositStateDto>> Handle(GetScheduleDepositStateQuery request,
@@ -51,6 +54,19 @@ public class GetScheduleDepositStateQueryHandler(IStudioUnitOfWork uow)
             ReminderNotifText = reminderNotifText,
             CancelNotifText = cancelNotifText
         };
+
+        var appointment = await uow.Schedules.AsNoTracking()
+            .Where(x => x.Id == request.Id)
+            .Select(x => new { x.Date, x.Time })
+            .FirstOrDefaultAsync(ct);
+        if (appointment != null)
+        {
+            var defaults = await StudioSettingsStore.DepositReminderDefaultsAsync(uow, tenantService.CurrentTenant.TenantId, ct);
+            var studioNow = AlertTime.ToTehran(DateTime.UtcNow);
+            result.SetReminderSuggestion(defaults.ReminderEnabled,
+                DepositReminderSuggestion.Before(appointment.Date, appointment.Time, defaults.ReminderHoursBefore, studioNow),
+                DepositReminderSuggestion.Before(appointment.Date, appointment.Time, defaults.CancelHoursBefore, studioNow));
+        }
 
         if (transaction != null)
         {

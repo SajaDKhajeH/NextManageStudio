@@ -69,6 +69,9 @@ public static class StudioSettingsStore
         SettingKeys.DebtDefaultPaymentTab,
         SettingKeys.DebtDefaultPayTypeId,
         SettingKeys.DebtDefaultCashBankId,
+        SettingKeys.DepositReminderEnabled,
+        SettingKeys.DepositReminderHoursBefore,
+        SettingKeys.DepositCancelHoursBefore,
         SettingKeys.DefaultBookingMethodId,
         SettingKeys.ShowMinimumPhotoCount,
         SettingKeys.ProjectTeamRoleOrder,
@@ -132,7 +135,8 @@ public static class StudioSettingsStore
                 InvoiceTaxRatePercent = taxPercent is > 0 ? taxPercent.Value : (taxEnabled ? 0 : SuggestedTaxPercent),
                 DefaultPaymentTab = PaymentTab(raw),
                 DepositPaymentDefaults = Profile(raw, DepositKeys),
-                DebtPaymentDefaults = Profile(raw, DebtKeys)
+                DebtPaymentDefaults = Profile(raw, DebtKeys),
+                DepositReminderDefaults = DepositReminder(raw)
             },
             Appointment = new AppointmentSettingsDto
             {
@@ -226,6 +230,12 @@ public static class StudioSettingsStore
         var a = settings.Appointment;
         SetProfile(DepositKeys, f.DepositPaymentDefaults);
         SetProfile(DebtKeys, f.DebtPaymentDefaults);
+        if (f.DepositReminderDefaults is { } reminder)
+        {
+            Set(SettingKeys.DepositReminderEnabled, reminder.ReminderEnabled ? "1" : "0");
+            Set(SettingKeys.DepositReminderHoursBefore, reminder.ReminderHoursBefore.ToString(CultureInfo.InvariantCulture));
+            Set(SettingKeys.DepositCancelHoursBefore, reminder.CancelHoursBefore.ToString(CultureInfo.InvariantCulture));
+        }
         Set(SettingKeys.DefaultDepositAmount, f.DepositWhenNoDebtAmount?.ToString(CultureInfo.InvariantCulture));
         Set(SettingKeys.InvoiceTaxEnabled, f.InvoiceTaxEnabled ? "1" : "0");
         Set(SettingKeys.TaxPercent, ((byte)f.InvoiceTaxRatePercent).ToString(CultureInfo.InvariantCulture));
@@ -315,6 +325,30 @@ public static class StudioSettingsStore
             .OrderBy(x => x.Id)
             .Select(x => x.Value)
             .FirstOrDefaultAsync(ct) == "1";
+
+    /// <summary>The current tenant's deposit-link reminder defaults.</summary>
+    public static async Task<DepositReminderDefaultsDto> DepositReminderDefaultsAsync(IStudioUnitOfWork uow, int tenantId, CancellationToken ct)
+        => DepositReminder(await LoadRawAsync(uow, tenantId, ct));
+
+    /// <summary>Unset = switched off, 24 h / 12 h. Stored hours that make no sense fall back to those.</summary>
+    private static DepositReminderDefaultsDto DepositReminder(IReadOnlyDictionary<string, string> raw)
+    {
+        static int? Hours(string value)
+            => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var h)
+               && h is > 0 and <= DepositReminderDefaultsDto.MaxHours ? h : null;
+
+        var remind = Hours(Get(raw, SettingKeys.DepositReminderHoursBefore)) ?? Schedules.Notifications.ScheduleMessageCatalog.DefaultReminderHours;
+        var cancel = Hours(Get(raw, SettingKeys.DepositCancelHoursBefore)) ?? DepositReminderDefaultsDto.DefaultCancelHours;
+        if (cancel >= remind)
+            (remind, cancel) = (Schedules.Notifications.ScheduleMessageCatalog.DefaultReminderHours, DepositReminderDefaultsDto.DefaultCancelHours);
+
+        return new DepositReminderDefaultsDto
+        {
+            ReminderEnabled = Get(raw, SettingKeys.DepositReminderEnabled) == "1",
+            ReminderHoursBefore = remind,
+            CancelHoursBefore = cancel
+        };
+    }
 
     private static string Get(IReadOnlyDictionary<string, string> raw, string key)
         => raw.TryGetValue(key, out var value) ? value?.Trim() : null;

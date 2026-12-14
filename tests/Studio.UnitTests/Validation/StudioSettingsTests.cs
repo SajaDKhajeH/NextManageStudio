@@ -36,6 +36,38 @@ public class StudioSettingsTests
         Assert.Equal(["child", "mother", "father"], s.CustomerRegistration.SectionOrder);
     }
 
+    [Theory]
+    [InlineData(null, null, null, false, 24, 12)]
+    [InlineData("1", "48", "6", true, 48, 6)]
+    [InlineData("1", "abc", "0", true, 24, 12)]
+    [InlineData("0", "5", "10", false, 24, 12)] // cancel before the reminder makes no sense
+    public void Deposit_reminder_defaults_are_read_from_the_stored_rows(
+        string enabled, string remind, string cancel, bool expectedEnabled, int expectedRemind, int expectedCancel)
+    {
+        var raw = new Dictionary<string, string>();
+        if (enabled != null) raw[SettingKeys.DepositReminderEnabled] = enabled;
+        if (remind != null) raw[SettingKeys.DepositReminderHoursBefore] = remind;
+        if (cancel != null) raw[SettingKeys.DepositCancelHoursBefore] = cancel;
+
+        var d = StudioSettingsStore.Map(raw).Financial.DepositReminderDefaults;
+
+        Assert.Equal((expectedEnabled, expectedRemind, expectedCancel), (d.ReminderEnabled, d.ReminderHoursBefore, d.CancelHoursBefore));
+    }
+
+    [Theory]
+    [InlineData(24, 12, true)]
+    [InlineData(12, 12, false)]
+    [InlineData(6, 12, false)]
+    [InlineData(24, 0, false)]
+    [InlineData(721, 12, false)]
+    public void The_reminder_must_come_before_the_cancellation(int remind, int cancel, bool valid)
+    {
+        var s = Valid();
+        s.Financial.DepositReminderDefaults = new DepositReminderDefaultsDto { ReminderHoursBefore = remind, CancelHoursBefore = cancel };
+
+        Assert.Equal(valid, new SaveStudioSettingsCommandValidator().Validate(new SaveStudioSettingsCommand(s, "v")).IsValid);
+    }
+
     [Fact]
     public void Positive_legacy_tax_percent_means_tax_is_on_until_switched_off()
     {

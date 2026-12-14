@@ -54,6 +54,19 @@ public class FinancialSettingsDto
     public PaymentDefaultsDto DepositPaymentDefaults { get; set; }
     /// <summary>Payment modal opened for a debt / invoice. <c>null</c> on save = leave unchanged.</summary>
     public PaymentDefaultsDto DebtPaymentDefaults { get; set; }
+    /// <summary>Reminder / auto-cancel of deposit payment links. <c>null</c> on save = leave unchanged.</summary>
+    public DepositReminderDefaultsDto DepositReminderDefaults { get; set; }
+}
+
+/// <summary>What the payment modal suggests for a deposit link; staff can change it for each link.</summary>
+public class DepositReminderDefaultsDto
+{
+    public const int DefaultCancelHours = 12;
+    public const int MaxHours = 720;
+
+    public bool ReminderEnabled { get; set; }
+    public int ReminderHoursBefore { get; set; }
+    public int CancelHoursBefore { get; set; }
 }
 
 /// <summary>What one kind of payment modal preselects. The ids are <c>Item</c> ids; <c>null</c> = choose manually.</summary>
