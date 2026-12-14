@@ -18,13 +18,26 @@ public class SessionController : BaseController
     public ActionResult<object> Options(
         [FromServices] IOptionsMonitor<AuthSessionOptions> options,
         [FromServices] IOptionsMonitor<TwoFactorOptions> twoFactor,
-        [FromServices] IOptions<PasswordChangeOptions> passwords)
+        [FromServices] IOptions<PasswordChangeOptions> passwords,
+        [FromServices] IOptions<AccountUiOptions> accountUi)
         => Ok(new
         {
             enabled = options.CurrentValue.Enabled,
             passwordRecovery = passwords.Value.LifecycleEnabled, // recovery takes the new password
-            twoFactor = options.CurrentValue.Enabled && twoFactor.CurrentValue.Enabled
+            twoFactor = options.CurrentValue.Enabled && twoFactor.CurrentValue.Enabled,
+            accountUi = accountUi.Value.Enabled,
+            idleMinutes = options.CurrentValue.IdleMinutes // for the warning before an idle session ends
         });
+
+    [HttpGet]
+    [Authorize]
+    public async Task<ActionResult<Result<List<MyRoleDto>>>> Roles(CancellationToken ct)
+        => await Mediator.Send(new GetMyRolesQuery(), ct);
+
+    [HttpGet]
+    [Authorize]
+    public async Task<ActionResult<Result<List<MySignInDto>>>> RecentSignIns(CancellationToken ct)
+        => await Mediator.Send(new GetMyRecentSignInsQuery(), ct);
 
     [HttpPost]
     [AllowAnonymous]

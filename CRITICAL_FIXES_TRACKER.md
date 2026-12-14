@@ -273,3 +273,13 @@ person chooses a password; the flag only enforces it.
 - Publish the two release notes only after the flag is on. `Tenant/GetLegacyPasswords` has not run against SQL Server.
 - Verified: build 0 errors, 846 unit tests, 35 of 42 integration tests on a throw-away LocalDB (the other 7 need business data the
   empty database lacks), headless Edge with the flag on and off. Not verified: real SMS, real data.
+
+## Account UI (2026-12-15, AUTH 4)
+Behind `Authentication:AccountUi:Enabled` (default **false**; not added to `appsettings.json`). No schema change; release note
+migration `ReleaseNotes_20261215_AccountSecurity`.
+- **Contract changes (all additive).** `Session/Options` adds `accountUi` and `idleMinutes`. New staff-only endpoints
+  `GET Session/Roles` (the caller's active roles; needs sessions) and `GET Session/RecentSignIns` (the caller's own last 10
+  password sign-ins and refused attempts). Both answer `success:false` while the flag is off.
+- `Login`, `SelectRole` and `ChangePassword` are unchanged, so either deploy order works. Rollout: backend, frontend, flag.
+  Publish the release note only after the flag is on.
+- Verified: build 0 errors, 851 unit tests, headless Edge against a local API on a throw-away LocalDB, flag on and off.

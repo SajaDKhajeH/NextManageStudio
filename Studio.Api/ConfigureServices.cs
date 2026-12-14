@@ -72,6 +72,9 @@ public static class ConfigureServices
             .Validate(o => o.BlockAfter > o.CaptchaAfter,
                 "Authentication:LoginThrottle:BlockAfter must be greater than CaptchaAfter.")
             .ValidateOnStart();
+        services.AddOptions<Studio.Application.Features.Authentication.AccountUiOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.AccountUiOptions.SectionName)
+            .ValidateOnStart();
         return services;
     }
 
