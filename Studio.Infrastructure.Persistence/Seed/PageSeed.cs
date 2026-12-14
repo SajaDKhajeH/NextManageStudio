@@ -1,4 +1,4 @@
-﻿using Studio.Domain.Entities.Permissions;
+using Studio.Domain.Entities.Permissions;
 using Studio.Domain.Enums;
 
 namespace Studio.Infrastructure.Persistence.Seed;
@@ -164,9 +164,67 @@ internal static class PageSeed
     </span>
 </span>"}
             ,
-            .. SurveyPages()
+            CustomerBalancesPage(),
+            CustomerProfilePage(),
+            .. AlertPages(),
+            .. SurveyPages(),
+            .. ExecutionPages()
         ];
     }
+
+    /// <summary>Alert Center V2. Page 38 = view/act on alerts (menu key <c>alertcenter</c>); 39 = rules and settings, grantable to a secretary by the admin.</summary>
+    private static Page[] AlertPages() =>
+    [
+        new Page { Id = (short)Pages.AlertCenter, Title = "مرکز هشدارها", Name = "AlertCenter.aspx", Priority = 5, ShowOnMenu = true,
+            Icon = "<span class='menu-icon'><i class='fas fa-exclamation-circle'></i></span>" },
+        new Page { Id = (short)Pages.AlertSettings, Title = "مدیریت قوانین و تنظیمات هشدار", Name = "AlertSettings.aspx", Priority = 6, ShowOnMenu = false,
+            Icon = "<span class='menu-icon'><i class='fas fa-bell'></i></span>" },
+    ];
+
+    /// <summary>
+    /// Execution team. The performance report is a grantable menu page; the commission pages stay off the menu until
+    /// commission itself is implemented.
+    /// </summary>
+    private static Page[] ExecutionPages() =>
+    [
+        new Page { Id = (short)Pages.PersonnelPerformance, Title = "گزارش عملکرد پرسنل", Name = "PersonnelPerformance.aspx", Priority = 11, ShowOnMenu = true,
+            Icon = "<span class='menu-icon'><i class='fas fa-user-check'></i></span>" },
+        new Page { Id = (short)Pages.CommissionRules, Title = "قوانین پورسانت", Name = "CommissionRules.aspx", Priority = 12, ShowOnMenu = false,
+            Icon = "<span class='menu-icon'><i class='fas fa-percent'></i></span>" },
+        new Page { Id = (short)Pages.CommissionCalculation, Title = "محاسبه پورسانت", Name = "CommissionCalculation.aspx", Priority = 13, ShowOnMenu = false,
+            Icon = "<span class='menu-icon'><i class='fas fa-calculator'></i></span>" },
+        new Page { Id = (short)Pages.CommissionSettlements, Title = "تسویه پورسانت", Name = "CommissionSettlements.aspx", Priority = 14, ShowOnMenu = false,
+            Icon = "<span class='menu-icon'><i class='fas fa-money-check'></i></span>" },
+    ];
+
+    /// <summary>Customer 360 profile. Not a menu item: it opens from a customer name. Admin always; a secretary needs this grant.</summary>
+    private static Page CustomerProfilePage() => new()
+    {
+        Id = (short)Pages.CustomerProfile,
+        Title = "پرونده مشتری",
+        Name = "CustomerProfile.aspx",
+        Priority = 22,
+        ShowOnMenu = false,
+        Icon = "<span class='menu-icon'><i class='fas fa-id-card'></i></span>"
+    };
+
+    /// <summary>Customer debtors and creditors (Finance &amp; Accounting menu). Id 37 follows the Survey block 30–36.</summary>
+    private static Page CustomerBalancesPage() => new()
+    {
+        Id = 37,
+        Title = "بدهکاران و بستانکاران",
+        Name = "CustomerBalances.aspx",
+        Priority = 55,
+        ShowOnMenu = true,
+        Icon = @"<span class='menu-icon'>
+    <span class='svg-icon svg-icon-2'>
+        <!-- Icon: Customer balances -->
+        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>
+            <path d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15.5V19h-2v-1.52c-1.3-.25-2.4-1-2.9-2.1l1.8-.9c.3.7 1 1.2 1.9 1.2 1 0 1.7-.5 1.7-1.2 0-.8-.6-1.1-2-1.6-1.6-.6-3.2-1.2-3.2-3.1 0-1.4 1-2.5 2.7-2.9V5h2v1.4c1 .2 1.9.8 2.4 1.7l-1.7 1c-.3-.5-.8-.8-1.5-.8-.9 0-1.5.4-1.5 1 0 .7.6.9 1.9 1.4 1.8.7 3.3 1.3 3.3 3.3 0 1.5-1.1 2.6-2.9 3z' fill='black'/>
+        </svg>
+    </span>
+</span>"
+    };
 
     /// <summary>Customer-survey module pages (staff area). Ids 30–36 are reserved for Survey.</summary>
     private static Page[] SurveyPages() =>

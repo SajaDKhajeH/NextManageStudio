@@ -29,7 +29,7 @@ public class ReleaseNoteSynchronizer(IStudioUnitOfWork uow, IReleaseNoteSource s
     public async Task<Result<ReleaseNoteSyncSummary>> SyncAsync(CancellationToken ct)
     {
         if (!options.Value.IsReplica)
-            return Result<ReleaseNoteSyncSummary>.Invalid("این محیط تازه‌ها را از جای دیگری دریافت نمی‌کند");
+            return Result<ReleaseNoteSyncSummary>.Invalid("این محیط به‌روزرسانی‌ها را از جای دیگری دریافت نمی‌کند");
 
         var fetched = await source.FetchAsync(ct);
         if (!fetched.Success)

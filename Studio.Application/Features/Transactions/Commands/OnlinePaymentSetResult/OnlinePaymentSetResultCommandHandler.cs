@@ -2,6 +2,8 @@
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Transactions.Events;
 using Studio.Application.Features.Schedules.Notifications;
+using Studio.Application.Features.Finance;
+using Studio.Application.Features.Finance.Ledger;
 using Studio.Domain.Entities;
 using Studio.Domain.Events;
 using Studio.Shared.Constants;
@@ -194,6 +196,20 @@ IScheduleNotifications appointmentNotifications
         };
         uow.Transactions.Add(pay);
 
+        // Finance V3: split the confirmed amount with the «بابت» stored on the link (or the server default). Never
+        // refused — the gateway already holds the money; an unresolved excess becomes free credit.
+        // A busy customer lock must not roll back the gateway verification: the payment is then credited unallocated
+        // (project prepayment / free credit, usable later with Finance/ApplyCredit).
+        try
+        {
+            var session = await FinanceSession.OpenAsync(uow, tenantId, onlinePayment.FamilyId, ct, actorId: onlinePayment.CreatedById);
+            session.AllocateReceipt(pay, ReadAllocation(onlinePayment.ShortUrl), strict: false);
+        }
+        catch (TimeoutException)
+        {
+            logger.LogWarning("Online payment {OnlinePaymentId}: finance lock busy, credited without allocation", onlinePayment.Id);
+        }
+
         var family = await uow.Families
             .Where(x => x.Id == onlinePayment.FamilyId)
             .Select(x => new
@@ -247,7 +263,24 @@ IScheduleNotifications appointmentNotifications
         // the verify outcome. The next callback / APP-300 repair script credits the payment.
         pay.ClearDomainEvents();
         uow.Transactions.Entry(pay).State = EntityState.Detached;
+        foreach (var allocation in uow.PaymentAllocations.Local.Where(a => ReferenceEquals(a.Payment, pay)).ToList())
+            uow.PaymentAllocations.Entry(allocation).State = EntityState.Detached;
         return null;
+    }
+
+    /// <summary>The allocation saved with a payment link (<c>Notification/Create</c>); null for panel payments / old links.</summary>
+    private static PaymentAllocationRequest ReadAllocation(Domain.Entities.ShortUrl shortUrl)
+    {
+        if (string.IsNullOrWhiteSpace(shortUrl?.JsonData))
+            return null;
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<Dtos.ShortUrl.ShortUrlPaymentInfo>(shortUrl.JsonData)?.Allocation;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
     }
 
     private OnlinePaymentSetResultDto SetData(OnlinePayment onlinePayment, string message, bool success = true)

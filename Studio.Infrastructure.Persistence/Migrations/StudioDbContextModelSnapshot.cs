@@ -39,6 +39,483 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("NotificationTemplateUser", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Alerts.Alert", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("AcceptedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("AcceptedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("AcceptedByName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<byte>("Category")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("Condition")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("CustomerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(600)
+                        .HasColumnType("nvarchar(600)");
+
+                    b.Property<long>("EntityId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("Escalated")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("EscalatedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("FamilyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("LastReminderAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("OccurrenceKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("OwnerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<long?>("OwnerUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("Priority")
+                        .HasColumnType("tinyint");
+
+                    b.Property<DateTime?>("ResolvedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("RuleFingerprint")
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<long>("RuleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("SourceId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("SourceKind")
+                        .HasColumnType("tinyint");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "RuleId", "Status")
+                        .HasDatabaseName("IX_Alert_Tenant_Rule");
+
+                    b.HasIndex("TenantId", "Status", "CreatedAtUtc")
+                        .HasDatabaseName("IX_Alert_Tenant_Created");
+
+                    b.HasIndex("TenantId", "Status", "Category", "Priority")
+                        .HasDatabaseName("IX_Alert_Tenant_State");
+
+                    b.HasIndex("TenantId", "Condition", "SourceKind", "SourceId", "OccurrenceKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Alert_ActiveSource")
+                        .HasFilter("[Status] = 1");
+
+                    b.ToTable("Alert", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Alerts.AlertEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("ActorUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("AlertId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("RuleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<byte>("Type")
+                        .HasColumnType("tinyint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "AlertId", "AtUtc")
+                        .HasDatabaseName("IX_AlertEvent_Tenant_Alert");
+
+                    b.ToTable("AlertEvent", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Alerts.AlertOutbox", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("AlertId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DueAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<byte>("Kind")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("NextAttemptAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime?>("SentAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status", "NextAttemptAtUtc")
+                        .HasDatabaseName("IX_AlertOutbox_Pending");
+
+                    b.HasIndex("TenantId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AlertOutbox_Key");
+
+                    b.HasIndex("TenantId", "UserId", "SentAtUtc")
+                        .HasDatabaseName("IX_AlertOutbox_User_Sent");
+
+                    b.ToTable("AlertOutbox", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Alerts.AlertRule", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<byte>("Category")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("Condition")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("CriticalHours")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("EscalateHours")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("MinDebtAmount")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("Priority")
+                        .HasColumnType("tinyint");
+
+                    b.Property<byte>("Recipients")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("ReminderHours")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<bool>("Sms")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ThresholdHours")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("UpdatedById")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Condition", "Enabled")
+                        .HasDatabaseName("IX_AlertRule_Tenant_Condition");
+
+                    b.ToTable("AlertRule", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Alerts.AlertRuleScope", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<byte>("Kind")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long>("RuleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("ValueId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RuleId", "Kind", "ValueId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AlertRuleScope_Rule_Kind_Value");
+
+                    b.HasIndex("TenantId", "Kind", "ValueId")
+                        .HasDatabaseName("IX_AlertRuleScope_Tenant_Kind_Value");
+
+                    b.ToTable("AlertRuleScope", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Alerts.AlertSettings", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("AlbumEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("DailySmsCap")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("DigestEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<TimeOnly>("DigestTime")
+                        .HasColumnType("time(0)");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("FinanceEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastDigestLocalDate")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("PhotoEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ProjectEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<TimeOnly>("QuietEnd")
+                        .HasColumnType("time(0)");
+
+                    b.Property<TimeOnly>("QuietStart")
+                        .HasColumnType("time(0)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<bool>("ScheduleEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("TrackEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("UpdatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("VideoEnabled")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AlertSettings_Tenant");
+
+                    b.ToTable("AlertSettings", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Alerts.AlertUserState", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AlertId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ReadAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime?>("SnoozeUntilUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AlertId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AlertUserState_Alert_User");
+
+                    b.HasIndex("TenantId", "UserId")
+                        .HasDatabaseName("IX_AlertUserState_Tenant_User");
+
+                    b.ToTable("AlertUserState", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Alerts.ProductionTransition", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("ChangedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("EnteredAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<long?>("FromId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("Kind")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("ToId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("TenantId", "ProjectId", "Kind", "EnteredAtUtc")
+                        .HasDatabaseName("IX_ProductionTransition_Project");
+
+                    b.ToTable("ProductionTransition", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.AuthKey", b =>
                 {
                     b.Property<long>("Id")
@@ -601,6 +1078,418 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("Cost", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.CustomerBalanceOperation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<long?>("DeletedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte>("Kind")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long?>("ModifiedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("PayloadHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("PayloadJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ResultJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("TenantId", "Kind", "Key")
+                        .IsUnique();
+
+                    b.ToTable("CustomerBalanceOperation", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Execution.ExecutionActivity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ActorUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CompletedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("CompletedDate")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("char(10)")
+                        .IsFixedLength();
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<long>("ExecutionRoleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ProjectStatusId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ProjectTimeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("ExecutionRoleId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("ProjectTimeId");
+
+                    b.HasIndex("TenantId", "CompletedDate");
+
+                    b.HasIndex("TenantId", "ProjectTimeId", "ExecutionRoleId")
+                        .IsUnique();
+
+                    b.ToTable("ExecutionActivity", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Execution.ExecutionActivityEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ActorUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<long>("ExecutionActivityId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("ExecutionActivityId");
+
+                    b.ToTable("ExecutionActivityEvent", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Execution.ExecutionActivityPerformer", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<long>("ExecutionActivityId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("ExecutionActivityId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("ExecutionActivityPerformer", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Execution.ExecutionAssignment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<long>("ExecutionRoleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ProjectTimeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("SourceScheduleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("ExecutionRoleId");
+
+                    b.HasIndex("ProjectTimeId");
+
+                    b.HasIndex("SourceScheduleId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("TenantId", "ProjectTimeId", "ExecutionRoleId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("ExecutionAssignment", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Execution.ExecutionRole", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("CommissionEligible")
+                        .HasColumnType("bit");
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProjectTypeIds")
+                        .HasMaxLength(1000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<bool>("Required")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("SystemKey")
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Visible")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("TenantId", "Title")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ExecutionRole_TenantId_Title");
+
+                    b.ToTable("ExecutionRole", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Execution.ExecutionRoleEligibility", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<long>("ExecutionRoleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("ExecutionRoleId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("TenantId", "ExecutionRoleId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("ExecutionRoleEligibility", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Execution.ExecutionStatusMapping", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<long>("ExecutionRoleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ProjectStatusId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ProjectTypeIds")
+                        .HasMaxLength(1000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<bool>("Required")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("ExecutionRoleId");
+
+                    b.HasIndex("ProjectStatusId");
+
+                    b.HasIndex("TenantId", "ProjectStatusId", "ExecutionRoleId")
+                        .IsUnique();
+
+                    b.ToTable("ExecutionStatusMapping", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Family", b =>
                 {
                     b.Property<long>("Id")
@@ -764,6 +1653,60 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedById");
 
                     b.ToTable("File", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.FinancialAuditLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<byte>("Action")
+                        .HasColumnType("tinyint");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<string>("DetailsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("FamilyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("InvoiceId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ProjectId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("TransactionId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("TenantId", "FamilyId")
+                        .HasDatabaseName("IX_FinancialAuditLog_Tenant_Family");
+
+                    b.ToTable("FinancialAuditLog", "base");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Holiday", b =>
@@ -2014,6 +2957,88 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("OnlinePayment", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.PaymentAllocation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<long?>("DeletedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("InvoiceId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("Kind")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long?>("ModifiedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long>("PaymentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("RefundTransactionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.HasIndex("PaymentId");
+
+                    b.HasIndex("RefundTransactionId")
+                        .HasDatabaseName("IX_PaymentAllocation_RefundTransactionId")
+                        .HasFilter("[RefundTransactionId] IS NOT NULL");
+
+                    b.HasIndex("TenantId", "InvoiceId")
+                        .HasDatabaseName("IX_PaymentAllocation_Tenant_Invoice")
+                        .HasFilter("[InvoiceId] IS NOT NULL");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("TenantId", "InvoiceId"), new[] { "Deleted", "Amount", "PaymentId" });
+
+                    b.HasIndex("TenantId", "PaymentId")
+                        .HasDatabaseName("IX_PaymentAllocation_Tenant_Payment");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("TenantId", "PaymentId"), new[] { "Deleted", "Amount", "InvoiceId", "RefundTransactionId" });
+
+                    b.ToTable("PaymentAllocation", "base", t =>
+                        {
+                            t.HasCheckConstraint("CK_PaymentAllocation_Amount", "[Amount] > 0");
+
+                            t.HasCheckConstraint("CK_PaymentAllocation_Target", "([InvoiceId] IS NOT NULL AND [RefundTransactionId] IS NULL) OR ([InvoiceId] IS NULL AND [RefundTransactionId] IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Permissions.DataPermission", b =>
                 {
                     b.Property<long>("Id")
@@ -2274,6 +3299,42 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Id = (short)37,
+                            Icon = "<span class='menu-icon'>\r\n    <span class='svg-icon svg-icon-2'>\r\n        <!-- Icon: Customer balances -->\r\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\r\n            <path d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15.5V19h-2v-1.52c-1.3-.25-2.4-1-2.9-2.1l1.8-.9c.3.7 1 1.2 1.9 1.2 1 0 1.7-.5 1.7-1.2 0-.8-.6-1.1-2-1.6-1.6-.6-3.2-1.2-3.2-3.1 0-1.4 1-2.5 2.7-2.9V5h2v1.4c1 .2 1.9.8 2.4 1.7l-1.7 1c-.3-.5-.8-.8-1.5-.8-.9 0-1.5.4-1.5 1 0 .7.6.9 1.9 1.4 1.8.7 3.3 1.3 3.3 3.3 0 1.5-1.1 2.6-2.9 3z' fill='black'/>\r\n        </svg>\r\n    </span>\r\n</span>",
+                            Name = "CustomerBalances.aspx",
+                            Priority = 55,
+                            ShowOnMenu = true,
+                            Title = "بدهکاران و بستانکاران"
+                        },
+                        new
+                        {
+                            Id = (short)40,
+                            Icon = "<span class='menu-icon'><i class='fas fa-id-card'></i></span>",
+                            Name = "CustomerProfile.aspx",
+                            Priority = 22,
+                            ShowOnMenu = false,
+                            Title = "پرونده مشتری"
+                        },
+                        new
+                        {
+                            Id = (short)38,
+                            Icon = "<span class='menu-icon'><i class='fas fa-exclamation-circle'></i></span>",
+                            Name = "AlertCenter.aspx",
+                            Priority = 5,
+                            ShowOnMenu = true,
+                            Title = "مرکز هشدارها"
+                        },
+                        new
+                        {
+                            Id = (short)39,
+                            Icon = "<span class='menu-icon'><i class='fas fa-bell'></i></span>",
+                            Name = "AlertSettings.aspx",
+                            Priority = 6,
+                            ShowOnMenu = false,
+                            Title = "مدیریت قوانین و تنظیمات هشدار"
+                        },
+                        new
+                        {
                             Id = (short)30,
                             Icon = "<span class='menu-icon'>\r\n    <span class='svg-icon svg-icon-2'>\r\n        <!-- Icon: Survey -->\r\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\r\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\r\n        </svg>\r\n    </span>\r\n</span>",
                             Name = "SurveyDashboard.aspx",
@@ -2334,6 +3395,42 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Priority = 126,
                             ShowOnMenu = true,
                             Title = "راهنمای نظرسنجی"
+                        },
+                        new
+                        {
+                            Id = (short)41,
+                            Icon = "<span class='menu-icon'><i class='fas fa-user-check'></i></span>",
+                            Name = "PersonnelPerformance.aspx",
+                            Priority = 11,
+                            ShowOnMenu = true,
+                            Title = "گزارش عملکرد پرسنل"
+                        },
+                        new
+                        {
+                            Id = (short)42,
+                            Icon = "<span class='menu-icon'><i class='fas fa-percent'></i></span>",
+                            Name = "CommissionRules.aspx",
+                            Priority = 12,
+                            ShowOnMenu = false,
+                            Title = "قوانین پورسانت"
+                        },
+                        new
+                        {
+                            Id = (short)43,
+                            Icon = "<span class='menu-icon'><i class='fas fa-calculator'></i></span>",
+                            Name = "CommissionCalculation.aspx",
+                            Priority = 13,
+                            ShowOnMenu = false,
+                            Title = "محاسبه پورسانت"
+                        },
+                        new
+                        {
+                            Id = (short)44,
+                            Icon = "<span class='menu-icon'><i class='fas fa-money-check'></i></span>",
+                            Name = "CommissionSettlements.aspx",
+                            Priority = 14,
+                            ShowOnMenu = false,
+                            Title = "تسویه پورسانت"
                         });
                 });
 
@@ -2438,6 +3535,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
+
+                    b.Property<bool>("SurveyOptOut")
+                        .HasColumnType("bit");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
@@ -3873,6 +4973,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("RequiredGetDeposit")
                         .HasColumnType("bit");
 
+                    b.Property<long?>("ReservationPersonnelId")
+                        .HasColumnType("bigint");
+
                     b.Property<long?>("SchedulerId")
                         .HasColumnType("bigint");
 
@@ -3903,6 +5006,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("PhotoTopicId");
 
                     b.HasIndex("ProjectId");
+
+                    b.HasIndex("ReservationPersonnelId");
 
                     b.HasIndex("SchedulerId");
 
@@ -4113,6 +5218,258 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("ShortUrl", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyAnswer", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("AnsweredAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long>("InvitationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsLowAtSubmission")
+                        .HasColumnType("bit");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ResponsesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("Score")
+                        .HasColumnType("decimal(4,2)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvitationId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SurveyAnswer_Invitation");
+
+                    b.HasIndex("TenantId", "AnsweredAtUtc");
+
+                    b.ToTable("SurveyAnswer", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyFollowup", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AnswerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("AssigneeUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime>("DueAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<long?>("LastTrackId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("NextAttemptAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("TrackingCaseId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnswerId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SurveyFollowup_Answer");
+
+                    b.HasIndex("TenantId", "Status");
+
+                    b.ToTable("SurveyFollowup", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyInvitation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("AnsweredAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("ApprovedByUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte?>("ApprovedReceiver")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CancelledAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<bool>("ConsentRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime>("DueAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime>("EnteredAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("EventTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("ExpiresAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int>("ExpiryDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<byte>("Mode")
+                        .HasColumnType("tinyint");
+
+                    b.Property<DateTime?>("NextAttemptAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ProjectStatusId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ProviderMessageId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte>("Receiver")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("RecipientMask")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("ReminderAttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReminderDueAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<bool>("ReminderEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ReminderHours")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReminderSentAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<long?>("RuleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("SentAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<long>("TemplateId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("TemplateVersionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TokenHash")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("TokenProtected")
+                        .HasMaxLength(600)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(600)");
+
+                    b.Property<long?>("TransitionId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SurveyInvitation_TokenHash")
+                        .HasFilter("[TokenHash] IS NOT NULL");
+
+                    b.HasIndex("Status", "NextAttemptAtUtc")
+                        .HasDatabaseName("IX_SurveyInvitation_Pending");
+
+                    b.HasIndex("TenantId", "ProjectId", "ProjectStatusId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SurveyInvitation_ProjectStatus");
+
+                    b.HasIndex("TenantId", "Status", "DueAtUtc")
+                        .HasDatabaseName("IX_SurveyInvitation_Tenant_Status");
+
+                    b.ToTable("SurveyInvitation", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyRule", b =>
                 {
                     b.Property<long>("Id")
@@ -4163,8 +5520,16 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<long?>("ProjectStatusId")
+                        .HasColumnType("bigint");
+
                     b.Property<byte>("Receiver")
                         .HasColumnType("tinyint");
+
+                    b.Property<bool>("Reminder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
 
                     b.Property<long>("TemplateId")
                         .HasColumnType("bigint");
@@ -4180,7 +5545,46 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "Event");
 
+                    b.HasIndex("TenantId", "ProjectStatusId");
+
                     b.ToTable("SurveyRule", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyRuleProjectType", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<long>("ProjectTypeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("RuleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("RuleId", "ProjectTypeId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "ProjectTypeId");
+
+                    b.ToTable("SurveyRuleProjectType", "base");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveySetting", b =>
@@ -4222,6 +5626,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Enabled")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime?>("EnabledAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("ExpiryDays")
                         .HasColumnType("int");
 
@@ -4230,6 +5637,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("FollowupWithinHours")
                         .HasColumnType("int");
+
+                    b.Property<long>("LastTransitionId")
+                        .HasColumnType("bigint");
 
                     b.Property<int>("LowThreshold")
                         .HasColumnType("int");
@@ -4258,6 +5668,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
+
+                    b.Property<long?>("TrackingTypeId")
+                        .HasColumnType("bigint");
 
                     b.HasKey("Id");
 
@@ -4313,6 +5726,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<long?>("ProjectStatusId")
+                        .HasColumnType("bigint");
 
                     b.Property<long?>("PublishedVersionId")
                         .HasColumnType("bigint");
@@ -4374,6 +5790,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("Number")
                         .HasColumnType("int");
+
+                    b.Property<long?>("ProjectStatusId")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("QuestionsJson")
                         .IsRequired()
@@ -4902,6 +6321,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long?>("InvoiceId")
                         .HasColumnType("bigint");
 
+                    b.Property<bool>("IsVoided")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<DateTime>("MiladiDate")
                         .HasColumnType("datetime2(0)");
 
@@ -4926,6 +6350,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long?>("ProjectId")
                         .HasColumnType("bigint");
 
+                    b.Property<bool>("RemainderToCredit")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<long?>("ScheduleId")
                         .HasColumnType("bigint");
 
@@ -4935,6 +6364,19 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<string>("TrackingCode")
                         .HasMaxLength(59)
                         .HasColumnType("nvarchar(59)");
+
+                    b.Property<long?>("VoidOfTransactionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<long?>("VoidedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("VoidedTime")
+                        .HasColumnType("datetime2(0)");
 
                     b.HasKey("Id");
 
@@ -4956,6 +6398,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProjectId");
 
                     b.HasIndex("ScheduleId");
+
+                    b.HasIndex("VoidOfTransactionId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Transaction_VoidOfTransactionId")
+                        .HasFilter("[VoidOfTransactionId] IS NOT NULL");
 
                     b.HasIndex("TenantId", "FamilyId");
 
@@ -5115,6 +6562,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Gender = (byte)2,
                             LastName = "اصلی",
                             Mobile = "",
+                            SurveyOptOut = false,
                             TenantId = 1,
                             Active = false,
                             Address = "",
@@ -5138,6 +6586,28 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UsersId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Alerts.AlertRuleScope", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Alerts.AlertRule", "Rule")
+                        .WithMany("Scopes")
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Rule");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Alerts.ProductionTransition", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Project");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Cheques.Cheque", b =>
@@ -5303,6 +6773,179 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("PayType");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.CustomerBalanceOperation", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Execution.ExecutionActivity", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Execution.ExecutionRole", null)
+                        .WithMany()
+                        .HasForeignKey("ExecutionRoleId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Projects.ProjectTime", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectTimeId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Execution.ExecutionActivityEvent", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Execution.ExecutionActivity", null)
+                        .WithMany("Events")
+                        .HasForeignKey("ExecutionActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Execution.ExecutionActivityPerformer", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Execution.ExecutionActivity", null)
+                        .WithMany("Performers")
+                        .HasForeignKey("ExecutionActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Execution.ExecutionAssignment", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Execution.ExecutionRole", null)
+                        .WithMany()
+                        .HasForeignKey("ExecutionRoleId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Projects.ProjectTime", "ProjectTime")
+                        .WithMany()
+                        .HasForeignKey("ProjectTimeId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Schedule", null)
+                        .WithMany()
+                        .HasForeignKey("SourceScheduleId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Studio.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("ProjectTime");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Execution.ExecutionRole", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Execution.ExecutionRoleEligibility", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Execution.ExecutionRole", null)
+                        .WithMany()
+                        .HasForeignKey("ExecutionRoleId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Execution.ExecutionStatusMapping", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Execution.ExecutionRole", null)
+                        .WithMany()
+                        .HasForeignKey("ExecutionRoleId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Projects.ProjectStatus", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectStatusId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Family", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
@@ -5327,6 +6970,17 @@ namespace Studio.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.File", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.FinancialAuditLog", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
                         .WithMany()
@@ -5676,6 +7330,39 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Project");
 
                     b.Navigation("ShortUrl");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.PaymentAllocation", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Invoices.Invoice", "Invoice")
+                        .WithMany()
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Studio.Domain.Entities.Transaction", "Payment")
+                        .WithMany("Allocations")
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Transaction", "RefundTransaction")
+                        .WithMany()
+                        .HasForeignKey("RefundTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Invoice");
+
+                    b.Navigation("Payment");
+
+                    b.Navigation("RefundTransaction");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Permissions.DataPermission", b =>
@@ -6274,6 +7961,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .WithMany("Schedules")
                         .HasForeignKey("ProjectId");
 
+                    b.HasOne("Studio.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ReservationPersonnelId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_Schedule_User_ReservationPersonnelId");
+
                     b.HasOne("Studio.Domain.Entities.User", "Scheduler")
                         .WithMany()
                         .HasForeignKey("SchedulerId");
@@ -6362,6 +8055,17 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("CreatedBy");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyFollowup", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Surveys.SurveyAnswer", "Answer")
+                        .WithMany()
+                        .HasForeignKey("AnswerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Answer");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyRule", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
@@ -6379,6 +8083,25 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("CreatedBy");
 
                     b.Navigation("Template");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyRuleProjectType", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Surveys.SurveyRule", "Rule")
+                        .WithMany("ProjectTypes")
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Rule");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveySetting", b =>
@@ -6625,6 +8348,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .WithMany("Transactions")
                         .HasForeignKey("ScheduleId");
 
+                    b.HasOne("Studio.Domain.Entities.Transaction", "VoidOf")
+                        .WithMany()
+                        .HasForeignKey("VoidOfTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Transaction_Transaction_VoidOfTransactionId");
+
                     b.Navigation("CashBank");
 
                     b.Navigation("CreatedBy");
@@ -6638,6 +8367,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Project");
 
                     b.Navigation("Schedule");
+
+                    b.Navigation("VoidOf");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.UserRole", b =>
@@ -6667,6 +8398,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Alerts.AlertRule", b =>
+                {
+                    b.Navigation("Scopes");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Category", b =>
                 {
                     b.Navigation("Items");
@@ -6675,6 +8411,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Studio.Domain.Entities.Cheques.Cheque", b =>
                 {
                     b.Navigation("History");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Execution.ExecutionActivity", b =>
+                {
+                    b.Navigation("Events");
+
+                    b.Navigation("Performers");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Family", b =>
@@ -6761,6 +8504,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Staffs");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyRule", b =>
+                {
+                    b.Navigation("ProjectTypes");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Surveys.SurveyTemplate", b =>
                 {
                     b.Navigation("Versions");
@@ -6781,6 +8529,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Studio.Domain.Entities.Track", b =>
                 {
                     b.Navigation("Details");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Transaction", b =>
+                {
+                    b.Navigation("Allocations");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.User", b =>

@@ -90,6 +90,40 @@ public class KavenegarSmsSenderTests
         Assert.DoesNotContain("500", httpError.Message);
     }
 
+    private sealed class Throwing(Exception error) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) => throw error;
+    }
+
+    private static Task<Studio.Application.Common.Result<Studio.Application.Common.Interfaces.SendSmsResult>> Send(HttpMessageHandler handler)
+        => new KavenegarSmsSender(new Factory(handler), new Settings(), NullLogger<KavenegarSmsSender>.Instance)
+            .SendSmsAsync(1, "09132391801", "x", default);
+
+    [Fact]
+    public async Task A_provider_refusal_is_definite()
+    {
+        var refused = await Send(new Capture(HttpStatusCode.OK, """{"return":{"status":418,"message":"no credit"},"entries":null}"""));
+        Assert.Equal(Studio.Application.Common.ErrorType.Failure, refused.ErrorType);
+    }
+
+    [Fact]
+    public async Task A_timeout_or_an_unreadable_reply_is_an_unknown_outcome()
+    {
+        var timeout = await Send(new Throwing(new TaskCanceledException()));
+        Assert.Equal(Studio.Application.Common.ErrorType.OutcomeUnknown, timeout.ErrorType);
+
+        var unreadable = await Send(new Capture(HttpStatusCode.BadGateway, "<html></html>"));
+        Assert.Equal(Studio.Application.Common.ErrorType.OutcomeUnknown, unreadable.ErrorType);
+    }
+
+    [Fact]
+    public async Task A_connection_that_was_never_made_is_definite()
+    {
+        var offline = await Send(new Throwing(new HttpRequestException(HttpRequestError.ConnectionError)));
+        Assert.Equal(Studio.Application.Common.ErrorType.Failure, offline.ErrorType);
+        await Send(new Capture(HttpStatusCode.OK, Ok)); // the circuit breaker is process-wide: end on a success
+    }
+
     [Theory]
     [InlineData("09132391801", "0913****801")]
     [InlineData("123", "***")]

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Studio.Application.Common.Interfaces;
 using Studio.Domain.Common;
 using Studio.Domain.Entities;
@@ -10,7 +10,8 @@ namespace Studio.Infrastructure.Persistence;
 
 public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
     ICurrentUserService currentUserService,
-    ICurrentTenantService tenantService)
+    ICurrentTenantService tenantService,
+    Application.Features.Alerts.IAlertEvaluationSignal alertSignal = null)
     : DbContext(options)
 {
     private static readonly TenantIntegrityInterceptor TenantIntegrity = new();
@@ -33,6 +34,9 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
     {
         // Tenant integrity first: it must see the original Added/Modified/Deleted states.
         optionsBuilder.AddInterceptors(TenantIntegrity);
+        optionsBuilder.AddInterceptors(new ProductionTransitionInterceptor(currentUserService));
+        if (alertSignal != null)
+            optionsBuilder.AddInterceptors(new AlertDirtyInterceptor(alertSignal));
         optionsBuilder.AddInterceptors(new SoftDeleteInterceptor(currentUserService));
         optionsBuilder.AddInterceptors(new CreationInfoInterceptor(currentUserService));
         optionsBuilder.AddInterceptors(new ModifyInfoInterceptor(currentUserService));

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.EntityFrameworkCore.Storage;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Permissions;
@@ -33,6 +33,8 @@ public interface IUnitOfWork : IDisposable, IAsyncDisposable
 public interface IStudioUnitOfWork : IUnitOfWork
 {
     public void UseTenant(int tenantId);
+    /// <summary>Forgets every tracked, unsaved change (after a failed save in a batch worker).</summary>
+    public void DiscardPendingChanges();
     public DbSet<Tenant> Tenants { get; }
     public DbSet<User> Users { get; }
     public DbSet<Item> Items { get; }
@@ -60,6 +62,10 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Domain.Entities.Cheques.Cheque> Cheques { get; }
     public DbSet<Domain.Entities.Cheques.ChequeHistory> ChequeHistories { get; }
     public DbSet<OnlinePayment> OnlinePayments { get; }
+    /// <summary>Finance V3: which invoice (or refund) each payment pays for.</summary>
+    public DbSet<PaymentAllocation> PaymentAllocations { get; }
+    public DbSet<FinancialAuditLog> FinancialAuditLogs { get; }
+    public DbSet<CustomerBalanceOperation> CustomerBalanceOperations { get; }
     public DbSet<ShortUrl> ShortUrls { get; }
     public DbSet<Schedule> Schedules { get; }
     public DbSet<Domain.Entities.File> Files { get; }
@@ -81,7 +87,18 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<SurveyTemplate> SurveyTemplates { get; }
     public DbSet<SurveyTemplateVersion> SurveyTemplateVersions { get; }
     public DbSet<SurveyRule> SurveyRules { get; }
+    public DbSet<SurveyRuleProjectType> SurveyRuleProjectTypes { get; }
+    public DbSet<SurveyInvitation> SurveyInvitations { get; }
+    public DbSet<SurveyAnswer> SurveyAnswers { get; }
+    public DbSet<SurveyFollowup> SurveyFollowups { get; }
     public DbSet<SurveySetting> SurveySettings { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionRole> ExecutionRoles { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionRoleEligibility> ExecutionRoleEligibilities { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionAssignment> ExecutionAssignments { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionActivity> ExecutionActivities { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionActivityPerformer> ExecutionActivityPerformers { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionActivityEvent> ExecutionActivityEvents { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionStatusMapping> ExecutionStatusMappings { get; }
     public DbSet<Tag> Tags { get; }
     public DbSet<FamilyTag> FamilyTags { get; }
     public DbSet<ProjectTag> ProjectTags { get; }

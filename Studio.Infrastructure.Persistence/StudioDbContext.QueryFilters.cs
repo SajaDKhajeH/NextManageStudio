@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Studio.Domain.Entities;
+using Studio.Domain.Entities.Alerts;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Permissions;
 using Studio.Domain.Entities.Projects;
@@ -34,6 +35,9 @@ public partial class StudioDbContext
         modelBuilder.Entity<Transaction>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Domain.Entities.Cheques.Cheque>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Domain.Entities.Cheques.ChequeHistory>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // append-only audit
+        modelBuilder.Entity<PaymentAllocation>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false); // Finance V3
+        modelBuilder.Entity<FinancialAuditLog>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // Finance V3, append-only audit
+        modelBuilder.Entity<CustomerBalanceOperation>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Schedule>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Domain.Entities.File>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
 
@@ -52,6 +56,15 @@ public partial class StudioDbContext
         modelBuilder.Entity<ProjectPhoto>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<ProjectVideo>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<ProjectEquipment>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+
+        // Execution responsibilities (no soft delete: roles are deactivated, activities are history).
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionRole>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionRoleEligibility>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionAssignment>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionActivity>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionActivityPerformer>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionActivityEvent>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionStatusMapping>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
 
         modelBuilder.Entity<Holiday>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Setting>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
@@ -75,11 +88,24 @@ public partial class StudioDbContext
         modelBuilder.Entity<ProjectTypeNotificationTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<NotificationSchedule>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<ViewFamily>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        // Alert Center V2 (tenant-owned, no soft delete; history is append-only).
+        modelBuilder.Entity<AlertSettings>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AlertRule>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AlertRuleScope>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Alert>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AlertUserState>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AlertEvent>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AlertOutbox>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<ProductionTransition>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
 
         modelBuilder.Entity<TagGroup>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Domain.Entities.Surveys.SurveyTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Domain.Entities.Surveys.SurveyTemplateVersion>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Domain.Entities.Surveys.SurveyRule>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Domain.Entities.Surveys.SurveyInvitation>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Surveys.SurveyAnswer>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Surveys.SurveyFollowup>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Surveys.SurveyRuleProjectType>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Domain.Entities.Surveys.SurveySetting>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Tag>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<FamilyTag>().HasQueryFilter(x => x.TenantId == CurrentTenantId);

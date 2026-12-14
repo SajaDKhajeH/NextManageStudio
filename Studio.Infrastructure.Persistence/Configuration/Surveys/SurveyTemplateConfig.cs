@@ -60,6 +60,24 @@ public class SurveyRuleConfig : IEntityTypeConfiguration<SurveyRule>
             .OnDelete(DeleteBehavior.NoAction);
 
         entity.HasIndex(x => new { x.TenantId, x.Event });
+        entity.Property(x => x.Reminder).HasDefaultValue(true);
+        entity.HasIndex(x => new { x.TenantId, x.ProjectStatusId });
+    }
+}
+
+public class SurveyRuleProjectTypeConfig : IEntityTypeConfiguration<SurveyRuleProjectType>
+{
+    public void Configure(EntityTypeBuilder<SurveyRuleProjectType> entity)
+    {
+        entity.SetCreatableEntityConfig();
+
+        entity.HasOne(x => x.Rule)
+            .WithMany(r => r.ProjectTypes)
+            .HasForeignKey(x => x.RuleId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        entity.HasIndex(x => new { x.RuleId, x.ProjectTypeId }).IsUnique();
+        entity.HasIndex(x => new { x.TenantId, x.ProjectTypeId });
     }
 }
 

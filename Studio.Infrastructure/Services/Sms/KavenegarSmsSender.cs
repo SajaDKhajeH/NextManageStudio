@@ -16,6 +16,8 @@ namespace Studio.Infrastructure.Services.Sms;
 /// <item>POST with a form body — the API key, recipient and text (incl. OTP codes) are never in a query string, and the
 /// named client has its HTTP request loggers removed, so none of them can end up in logs.</item>
 /// <item>The text is form-encoded (the old <c>HtmlEncode</c> broke messages containing <c>&amp;</c>, <c>#</c>, <c>+</c>).</item>
+/// <item>A failure is <see cref="ErrorType.OutcomeUnknown"/> when the request may have reached the provider and no answer
+/// says what happened (timeout, broken connection, unreadable reply); callers must not resend those automatically.</item>
 /// <item>Phone numbers are masked in logs; exception and HTTP details are logged, not returned to callers.</item>
 /// </list>
 /// </summary>
@@ -36,6 +38,7 @@ internal sealed class KavenegarSmsSender(
 
     public async Task<Result<SendSmsResult>> SendSmsAsync(int tenantId, string receiver, string text, CancellationToken ct)
     {
+        var requested = false; // true once the message may have left this process
         try
         {
             var settings = await settingRepo.GetSettingsAsync(
@@ -55,6 +58,7 @@ internal sealed class KavenegarSmsSender(
                     new KeyValuePair<string, string>("sender", sender),
                     new KeyValuePair<string, string>("message", text ?? "")
                 ]);
+                requested = true;
                 // The key is a path segment of Kavenegar's API; escape it so it cannot alter the path.
                 return await client.PostAsync($"v1/{Uri.EscapeDataString(apiKey)}/sms/send.json", body, token);
             }, ct);
@@ -75,8 +79,11 @@ internal sealed class KavenegarSmsSender(
                 "Kavenegar send failed for tenant {TenantId} to {Receiver}: HTTP {StatusCode}, provider status {ProviderStatus} {ProviderMessage}",
                 tenantId, MaskMobile(receiver), (int)response.StatusCode, result?.Return?.status, result?.Return?.message);
 
+            // Only a readable non-200 provider status is a definite refusal.
+            var refused = result?.Return is { status: not 0 and not 200 };
             // The provider's status text (e.g. insufficient credit) is actionable for staff and contains no secret.
             return Result<SendSmsResult>.Failed(
+                refused ? ErrorType.Failure : ErrorType.OutcomeUnknown,
                 string.IsNullOrWhiteSpace(result?.Return?.message) ? GenericFailure : result.Return.message);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -86,9 +93,18 @@ internal sealed class KavenegarSmsSender(
         catch (Exception ex)
         {
             logger.LogError(ex, "Kavenegar send failed for tenant {TenantId} to {Receiver}", tenantId, MaskMobile(receiver));
-            return Result<SendSmsResult>.Failed(GenericFailure);
+            return Result<SendSmsResult>.Failed(
+                requested && !NeverSent(ex) ? ErrorType.OutcomeUnknown : ErrorType.Failure, GenericFailure);
         }
     }
+
+    /// <summary>Failures that happen before the request is written: an open circuit or no connection.</summary>
+    private static bool NeverSent(Exception ex) => ex is BrokenCircuitException
+        || ex is HttpRequestException
+        {
+            HttpRequestError: HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError
+                or HttpRequestError.SecureConnectionError or HttpRequestError.ProxyTunnelError
+        };
 
     public Task<Result<SendSmsResult>> SendSmsOTPAsync(int tenantId, string receiver, string text, CancellationToken ct)
         => SendSmsAsync(tenantId, receiver, text, ct);

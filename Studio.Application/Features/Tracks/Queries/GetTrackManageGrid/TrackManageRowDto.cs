@@ -5,6 +5,7 @@ public class TrackManageRowDto
     public long TrackId { get; set; }
     public long FamilyId { get; set; }
     public string FamilyTitle { get; set; }
+    public bool CanViewCustomerProfile { get; set; }
     public long TypeId { get; set; }
     public string TypeTitle { get; set; }
     public bool IsCaseClosed { get; set; }

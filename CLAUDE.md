@@ -90,10 +90,11 @@ Only `Studio.Api` (composition root: `Program.cs`, `ConfigureServices.cs`) may k
 | Dapper | `ISqlConnectionFactory` → `DbConnection` | `await using`; explicit `TenantId = @TenantId` predicate |
 | Appointment SMS | `Application/Features/Schedules/Notifications/*` (`IScheduleNotifications`, `ScheduleNotificationPlan`, `ScheduleNotificationDelivery`, `ScheduleMessageCatalog`) | Stage `NotificationSchedule` rows inside the command's transaction; never send from handlers/events. Messages are identified by `NotificationSchedule.TemplateKey` and configured **only** per `Schedule.PhotoTopicId` in `ProjectTypeNotificationTemplate` (defaults in `ScheduleMessageCatalog`) — never read the global `NotificationTemplate` for them |
 | Project staff SMS | `Application/Features/Projects/Notifications/*` (`IProjectNotifications`) | Same staging pattern; only `FailedProjectEvent` stays a post-commit event |
+| Alert Center V2 | `Application/Features/Alerts/*` (`AlertCatalog`, `AlertReconciler`, `AlertEvaluationService`, `Notifications/*`), `Persistence/Repositories/AlertStore`+`AlertSourceReader`, `Infrastructure/BackgroundServices/Alerts/*` | Full record in `ALERT_CENTER_V2.md`. One tenant lock (`AlertLocks.For`) for rule/settings saves and evaluation; read time columns only through `AlertTime`; SMS only through the alert outbox → `ISmsSender` |
 
 Open gaps: MAJ-01 (focused repositories instead of `DbSet` exposure), transactional outbox (MAJ-02 full), `Nullable` disabled in Domain/Application.
 
-## Release notes («تازه‌ها») — add a draft after every task
+## Release notes («به‌روزرسانی‌ها») — add a draft after every task
 **Rule:** when you finish any task that changes what studio staff see or do (backend **or frontend**), add its release note in the same
 task, without being asked, as a new migration in this repo. The same applies when the user asks to prepare a release: cover the commits
 of both repos that have no note yet. Short, general Persian for studio staff, not commit subjects; leave out security fixes and internal

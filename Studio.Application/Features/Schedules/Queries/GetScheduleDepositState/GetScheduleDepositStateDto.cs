@@ -37,4 +37,20 @@ public class GetScheduleDepositStateDto
     }
     public string ReminderNotifText { get; set; }
     public string CancelNotifText { get; set; }
+
+    /// <summary>Settings.aspx switch, on only when both suggested moments below exist.</summary>
+    public bool ReminderOnByDefault { get; set; }
+    public string SuggestedRemindDate { get; set; }
+    public string SuggestedRemindTime { get; set; }
+    public string SuggestedExpireDate { get; set; }
+    public string SuggestedExpireTime { get; set; }
+
+    public void SetReminderSuggestion(bool enabled, (string Date, string Time)? remind, (string Date, string Time)? expire)
+    {
+        SuggestedRemindDate = remind?.Date;
+        SuggestedRemindTime = remind?.Time;
+        SuggestedExpireDate = expire?.Date;
+        SuggestedExpireTime = expire?.Time;
+        ReminderOnByDefault = enabled && remind != null && expire != null;
+    }
 }

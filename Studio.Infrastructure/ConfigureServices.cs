@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Config;
@@ -34,6 +34,7 @@ public static class ConfigureServices
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IClientInfoAccessor, ClientInfoAccessor>();
         services.AddScoped<IExportService, ExcelExportService>();
+        services.AddScoped<IExecutionPerformanceExporter, ExecutionPerformanceExporter>();
 
         services.AddScoped<IFileUploader, FtpUploader>();
 
@@ -66,13 +67,25 @@ public static class ConfigureServices
 
 
 
-        // Release notes («تازه‌ها»): production copies them from stage; both are inactive until the ReleaseNotes section is configured.
+        // Release notes («به‌روزرسانی‌ها»): production copies them from stage; both are inactive until the ReleaseNotes section is configured.
         services.AddOptions<Studio.Application.Features.ReleaseNotes.Sync.ReleaseNoteSyncOptions>()
             .BindConfiguration(Studio.Application.Features.ReleaseNotes.Sync.ReleaseNoteSyncOptions.SectionName);
         services.AddHttpClient(Studio.Infrastructure.ReleaseNotes.HttpReleaseNoteSource.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15))
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false }); // the key must not follow a redirect
         services.AddScoped<Studio.Application.Features.ReleaseNotes.Sync.IReleaseNoteSource, Studio.Infrastructure.ReleaseNotes.HttpReleaseNoteSource>();
         services.AddHostedService<Studio.Infrastructure.ReleaseNotes.ReleaseNoteSyncWorker>();
+        // Alert Center V2: evaluation worker + the hint box the DbContext's save interceptor writes to.
+        services.AddOptions<Studio.Application.Features.Alerts.AlertEvaluationOptions>()
+            .BindConfiguration(Studio.Application.Features.Alerts.AlertEvaluationOptions.SectionName)
+            .ValidateDataAnnotations().ValidateOnStart();
+        services.AddSingleton<Studio.Infrastructure.BackgroundServices.Alerts.AlertEvaluationSignal>();
+        services.AddSingleton<Studio.Application.Features.Alerts.IAlertEvaluationSignal>(
+            sp => sp.GetRequiredService<Studio.Infrastructure.BackgroundServices.Alerts.AlertEvaluationSignal>());
+        services.AddHostedService<Studio.Infrastructure.BackgroundServices.Alerts.AlertEvaluationWorker>();
+        services.AddOptions<Studio.Application.Features.Surveys.Runtime.SurveyOptions>()
+            .BindConfiguration(Studio.Application.Features.Surveys.Runtime.SurveyOptions.SectionName);
+        services.AddSingleton<Studio.Application.Features.Surveys.Runtime.ISurveyTokenService, Studio.Infrastructure.Services.Surveys.SurveyTokenService>();
+        services.AddHostedService<Studio.Infrastructure.BackgroundServices.Surveys.SurveyWorker>();
         services.AddHostedService<BirthdaySmsSenderWorker>();
         services.AddHostedService<MinutelySmsSenderWorker>();
 

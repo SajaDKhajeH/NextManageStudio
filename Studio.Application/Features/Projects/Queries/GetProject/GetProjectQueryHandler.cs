@@ -31,6 +31,7 @@ public class GetProjectQueryHandler(
             .Include(x => x.ProjectTimes).ThenInclude(t => t.Videos).ThenInclude(a => a.Editor)
             .Include(x => x.ProjectTimes).ThenInclude(t => t.Location)
             .Include(x => x.ProjectTimes).ThenInclude(t => t.Hall)
+            .Include(x => x.ProjectTimes).ThenInclude(t => t.Schedule)
             .AsNoTracking()
             .FirstOrDefaultAsync(ct);
 
@@ -56,6 +57,9 @@ public class GetProjectQueryHandler(
             ProjectTimes = p.ProjectTimes.Select(t => new ProjectTimeModel
             {
                 Id = t.Id,
+                // A cancelled or deleted appointment no longer owns its time.
+                ScheduleId = t.Schedule != null && !t.Schedule.IsCanceled ? t.ScheduleId : null,
+                IsScheduleLinked = t.Schedule != null && !t.Schedule.IsCanceled,
                 Date = t.Date,
                 Time = t.Time == null ? null : t.Time.Value.ToString(@"hh\:mm"),
                 Duration = t.Duration,
@@ -96,6 +100,13 @@ public class GetProjectQueryHandler(
             }).ToList(),
         };
 
+
+        if (await Features.Execution.ExecutionCapabilities.IsEnabledAsync(uow, p.TenantId, ct))
+        {
+            var executions = await Features.Execution.ExecutionAssignments.ReadAsync(
+                uow, project.ProjectTimes.Select(x => x.Id.Value).ToList(), ct);
+            project.ProjectTimes.ForEach(x => x.ExecutionAssignments = executions[x.Id.Value]);
+        }
 
         var lastSchedule = await uow.Schedules
             .Where(x => x.ProjectId != null && x.ProjectId == projectId)

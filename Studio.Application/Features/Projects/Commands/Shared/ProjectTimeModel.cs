@@ -5,6 +5,10 @@ namespace Studio.Application.Features.Projects.Commands.Shared;
 public class ProjectTimeModel
 {
     public long? Id { get; set; }
+    /// <summary>Read-only: the appointment this time is persistently linked to. Ignored on create/update.</summary>
+    public long? ScheduleId { get; set; }
+    /// <summary>Read-only: true when <see cref="ScheduleId"/> is set. Ignored on create/update.</summary>
+    public bool IsScheduleLinked { get; set; }
     public string Date { get; set; }
     public string Time { get; set; }
     /// <summary>مدت زمان (دقیقه)</summary>
@@ -18,6 +22,8 @@ public class ProjectTimeModel
     /// تیم اجرایی (ذینفعان با نقش ثابت)
     /// </summary>
     public List<ProjectBeneficiaryModel> Team { get; set; }
+    /// <summary>Execution responsibilities. On write: omitted = keep, empty = clear the unlocked ones.</summary>
+    public List<Features.Execution.ExecutionAssignmentDto> ExecutionAssignments { get; set; }
     public bool EquipmentsActive { get; set; }
     public List<ProjectEquipmentModel> Equipments { get; set; }
     public bool PhotosActive { get; set; }

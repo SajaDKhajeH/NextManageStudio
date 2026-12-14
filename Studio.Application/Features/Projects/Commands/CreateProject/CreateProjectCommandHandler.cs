@@ -1,4 +1,5 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Execution;
 using Studio.Application.Features.Products.Queries.GetSetting;
 using Studio.Application.Features.Projects.Commands.Shared;
 using Studio.Application.Features.Projects.Notifications;
@@ -17,7 +18,8 @@ public class CreateProjectCommandHandler(
     IDomainEventDispatcher domainEventDispatcher,
     ICurrentTenantService currentTenantService,
     IProjectAccessService projectAccess,
-    IProjectNotifications projectNotifications
+    IProjectNotifications projectNotifications,
+    ICurrentUserService currentUser
 ) : IRequestHandler<CreateProjectCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(CreateProjectCommand request, CancellationToken ct)
@@ -105,7 +107,10 @@ public class CreateProjectCommandHandler(
 
 
         // CRIT-07 / MAJ-07: project + schedule/deposit linkage are committed together or not at all.
-        var persisted = await uow.ExecuteInTransactionAsync(txCt => PersistAsync(project, request.ScheduleId, txCt), ct);
+        // Request order = build order: pairs each sent time with the entity that will receive its id.
+        var executionTimes = (request.ProjectTimes ?? []).Zip(project.ProjectTimes,
+            (model, time) => new ExecutionTimeInput(model.ExecutionAssignments, time)).ToList();
+        var persisted = await uow.ExecuteInTransactionAsync(txCt => PersistAsync(project, request.ScheduleId, executionTimes, txCt), ct);
         if (!persisted.Success)
         {
             project.ClearDomainEvents();
@@ -119,7 +124,8 @@ public class CreateProjectCommandHandler(
         return Result<long>.Ok(project.Id);
     }
 
-    private async Task<Result<long>> PersistAsync(Project project, long? scheduleId, CancellationToken ct)
+    private async Task<Result<long>> PersistAsync(Project project, long? scheduleId, List<ExecutionTimeInput> executionTimes,
+        CancellationToken ct)
     {
         if (scheduleId.HasValue)
         {
@@ -144,6 +150,25 @@ public class CreateProjectCommandHandler(
                 return Result<long>.Invalid("نوبت انتخاب‌شده لغو شده است");
             if (state.FamilyId != project.FamilyId)
                 return Result<long>.Invalid("نوبت انتخاب‌شده متعلق به این خانواده نیست");
+
+            // Lock rule: the time created for this appointment must carry the appointment's own values, and is linked now.
+            await uow.AcquireExclusiveLockAsync(ScheduleLinkedTimeLock.SettingLockName(target.TenantId), ct);
+            if (await ScheduleLinkedTimeLock.IsEnabledAsync(uow, target.TenantId, ct))
+            {
+                var source = await uow.Schedules.AsNoTracking().SingleAsync(x => x.Id == scheduleId.Value, ct);
+                var linker = await ScheduleProjectLinker.LoadAsync(uow, [source], ct);
+                if (!linker.TryGetLocation(source, out var locationId))
+                    return Result<long>.Invalid("سالن یا لوکیشن نوبت مشخص نیست");
+                var times = (project.ProjectTimes ?? []).ToList();
+                var candidates = times.Where(x => ScheduleLinkedTimeLock.SameSlot(x, source)).ToList();
+                if (candidates.Count == 0 && times.Count == 1)
+                    candidates = times; // the only time of the project is the appointment's time
+                if (candidates.Count != 1)
+                    return Result<long>.Invalid(ScheduleLinkedTimeLock.ScheduleTimeUnknownMessage);
+                // Product decision: the appointment's values replace whatever the form sent.
+                ScheduleLinkedTimeLock.ApplySchedule(candidates[0], source, locationId);
+                candidates[0].ScheduleId = source.Id;
+            }
         }
 
         uow.Projects.Add(project);
@@ -156,11 +181,13 @@ public class CreateProjectCommandHandler(
         // Staff SMS queue rows commit (or roll back) together with the project.
         await projectNotifications.StageAsync(project, before: null, ct);
 
+        var assigned = await ExecutionAssignments.ApplyAsync(uow, currentTenantService.CurrentTenant.TenantId, currentUser.Role,
+            project.ProjectProjectTypes.Select(x => x.ProjectTypeId).ToList(), executionTimes, ct);
+        if (!assigned.Success)
+            return assigned.Failed<long>();
+
         if (!scheduleId.HasValue)
-        {
-            saveResult = await uow.SaveChangesAsync(ct);
-            return saveResult.Success ? Result<long>.Ok(project.Id) : saveResult.Failed<long>();
-        }
+            return await SaveWithReservationAsync(project.Id, executionTimes, ct);
 
         var schedule = await uow.Schedules
             .Include(x => x.Transactions)
@@ -169,7 +196,8 @@ public class CreateProjectCommandHandler(
         if (schedule is null)
             return Result<long>.NotFound("نوبت انتخاب‌شده یافت نشد!");
 
-        var time = project.ProjectTimes?.FirstOrDefault(x => x.Date == schedule.Date && x.Time == schedule.Time);
+        var time = project.ProjectTimes?.FirstOrDefault(x => x.ScheduleId == schedule.Id)
+            ?? project.ProjectTimes?.FirstOrDefault(x => x.Date == schedule.Date && x.Time == schedule.Time);
         if (time != null)
             time.ScheduleId = schedule.Id;
 
@@ -181,7 +209,20 @@ public class CreateProjectCommandHandler(
             scheduleDeposit.ProjectId = project.Id;
         }
 
-        saveResult = await uow.SaveChangesAsync(ct);
-        return saveResult.Success ? Result<long>.Ok(project.Id) : saveResult.Failed<long>();
+        return await SaveWithReservationAsync(project.Id, executionTimes, ct);
+    }
+
+    private async Task<Result<long>> SaveWithReservationAsync(long projectId, List<ExecutionTimeInput> executionTimes,
+        CancellationToken ct)
+    {
+        var saved = await uow.SaveChangesAsync(ct);
+        if (!saved.Success)
+            return saved.Failed<long>();
+
+        // A time whose list the form sent is the user's explicit choice; only the others take the booking's performer.
+        await ExecutionAssignments.ApplyReservationAsync(uow, currentTenantService.CurrentTenant.TenantId,
+            executionTimes.Where(x => x.Requested == null).Select(x => x.Time).ToList(), ct);
+        saved = await uow.SaveChangesAsync(ct);
+        return saved.Success ? Result<long>.Ok(projectId) : saved.Failed<long>();
     }
 }

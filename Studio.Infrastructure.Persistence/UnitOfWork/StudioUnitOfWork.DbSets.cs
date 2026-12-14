@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Permissions;
@@ -38,6 +38,9 @@ public partial class StudioUnitOfWork
     public DbSet<Domain.Entities.Cheques.Cheque> Cheques => _context.Set<Domain.Entities.Cheques.Cheque>();
     public DbSet<Domain.Entities.Cheques.ChequeHistory> ChequeHistories => _context.Set<Domain.Entities.Cheques.ChequeHistory>();
     public DbSet<OnlinePayment> OnlinePayments => _context.Set<OnlinePayment>();
+    public DbSet<PaymentAllocation> PaymentAllocations => _context.Set<PaymentAllocation>();
+    public DbSet<FinancialAuditLog> FinancialAuditLogs => _context.Set<FinancialAuditLog>();
+    public DbSet<CustomerBalanceOperation> CustomerBalanceOperations => _context.Set<CustomerBalanceOperation>();
     public DbSet<ShortUrl> ShortUrls => _context.Set<ShortUrl>();
     public DbSet<Schedule> Schedules => _context.Set<Schedule>();
     public DbSet<Domain.Entities.File> Files => _context.Set<Domain.Entities.File>();
@@ -57,6 +60,10 @@ public partial class StudioUnitOfWork
     public DbSet<SurveyTemplate> SurveyTemplates => _context.Set<SurveyTemplate>();
     public DbSet<SurveyTemplateVersion> SurveyTemplateVersions => _context.Set<SurveyTemplateVersion>();
     public DbSet<SurveyRule> SurveyRules => _context.Set<SurveyRule>();
+    public DbSet<SurveyRuleProjectType> SurveyRuleProjectTypes => _context.Set<SurveyRuleProjectType>();
+    public DbSet<SurveyInvitation> SurveyInvitations => _context.Set<SurveyInvitation>();
+    public DbSet<SurveyAnswer> SurveyAnswers => _context.Set<SurveyAnswer>();
+    public DbSet<SurveyFollowup> SurveyFollowups => _context.Set<SurveyFollowup>();
     public DbSet<SurveySetting> SurveySettings => _context.Set<SurveySetting>();
     public DbSet<Tag> Tags => _context.Set<Tag>();
     public DbSet<FamilyTag> FamilyTags => _context.Set<FamilyTag>();
@@ -66,6 +73,13 @@ public partial class StudioUnitOfWork
     public DbSet<LoginAuditLog> LoginAuditLogs => _context.Set<LoginAuditLog>();
     public DbSet<StudioWorkDay> StudioWorkDays => _context.Set<StudioWorkDay>();
     public DbSet<Track> Tracks => _context.Set<Track>();
+    public DbSet<Domain.Entities.Execution.ExecutionRole> ExecutionRoles => _context.Set<Domain.Entities.Execution.ExecutionRole>();
+    public DbSet<Domain.Entities.Execution.ExecutionRoleEligibility> ExecutionRoleEligibilities => _context.Set<Domain.Entities.Execution.ExecutionRoleEligibility>();
+    public DbSet<Domain.Entities.Execution.ExecutionAssignment> ExecutionAssignments => _context.Set<Domain.Entities.Execution.ExecutionAssignment>();
+    public DbSet<Domain.Entities.Execution.ExecutionActivity> ExecutionActivities => _context.Set<Domain.Entities.Execution.ExecutionActivity>();
+    public DbSet<Domain.Entities.Execution.ExecutionActivityPerformer> ExecutionActivityPerformers => _context.Set<Domain.Entities.Execution.ExecutionActivityPerformer>();
+    public DbSet<Domain.Entities.Execution.ExecutionActivityEvent> ExecutionActivityEvents => _context.Set<Domain.Entities.Execution.ExecutionActivityEvent>();
+    public DbSet<Domain.Entities.Execution.ExecutionStatusMapping> ExecutionStatusMappings => _context.Set<Domain.Entities.Execution.ExecutionStatusMapping>();
     public DbSet<TrackDetail> TrackDetails => _context.Set<TrackDetail>();
     public DbSet<CustomerFileReaction> CustomerFileReactions => _context.Set<CustomerFileReaction>();
     public DbSet<Domain.Entities.Loyalty.LoyaltyAccount> LoyaltyAccounts => _context.Set<Domain.Entities.Loyalty.LoyaltyAccount>();

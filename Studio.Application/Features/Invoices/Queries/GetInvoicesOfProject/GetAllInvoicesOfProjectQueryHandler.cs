@@ -22,6 +22,20 @@ public class GetAllInvoicesOfProjectQueryHandler(IStudioUnitOfWork uow) : IReque
                 FinalPrice = x.I.FinalPrice
             }).ToListAsync(ct);
 
+        // Finance V3: this invoice's own paid / remaining (one ledger load for the project's customer).
+        var familyId = await uow.Projects.AsNoTracking().Where(x => x.Id == request.ProjectId).Select(x => (long?)x.FamilyId).SingleOrDefaultAsync(ct);
+        if (familyId != null && invoices.Count > 0)
+        {
+            var ledger = await Finance.Ledger.FamilyLedgerReader.LoadAsync(uow, familyId.Value, ct, withProjects: false);
+            foreach (var dto in invoices)
+            {
+                if (ledger.Invoice(dto.Id) is not { } invoice)
+                    continue;
+                dto.PaidAmount = invoice.Paid;
+                dto.Balance = invoice.Balance;
+            }
+        }
+
         return invoices;
     }
 }

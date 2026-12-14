@@ -18,9 +18,9 @@ public sealed class HttpReleaseNoteSource(IHttpClientFactory httpClientFactory, 
         // The key travels in a header: never over plain http (loopback excepted, for local development).
         if (!Uri.TryCreate(settings.Source?.BaseUrl?.Trim().TrimEnd('/') + "/ReleaseNote/Export", UriKind.Absolute, out var url)
             || (url.Scheme != Uri.UriSchemeHttps && !url.IsLoopback))
-            return Result<List<ReleaseNoteSyncItem>>.Failed("آدرس منبع تازه‌ها معتبر نیست (باید https باشد)");
+            return Result<List<ReleaseNoteSyncItem>>.Failed("آدرس منبع به‌روزرسانی‌ها معتبر نیست (باید https باشد)");
         if ((settings.SyncKey?.Length ?? 0) < ReleaseNoteSyncOptions.MinKeyLength)
-            return Result<List<ReleaseNoteSyncItem>>.Failed("کلید همگام‌سازی تازه‌ها تنظیم نشده است");
+            return Result<List<ReleaseNoteSyncItem>>.Failed("کلید همگام‌سازی به‌روزرسانی‌ها تنظیم نشده است");
 
         try
         {
@@ -30,19 +30,19 @@ public sealed class HttpReleaseNoteSource(IHttpClientFactory httpClientFactory, 
             if (!response.IsSuccessStatusCode)
             {
                 logger.LogWarning("Release note source answered {Status}", (int)response.StatusCode);
-                return Result<List<ReleaseNoteSyncItem>>.Failed($"منبع تازه‌ها پاسخ نداد ({(int)response.StatusCode})");
+                return Result<List<ReleaseNoteSyncItem>>.Failed($"منبع به‌روزرسانی‌ها پاسخ نداد ({(int)response.StatusCode})");
             }
 
             var body = await response.Content.ReadFromJsonAsync<Result<List<ReleaseNoteSyncItem>>>(ct);
             return body is { Success: true, Data: not null }
                 ? Result<List<ReleaseNoteSyncItem>>.Ok(body.Data)
-                : Result<List<ReleaseNoteSyncItem>>.Failed("پاسخ منبع تازه‌ها معتبر نیست");
+                : Result<List<ReleaseNoteSyncItem>>.Failed("پاسخ منبع به‌روزرسانی‌ها معتبر نیست");
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException
                                        && !ct.IsCancellationRequested)
         {
             logger.LogWarning(ex, "Release note source could not be read");
-            return Result<List<ReleaseNoteSyncItem>>.Failed("اتصال به منبع تازه‌ها برقرار نشد");
+            return Result<List<ReleaseNoteSyncItem>>.Failed("اتصال به منبع به‌روزرسانی‌ها برقرار نشد");
         }
     }
 }

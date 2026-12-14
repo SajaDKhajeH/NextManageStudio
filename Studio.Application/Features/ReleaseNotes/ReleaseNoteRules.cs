@@ -6,7 +6,7 @@ internal static class ReleaseNoteRules
     public const string Lock = "release-notes";
 
     /// <summary>Production copies its notes from stage; a local edit would be overwritten on the next sync.</summary>
-    public const string ReplicaMessage = "تازه‌ها در محیط اصلی از مرحلهٔ آزمایشی (stage) دریافت می‌شوند؛ آن‌جا ویرایش کنید";
+    public const string ReplicaMessage = "به‌روزرسانی‌ها در محیط اصلی از مرحلهٔ آزمایشی (stage) دریافت می‌شوند؛ آن‌جا ویرایش کنید";
 
     // Iran has had no daylight saving time since 2022; a fixed offset does not depend on the server's time-zone data.
     private static readonly TimeSpan TehranOffset = new(3, 30, 0);

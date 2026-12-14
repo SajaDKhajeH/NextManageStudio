@@ -1,4 +1,4 @@
-﻿namespace Studio.Domain.Enums;
+namespace Studio.Domain.Enums;
 
 public enum Pages : short
 {
@@ -10,4 +10,12 @@ public enum Pages : short
     DesignerSteps = 16,
     EditorSteps = 17,
     AlbumSteps = 21,
+    CustomerBalances = 37,
+    AlertCenter = 38,
+    AlertSettings = 39,
+    CustomerProfile = 40,
+    PersonnelPerformance = 41,
+    CommissionRules = 42,
+    CommissionCalculation = 43,
+    CommissionSettlements = 44,
 }

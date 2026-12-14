@@ -10,6 +10,9 @@ public class SurveyTemplate : BaseEntity
     public SurveyTemplateType Type { get; set; }
     public bool IsActive { get; set; }
 
+    /// <summary>Project status this questionnaire is sent for. Null only on legacy (pre-V6) templates.</summary>
+    public long? ProjectStatusId { get; set; }
+
     /// <summary>Draft questions, serialized by the Application layer (<c>SurveyQuestionDto[]</c>).</summary>
     public string DraftQuestionsJson { get; set; }
 

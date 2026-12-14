@@ -1,9 +1,10 @@
-﻿using Studio.Shared.Dtos;
+﻿using Studio.Application.Features.Finance.Ledger;
+using Studio.Shared.Dtos;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Invoices.Queries.GetInvoices;
 
-public class GetInvoicesQueryHandler(IStudioUnitOfWork uow)
+public class GetInvoicesQueryHandler(IStudioUnitOfWork uow, CustomerProfile.ICustomerProfileAccess profileAccess)
  : IRequestHandler<GetInvoicesQuery, PaginatedResultDto<InvoiceDto>>
 {
     public async Task<PaginatedResultDto<InvoiceDto>> Handle(GetInvoicesQuery request, CancellationToken cancellationToken)
@@ -43,6 +44,7 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork uow)
         {
             Id = i.Id,
             Guid = i.Guid,
+            ProjectId = i.ProjectId,
             FamilyId = i.FamilyId,
             FamilyTitle = i.Family.Title,
             InvoiceNumber = i.InvoiceNumber,
@@ -53,6 +55,20 @@ public class GetInvoicesQueryHandler(IStudioUnitOfWork uow)
             FinanStatus = i.Family.Transactions.Sum(t => t.BedPrice - t.BesPrice).ToFinanPrice(),
             DebitPrice = i.Family.Transactions.Sum(t => t.BedPrice - t.BesPrice)
         }).ToListAsync(cancellationToken);
+
+        // Balances come from the Finance V3 ledger, loaded once for all families on this page (no per-row queries).
+        var ledgers = await FamilyLedgerReader.LoadManyAsync(uow, items.Select(x => x.FamilyId).ToList(), cancellationToken);
+        var canViewProfile = await profileAccess.CanViewAsync(cancellationToken);
+        foreach (var item in items)
+        {
+            item.CanViewCustomerProfile = canViewProfile;
+            var ledger = ledgers[item.FamilyId];
+            item.InvoiceBalance = Math.Max(0, ledger.Invoice(item.Id)?.Balance ?? 0);
+            item.ProjectBalance = Math.Max(0, item.ProjectId is { } projectId
+                ? ledger.ProjectBalance(projectId)
+                : ledger.NoProjectInvoicesBalance);
+            item.TotalBalance = Math.Max(0, ledger.Net);
+        }
 
         return new PaginatedResultDto<InvoiceDto>
         {

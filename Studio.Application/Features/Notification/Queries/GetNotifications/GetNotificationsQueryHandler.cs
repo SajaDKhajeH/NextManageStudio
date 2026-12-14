@@ -46,23 +46,28 @@ public class GetNotificationsQueryHandler(
         if (request.FamilyId.HasValue)
         {
             var family = await uow.Families
+                .AsNoTracking()
                 .Where(x => x.Id == request.FamilyId)
+                .Select(x => new { x.FatherId, x.MotherId })
                 .SingleOrDefaultAsync(ct);
-            if (family != null)
-            {
-                var familyPersons = new List<long>();
-                if (family.FatherId.HasValue)
-                {
-                    familyPersons.Add(family.FatherId.Value);
-                }
 
-                if (family.MotherId.HasValue)
-                {
-                    familyPersons.Add(family.MotherId.Value);
-                }
+            var familyPersons = new List<long>();
+            if (family?.FatherId != null) familyPersons.Add(family.FatherId.Value);
+            if (family?.MotherId != null) familyPersons.Add(family.MotherId.Value);
 
-                notifQuery = notifQuery.Where(x => familyPersons.Contains(x.PersonId ?? 0));
-            }
+            // Notifications are linked by person, but some rows only carry the mobile number
+            // (PersonId null), so also match the parents' mobiles.
+            var familyMobiles = familyPersons.Count == 0
+                ? new List<string>()
+                : await uow.Persons.AsNoTracking()
+                    .Where(p => familyPersons.Contains(p.Id) && p.Mobile != null && p.Mobile != "")
+                    .Select(p => p.Mobile)
+                    .ToListAsync(ct);
+
+            // An unknown family or one without parents must yield an empty list, not every SMS.
+            notifQuery = notifQuery.Where(x =>
+                (x.PersonId != null && familyPersons.Contains(x.PersonId.Value)) ||
+                familyMobiles.Contains(x.Mobile));
         }
 
         if (request.CreatorId.HasValue)
@@ -95,6 +100,7 @@ public class GetNotificationsQueryHandler(
                 x.CreatedById,
                 x.SendAt,
                 x.FailedTime,
+                x.FailedText,
                 x.SentTime
             }).ToListAsync(ct);
 
@@ -112,7 +118,9 @@ public class GetNotificationsQueryHandler(
             Text = x.Text,
             Creator = creators.TryGetValue(x.CreatedById, out var creator) ? $"{creator.FirstName} {creator.LastName}" : "سیستم",
             SendDateTime = x.SendAt.ToShamsiWithTime(),
-            Status = x.FailedTime != null ? -1 : x.SentTime != null ? 3 : (x.SendAt < now ? 1 : 2)
+            Status = x.FailedTime != null ? -1 : x.SentTime != null ? 3 : (x.SendAt < now ? 1 : 2),
+            // A successful retry clears FailedTime but keeps the old text, so it is not sent for such rows.
+            FailedText = x.FailedTime != null ? x.FailedText : null
         }).ToList();
 
         return new PaginatedResultDto<GetNotificationsDto>

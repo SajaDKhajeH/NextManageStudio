@@ -18,6 +18,11 @@ namespace Studio.UnitTests.Integration;
 /// </summary>
 public class ProjectListIntegrationTests
 {
+    private sealed class NoProfileAccess : Studio.Application.Features.CustomerProfile.ICustomerProfileAccess
+    {
+        public Task<bool> CanViewAsync(CancellationToken ct) => Task.FromResult(false);
+    }
+
     private static readonly string? ConnectionString = Environment.GetEnvironmentVariable("STUDIO_INTEGRATION_DB");
 
     [Fact]
@@ -79,7 +84,7 @@ public class ProjectListIntegrationTests
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
 
-            var handler = new GetAllProjectsWithDetailQueryHandler(uow);
+            var handler = new GetAllProjectsWithDetailQueryHandler(uow, new NoProfileAccess());
             async Task<(int Count, string Codes, List<GetAllProjectsWithDetailItem> Items)> Run(GetAllProjectsWithDetailQuery query)
             {
                 var result = await handler.Handle(query, default);

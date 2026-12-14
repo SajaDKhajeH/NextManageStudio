@@ -40,6 +40,11 @@ public class SaveStudioSettingsCommandValidator : AbstractValidator<SaveStudioSe
                 RuleFor(x => x.Settings.Financial.DebtPaymentDefaults)
                     .Must(IsValidProfile)
                     .WithMessage("پیش‌فرض پرداخت بدهی معتبر نیست");
+                RuleFor(x => x.Settings.Financial.DepositReminderDefaults)
+                    .Must(r => r == null
+                               || r.CancelHoursBefore >= 1 && r.ReminderHoursBefore <= DepositReminderDefaultsDto.MaxHours
+                               && r.ReminderHoursBefore > r.CancelHoursBefore)
+                    .WithMessage($"ساعت یادآوری و لغو باید بین ۱ تا {DepositReminderDefaultsDto.MaxHours} باشد و یادآوری پیش از لغو انجام شود");
             });
 
             When(x => x.Settings.Appointment != null, () =>
@@ -56,6 +61,11 @@ public class SaveStudioSettingsCommandValidator : AbstractValidator<SaveStudioSe
                 .Must(o => o.Count <= 20 && o.All(id => id > 0) && o.Distinct().Count() == o.Count)
                 .When(x => x.Settings.ProjectRegistration?.TeamRoleOrder != null)
                 .WithMessage("ترتیب نقش‌های تیم اجرایی معتبر نیست");
+
+            RuleFor(x => x.Settings.ProjectRegistration.ExecutionTeamOrder)
+                .Must(Execution.ExecutionOrder.IsValid)
+                .When(x => x.Settings.ProjectRegistration?.ExecutionTeamOrder != null)
+                .WithMessage("ترتیب نقش‌های اجرایی معتبر نیست");
 
             When(x => x.Settings.CustomerRegistration != null, () =>
             {
@@ -112,7 +122,8 @@ public class SaveStudioSettingsCommandHandler(IStudioUnitOfWork uow, ICurrentTen
         {
             Settings = StudioSettingsStore.Map(raw),
             Version = StudioSettingsStore.Version(raw),
-            BookingMethods = await StudioSettingsStore.BookingMethodsAsync(uow, tenantId, ct)
+            BookingMethods = await StudioSettingsStore.BookingMethodsAsync(uow, tenantId, ct),
+            ExecutionTeamOrderItems = await Execution.ExecutionOrder.ItemsAsync(uow, ct)
         });
         result.Message = "تنظیمات ذخیره شد";
         return result;

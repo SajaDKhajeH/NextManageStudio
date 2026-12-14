@@ -10,6 +10,10 @@ public class UserDto
     public string Mobile { get; set; }
     public string UserName { get; set; }
     public bool Active { get; set; }
+    /// <summary>Identity of the person's profile page; the user id as text.</summary>
+    public string PersonnelId => Id.ToString();
+    /// <summary>Whether the caller may open that profile (the profile API checks it again).</summary>
+    public bool CanViewPersonnelProfile { get; set; }
 }
 public class UserRoleDto
 {

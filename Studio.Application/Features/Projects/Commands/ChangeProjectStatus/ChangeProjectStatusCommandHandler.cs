@@ -1,4 +1,6 @@
-﻿using Studio.Application.Common.Interfaces.Logging;
+﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Common.Interfaces.Logging;
+using Studio.Application.Features.Execution;
 using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Projects.Commands.ChangeProjectStatus;
@@ -6,7 +8,9 @@ namespace Studio.Application.Features.Projects.Commands.ChangeProjectStatus;
 public class ChangeProjectStatusCommandHandler(
     IStudioUnitOfWork uow,
     IProjectActivityLogger activityLogger,
-    Features.Projects.IProjectAccessService projectAccess
+    Features.Projects.IProjectAccessService projectAccess,
+    ICurrentTenantService tenantService,
+    ICurrentUserService currentUser
 ) : IRequestHandler<ChangeProjectStatusCommand, Result>
 {
     public async Task<Result> Handle(ChangeProjectStatusCommand request, CancellationToken ct)
@@ -19,41 +23,51 @@ public class ChangeProjectStatusCommandHandler(
                 return access;
         }
 
-        var project = await uow.Projects
-            .Where(x => x.Id == request.Id)
-            .SingleOrDefaultAsync(ct);
+        var tenantId = tenantService.CurrentTenant.TenantId;
+        string newStatusTitle = null;
 
-        if (project == null)
+        // The status and the confirmed activities commit together; the lock keeps two changes from confirming twice.
+        var result = await uow.ExecuteInTransactionAsync<Result>(async txCt =>
         {
-            // APP-106: no activity-log row for a project that does not exist.
-            return Result.NotFound("پروژه‌ای با این شناسه یافت نشد");
-        }
+            await uow.AcquireExclusiveLockAsync($"project-status:{tenantId}:{request.Id}", txCt);
 
-        var status = await uow.ProjectStatuses
-            .Where(x => x.Id == request.StatusId)
-            .SingleOrDefaultAsync(ct);
-        if (status == null)
-        {
-            return Result.NotFound("وضعیت انتخاب‌شده یافت نشد");
-        }
+            var project = await uow.Projects
+                .Where(x => x.Id == request.Id)
+                .SingleOrDefaultAsync(txCt);
 
-        // APP-106: same-status, FailedFinished (needs a reason → /Project/Failed) and inactive targets are refused by
-        // the entity; leaving the failed state clears the failed fields.
-        var transitionError = project.ChangeStatus(status);
-        if (transitionError != null)
-        {
-            await LogAsync(request.Id, transitionError, false, ct);
-            return Result.Invalid(transitionError);
-        }
+            if (project == null)
+                // APP-106: no activity-log row for a project that does not exist.
+                return Result.NotFound("پروژه‌ای با این شناسه یافت نشد");
 
-        var newStatusTitle = status.Title;
+            var status = await uow.ProjectStatuses
+                .Where(x => x.Id == request.StatusId)
+                .SingleOrDefaultAsync(txCt);
+            if (status == null)
+                return Result.NotFound("وضعیت انتخاب‌شده یافت نشد");
+            newStatusTitle = status.Title;
 
-        var result = await uow.SaveChangesAsync(ct);
+            // APP-106: same-status, FailedFinished (needs a reason → /Project/Failed) and inactive targets are refused by
+            // the entity; leaving the failed state clears the failed fields. Probed first: confirmations are checked
+            // against the status the project is still in.
+            var transitionError = new Domain.Entities.Projects.Project { StatusId = project.StatusId, IsFailed = project.IsFailed }
+                .ChangeStatus(status);
+            if (transitionError != null)
+                return Result.Invalid(transitionError);
+
+            var confirmed = await ExecutionTransition.ConfirmAsync(uow, tenantId, currentUser, project, status,
+                request.TransitionToken, request.ActivityConfirmations, txCt);
+            if (!confirmed.Success)
+                return confirmed;
+
+            project.ChangeStatus(status);
+            return await uow.SaveChangesAsync(txCt);
+        }, ct);
+
         if (!result.Success)
         {
-            var msg = result.Message;
-            await LogAsync(request.Id, msg, false, ct);
-            return Result.Failed(msg);
+            if (newStatusTitle != null)
+                await LogAsync(request.Id, result.Message, false, ct);
+            return result;
         }
 
         await LogAsync(request.Id, $"وضعیت پروژه به {newStatusTitle} تغییر کرد", true, ct);

@@ -10,6 +10,8 @@ public class GetNotificationsDto
     public string Creator { get; set; }
     public string SendDateTime { get; set; }
     public int Status { get; set; }
+    /// <summary>Why sending failed; filled only for failed rows (<see cref="Status"/> = -1).</summary>
+    public string FailedText { get; set; }
     public string StatusText
     {
         get

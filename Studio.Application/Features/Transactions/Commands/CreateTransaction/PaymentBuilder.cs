@@ -61,20 +61,39 @@ public static class PaymentBuilder
         if (family == null)
             return Result<Transaction>.NotFound("مشتری یافت نشد");
 
+        // Finance V3: the payment's project / invoice / appointment must belong to the same customer (money is allocated
+        // to them). A deposit for an appointment that already has a project is that project's prepayment.
+        var projectId = request.ProjectId is > 0 ? request.ProjectId : null;
+        var invoiceId = request.InvoiceId is > 0 ? request.InvoiceId : null;
+        var scheduleId = request.ScheduleId is > 0 ? request.ScheduleId : null;
+        if (projectId != null && !await uow.Projects.AnyAsync(x => x.Id == projectId && x.FamilyId == familyId, ct))
+            return Result<Transaction>.Invalid("پروژه این پرداخت متعلق به این مشتری نیست");
+        if (invoiceId != null && !await uow.Invoices.AnyAsync(x => x.Id == invoiceId && x.FamilyId == familyId, ct))
+            return Result<Transaction>.Invalid("فاکتور این پرداخت متعلق به این مشتری نیست");
+        if (scheduleId != null)
+        {
+            var schedule = await uow.Schedules.Where(x => x.Id == scheduleId)
+                .Select(x => new { x.FamilyId, x.ProjectId }).SingleOrDefaultAsync(ct);
+            if (schedule == null || schedule.FamilyId != familyId)
+                return Result<Transaction>.Invalid("نوبت این پرداخت متعلق به این مشتری نیست");
+            if (projectId == null && request.ShortUrlPaymentType == Domain.Enums.ShortUrlPaymentTypes.ScheduleDeposit)
+                projectId = schedule.ProjectId;
+        }
+
         var pay = new Transaction
         {
             FamilyId = familyId.Value,
-            InvoiceId = request.InvoiceId,
+            InvoiceId = invoiceId,
             Date = request.Date,
             MiladiDate = date.MiladiDate.Value.Date + time.ToTimeSpan(),
             PayTypeId = request.PayTypeId,
             TrackingCode = request.TrackingCode,
             Description = request.Desc,
             CashBankId = request.CashBankId,
-            ProjectId = request.ProjectId,
+            ProjectId = projectId,
             BedPrice = 0,
             BesPrice = request.Price,
-            ScheduleId = request.ScheduleId,
+            ScheduleId = scheduleId,
             PayRegard = request.ShortUrlPaymentType == Domain.Enums.ShortUrlPaymentTypes.ScheduleDeposit
                 ? Domain.Enums.PayRegards.ScheduleDeposit
                 : Domain.Enums.PayRegards.CustomerPay

@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 
 namespace Studio.Application.Common;
 
@@ -23,6 +23,13 @@ public class Result
         get => Success ? ErrorType.None : _errorType == ErrorType.None ? ErrorType.Failure : _errorType;
         set => _errorType = value;
     }
+
+    /// <summary>
+    /// Set on a failure that is a definitive rejection with no side effect (nothing was written or queued), so a client
+    /// may start over safely. Omitted from JSON unless true; absent/false on an uncertain failure.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NoSideEffects { get; set; }
 
     public Result()
       => Success = true;
@@ -98,7 +105,8 @@ public static class ResultExtentions
         {
             Success = false,
             Message = operationResult.Message,
-            ErrorType = operationResult.ErrorType
+            ErrorType = operationResult.ErrorType,
+            NoSideEffects = operationResult.NoSideEffects
         };
     }
 }
