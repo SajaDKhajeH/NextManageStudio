@@ -138,7 +138,8 @@ public class LoginThrottleTests
         public Task<Result<LoginUserDto>> Login(
             string name, string password, long? captchaId = null, string code = null)
             => new AuthenticationQueryHandler(_uow, this, this, this, NullLogger<AuthenticationQueryHandler>.Instance, this,
-                    this, this, this, Options.Create(new LoginThrottleOptions { Enforce = Enforce }), TimeProvider.System)
+                    this, this, this, Options.Create(new LoginThrottleOptions { Enforce = Enforce }), TimeProvider.System,
+                    SessionDoubles.Issuer())
                 .Handle(new LoginQuery(name, password, "", captchaId, code), default);
 
         public Task<LoginAttempt> RegisterAttemptAsync(int tenantId, string userNameKey, bool captchaPassed,
@@ -172,6 +173,8 @@ public class LoginThrottleTests
         }
 
         public string IssueToken(LoginUserDto user, LoginUserRoleDto role) => "token";
+        public string IssueSessionToken(LoginUserDto user, LoginUserRoleDto role, Guid sid, DateTime expiresUtc)
+            => throw new NotSupportedException();
         public TenantContext CurrentTenant => new() { TenantId = 1 };
         public PlatformOptions CurrentValue { get; } =
             new() { Admins = { new() { UserName = "owner", PasswordHash = "platform-secret" } } };

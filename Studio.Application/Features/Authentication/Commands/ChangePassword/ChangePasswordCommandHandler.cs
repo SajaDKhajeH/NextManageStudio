@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Authentication.Sessions;
 
 namespace Studio.Application.Features.Authentication.Commands.ChangePassword;
 
@@ -7,7 +8,9 @@ public class ChangePasswordCommandHandler(
     IStudioUnitOfWork uow,
     ICurrentUserService currentUserService,
     IPasswordHasher passwordHasher,
-    IOptions<PasswordChangeOptions> options)
+    IOptions<PasswordChangeOptions> options,
+    IUserSessionStore sessions,
+    TimeProvider timeProvider)
     : IRequestHandler<ChangePasswordCommand, Result>
 {
     public async Task<Result> Handle(ChangePasswordCommand request, CancellationToken ct)
@@ -42,6 +45,9 @@ public class ChangePasswordCommandHandler(
             return Result.Invalid("کلمه عبور جاری شما همین است!");
 
         user.Password = passwordHasher.Hash(request.Password);
+        // Every other browser is signed out; this one stays.
+        await sessions.StageRevokeAllAsync(userId, currentUserService.SessionId, SessionRevokeReasons.PasswordChanged,
+            timeProvider.GetUtcNow().UtcDateTime, ct);
 
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)

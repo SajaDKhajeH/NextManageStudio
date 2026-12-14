@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Authentication;
+using Studio.Application.Features.Authentication.Sessions;
 
 namespace Studio.Application.Features.Tenants.Commands.SetTenantUserPassword;
 
@@ -11,7 +12,9 @@ namespace Studio.Application.Features.Tenants.Commands.SetTenantUserPassword;
 public class SetTenantUserPasswordCommandHandler(
     IStudioUnitOfWork uow,
     IPasswordHasher passwordHasher,
-    ILogger<SetTenantUserPasswordCommandHandler> logger)
+    ILogger<SetTenantUserPasswordCommandHandler> logger,
+    IUserSessionStore sessions,
+    TimeProvider timeProvider)
     : IRequestHandler<SetTenantUserPasswordCommand, Result>
 {
     public async Task<Result> Handle(SetTenantUserPasswordCommand request, CancellationToken ct)
@@ -33,6 +36,8 @@ public class SetTenantUserPasswordCommandHandler(
             return Result.Invalid(rejected);
 
         user.Password = passwordHasher.Hash(request.Password);
+        await sessions.StageRevokeAllAsync(user.Id, null, SessionRevokeReasons.PasswordChanged,
+            timeProvider.GetUtcNow().UtcDateTime, ct);
 
         var saved = await uow.SaveChangesAsync(ct);
         if (!saved.Success)

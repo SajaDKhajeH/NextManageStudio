@@ -212,3 +212,20 @@ Not verified: browser, real data.
 
 ## Staff login guessing protection (2026-12-14, AUTH 0-3)
 **Contract change (additive).** `Authentication/Login` accepts `captchaId` and `captchaCode`; a refused login can carry `data.captchaRequired=true`. New audit outcome `Throttled`. Counter per (tenant, user name), existing or not (`base.LoginThrottle`, migration `LoginThrottle`): captcha after 5 failures, 15-minute pause after 10, forgotten after 24 h. Settings `Authentication:LoginThrottle` with `Enforce=false` by default: **turn it on only after the new `Login.aspx` is deployed, after `base.LoginThrottle` exists (without the table every login fails); restart the API after changing either switch.** Platform admin accounts are counted too (no studio audit row).
+
+## Staff sessions (2026-12-14, AUTH 1)
+Behind `Authentication:Sessions:Enabled` (default **false**). On: 15-minute access token with claim `sid`, rotating refresh token
+(only hashes stored), idle limit 8 h, end after 12 h or 7 days with "remember me", staff tokens without `sid` refused. Migration
+`UserSessions` (`base.UserSession`, `base.LoginTicket`) and release note `ReleaseNotes_20261214_StaffSessions`. Customer and platform
+tokens are unchanged. A `sid` token is checked against its session whether the flag is on or off.
+
+**Contract changes (all additive).** `Authentication/Login` accepts `rememberMe`; its `data` carries `refreshToken`,
+`refreshExpiresInSeconds`, `loginTicket` (null while off). New: `Authentication/SelectRole`; `Session/{Options,Refresh,Logout}`
+(anonymous) and `Session/{SwitchRole,List,Revoke,RevokeAll}`. `ChangePassword` is unchanged; it now ends the user's **other**
+sessions. A password set by `User/Update`, `Tenant` user-password or SMS recovery, and deactivation, end the sessions too.
+While the flag is off none of this touches the session tables (`StageRevokeAllAsync` does nothing), so password changes do not
+depend on the migration; sessions left from an earlier "on" period are not revoked by a change made while off.
+Deploy order: backend with the flag off, then frontend, then turn the flag on (every staff member signs in once more). A multi-role
+second `Login` with password + `selectedRole` still works.
+Not done: cleanup of old session / ticket rows (phase 5); UI for the session list and role switch (phase 4).
+Verified: build 0 errors, 808 tests, store integration tests on a throw-away LocalDB, HTTP run with the flag on and off.

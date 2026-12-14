@@ -70,6 +70,8 @@ public class LoginAuditIntegrationTests
     private sealed class FakeTokens : ITokenIssuer
     {
         public string IssueToken(LoginUserDto user, LoginUserRoleDto role) => "token-for-" + user.UserName;
+        public string IssueSessionToken(LoginUserDto user, LoginUserRoleDto role, Guid sid, DateTime expiresUtc)
+            => throw new NotSupportedException();
     }
 
     /// <summary>Services as the API wires them: the audit logger resolves its own tenant-scoped unit of work per call.</summary>
@@ -215,7 +217,8 @@ public class LoginAuditIntegrationTests
             tenant.TenantId = tenantId; // the audit writer's own scope resolves the same request tenant
 
             var login = new AuthenticationQueryHandler(uow, hasher, new FakeTokens(), audit, NullLogger<AuthenticationQueryHandler>.Instance, new NoPlatformAccounts(),
-                null!, null!, null!, Microsoft.Extensions.Options.Options.Create(new LoginThrottleOptions()), TimeProvider.System);
+                null!, null!, null!, Microsoft.Extensions.Options.Options.Create(new LoginThrottleOptions()), TimeProvider.System,
+                Studio.UnitTests.Security.SessionDoubles.Issuer());
             var adminName = created.Data.AdminUserName;
 
             var ok = await login.Handle(new LoginQuery(adminName, created.Data.AdminPassword, ""), default);

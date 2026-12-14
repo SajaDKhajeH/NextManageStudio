@@ -23,7 +23,7 @@ public class TenantUserPasswordTests
         var user = new User { Id = 10, TenantId = 2, UserName = userName, Password = "old" };
         uow.Users.Add(user);
         var handler = new SetTenantUserPasswordCommandHandler(uow, new Hasher(),
-            NullLogger<SetTenantUserPasswordCommandHandler>.Instance);
+            NullLogger<SetTenantUserPasswordCommandHandler>.Instance, new FakeSessionStore(), TimeProvider.System);
 
         var result = await handler.Handle(new SetTenantUserPasswordCommand(tenantId, userId, "new-secret"), default);
 

@@ -17,11 +17,15 @@ public class ControllerAuthorizationInventoryTests
         "Authentication.GenerateCaptcha",
         "Authentication.Login",
         "Authentication.ResetPasswordByOTP",
+        "Authentication.SelectRole", // the single-use login ticket is the credential
         "Authentication.SendCustomerOTP",
         "Authentication.SendResetPasswordOTP",
         "Authentication.ValidateCaptcha",
         "Authentication.VerifyOTP",
         "HealthCheck.Check",
+        "Session.Logout", // the refresh token is the credential (the access token may have expired)
+        "Session.Options", // says only whether sign-in creates sessions
+        "Session.Refresh",
         "SurveyPublic.Get",
         "SurveyPublic.Submit",
         "Invoice.GetForPrint",

@@ -70,7 +70,19 @@ public sealed class UserValidationMiddleware(RequestDelegate next, ILogger<UserV
         long.TryParse(userIdClaim, out var userId);
         long.TryParse(userRoleIdClaim, out var userRoleId);
 
-        if (!await sender.Send(new ValidateUserSessionQuery(userId, userRoleId), context.RequestAborted))
+        // AUTH 1: once sessions are on, a staff token needs one. A token that names one is checked against it either
+        // way, so signing out keeps working if the switch is turned back off.
+        var sidClaim = context.User.FindFirst(StudioClaimTypes.SessionId)?.Value;
+        Guid? sid = null;
+        if (sidClaim is not null)
+            sid = Guid.TryParse(sidClaim, out var parsed) ? parsed : Guid.Empty;
+        else if (context.RequestServices.GetRequiredService<IOptionsMonitor<AuthSessionOptions>>().CurrentValue.Enabled)
+        {
+            await WriteUnauthorizedAsync(context, problemDetailsService);
+            return;
+        }
+
+        if (!await sender.Send(new ValidateUserSessionQuery(userId, userRoleId, sid), context.RequestAborted))
         {
             logger.LogWarning("Rejected token for inactive/unknown user {UserId} (user-role {UserRoleId}).", userId, userRoleId);
             await WriteUnauthorizedAsync(context, problemDetailsService);

@@ -9,4 +9,7 @@ public static class StudioClaimTypes
 
     /// <summary>Tenant the token was issued for; requests resolved to another tenant are rejected.</summary>
     public const string TenantId = "TenantId";
+
+    /// <summary>Server-side session of a staff token; a revoked session ends the token.</summary>
+    public const string SessionId = "sid";
 }

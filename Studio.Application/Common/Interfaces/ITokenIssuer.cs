@@ -9,4 +9,7 @@ namespace Studio.Application.Common.Interfaces;
 public interface ITokenIssuer
 {
     string IssueToken(LoginUserDto user, LoginUserRoleDto role);
+
+    /// <summary>A staff access token that is valid only while its session is (AUTH 1).</summary>
+    string IssueSessionToken(LoginUserDto user, LoginUserRoleDto role, Guid sid, DateTime expiresUtc);
 }

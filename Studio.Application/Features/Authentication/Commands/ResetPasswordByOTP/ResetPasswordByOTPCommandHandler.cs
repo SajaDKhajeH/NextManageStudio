@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Authentication.Sessions;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Authentication.Commands.ResetPasswordByOTP;
@@ -21,7 +22,9 @@ public class ResetPasswordByOTPCommandHandler(
     IPasswordHasher passwordHasher,
     ISmsSender smsSender,
     IOptions<OtpDeliveryOptions> otpDelivery,
-    ILogger<ResetPasswordByOTPCommandHandler> logger)
+    ILogger<ResetPasswordByOTPCommandHandler> logger,
+    IUserSessionStore sessions,
+    TimeProvider timeProvider)
     : IRequestHandler<ResetPasswordByOTPCommand, Result>
 {
     internal const string InvalidCodeMessage = "کد تأیید نامعتبر یا منقضی شده است. در صورت نیاز کد جدید درخواست کنید.";
@@ -69,6 +72,8 @@ public class ResetPasswordByOTPCommandHandler(
         var previousHash = user.Password;
         var temporaryPassword = TemporaryPassword.New();
         user.Password = passwordHasher.Hash(temporaryPassword);
+        await sessions.StageRevokeAllAsync(userId, null, SessionRevokeReasons.PasswordChanged,
+            timeProvider.GetUtcNow().UtcDateTime, ct);
         var saved = await uow.SaveChangesAsync(ct);
         if (!saved.Success)
             return Result.Failed(saved.Message);

@@ -21,6 +21,8 @@ public sealed class CurrentUserService(
 
     public long UserRoleId => ReadLong(StudioClaimTypes.UserRoleId);
 
+    public Guid? SessionId => Guid.TryParse(User?.FindFirst(StudioClaimTypes.SessionId)?.Value, out var sid) ? sid : null;
+
     public Roles Role =>
         Enum.TryParse<Roles>(User?.FindFirst(ClaimTypes.Role)?.Value, out var role) ? role : Roles.Unknown;
 

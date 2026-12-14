@@ -14,6 +14,9 @@ public static class RateLimitPolicies
     /// <summary>Login / captcha / OTP endpoints, partitioned by client IP (SEC-A02).</summary>
     public const string Auth = "AuthPolicy";
 
+    /// <summary>Token refresh and sign-out; its own budget so an office behind one NAT keeps its login budget.</summary>
+    public const string Session = "SessionPolicy";
+
     /// <summary>Release note export for production's sync; partitioned by client IP.</summary>
     public const string ReleaseSync = "ReleaseSyncPolicy";
 
@@ -89,6 +92,17 @@ public static class RateLimitingExtensions
                     _ => new SlidingWindowRateLimiterOptions
                     {
                         PermitLimit = 12,
+                        Window = TimeSpan.FromMinutes(1),
+                        SegmentsPerWindow = 4,
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        QueueLimit = 0
+                    }));
+
+            options.AddPolicy(RateLimitPolicies.Session, httpContext =>
+                RateLimitPartition.GetSlidingWindowLimiter(httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new SlidingWindowRateLimiterOptions
+                    {
+                        PermitLimit = 120,
                         Window = TimeSpan.FromMinutes(1),
                         SegmentsPerWindow = 4,
                         QueueProcessingOrder = QueueProcessingOrder.OldestFirst,

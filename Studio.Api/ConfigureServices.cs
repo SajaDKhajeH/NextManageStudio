@@ -53,6 +53,12 @@ public static class ConfigureServices
         services.AddOptions<Studio.Application.Features.Authentication.PasswordChangeOptions>()
             .BindConfiguration(Studio.Application.Features.Authentication.PasswordChangeOptions.SectionName)
             .ValidateOnStart();
+        services.AddOptions<Studio.Application.Features.Authentication.AuthSessionOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.AuthSessionOptions.SectionName)
+            .ValidateDataAnnotations()
+            .Validate(o => o.IdleMinutes > o.AccessTokenMinutes,
+                "Authentication:Sessions:IdleMinutes must be greater than AccessTokenMinutes.")
+            .ValidateOnStart();
         services.AddOptions<Studio.Application.Features.Authentication.LoginThrottleOptions>()
             .BindConfiguration(Studio.Application.Features.Authentication.LoginThrottleOptions.SectionName)
             .ValidateDataAnnotations()

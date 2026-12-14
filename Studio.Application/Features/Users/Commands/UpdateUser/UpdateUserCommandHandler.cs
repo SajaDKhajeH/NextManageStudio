@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Authentication;
+using Studio.Application.Features.Authentication.Sessions;
 
 namespace Studio.Application.Features.Users.Commands.UpdateUser;
 
@@ -9,7 +10,9 @@ public class UpdateUserCommandHandler(
     IPasswordHasher passwordHasher,
     StaffManagement.IStaffManagementGuard guard,
     ICurrentUserService currentUserService,
-    IOptions<PasswordChangeOptions> passwordOptions)
+    IOptions<PasswordChangeOptions> passwordOptions,
+    IUserSessionStore sessions,
+    TimeProvider timeProvider)
 : IRequestHandler<UpdateUserCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
@@ -74,6 +77,16 @@ public class UpdateUserCommandHandler(
         user.Mobile = request.Mobile;
         user.MaxDiscountPriceAllow = request.MaxDiscount;
         user.Phone = request.Phone;
+
+        // A new password ends the other sign-ins; deactivation ends them all, so reactivating does not revive one.
+        if (!request.Active || !string.IsNullOrEmpty(request.Password))
+        {
+            var keep = request.Active && request.Id == currentUserService.UserId ? currentUserService.SessionId : null;
+            await sessions.StageRevokeAllAsync(request.Id, keep,
+                request.Active ? SessionRevokeReasons.PasswordChanged : SessionRevokeReasons.Deactivated,
+                timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+        }
+
         var res = await uow.SaveChangesAsync(cancellationToken);
         if (!res.Success)
             return res.Failed<long>();

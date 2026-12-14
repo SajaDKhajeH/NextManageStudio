@@ -39,14 +39,16 @@ public class PasswordPolicyTests
         var (uow, state) = ScheduleNotificationDoubles.Create();
         var user = new User { Id = 10, UserName = "staff", Active = true, Password = "hash:old-secret" };
         uow.Users.Add(user);
+        var sessions = new FakeSessionStore();
         var handler = new ChangePasswordCommandHandler(uow, new CurrentUser(), new Hasher(),
-            Options.Create(new PasswordChangeOptions { RequireCurrentPassword = required }));
+            Options.Create(new PasswordChangeOptions { RequireCurrentPassword = required }), sessions, TimeProvider.System);
 
         var result = await handler.Handle(new ChangePasswordCommand(next, current), default);
 
         Assert.Equal(changed, result.Success);
         Assert.Equal(changed ? "hash:" + next : "hash:old-secret", user.Password);
         Assert.Equal(changed ? 1 : 0, state.Saves);
+        Assert.Equal(changed ? 1 : 0, sessions.RevokedAll.Count);
     }
 
     /// <summary><c>User/Update</c> must not be a way around the current-password check.</summary>
@@ -54,7 +56,7 @@ public class PasswordPolicyTests
     public async Task Own_password_cannot_be_set_through_user_update_once_required()
     {
         var handler = new UpdateUserCommandHandler(null!, new Hasher(), new AllowAll(), new CurrentUser(),
-            Options.Create(new PasswordChangeOptions { RequireCurrentPassword = true }));
+            Options.Create(new PasswordChangeOptions { RequireCurrentPassword = true }), new FakeSessionStore(), TimeProvider.System);
 
         var result = await handler.Handle(new UpdateUserCommand(10, "a", "b", true, default, "", "", "staff",
             "n3w-secret", null, "", ""), default);

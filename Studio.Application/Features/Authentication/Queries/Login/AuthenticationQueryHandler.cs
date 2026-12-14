@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
+using Studio.Application.Features.Authentication.Sessions;
 using Studio.Domain.Enums;
 using Studio.Shared.Extentions;
 using RoleEnum = Studio.Domain.Enums.Roles;
@@ -19,7 +20,8 @@ public class AuthenticationQueryHandler(
     ICaptchaStore captchaStore,
     ICurrentTenantService currentTenantService,
     IOptions<LoginThrottleOptions> throttleOptions,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    StaffSessionIssuer sessions)
     : IRequestHandler<LoginQuery, Result<LoginUserDto>>
 {
     private const string InvalidCredentials = "نام کاربری یا کلمه عبور اشتباه است!";
@@ -105,8 +107,29 @@ public class AuthenticationQueryHandler(
 
         // API-01: a token is bound to exactly one role. With several roles the client shows a role selector and logs in
         // again with SelectedRole (the roles above are then narrowed to that one) — Login.aspx redirectPageByRole.
-        if (loginUser.Roles.Count == 1)
+        // With sessions on, the choice is made with a ticket (SelectRole); repeating the password still works.
+        if (sessions.Enabled)
+        {
+            if (loginUser.Roles.Count == 1)
+            {
+                var tokens = sessions.Start(loginUser, loginUser.Roles[0], request.RememberMe);
+                loginUser.Token = tokens.Token;
+                loginUser.RefreshToken = tokens.RefreshToken;
+                loginUser.RefreshExpiresInSeconds = tokens.RefreshExpiresInSeconds;
+            }
+            else
+            {
+                loginUser.LoginTicket = sessions.CreateTicket(user.Id, request.RememberMe);
+            }
+
+            var stored = await uow.SaveChangesAsync(cancellationToken);
+            if (!stored.Success)
+                return Result<LoginUserDto>.Failed(stored.Message);
+        }
+        else if (loginUser.Roles.Count == 1)
+        {
             loginUser.Token = tokenIssuer.IssueToken(loginUser, loginUser.Roles[0]);
+        }
 
         var issued = loginUser.Token is not null;
         return await Audit(Result<LoginUserDto>.Ok(loginUser),

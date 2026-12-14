@@ -68,6 +68,8 @@ public class PlatformAccessTests
     private sealed class Tokens : ITokenIssuer
     {
         public string IssueToken(LoginUserDto user, LoginUserRoleDto role) => $"{user.UserName}:{role.Name}";
+        public string IssueSessionToken(LoginUserDto user, LoginUserRoleDto role, Guid sid, DateTime expiresUtc)
+            => throw new NotSupportedException();
     }
 
     private sealed class Monitor(PlatformOptions value) : IOptionsMonitor<PlatformOptions>
@@ -88,7 +90,7 @@ public class PlatformAccessTests
         // No unit of work or login audit: a platform login must not read or write the studio's database.
         var handler = new AuthenticationQueryHandler(null!, new Hasher(), new Tokens(), null!,
             NullLogger<AuthenticationQueryHandler>.Instance, new Monitor(options), null!, null!, null!,
-            Microsoft.Extensions.Options.Options.Create(new LoginThrottleOptions()), null!);
+            Microsoft.Extensions.Options.Options.Create(new LoginThrottleOptions()), null!, SessionDoubles.Issuer());
 
         var result = await handler.Handle(new LoginQuery("OWNER", provided, ""), default);
 

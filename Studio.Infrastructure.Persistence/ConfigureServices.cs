@@ -66,6 +66,7 @@ public static class ConfigureServices
         services.AddScoped<IOtpChallengeStore, OtpChallengeStore>();
         services.AddScoped<ICaptchaStore, CaptchaStore>();
         services.AddScoped<ILoginThrottleStore, LoginThrottleStore>();
+        services.AddScoped<IUserSessionStore, UserSessionStore>();
         services.AddScoped<Studio.Application.Features.Alerts.IAlertStore, AlertStore>(); // Alert Center V2
         services.AddScoped<Studio.Application.Features.CustomerProfile.ICustomerProfileReader, Studio.Infrastructure.Persistence.Repositories.CustomerProfileReader>();
         services.AddScoped<Studio.Application.Features.PersonnelProfile.IPersonnelProfileReader, Studio.Infrastructure.Persistence.Repositories.PersonnelProfileReader>();

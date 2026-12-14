@@ -9,6 +9,7 @@ using Studio.Application.Features.Authentication.Commands.SendCustomerOTP;
 using Studio.Application.Features.Authentication.Commands.SendResetPasswordOTP;
 using Studio.Application.Features.Authentication.Commands.ValidateCaptcha;
 using Studio.Application.Features.Authentication.Commands.VerifyOTP;
+using Studio.Application.Features.Authentication.Sessions;
 using Studio.Application.Features.Authentication.Queries.Login;
 
 namespace Studio.Api.Controllers;
@@ -26,6 +27,12 @@ public class AuthenticationController : BaseController
     [AllowAnonymous]
     public async Task<ActionResult<Result>> Login([FromBody] LoginQuery loginQuery, CancellationToken ct)
         => await Mediator.Send(loginQuery, ct); // API-01: the handler issues the token
+
+    /// <summary>Multi-role sign-in, step 2: the role, proven by the ticket <c>Login</c> returned.</summary>
+    [HttpPost]
+    [AllowAnonymous]
+    public async Task<ActionResult<Result<LoginUserDto>>> SelectRole([FromBody] SelectRoleCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
 
     [HttpPost]
     [AllowAnonymous]
