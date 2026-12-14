@@ -134,7 +134,8 @@ public class UserSessionStoreIntegrationTests
             var login = new AuthenticationQueryHandler(uow, hasher, new Tokens(), new NoAudit(),
                 NullLogger<AuthenticationQueryHandler>.Instance,
                 new SessionDoubles.Monitor<PlatformOptions>(new PlatformOptions()), null!, null!, null!,
-                Microsoft.Extensions.Options.Options.Create(new LoginThrottleOptions()), TimeProvider.System, issuer);
+                Microsoft.Extensions.Options.Options.Create(new LoginThrottleOptions()), TimeProvider.System, issuer,
+                SessionDoubles.TwoFactorOff(), null!);
             var signedIn = await login.Handle(
                 new LoginQuery(created.Data.AdminUserName, created.Data.AdminPassword, ""), default);
             Assert.True(signedIn.Success, signedIn.Message);

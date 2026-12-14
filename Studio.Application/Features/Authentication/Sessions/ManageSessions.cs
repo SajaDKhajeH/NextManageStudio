@@ -29,7 +29,8 @@ public sealed class ManageSessionsHandler(
     IUserSessionStore store,
     ICurrentUserService currentUser,
     IStaffManagementGuard guard,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ITwoFactorStore twoFactorStore)
     : IRequestHandler<GetUserSessionsQuery, Result<List<UserSessionDto>>>,
       IRequestHandler<RevokeSessionCommand, Result>,
       IRequestHandler<RevokeAllSessionsCommand, Result>
@@ -76,6 +77,7 @@ public sealed class ManageSessionsHandler(
         var own = userId == currentUser.UserId;
         await store.StageRevokeAllAsync(userId, own && request.KeepCurrent ? currentUser.SessionId : null,
             own ? SessionRevokeReasons.ByUser : SessionRevokeReasons.ByAdmin, UtcNow, ct);
+        await twoFactorStore.StageForgetDevicesAsync(userId, ct); // "sign out everywhere" asks for the code again
         return await uow.SaveChangesAsync(ct);
     }
 

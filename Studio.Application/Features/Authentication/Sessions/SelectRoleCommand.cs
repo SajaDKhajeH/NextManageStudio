@@ -28,7 +28,7 @@ public sealed class SelectRoleCommandHandler(
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var ticket = await store.FindTicketAsync(SessionSecrets.Hash(request.LoginTicket), now, ct);
         var user = ticket == null ? null : await store.FindUserAsync(ticket.UserId, ct);
-        if (user == null)
+        if (user == null || ticket.AwaitingSecondFactor)
             return Result<LoginUserDto>.Unauthorized(ExpiredMessage);
 
         var role = user.Roles.FirstOrDefault(x => string.Equals(x.Name, request.Role, StringComparison.OrdinalIgnoreCase));

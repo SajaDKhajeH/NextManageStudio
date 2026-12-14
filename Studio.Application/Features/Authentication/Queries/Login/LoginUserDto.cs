@@ -14,6 +14,17 @@ public class LoginUserDto
     public string LoginTicket { get; set; }
     /// <summary>Set on a refused login: the next attempt for this user name needs a captcha.</summary>
     public bool CaptchaRequired { get; set; }
+
+    /// <summary>The password was right; finish with <c>Authentication/VerifyTwoFactor</c> and the <see cref="LoginTicket"/>.</summary>
+    public bool TwoFactorRequired { get; set; }
+    /// <summary>With <see cref="TwoFactorRequired"/>: no second factor yet, so set it up with the ticket first.</summary>
+    public bool TwoFactorSetupRequired { get; set; }
+    /// <summary>Set for an Admin who still has to set it up.</summary>
+    public int? TwoFactorGraceDaysLeft { get; set; }
+    /// <summary>Sent once when "remember this device" was asked for.</summary>
+    public string DeviceToken { get; set; }
+    /// <summary>Sent once, after a setup made during sign-in.</summary>
+    public List<string> RecoveryCodes { get; set; }
 }
 public class LoginUserRoleDto
 {

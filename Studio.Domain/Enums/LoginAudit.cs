@@ -32,5 +32,9 @@ public enum LoginOutcomes : byte
     /// <summary>OTP sign-in: the code is wrong, expired, already used, or the attempts are exhausted.</summary>
     InvalidOtp = 8,
     /// <summary>Refused before the password was checked: a captcha was missing or wrong, or the name is paused.</summary>
-    Throttled = 9
+    Throttled = 9,
+    /// <summary>The password was right; a second factor is asked for.</summary>
+    SecondFactorRequired = 10,
+    /// <summary>The password was right but the second-factor code was wrong, used or refused.</summary>
+    WrongSecondFactor = 11
 }

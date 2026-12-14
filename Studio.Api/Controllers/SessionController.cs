@@ -15,8 +15,14 @@ public class SessionController : BaseController
     [HttpGet]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.Session)]
-    public ActionResult<object> Options([FromServices] IOptionsMonitor<AuthSessionOptions> options)
-        => Ok(new { enabled = options.CurrentValue.Enabled });
+    public ActionResult<object> Options(
+        [FromServices] IOptionsMonitor<AuthSessionOptions> options,
+        [FromServices] IOptionsMonitor<TwoFactorOptions> twoFactor)
+        => Ok(new
+        {
+            enabled = options.CurrentValue.Enabled,
+            twoFactor = options.CurrentValue.Enabled && twoFactor.CurrentValue.Enabled
+        });
 
     [HttpPost]
     [AllowAnonymous]

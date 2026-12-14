@@ -18,6 +18,9 @@ public class ControllerAuthorizationInventoryTests
         "Authentication.Login",
         "Authentication.ResetPasswordByOTP",
         "Authentication.SelectRole", // the single-use login ticket is the credential
+        "Authentication.VerifyTwoFactor", // the login ticket (password already proven) and a code
+        "Authentication.SetupTwoFactorByTicket", // the login ticket; only while the user has no second factor
+        "Authentication.ConfirmTwoFactorByTicket",
         "Authentication.SendCustomerOTP",
         "Authentication.SendResetPasswordOTP",
         "Authentication.ValidateCaptcha",

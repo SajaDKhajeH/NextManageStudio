@@ -78,6 +78,9 @@ public partial class StudioDbContext
         modelBuilder.Entity<LoginThrottle>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<UserSession>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // AUTH 1
         modelBuilder.Entity<LoginTicket>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<UserTwoFactor>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // AUTH 2
+        modelBuilder.Entity<UserRecoveryCode>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<TrustedDevice>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<LoginAuditLog>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // append-only audit
         modelBuilder.Entity<Setting>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<ShortUrl>().HasQueryFilter(x => x.TenantId == CurrentTenantId);

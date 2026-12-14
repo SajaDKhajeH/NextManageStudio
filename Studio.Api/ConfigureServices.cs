@@ -59,6 +59,13 @@ public static class ConfigureServices
             .Validate(o => o.IdleMinutes > o.AccessTokenMinutes,
                 "Authentication:Sessions:IdleMinutes must be greater than AccessTokenMinutes.")
             .ValidateOnStart();
+        services.AddOptions<Studio.Application.Features.Authentication.TwoFactorOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.TwoFactorOptions.SectionName)
+            .ValidateDataAnnotations()
+            .Validate<IOptions<Studio.Application.Features.Authentication.AuthSessionOptions>>(
+                (o, sessions) => !o.Enabled || sessions.Value.Enabled,
+                "Authentication:TwoFactor:Enabled needs Authentication:Sessions:Enabled.")
+            .ValidateOnStart();
         services.AddOptions<Studio.Application.Features.Authentication.LoginThrottleOptions>()
             .BindConfiguration(Studio.Application.Features.Authentication.LoginThrottleOptions.SectionName)
             .ValidateDataAnnotations()

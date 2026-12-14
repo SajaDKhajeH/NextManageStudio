@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Studio.Application.Common.Interfaces;
 using Studio.Domain.Common;
@@ -12,8 +13,14 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
     ICurrentUserService currentUserService,
     ICurrentTenantService tenantService,
     Application.Features.Alerts.IAlertEvaluationSignal alertSignal = null)
-    : DbContext(options)
+    : DbContext(options), IDataProtectionKeyContext
 {
+    /// <summary>
+    /// The ASP.NET Data Protection key ring (platform-wide, not tenant data). Never purge it: the stored two-factor
+    /// secrets can only be read with these keys.
+    /// </summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys { get; set; }
+
     private static readonly TenantIntegrityInterceptor TenantIntegrity = new();
 
     /// <summary>Tenant scope of this unit of work, used by query filters and write integrity checks. 0 = system scope.</summary>

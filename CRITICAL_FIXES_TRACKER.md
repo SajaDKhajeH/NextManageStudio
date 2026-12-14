@@ -229,3 +229,21 @@ Deploy order: backend with the flag off, then frontend, then turn the flag on (e
 second `Login` with password + `selectedRole` still works.
 Not done: cleanup of old session / ticket rows (phase 5); UI for the session list and role switch (phase 4).
 Verified: build 0 errors, 808 tests, store integration tests on a throw-away LocalDB, HTTP run with the flag on and off.
+
+## Two-factor staff sign-in (2026-12-14, AUTH 2)
+Behind `Authentication:TwoFactor:Enabled` (default **false**; startup fails if on without `Authentication:Sessions:Enabled`).
+TOTP (`Otp.NET`), 10 single-use backup codes, mandatory for Admin after 14 days (setup is then forced during sign-in),
+optional for others, "remember this device" 30 days (off by default, ends with a password change, reset or "sign out
+everywhere"). 5 codes per login ticket and a per-user pause after 10, independent of `LoginThrottle:Enforce`.
+- Migration `TwoFactorAuth`: `UserTwoFactor`, `UserRecoveryCode`, `TrustedDevice`, `DataProtectionKeys`, two columns on
+  `LoginTicket`. **Never purge `base.DataProtectionKeys`** (AUTH 5 cleanup): the TOTP secrets become unreadable.
+  The keys sit in the same database as the secrets, unencrypted at rest, so a database copy exposes the secrets.
+- New packages: `Otp.NET`, `QRCoder`, `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore`.
+- API contract (additive): `Login` accepts `twoFactor`, `deviceToken` and may answer `twoFactorRequired`,
+  `twoFactorSetupRequired`, `loginTicket`, `twoFactorGraceDaysLeft`; `Session/Options` adds `twoFactor`.
+  New: `Authentication/VerifyTwoFactor|SetupTwoFactorByTicket|ConfirmTwoFactorByTicket` (anonymous, ticket),
+  `TwoFactor/Status|Setup|Confirm|Disable|RegenerateRecoveryCodes|Reset`, `Tenant/ResetUserTwoFactor` (platform).
+  A page that does not send `twoFactor: true` is told to reload when a code is needed; it never gets a token-less success.
+- New login audit outcomes: `SecondFactorRequired` (neutral), `WrongSecondFactor` (failure).
+- Rollout: backend → frontend → flag. Sessions already open when the flag is turned on stay until they end.
+- Not covered: platform admin and customer sign-in; audit rows for enable / disable / reset (AUTH 5).

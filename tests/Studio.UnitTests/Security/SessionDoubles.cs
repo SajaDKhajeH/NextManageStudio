@@ -3,6 +3,7 @@ using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Authentication;
 using Studio.Application.Features.Authentication.Queries.Login;
 using Studio.Application.Features.Authentication.Sessions;
+using Studio.Application.Features.Authentication.TwoFactor;
 using Studio.Domain.Entities;
 
 namespace Studio.UnitTests.Security;
@@ -110,6 +111,10 @@ internal static class SessionDoubles
         public string IssueToken(LoginUserDto user, LoginUserRoleDto role) => "token";
         public string IssueSessionToken(LoginUserDto user, LoginUserRoleDto role, Guid sid, DateTime expiresUtc) => "session-token";
     }
+
+    /// <summary>The default: two-factor switched off, so nothing behind it is touched.</summary>
+    public static TwoFactorService TwoFactorOff()
+        => new(null!, null!, null!, null!, Issuer(), new Monitor<TwoFactorOptions>(new TwoFactorOptions()), TimeProvider.System);
 
     public static StaffSessionIssuer Issuer(bool enabled = false, IUserSessionStore? store = null,
         ITokenIssuer? tokens = null, TimeProvider? time = null)

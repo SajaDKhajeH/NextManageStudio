@@ -31,4 +31,5 @@ public static class SessionRevokeReasons
     public const string PasswordChanged = "PasswordChanged";
     public const string Deactivated = "Deactivated";
     public const string RoleSwitched = "RoleSwitched";
+    public const string TwoFactorChanged = "TwoFactorChanged";
 }

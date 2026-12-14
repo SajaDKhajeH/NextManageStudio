@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.Authentication.Sessions;
+using Studio.Application.Features.Authentication.TwoFactor;
 using Studio.Domain.Enums;
 using Studio.Shared.Extentions;
 using RoleEnum = Studio.Domain.Enums.Roles;
@@ -21,10 +22,15 @@ public class AuthenticationQueryHandler(
     ICurrentTenantService currentTenantService,
     IOptions<LoginThrottleOptions> throttleOptions,
     TimeProvider timeProvider,
-    StaffSessionIssuer sessions)
+    StaffSessionIssuer sessions,
+    TwoFactorService twoFactor,
+    IOptionsMonitor<TwoFactorOptions> twoFactorOptions)
     : IRequestHandler<LoginQuery, Result<LoginUserDto>>
 {
     private const string InvalidCredentials = "نام کاربری یا کلمه عبور اشتباه است!";
+
+    internal const string ReloadForTwoFactor =
+        "برای ورود دومرحله‌ای صفحه را تازه‌سازی کنید (Ctrl+F5) و دوباره وارد شوید.";
 
     public async Task<Result<LoginUserDto>> Handle(LoginQuery request, CancellationToken cancellationToken)
     {
@@ -97,6 +103,12 @@ public class AuthenticationQueryHandler(
         if (verification == PasswordVerificationOutcome.SuccessRehashNeeded)
             await UpgradePasswordHashAsync(user.Id, request.Password, cancellationToken);
 
+        // AUTH 2: decided on all of the user's roles, so choosing a role cannot avoid it.
+        var second = await twoFactor.EvaluateAsync(user.Id, user.Password, request.DeviceToken, cancellationToken);
+        if (second.Required && !request.TwoFactor)
+            return await Audit(Result<LoginUserDto>.Invalid(ReloadForTwoFactor),
+                LoginOutcomes.SecondFactorRequired, request, user.Id, requestedRole, cancellationToken);
+
         var loginUser = new LoginUserDto
         {
             Id = user.Id,
@@ -110,7 +122,15 @@ public class AuthenticationQueryHandler(
         // With sessions on, the choice is made with a ticket (SelectRole); repeating the password still works.
         if (sessions.Enabled)
         {
-            if (loginUser.Roles.Count == 1)
+            if (second.Required)
+            {
+                loginUser.Roles = [];
+                loginUser.TwoFactorRequired = true;
+                loginUser.TwoFactorSetupRequired = second.SetupRequired;
+                loginUser.LoginTicket = sessions.CreateTicket(user.Id, request.RememberMe,
+                    awaitingSecondFactor: true, twoFactorOptions.CurrentValue.TicketMinutes);
+            }
+            else if (loginUser.Roles.Count == 1)
             {
                 var tokens = sessions.Start(loginUser, loginUser.Roles[0], request.RememberMe);
                 loginUser.Token = tokens.Token;
@@ -131,9 +151,12 @@ public class AuthenticationQueryHandler(
             loginUser.Token = tokenIssuer.IssueToken(loginUser, loginUser.Roles[0]);
         }
 
+        loginUser.TwoFactorGraceDaysLeft = second.GraceDaysLeft;
+
         var issued = loginUser.Token is not null;
         return await Audit(Result<LoginUserDto>.Ok(loginUser),
-            issued ? LoginOutcomes.Succeeded : LoginOutcomes.RoleSelectionRequired,
+            second.Required ? LoginOutcomes.SecondFactorRequired
+            : issued ? LoginOutcomes.Succeeded : LoginOutcomes.RoleSelectionRequired,
             request, user.Id, issued ? ToRole(loginUser.Roles[0].Id) : requestedRole, cancellationToken);
     }
 

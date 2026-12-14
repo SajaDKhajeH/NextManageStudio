@@ -12,4 +12,10 @@ public class LoginTicket : ITenantOwned
     public long UserId { get; set; }
     public bool RememberMe { get; set; }
     public DateTime ExpiresUtc { get; set; }
+
+    /// <summary>The password was right but the second factor is still owed: the ticket cannot choose a role yet.</summary>
+    public bool AwaitingSecondFactor { get; set; }
+
+    /// <summary>Codes tried with this ticket.</summary>
+    public int Attempts { get; set; }
 }

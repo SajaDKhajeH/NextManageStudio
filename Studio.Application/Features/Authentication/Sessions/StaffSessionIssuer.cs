@@ -62,7 +62,7 @@ public sealed class StaffSessionIssuer(
     }
 
     /// <summary>Tracks a single-use ticket; the caller saves.</summary>
-    public string CreateTicket(long userId, bool rememberMe)
+    public string CreateTicket(long userId, bool rememberMe, bool awaitingSecondFactor = false, int? minutes = null)
     {
         var ticket = SessionSecrets.New();
         store.Add(new LoginTicket
@@ -70,7 +70,8 @@ public sealed class StaffSessionIssuer(
             TokenHash = SessionSecrets.Hash(ticket),
             UserId = userId,
             RememberMe = rememberMe,
-            ExpiresUtc = UtcNow.AddMinutes(options.CurrentValue.LoginTicketMinutes)
+            ExpiresUtc = UtcNow.AddMinutes(minutes ?? options.CurrentValue.LoginTicketMinutes),
+            AwaitingSecondFactor = awaitingSecondFactor
         });
         return ticket;
     }

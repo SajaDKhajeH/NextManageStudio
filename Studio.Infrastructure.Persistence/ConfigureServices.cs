@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -67,6 +68,12 @@ public static class ConfigureServices
         services.AddScoped<ICaptchaStore, CaptchaStore>();
         services.AddScoped<ILoginThrottleStore, LoginThrottleStore>();
         services.AddScoped<IUserSessionStore, UserSessionStore>();
+        services.AddScoped<ITwoFactorStore, TwoFactorStore>();
+        // Keys live in the database: a file key ring under IIS can be lost on a recycle or redeploy. The fixed
+        // application name keeps them readable when the site moves to another folder.
+        services.AddDataProtection()
+            .SetApplicationName("Studio.Api")
+            .PersistKeysToDbContext<StudioDbContext>();
         services.AddScoped<Studio.Application.Features.Alerts.IAlertStore, AlertStore>(); // Alert Center V2
         services.AddScoped<Studio.Application.Features.CustomerProfile.ICustomerProfileReader, Studio.Infrastructure.Persistence.Repositories.CustomerProfileReader>();
         services.AddScoped<Studio.Application.Features.PersonnelProfile.IPersonnelProfileReader, Studio.Infrastructure.Persistence.Repositories.PersonnelProfileReader>();

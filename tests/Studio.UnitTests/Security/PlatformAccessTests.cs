@@ -90,7 +90,7 @@ public class PlatformAccessTests
         // No unit of work or login audit: a platform login must not read or write the studio's database.
         var handler = new AuthenticationQueryHandler(null!, new Hasher(), new Tokens(), null!,
             NullLogger<AuthenticationQueryHandler>.Instance, new Monitor(options), null!, null!, null!,
-            Microsoft.Extensions.Options.Options.Create(new LoginThrottleOptions()), null!, SessionDoubles.Issuer());
+            Microsoft.Extensions.Options.Options.Create(new LoginThrottleOptions()), null!, SessionDoubles.Issuer(), null!, null!);
 
         var result = await handler.Handle(new LoginQuery("OWNER", provided, ""), default);
 

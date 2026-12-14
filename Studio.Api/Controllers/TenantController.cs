@@ -6,6 +6,7 @@ using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.TenantFeatures;
 using Studio.Application.Features.Tenants.Commands.CreateTenant;
+using Studio.Application.Features.Tenants.Commands.ResetTenantUserTwoFactor;
 using Studio.Application.Features.Tenants.Commands.SetTenantUserPassword;
 using Studio.Application.Features.Tenants.Commands.UpdateTenant;
 using Studio.Application.Features.Tenants.Queries.GetTenant;
@@ -58,6 +59,12 @@ public class TenantController(
     [HttpPost]
     [Authorize(Policy = StudioPolicies.PlatformAdmin)]
     public async Task<ActionResult<Result>> SetUserPassword(SetTenantUserPasswordCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+
+
+    [HttpPost]
+    [Authorize(Policy = StudioPolicies.PlatformAdmin)]
+    public async Task<ActionResult<Result>> ResetUserTwoFactor(ResetTenantUserTwoFactorCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 
 

@@ -10,6 +10,7 @@ using Studio.Application.Features.Authentication.Commands.SendResetPasswordOTP;
 using Studio.Application.Features.Authentication.Commands.ValidateCaptcha;
 using Studio.Application.Features.Authentication.Commands.VerifyOTP;
 using Studio.Application.Features.Authentication.Sessions;
+using Studio.Application.Features.Authentication.TwoFactor;
 using Studio.Application.Features.Authentication.Queries.Login;
 
 namespace Studio.Api.Controllers;
@@ -32,6 +33,26 @@ public class AuthenticationController : BaseController
     [HttpPost]
     [AllowAnonymous]
     public async Task<ActionResult<Result<LoginUserDto>>> SelectRole([FromBody] SelectRoleCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+
+    /// <summary>Two-factor sign-in: the code, with the ticket <c>Login</c> returned.</summary>
+    [HttpPost]
+    [AllowAnonymous]
+    public async Task<ActionResult<Result<LoginUserDto>>> VerifyTwoFactor([FromBody] VerifyTwoFactorCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+
+    /// <summary>Forced setup during sign-in, step 1.</summary>
+    [HttpPost]
+    [AllowAnonymous]
+    public async Task<ActionResult<Result<TwoFactorSetupDto>>> SetupTwoFactorByTicket(
+        [FromBody] SetupTwoFactorByTicketCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+
+    /// <summary>Forced setup during sign-in, step 2.</summary>
+    [HttpPost]
+    [AllowAnonymous]
+    public async Task<ActionResult<Result<LoginUserDto>>> ConfirmTwoFactorByTicket(
+        [FromBody] ConfirmTwoFactorByTicketCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 
     [HttpPost]
