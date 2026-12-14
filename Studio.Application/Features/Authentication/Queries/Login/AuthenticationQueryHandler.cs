@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
 using Studio.Domain.Enums;
+using Studio.Shared.Extentions;
 using RoleEnum = Studio.Domain.Enums.Roles;
 
 namespace Studio.Application.Features.Authentication.Queries.Login;
@@ -13,7 +14,12 @@ public class AuthenticationQueryHandler(
     ITokenIssuer tokenIssuer,
     ILoginAuditLogger auditLogger,
     ILogger<AuthenticationQueryHandler> logger,
-    IOptionsMonitor<PlatformOptions> platform)
+    IOptionsMonitor<PlatformOptions> platform,
+    ILoginThrottleStore throttle,
+    ICaptchaStore captchaStore,
+    ICurrentTenantService currentTenantService,
+    IOptions<LoginThrottleOptions> throttleOptions,
+    TimeProvider timeProvider)
     : IRequestHandler<LoginQuery, Result<LoginUserDto>>
 {
     private const string InvalidCredentials = "نام کاربری یا کلمه عبور اشتباه است!";
@@ -21,7 +27,7 @@ public class AuthenticationQueryHandler(
     public async Task<Result<LoginUserDto>> Handle(LoginQuery request, CancellationToken cancellationToken)
     {
         if (platform.CurrentValue.Find(request.Username) is { } account)
-            return PlatformLogin(account, request.Password);
+            return await PlatformLoginAsync(account, request, cancellationToken);
 
         var selectedRole = (byte)Domain.Enums.Roles.Unknown;
         if (!string.IsNullOrEmpty(request.SelectedRole))
@@ -45,6 +51,7 @@ public class AuthenticationQueryHandler(
                     x.FirstName,
                     x.LastName,
                     x.Password,
+                    x.UserName,
                     x.Active,
                     Roles = x.UserRoles
                         .Where(y => y.Active && (selectedRole == 0 || y.RoleId == selectedRole))
@@ -59,14 +66,23 @@ public class AuthenticationQueryHandler(
                 })
                 .FirstOrDefaultAsync(cancellationToken);
 
+        var throttled = await CountAttemptAsync(user?.UserName ?? request.Username, request, cancellationToken);
+        if (!throttled.Granted)
+            return await Audit(Refused(captchaRequired: true),
+                LoginOutcomes.Throttled, request, user?.Id, requestedRole, cancellationToken);
+        var captchaRequiredNext = throttled.CaptchaRequiredNext;
+
         // Always verify (dummy work for unknown users) so response time does not reveal whether the user exists.
         var verification = passwordHasher.Verify(user?.Password, request.Password);
         if (user is null)
-            return await Audit(Result<LoginUserDto>.Unauthorized(InvalidCredentials),
+            return await Audit(Refused(captchaRequiredNext),
                 LoginOutcomes.UnknownUser, request, null, requestedRole, cancellationToken);
         if (verification == PasswordVerificationOutcome.Failed)
-            return await Audit(Result<LoginUserDto>.Unauthorized(InvalidCredentials),
+            return await Audit(Refused(captchaRequiredNext),
                 LoginOutcomes.WrongPassword, request, user.Id, requestedRole, cancellationToken);
+
+        // The password was right. Also before the role choice of a multi-role user, whose second call follows.
+        await ForgetAttemptsAsync(throttled, cancellationToken);
 
         if (!user.Active)
             return await Audit(Result<LoginUserDto>.Forbidden("حساب کاربری شما غیرفعال شده!"),
@@ -98,18 +114,63 @@ public class AuthenticationQueryHandler(
             request, user.Id, issued ? ToRole(loginUser.Roles[0].Id) : requestedRole, cancellationToken);
     }
 
+    private static Result<LoginUserDto> Refused(bool captchaRequired)
+    {
+        var result = Result<LoginUserDto>.Unauthorized(InvalidCredentials);
+        if (captchaRequired)
+            result.Data = new LoginUserDto { CaptchaRequired = true };
+        return result;
+    }
+
+    /// <param name="Key">Null while the throttle is not enforced.</param>
+    private readonly record struct Throttle(string Key, int TenantId, bool Granted, bool CaptchaRequiredNext);
+
+    /// <summary>
+    /// Password guessing (AUTH 0-3). Counted per name, existing or not, and before the password is checked; every
+    /// refusal has the same message. An account is counted under its stored name.
+    /// </summary>
+    private async Task<Throttle> CountAttemptAsync(string userName, LoginQuery request, CancellationToken ct)
+    {
+        var limits = throttleOptions.Value;
+        if (!limits.Enforce || string.IsNullOrEmpty(userName))
+            return new Throttle(null, 0, true, false);
+
+        var key = LoginThrottleKey.For(userName);
+        var tenantId = currentTenantService.CurrentTenant.TenantId;
+        var captchaPassed = request.CaptchaId is { } captchaId && await captchaStore.TryConsumeAsync(
+            captchaId, request.CaptchaCode.ToEnglishNumber(), tenantId, DateTime.Now, ct);
+        var attempt = await throttle.RegisterAttemptAsync(
+            tenantId, key, captchaPassed, limits, timeProvider.GetUtcNow().UtcDateTime, ct);
+        return new Throttle(key, tenantId,
+            attempt.Status == LoginAttemptStatus.Granted, attempt.Attempts >= limits.CaptchaAfter);
+    }
+
+    private Task ForgetAttemptsAsync(Throttle counted, CancellationToken ct)
+        => counted.Key is null ? Task.CompletedTask : throttle.ResetAsync(counted.TenantId, counted.Key, ct);
+
     /// <summary>
     /// Platform accounts are logged to the server log only: the studio whose domain was used must not see them in its
-    /// own login audit.
+    /// own login audit. They are throttled like every other name; otherwise a name that never asks for a captcha
+    /// would give itself away.
     /// </summary>
-    private Result<LoginUserDto> PlatformLogin(PlatformOptions.Account account, string password)
+    private async Task<Result<LoginUserDto>> PlatformLoginAsync(
+        PlatformOptions.Account account, LoginQuery request, CancellationToken ct)
     {
+        var throttled = await CountAttemptAsync(account.UserName, request, ct);
+        if (!throttled.Granted)
+        {
+            logger.LogWarning("Throttled platform login for {UserName}.", account.UserName);
+            return Refused(captchaRequired: true);
+        }
+
         // Only a current hash is accepted (not the legacy plaintext fallback of studio users).
-        if (passwordHasher.Verify(account.PasswordHash, password) != PasswordVerificationOutcome.Success)
+        if (passwordHasher.Verify(account.PasswordHash, request.Password) != PasswordVerificationOutcome.Success)
         {
             logger.LogWarning("Failed platform login for {UserName}.", account.UserName);
-            return Result<LoginUserDto>.Unauthorized(InvalidCredentials);
+            return Refused(throttled.CaptchaRequiredNext);
         }
+
+        await ForgetAttemptsAsync(throttled, ct);
 
         var role = new LoginUserRoleDto
         {

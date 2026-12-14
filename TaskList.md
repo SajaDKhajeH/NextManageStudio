@@ -1010,6 +1010,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 ### Security
 
 - [ ] **[SEC-A08]**: `ChangePassword` does not ask for the current password and has no password policy
+  - **Status**: 🟡 **Mostly done 2026-12-14** (AUTH plan 0-2). `PasswordPolicy` (8–64, common passwords, user name) on ChangePassword, CreateUser, UpdateUser and SetTenantUserPassword; `ChangePasswordCommand.CurrentPassword` is verified when sent. **Open:** (1) set `Authentication:Passwords:RequireCurrentPassword=true` once the frontend is deployed; (2) the same switch makes `User/Update` refuse a password for your own account; (3) old sessions are revoked in AUTH plan phase 1.
   - **Priority & Layer**: MEDIUM — Application (Authentication)
   - **Files & Lines**: `Features/Authentication/Commands/ChangePassword/ChangePasswordCommand.cs`, `ChangePasswordCommandHandler.cs`, `ChangePasswordCommandValidator.cs`; the same policy is missing in `Features/Users/Commands/CreateUser/CreateUserCommandValidator.cs` and `UpdateUser/UpdateUserCommandValidator.cs` (no `Password`/`UserName` rules).
   - **Problem Analysis**: Anyone holding a valid token (stolen token, XSS on a Web Forms page, shared workstation) can set a new password without knowing the old one, which makes the takeover permanent. The only rule is `NotEmpty`, so `"1"` is accepted. Other sessions stay valid after the change, because `ValidateUserSessionQuery` checks only `Active`.
@@ -1096,7 +1097,8 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     4. After the secret is rotated, reject tokens that lack `TenantId`.
   - **Web Forms Frontend Impact**: None (Internal refactor)
 
-- [ ] **[SEC-N05]**: The notification log returns OTP SMS texts to staff
+- [x] **[SEC-N05]**: The notification log returns OTP SMS texts to staff
+  - **Status**: ✅ **Resolved 2026-12-14** (AUTH plan 0-1). `GetNotifications` excludes `OTPCode != null` rows before every filter, so neither the list, the search, nor the total count reveals them; `RetrySendNotification` skips them. The recovery temporary-password SMS was never stored as a row, and `Tenant/ExportData` has no notification sheet. Tests: `Security/OtpLogExposureTests`. Not done: hashing the stored code (step 2 of the plan below). No API contract change.
   - **Priority & Layer**: MEDIUM — Application (Notification)
   - **Files & Lines**: `Features/Notification/Queries/GetNotifications/GetNotificationsQueryHandler.cs:18-102` (projects `Text` for every row, including `OTPCode != null`)
   - **Problem Analysis**: OTP notifications (written by `SendCustomerOTP` and read by `VerifyOTPCommandHandler`) appear in `SentSms.aspx` with their full text. A Secretary can read a live code within its 120-second window and log in to the customer panel as that customer. This breaks CLAUDE.md "never log passwords/tokens/OTPs" in spirit, because the OTP is persisted in clear and displayed.
@@ -1531,6 +1533,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 ### Application — Notifications, Templates, ShortUrl, Tags, Tracks, BasicInfo, Dashboard
 
 - [ ] **[APP-404]**: `RetrySendNotification` can send duplicates (no concurrency guard, sends before the state change is saved, no validator) and also resends stale OTPs
+  - **Status**: 🟡 **Partly 2026-12-14**: OTP rows are no longer re-sent (SEC-N05). The duplicate-send claim, the validator and the error text are still open.
   - **Priority & Layer**: MEDIUM — Application (Notification)
   - **Files & Lines**: `Features/Notification/Commands/RetrySendNotification/RetrySendNotificationCommandHandler.cs:15-49`
   - **Problem Analysis**: Two clicks or two staff members retrying the same ids each load `FailedTime != null` rows and each send. Nothing claims the row first (no rowversion, no lock). The SMS goes out before the save. There is no validator, so `Ids` can be null (EF throws, 500) or unbounded. OTP notifications (`OTPCode != null`) are retried as well, which delivers an expired code. The error text contains the mobile number under the label "خانواده".

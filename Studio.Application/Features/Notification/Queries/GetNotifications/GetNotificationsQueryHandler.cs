@@ -11,7 +11,9 @@ public class GetNotificationsQueryHandler(
         CancellationToken ct)
     {
         // Tenant + soft-delete scoping comes from the Notification query filter (SEC-DB01).
-        var notifQuery = uow.Notifications.AsNoTracking();
+        // OTP rows are left out altogether, not masked: the SearchText filter below would still match the code.
+        // Staff reading a live code could sign in as that customer or reset a manager's password (SEC-N05).
+        var notifQuery = uow.Notifications.AsNoTracking().Where(x => x.OTPCode == null);
 
         if (!string.IsNullOrEmpty(request.SearchText))
         {

@@ -2126,6 +2126,39 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("LoginAuditLog", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.LoginThrottle", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("BlockedUntilUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime>("LastAttemptUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserNameKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "UserNameKey")
+                        .IsUnique();
+
+                    b.ToTable("LoginThrottle", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Loyalty.LoyaltyAccount", b =>
                 {
                     b.Property<long>("Id")

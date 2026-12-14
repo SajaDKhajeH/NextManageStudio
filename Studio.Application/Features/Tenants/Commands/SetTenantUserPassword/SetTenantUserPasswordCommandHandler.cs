@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Authentication;
 
 namespace Studio.Application.Features.Tenants.Commands.SetTenantUserPassword;
 
@@ -27,6 +28,9 @@ public class SetTenantUserPasswordCommandHandler(
 
         if (string.IsNullOrWhiteSpace(user.UserName))
             return Result.Invalid("این فرد نام کاربری ندارد و نمی‌تواند وارد سامانه شود");
+
+        if (PasswordPolicy.Check(request.Password, user.UserName) is { } rejected)
+            return Result.Invalid(rejected);
 
         user.Password = passwordHasher.Hash(request.Password);
 

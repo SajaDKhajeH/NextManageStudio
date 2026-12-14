@@ -30,5 +30,7 @@ public enum LoginOutcomes : byte
     /// <summary>The requested SelectedRole is not a role name.</summary>
     InvalidRole = 7,
     /// <summary>OTP sign-in: the code is wrong, expired, already used, or the attempts are exhausted.</summary>
-    InvalidOtp = 8
+    InvalidOtp = 8,
+    /// <summary>Refused before the password was checked: a captcha was missing or wrong, or the name is paused.</summary>
+    Throttled = 9
 }

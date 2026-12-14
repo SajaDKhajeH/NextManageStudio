@@ -22,7 +22,8 @@ public static class LoginAuditRules
         LoginOutcomes.AccountInactive,
         LoginOutcomes.NoActiveRole,
         LoginOutcomes.InvalidRole,
-        LoginOutcomes.InvalidOtp
+        LoginOutcomes.InvalidOtp,
+        LoginOutcomes.Throttled
     ];
 
     public static bool IsFailure(LoginOutcomes outcome) => FailedOutcomes.Contains(outcome);

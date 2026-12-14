@@ -1,11 +1,15 @@
+using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Authentication;
 
 namespace Studio.Application.Features.Users.Commands.UpdateUser;
 
 public class UpdateUserCommandHandler(
     IStudioUnitOfWork uow,
     IPasswordHasher passwordHasher,
-    StaffManagement.IStaffManagementGuard guard)
+    StaffManagement.IStaffManagementGuard guard,
+    ICurrentUserService currentUserService,
+    IOptions<PasswordChangeOptions> passwordOptions)
 : IRequestHandler<UpdateUserCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
@@ -14,6 +18,15 @@ public class UpdateUserCommandHandler(
         var allowed = await guard.CanManageUserAsync(request.Id, allowSelf: true, cancellationToken);
         if (!allowed.Success)
             return allowed.Failed<long>();
+
+        // Your own password needs the current one (SEC-A08), which only ChangePassword asks for.
+        if (passwordOptions.Value.RequireCurrentPassword && !string.IsNullOrEmpty(request.Password)
+            && request.Id == currentUserService.UserId)
+            return Result<long>.Invalid("برای تغییر رمز خودتان از «ویرایش رمز عبور» در منوی حساب استفاده کنید");
+
+        if (!string.IsNullOrEmpty(request.Password)
+            && PasswordPolicy.Check(request.Password, request.UserName) is { } rejected)
+            return Result<long>.Invalid(rejected);
 
         if (!request.Active && await uow.Users.AnyAsync(x => x.Id == request.Id && x.Active, cancellationToken))
         {

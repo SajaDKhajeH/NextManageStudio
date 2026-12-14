@@ -6,6 +6,7 @@ using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.Authentication.Commands.VerifyOTP;
+using Studio.Application.Features.Authentication;
 using Studio.Application.Features.Authentication.Queries.Login;
 using Studio.Application.Features.LoginAudit.Queries.GetLoginAuditLogs;
 using Studio.Application.Features.LoginAudit.Queries.GetLoginAuditSummary;
@@ -213,7 +214,8 @@ public class LoginAuditIntegrationTests
             uow.UseTenant(tenantId);
             tenant.TenantId = tenantId; // the audit writer's own scope resolves the same request tenant
 
-            var login = new AuthenticationQueryHandler(uow, hasher, new FakeTokens(), audit, NullLogger<AuthenticationQueryHandler>.Instance, new NoPlatformAccounts());
+            var login = new AuthenticationQueryHandler(uow, hasher, new FakeTokens(), audit, NullLogger<AuthenticationQueryHandler>.Instance, new NoPlatformAccounts(),
+                null!, null!, null!, Microsoft.Extensions.Options.Options.Create(new LoginThrottleOptions()), TimeProvider.System);
             var adminName = created.Data.AdminUserName;
 
             var ok = await login.Handle(new LoginQuery(adminName, created.Data.AdminPassword, ""), default);

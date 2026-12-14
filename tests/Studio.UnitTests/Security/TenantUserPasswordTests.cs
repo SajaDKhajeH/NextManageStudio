@@ -53,9 +53,9 @@ public class TenantUserPasswordTests
     }
 
     [Theory]
-    [InlineData("123456", true)]
-    [InlineData("12345", false)]
-    [InlineData("      ", false)]
+    [InlineData("k7#mQ2pz", true)]
+    [InlineData("k7#mQ2p", false)]
+    [InlineData("        ", false)]
     public void Password_length_is_checked(string password, bool valid)
         => Assert.Equal(valid, new SetTenantUserPasswordCommandValidator()
             .Validate(new SetTenantUserPasswordCommand(2, 10, password)).IsValid);

@@ -50,6 +50,15 @@ public static class ConfigureServices
                 (o, env) => !o.ReturnCodeInResponse || env.IsDevelopment(),
                 "Authentication:Otp:ReturnCodeInResponse may only be enabled in the Development environment.")
             .ValidateOnStart();
+        services.AddOptions<Studio.Application.Features.Authentication.PasswordChangeOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.PasswordChangeOptions.SectionName)
+            .ValidateOnStart();
+        services.AddOptions<Studio.Application.Features.Authentication.LoginThrottleOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.LoginThrottleOptions.SectionName)
+            .ValidateDataAnnotations()
+            .Validate(o => o.BlockAfter > o.CaptchaAfter,
+                "Authentication:LoginThrottle:BlockAfter must be greater than CaptchaAfter.")
+            .ValidateOnStart();
         return services;
     }
 

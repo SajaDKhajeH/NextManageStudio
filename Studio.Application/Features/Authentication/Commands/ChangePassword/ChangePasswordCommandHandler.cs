@@ -1,11 +1,13 @@
-﻿using Studio.Application.Common.Interfaces;
+﻿using Microsoft.Extensions.Options;
+using Studio.Application.Common.Interfaces;
 
 namespace Studio.Application.Features.Authentication.Commands.ChangePassword;
 
 public class ChangePasswordCommandHandler(
     IStudioUnitOfWork uow,
     ICurrentUserService currentUserService,
-    IPasswordHasher passwordHasher)
+    IPasswordHasher passwordHasher,
+    IOptions<PasswordChangeOptions> options)
     : IRequestHandler<ChangePasswordCommand, Result>
 {
     public async Task<Result> Handle(ChangePasswordCommand request, CancellationToken ct)
@@ -20,6 +22,21 @@ public class ChangePasswordCommandHandler(
 
         if (!user.Active)
             return Result.Forbidden("حساب کاربری شما غیرفعال است!");
+
+        // A stolen or unattended session must not be enough to take the account over (SEC-A08).
+        if (!string.IsNullOrEmpty(request.CurrentPassword))
+        {
+            if (passwordHasher.Verify(user.Password, request.CurrentPassword) == PasswordVerificationOutcome.Failed)
+                return Result.Invalid("رمز عبور فعلی نادرست است");
+        }
+        else if (options.Value.RequireCurrentPassword)
+        {
+            return Result.Invalid("رمز عبور فعلی را وارد کنید");
+        }
+
+        var rejected = PasswordPolicy.Check(request.Password, user.UserName);
+        if (rejected != null)
+            return Result.Invalid(rejected);
 
         if (passwordHasher.Verify(user.Password, request.Password) != PasswordVerificationOutcome.Failed)
             return Result.Invalid("کلمه عبور جاری شما همین است!");

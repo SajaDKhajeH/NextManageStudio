@@ -206,3 +206,9 @@ also grants the page. No branch restriction (there is no branch entity). Integra
 TEAM-ROLES-V2 — see `TaskList.md` (TR-V2-*). Additive schema (`ExecutionTeamV1`) and release note. `ChangeProjectStatus` now runs in a
 transaction under a per-project lock. Verified: build 0 errors, unit tests, end-to-end integration test on a throw-away LocalDB.
 Not verified: browser, real data.
+
+## Staff password rules (2026-12-14, SEC-A08)
+**Contract change.** `Authentication/ChangePassword` accepts `currentPassword`; it becomes mandatory when `Authentication:Passwords:RequireCurrentPassword=true` (default `false`), and `User/Update` then refuses a password for the caller's own account. Rollout: deploy backend and frontend in any order, then turn the switch on. `User/Create`, `User/Update`, `Tenant/SetUserPassword` and `ChangePassword` now refuse new passwords under 8 characters, common ones and the user name (`success:false` with a message); existing passwords still sign in.
+
+## Staff login guessing protection (2026-12-14, AUTH 0-3)
+**Contract change (additive).** `Authentication/Login` accepts `captchaId` and `captchaCode`; a refused login can carry `data.captchaRequired=true`. New audit outcome `Throttled`. Counter per (tenant, user name), existing or not (`base.LoginThrottle`, migration `LoginThrottle`): captcha after 5 failures, 15-minute pause after 10, forgotten after 24 h. Settings `Authentication:LoginThrottle` with `Enforce=false` by default: **turn it on only after the new `Login.aspx` is deployed, after `base.LoginThrottle` exists (without the table every login fails); restart the API after changing either switch.** Platform admin accounts are counted too (no studio audit row).
