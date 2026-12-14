@@ -87,6 +87,11 @@ public static class ConfigureServices
             .BindConfiguration(Studio.Application.Features.Surveys.Runtime.SurveyOptions.SectionName);
         services.AddSingleton<Studio.Application.Features.Surveys.Runtime.ISurveyTokenService, Studio.Infrastructure.Services.Surveys.SurveyTokenService>();
         services.AddHostedService<Studio.Infrastructure.BackgroundServices.Surveys.SurveyWorker>();
+        // AUTH 5: deletes expired sessions, tickets, devices, throttle counters and old sign-in log rows; off by default.
+        services.AddOptions<Studio.Application.Features.Authentication.AuthCleanupOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.AuthCleanupOptions.SectionName)
+            .ValidateDataAnnotations().ValidateOnStart();
+        services.AddHostedService<Studio.Infrastructure.BackgroundServices.AuthCleanupWorker>();
         services.AddHostedService<BirthdaySmsSenderWorker>();
         services.AddHostedService<MinutelySmsSenderWorker>();
 

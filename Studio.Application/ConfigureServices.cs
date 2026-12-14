@@ -26,6 +26,7 @@ public static class ConfigureServices
         services.AddSingleton<INotificationTemplateRenderer, NotificationTemplateRenderer>();
         services.AddScoped<IProjectActivityLogger, ProjectActivityLogger>();
         services.AddScoped<ILoginAuditLogger, LoginAuditLogger>();
+        services.AddScoped<Features.Authentication.AuthDataCleanup>(); // AUTH 5
         services.AddScoped<Features.Authentication.Sessions.StaffSessionIssuer>(); // AUTH 1
         services.AddScoped<Features.Authentication.TwoFactor.TwoFactorService>(); // AUTH 2
         services.AddScoped<ISendNotificationService, SendNotificationService>();

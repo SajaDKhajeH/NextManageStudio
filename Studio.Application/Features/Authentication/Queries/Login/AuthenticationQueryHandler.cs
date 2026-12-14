@@ -92,8 +92,14 @@ public class AuthenticationQueryHandler(
             return await Audit(Refused(captchaRequiredNext),
                 LoginOutcomes.UnknownUser, request, null, requestedRole, cancellationToken);
         if (verification == PasswordVerificationOutcome.Failed)
-            return await Audit(Refused(captchaRequiredNext),
+        {
+            var refusal = await Audit(Refused(captchaRequiredNext),
                 LoginOutcomes.WrongPassword, request, user.Id, requestedRole, cancellationToken);
+            if (throttled.Pauses)
+                await auditLogger.LogEventAsync(new SecurityAuditEntry(
+                    SecurityEvents.AccountPaused, user.Id, Identifier: user.UserName));
+            return refusal;
+        }
 
         // The password was right. Also before the role choice of a multi-role user, whose second call follows.
         await ForgetAttemptsAsync(throttled, cancellationToken);
@@ -125,6 +131,8 @@ public class AuthenticationQueryHandler(
             var changed = await ReplacePasswordAsync(user.Id, request.NewPassword, cancellationToken);
             if (!changed.Success)
                 return Result<LoginUserDto>.Failed(changed.Message);
+            await auditLogger.LogEventAsync(new SecurityAuditEntry(
+                SecurityEvents.PasswordChanged, user.Id, Identifier: user.UserName));
             passwordHash = changed.Data;
         }
         else if (verification == PasswordVerificationOutcome.SuccessRehashNeeded)
@@ -198,7 +206,9 @@ public class AuthenticationQueryHandler(
     }
 
     /// <param name="Key">Null while the throttle is not enforced.</param>
-    private readonly record struct Throttle(string Key, int TenantId, bool Granted, bool CaptchaRequiredNext);
+    /// <param name="Pauses">This attempt used up the limit: when the password is wrong, the name is now paused.</param>
+    private readonly record struct Throttle(
+        string Key, int TenantId, bool Granted, bool CaptchaRequiredNext, bool Pauses = false);
 
     /// <summary>
     /// Password guessing (AUTH 0-3). Counted per name, existing or not, and before the password is checked; every
@@ -216,8 +226,9 @@ public class AuthenticationQueryHandler(
             captchaId, request.CaptchaCode.ToEnglishNumber(), tenantId, DateTime.Now, ct);
         var attempt = await throttle.RegisterAttemptAsync(
             tenantId, key, captchaPassed, limits, timeProvider.GetUtcNow().UtcDateTime, ct);
-        return new Throttle(key, tenantId,
-            attempt.Status == LoginAttemptStatus.Granted, attempt.Attempts >= limits.CaptchaAfter);
+        var granted = attempt.Status == LoginAttemptStatus.Granted;
+        return new Throttle(key, tenantId, granted, attempt.Attempts >= limits.CaptchaAfter,
+            granted && attempt.Attempts >= limits.BlockAfter);
     }
 
     private Task ForgetAttemptsAsync(Throttle counted, CancellationToken ct)

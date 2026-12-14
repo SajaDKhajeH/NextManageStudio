@@ -2097,9 +2097,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<long?>("ActorUserId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("AttemptedIdentifier")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte?>("EventType")
+                        .HasColumnType("tinyint");
 
                     b.Property<string>("IpAddress")
                         .HasMaxLength(45)

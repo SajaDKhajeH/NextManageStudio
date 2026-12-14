@@ -6,6 +6,9 @@ public sealed class LoginAuditSummaryDto
     public DateTime FromUtc { get; set; }
     public DateTime ToUtc { get; set; }
 
+    /// <summary>Security events are being recorded, so the page offers its event filter. They are in none of these counts.</summary>
+    public bool SecurityEventsAvailable { get; set; }
+
     public int Total { get; set; }
     /// <summary>Sign-ins that issued a token.</summary>
     public int Succeeded { get; set; }

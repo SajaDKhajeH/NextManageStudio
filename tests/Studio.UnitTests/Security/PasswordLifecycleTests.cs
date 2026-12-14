@@ -137,6 +137,7 @@ public class PasswordLifecycleTests
         Assert.Empty(world.Texts);
         Assert.Equal(1, world.Consumed);
         Assert.Equal(1, world.Resets); // a paused name may sign in again
+        Assert.Equal(Studio.Domain.Enums.SecurityEvents.PasswordResetBySms, Assert.Single(world.Events).Event);
         Assert.Equal(SessionRevokeReasons.PasswordChanged, Assert.Single(world.Sessions.RevokedAll).Reason);
     }
 
@@ -231,7 +232,7 @@ public class PasswordLifecycleTests
         public Task<Result> Recover(string newPassword, int code = Code)
             => new ResetPasswordByOTPCommandHandler(this, _uow, this, this, this,
                     Options.Create(new OtpDeliveryOptions()), NullLogger<ResetPasswordByOTPCommandHandler>.Instance,
-                    Sessions, TimeProvider.System, Passwords, this)
+                    Sessions, TimeProvider.System, Passwords, this, this)
                 .Handle(new ResetPasswordByOTPCommand(Mobile, code.ToString(), newPassword), default);
 
         public string Hash(string password) => password;
@@ -252,6 +253,14 @@ public class PasswordLifecycleTests
         public Task ResetAsync(int tenantId, string userNameKey, CancellationToken ct)
         {
             Resets++;
+            return Task.CompletedTask;
+        }
+
+        public List<SecurityAuditEntry> Events { get; } = [];
+
+        public Task LogEventAsync(SecurityAuditEntry entry)
+        {
+            Events.Add(entry);
             return Task.CompletedTask;
         }
 

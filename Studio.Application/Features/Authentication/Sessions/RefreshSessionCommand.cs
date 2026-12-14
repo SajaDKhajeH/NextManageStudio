@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.Authentication.Queries.Login;
 using Studio.Domain.Entities;
+using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Authentication.Sessions;
 
@@ -17,7 +19,8 @@ public sealed class RefreshSessionCommandHandler(
     StaffSessionIssuer sessions,
     IOptionsMonitor<AuthSessionOptions> options,
     TimeProvider timeProvider,
-    ILogger<RefreshSessionCommandHandler> logger)
+    ILogger<RefreshSessionCommandHandler> logger,
+    ILoginAuditLogger audit)
     : IRequestHandler<RefreshSessionCommand, Result<StaffTokenDto>>
 {
     internal const string EndedMessage = "نشست شما پایان یافته است. دوباره وارد شوید.";
@@ -68,6 +71,7 @@ public sealed class RefreshSessionCommandHandler(
         logger.LogWarning("Refresh token of session {Sid} (user {UserId}) was used again; the session is revoked.",
             session.Sid, session.UserId);
         await store.RevokeAsync(session.Id, SessionRevokeReasons.TokenReuse, now, ct);
+        await audit.LogEventAsync(new SecurityAuditEntry(SecurityEvents.RefreshTokenReused, user.UserId, Identifier: user.UserName));
         return Ended();
     }
 

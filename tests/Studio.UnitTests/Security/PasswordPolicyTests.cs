@@ -41,7 +41,7 @@ public class PasswordPolicyTests
         uow.Users.Add(user);
         var sessions = new FakeSessionStore();
         var handler = new ChangePasswordCommandHandler(uow, new CurrentUser(), new Hasher(),
-            Options.Create(new PasswordChangeOptions { RequireCurrentPassword = required }), sessions, TimeProvider.System);
+            Options.Create(new PasswordChangeOptions { RequireCurrentPassword = required }), sessions, TimeProvider.System, new RecordingAudit());
 
         var result = await handler.Handle(new ChangePasswordCommand(next, current), default);
 
@@ -56,7 +56,7 @@ public class PasswordPolicyTests
     public async Task Own_password_cannot_be_set_through_user_update_once_required()
     {
         var handler = new UpdateUserCommandHandler(null!, new Hasher(), new AllowAll(), new CurrentUser(),
-            Options.Create(new PasswordChangeOptions { RequireCurrentPassword = true }), new FakeSessionStore(), TimeProvider.System);
+            Options.Create(new PasswordChangeOptions { RequireCurrentPassword = true }), new FakeSessionStore(), TimeProvider.System, new RecordingAudit());
 
         var result = await handler.Handle(new UpdateUserCommand(10, "a", "b", true, default, "", "", "staff",
             "n3w-secret", null, "", ""), default);

@@ -39,6 +39,14 @@ public class StaffSessionTests
     {
         public List<LoginOutcomes> Outcomes { get; } = [];
 
+        public List<SecurityAuditEntry> Events { get; } = [];
+
+        public Task LogEventAsync(SecurityAuditEntry entry)
+        {
+            Events.Add(entry);
+            return Task.CompletedTask;
+        }
+
         public Task LogAsync(LoginAuditEntry entry, CancellationToken ct = default)
         {
             Outcomes.Add(entry.Outcome);
@@ -52,6 +60,7 @@ public class StaffSessionTests
     private sealed class World
     {
         public Clock Clock { get; } = new();
+        public Audit Audit { get; } = new();
         public FakeSessionStore Store { get; } = new()
         {
             User = new SessionUser(10, "staff", "Staff Member", [Role(1, Roles.Admin), Role(2, Roles.Designer)])
@@ -68,7 +77,7 @@ public class StaffSessionTests
 
         public Task<Studio.Application.Common.Result<StaffTokenDto>> Refresh(string token)
             => new RefreshSessionCommandHandler(Store, Issuer, Options, Clock,
-                    NullLogger<RefreshSessionCommandHandler>.Instance)
+                    NullLogger<RefreshSessionCommandHandler>.Instance, Audit)
                 .Handle(new RefreshSessionCommand(token), default);
     }
 
@@ -103,6 +112,7 @@ public class StaffSessionTests
 
         Assert.False((await world.Refresh(first)).Success);
         Assert.Equal(SessionRevokeReasons.TokenReuse, world.Store.Sessions.Single().RevokeReason);
+        Assert.Equal(Studio.Domain.Enums.SecurityEvents.RefreshTokenReused, Assert.Single(world.Audit.Events).Event);
         Assert.False((await world.Refresh(current)).Success);
     }
 

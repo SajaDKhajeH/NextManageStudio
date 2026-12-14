@@ -15,8 +15,25 @@ public sealed record LoginAuditEntry(
     long? UserId = null,
     Roles? Role = null);
 
+/// <param name="UserId">The account it happened to.</param>
+/// <param name="ActorUserId">The staff member who did it to someone else; null for the owner's own action.</param>
+/// <param name="TenantId">Only when it differs from the request's tenant (platform admin actions).</param>
+/// <param name="Identifier">User name of the account; looked up from <paramref name="UserId"/> when null.</param>
+public sealed record SecurityAuditEntry(
+    SecurityEvents Event,
+    long? UserId,
+    long? ActorUserId = null,
+    int? TenantId = null,
+    string Identifier = null);
+
 public interface ILoginAuditLogger
 {
+    /// <summary>
+    /// Records an account security event, when <c>Authentication:SecurityAudit:Enabled</c> is on. Call it after the action
+    /// is saved. Never throws and takes no cancellation token: the action has already happened.
+    /// </summary>
+    Task LogEventAsync(SecurityAuditEntry entry);
+
     /// <summary>
     /// Records one sign-in attempt. Never throws (other than for cancellation): auditing must not break signing in.
     /// </summary>

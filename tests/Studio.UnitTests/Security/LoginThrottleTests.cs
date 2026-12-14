@@ -48,6 +48,21 @@ public class LoginThrottleTests
         Assert.Equal(0, world.Resets);
     }
 
+    /// <summary>The attempt that uses up the limit pauses the account, unless the password was right.</summary>
+    [Theory]
+    [InlineData("staff", "wrong", 9, false)]
+    [InlineData("staff", "wrong", 10, true)]
+    [InlineData("staff", "secret", 10, false)]
+    [InlineData("nobody", "wrong", 10, false)]
+    public async Task The_pause_of_an_account_is_recorded_once(string name, string password, int attempts, bool recorded)
+    {
+        var world = new World { Attempts = attempts };
+
+        await world.Login(name, password);
+
+        Assert.Equal(recorded, world.Events.Any(x => x.Event == SecurityEvents.AccountPaused && x.UserId == 10));
+    }
+
     [Fact]
     public async Task The_right_password_forgets_the_attempts_and_the_account_is_counted_under_its_stored_name()
     {
@@ -165,6 +180,14 @@ public class LoginThrottleTests
         {
             Verifications++;
             return storedHash == providedPassword ? PasswordVerificationOutcome.Success : PasswordVerificationOutcome.Failed;
+        }
+
+        public List<SecurityAuditEntry> Events { get; } = [];
+
+        public Task LogEventAsync(SecurityAuditEntry entry)
+        {
+            Events.Add(entry);
+            return Task.CompletedTask;
         }
 
         public Task LogAsync(LoginAuditEntry entry, CancellationToken ct)

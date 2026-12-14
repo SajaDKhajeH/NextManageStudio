@@ -81,6 +81,9 @@ public static class ConfigureServices
     /// <summary>The people who run the platform; see <c>PlatformOptions</c>.</summary>
     private static void AddPlatformAccounts(IServiceCollection services)
     {
+        services.AddOptions<Studio.Application.Features.Authentication.SecurityAuditOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.SecurityAuditOptions.SectionName)
+            .ValidateOnStart();
         services.AddOptions<Studio.Application.Features.Authentication.PlatformOptions>()
             .BindConfiguration(Studio.Application.Features.Authentication.PlatformOptions.SectionName);
     }

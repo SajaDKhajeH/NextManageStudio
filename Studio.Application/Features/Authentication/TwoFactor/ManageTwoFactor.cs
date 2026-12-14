@@ -1,7 +1,9 @@
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.Authentication.Sessions;
 using Studio.Application.Features.Users.StaffManagement;
 using Studio.Domain.Entities;
+using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Authentication.TwoFactor;
 
@@ -41,7 +43,8 @@ public sealed class ManageTwoFactorHandler(
     ICurrentUserService currentUser,
     IPasswordHasher passwordHasher,
     IStaffManagementGuard guard,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ILoginAuditLogger audit)
     : IRequestHandler<GetTwoFactorStatusQuery, Result<TwoFactorStatusDto>>,
       IRequestHandler<SetupTwoFactorCommand, Result<TwoFactorSetupDto>>,
       IRequestHandler<ConfirmTwoFactorCommand, Result<List<string>>>,
@@ -98,18 +101,26 @@ public sealed class ManageTwoFactorHandler(
     {
         if (!twoFactor.Enabled)
             return Result<List<string>>.Forbidden(Unavailable);
-        if (!await twoFactor.RegisterGuessAsync(UserId, ct))
+        var guess = await twoFactor.RegisterGuessAsync(UserId, ct);
+        if (!guess.Allowed)
             return Result<List<string>>.Forbidden(TwoFactorService.BlockedMessage);
 
         var codes = await twoFactor.TryConfirmSetupAsync(await store.FindAsync(UserId, ct), request.Code, ct);
         if (codes == null)
+        {
+            await LogIfPausedAsync(guess);
             return Result<List<string>>.Invalid(TwoFactorService.WrongCodeMessage);
+        }
 
         await twoFactor.ForgetGuessesAsync(UserId, ct);
         await sessionStore.StageRevokeAllAsync(
             UserId, currentUser.SessionId, SessionRevokeReasons.TwoFactorChanged, UtcNow, ct);
         var saved = await uow.SaveChangesAsync(ct);
-        return saved.Success ? Result<List<string>>.Ok(codes) : Result<List<string>>.Failed(saved.Message);
+        if (!saved.Success)
+            return Result<List<string>>.Failed(saved.Message);
+
+        await LogAsync(SecurityEvents.TwoFactorEnabled);
+        return Result<List<string>>.Ok(codes);
     }
 
     public async Task<Result> Handle(DisableTwoFactorCommand request, CancellationToken ct)
@@ -125,7 +136,10 @@ public sealed class ManageTwoFactorHandler(
             return proof;
 
         await twoFactor.StageRemoveAsync(UserId, ct);
-        return await uow.SaveChangesAsync(ct);
+        var saved = await uow.SaveChangesAsync(ct);
+        if (saved.Success)
+            await LogAsync(SecurityEvents.TwoFactorDisabled);
+        return saved;
     }
 
     public async Task<Result<List<string>>> Handle(RegenerateRecoveryCodesCommand request, CancellationToken ct)
@@ -140,7 +154,11 @@ public sealed class ManageTwoFactorHandler(
 
         var codes = await twoFactor.StageNewRecoveryCodesAsync(UserId, ct);
         var saved = await uow.SaveChangesAsync(ct);
-        return saved.Success ? Result<List<string>>.Ok(codes) : Result<List<string>>.Failed(saved.Message);
+        if (!saved.Success)
+            return Result<List<string>>.Failed(saved.Message);
+
+        await LogAsync(SecurityEvents.RecoveryCodesRegenerated);
+        return Result<List<string>>.Ok(codes);
     }
 
     public async Task<Result> Handle(ResetUserTwoFactorCommand request, CancellationToken ct)
@@ -158,8 +176,18 @@ public sealed class ManageTwoFactorHandler(
         await sessionStore.StageRevokeAllAsync(
             request.UserId, null, SessionRevokeReasons.TwoFactorChanged, UtcNow, ct);
         var saved = await uow.SaveChangesAsync(ct);
-        return saved.Success ? Result.Ok("ورود دومرحله‌ای این کاربر غیرفعال شد") : saved;
+        if (!saved.Success)
+            return saved;
+
+        await audit.LogEventAsync(new SecurityAuditEntry(SecurityEvents.TwoFactorResetByAdmin, request.UserId, UserId));
+        return Result.Ok("ورود دومرحله‌ای این کاربر غیرفعال شد");
     }
+
+    private Task LogAsync(SecurityEvents securityEvent)
+        => audit.LogEventAsync(new SecurityAuditEntry(securityEvent, UserId));
+
+    private Task LogIfPausedAsync(SecondFactorGuess guess)
+        => guess.Pauses ? LogAsync(SecurityEvents.AccountPaused) : Task.CompletedTask;
 
     private Task<bool> IsMandatoryAsync(CancellationToken ct)
         => store.HoldsActiveRoleAsync(UserId, (byte)Roles.Admin, ct);
@@ -168,7 +196,8 @@ public sealed class ManageTwoFactorHandler(
     private async Task<(string UserName, Result Proof)> ProveAsync(
         string password, bool needsCode, string code, UserTwoFactor row, CancellationToken ct)
     {
-        if (!await twoFactor.RegisterGuessAsync(UserId, ct))
+        var guess = await twoFactor.RegisterGuessAsync(UserId, ct);
+        if (!guess.Allowed)
             return (null, Result.Forbidden(TwoFactorService.BlockedMessage));
 
         var user = await uow.Users.AsNoTracking()
@@ -176,9 +205,15 @@ public sealed class ManageTwoFactorHandler(
             .Select(x => new { x.UserName, x.Password })
             .FirstOrDefaultAsync(ct);
         if (user == null || passwordHasher.Verify(user.Password, password) == PasswordVerificationOutcome.Failed)
+        {
+            await LogIfPausedAsync(guess);
             return (null, Result.Invalid(WrongPassword));
+        }
         if (needsCode && !await twoFactor.TryUseCodeAsync(row, code, ct))
+        {
+            await LogIfPausedAsync(guess);
             return (null, Result.Invalid(TwoFactorService.WrongCodeMessage));
+        }
 
         await twoFactor.ForgetGuessesAsync(UserId, ct);
         return (user.UserName, Result.Ok());

@@ -43,10 +43,11 @@ public sealed class TwoFactorSignInHandler(
         if (pending?.Row?.Secret == null)
             return Result<LoginUserDto>.Unauthorized(ExpiredMessage);
 
-        if (await RefuseAttemptAsync(pending, ct) is { } refused)
+        var (refused, pauses) = await RegisterAttemptAsync(pending, ct);
+        if (refused != null)
             return refused;
         if (!await twoFactor.TryUseCodeAsync(pending.Row, request.Code, ct))
-            return await WrongCodeAsync(pending.User, ct);
+            return await WrongCodeAsync(pending.User, pauses, ct);
 
         await twoFactor.ForgetGuessesAsync(pending.User.UserId, ct);
         if (!await store.TryPassTicketAsync(pending.Ticket.Id, ct))
@@ -87,11 +88,12 @@ public sealed class TwoFactorSignInHandler(
         if (pending?.Row?.PendingSecret == null || pending.Row.Secret != null)
             return Result<LoginUserDto>.Unauthorized(ExpiredMessage);
 
-        if (await RefuseAttemptAsync(pending, ct) is { } refused)
+        var (refused, pauses) = await RegisterAttemptAsync(pending, ct);
+        if (refused != null)
             return refused;
         var codes = await twoFactor.TryConfirmSetupAsync(pending.Row, request.Code, ct);
         if (codes == null)
-            return await WrongCodeAsync(pending.User, ct);
+            return await WrongCodeAsync(pending.User, pauses, ct);
 
         await twoFactor.ForgetGuessesAsync(pending.User.UserId, ct);
         if (!await store.TryPassTicketAsync(pending.Ticket.Id, ct))
@@ -108,7 +110,11 @@ public sealed class TwoFactorSignInHandler(
         else
             dto.LoginTicket = sessions.CreateTicket(pending.User.UserId, pending.Ticket.RememberMe);
 
-        return await FinishAsync(dto, ct);
+        var finished = await FinishAsync(dto, ct);
+        if (finished.Success)
+            await auditLogger.LogEventAsync(new SecurityAuditEntry(
+                SecurityEvents.TwoFactorEnabled, pending.User.UserId, Identifier: pending.User.UserName));
+        return finished;
     }
 
     private async Task<Pending> FindAsync(string loginTicket, CancellationToken ct)
@@ -127,20 +133,24 @@ public sealed class TwoFactorSignInHandler(
             : null;
     }
 
-    private async Task<Result<LoginUserDto>> RefuseAttemptAsync(Pending pending, CancellationToken ct)
+    private async Task<(Result<LoginUserDto> Refused, bool Pauses)> RegisterAttemptAsync(Pending pending, CancellationToken ct)
     {
         if (!await store.TryRegisterTicketAttemptAsync(pending.Ticket.Id, options.CurrentValue.AttemptsPerSignIn, ct))
-            return Result<LoginUserDto>.Unauthorized(ExpiredMessage);
+            return (Result<LoginUserDto>.Unauthorized(ExpiredMessage), false);
 
-        return await twoFactor.RegisterGuessAsync(pending.User.UserId, ct)
-            ? null
-            : Result<LoginUserDto>.Unauthorized(TwoFactorService.BlockedMessage);
+        var guess = await twoFactor.RegisterGuessAsync(pending.User.UserId, ct);
+        return guess.Allowed
+            ? (null, guess.Pauses)
+            : (Result<LoginUserDto>.Unauthorized(TwoFactorService.BlockedMessage), false);
     }
 
-    private async Task<Result<LoginUserDto>> WrongCodeAsync(SessionUser user, CancellationToken ct)
+    private async Task<Result<LoginUserDto>> WrongCodeAsync(SessionUser user, bool pauses, CancellationToken ct)
     {
         await auditLogger.LogAsync(new LoginAuditEntry(
             LoginMethods.Password, LoginOutcomes.WrongSecondFactor, user.UserName, user.UserId), ct);
+        if (pauses)
+            await auditLogger.LogEventAsync(new SecurityAuditEntry(
+                SecurityEvents.AccountPaused, user.UserId, Identifier: user.UserName));
         return Result<LoginUserDto>.Invalid(TwoFactorService.WrongCodeMessage);
     }
 

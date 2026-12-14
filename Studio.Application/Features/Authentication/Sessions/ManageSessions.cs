@@ -1,4 +1,5 @@
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.Users.StaffManagement;
 using Studio.Domain.Enums;
 
@@ -30,7 +31,8 @@ public sealed class ManageSessionsHandler(
     ICurrentUserService currentUser,
     IStaffManagementGuard guard,
     TimeProvider timeProvider,
-    ITwoFactorStore twoFactorStore)
+    ITwoFactorStore twoFactorStore,
+    ILoginAuditLogger audit)
     : IRequestHandler<GetUserSessionsQuery, Result<List<UserSessionDto>>>,
       IRequestHandler<RevokeSessionCommand, Result>,
       IRequestHandler<RevokeAllSessionsCommand, Result>
@@ -65,7 +67,10 @@ public sealed class ManageSessionsHandler(
         if (!await store.StageRevokeAsync(userId, request.Sid, reason, UtcNow, ct))
             return Result.NotFound("نشست یافت نشد");
 
-        return await uow.SaveChangesAsync(ct);
+        var saved = await uow.SaveChangesAsync(ct);
+        if (saved.Success)
+            await LogAsync(userId, SecurityEvents.SessionRevoked, SecurityEvents.SessionRevokedByAdmin);
+        return saved;
     }
 
     public async Task<Result> Handle(RevokeAllSessionsCommand request, CancellationToken ct)
@@ -78,8 +83,16 @@ public sealed class ManageSessionsHandler(
         await store.StageRevokeAllAsync(userId, own && request.KeepCurrent ? currentUser.SessionId : null,
             own ? SessionRevokeReasons.ByUser : SessionRevokeReasons.ByAdmin, UtcNow, ct);
         await twoFactorStore.StageForgetDevicesAsync(userId, ct); // "sign out everywhere" asks for the code again
-        return await uow.SaveChangesAsync(ct);
+        var saved = await uow.SaveChangesAsync(ct);
+        if (saved.Success)
+            await LogAsync(userId, SecurityEvents.SignedOutEverywhere, SecurityEvents.SignedOutEverywhereByAdmin);
+        return saved;
     }
+
+    private Task LogAsync(long userId, SecurityEvents own, SecurityEvents byAdmin)
+        => audit.LogEventAsync(userId == currentUser.UserId
+            ? new SecurityAuditEntry(own, userId)
+            : new SecurityAuditEntry(byAdmin, userId, currentUser.UserId));
 
     private async Task<(long UserId, Result Allowed)> TargetAsync(long? requested, CancellationToken ct)
     {

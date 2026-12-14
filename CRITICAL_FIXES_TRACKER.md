@@ -283,3 +283,33 @@ migration `ReleaseNotes_20261215_AccountSecurity`.
 - `Login`, `SelectRole` and `ChangePassword` are unchanged, so either deploy order works. Rollout: backend, frontend, flag.
   Publish the release note only after the flag is on.
 - Verified: build 0 errors, 851 unit tests, headless Edge against a local API on a throw-away LocalDB, flag on and off.
+
+## Security events and cleanup (2026-12-15, AUTH 5)
+Two switches, both default **false** and not added to `appsettings.json`: `Authentication:SecurityAudit:Enabled` and
+`Authentication:Cleanup:Enabled`. Migrations `SecurityAuditEvents` (`base.LoginAuditLog.EventType`, `ActorUserId`, both
+nullable) and release note `ReleaseNotes_20261215_SecurityEvents`. **The migration is needed with both flags off**: sign-in
+logging and the login report use the new columns.
+- Events are rows of `LoginAuditLog` with `Outcome = SecurityEvent` and `EventType` set: password changed (self), reset by SMS,
+  set by Admin / platform; 2FA enabled / disabled / reset (Admin, platform) / backup codes regenerated; one session or all
+  signed out (self, Admin); refresh token reuse; account paused (password or second-factor limit). One event per action: the
+  sessions a password change ends are not listed again. Written after the action is saved, in an own scope; a failure is
+  logged and never fails the action.
+- Not recorded: ordinary sign-out, role switch, deactivation of an account, new user's first password, platform sign-in.
+- The summary, charts and `Session/RecentSignIns` count `EventType IS NULL` only.
+- **Contract changes (all additive).** `LoginAudit/Logs` takes `category` (`SignIns` default, `Security`, `All`) and
+  `eventType`, returns `eventType` and `actorName`; `LoginAudit/Summary` returns `securityEventsAvailable`. `Login` and
+  `ChangePassword` are unchanged, so either deploy order works.
+- Cleanup (`AuthCleanupWorker`, 2 minutes after start, then every `IntervalHours` = 24): per tenant under an application lock,
+  `DELETE TOP (BatchSize)`. Sessions 30 days after they ended, login tickets and trusted devices 30 days after expiry, throttle
+  counters 30 days after the last attempt (never while paused), login audit rows (staff and customer) after 365 days. Periods:
+  `Authentication:Cleanup:{SessionDays,LoginTicketDays,TrustedDeviceDays,LoginThrottleDays,AuditDays}`. Never touches
+  `DataProtectionKeys`, `UserTwoFactor` or backup codes.
+- Verified: build 0 errors; 859 of 866 tests with a throw-away LocalDB (the other 7 need business data the empty database
+  lacks), incl. the cleanup SQL (two workers, held lock, batch size 1) and the event queries; HTTP and headless Edge against a
+  local API with the flags on and off. Not verified: real data volume, a second server, stage / production.
+- **Open:** the deployed `appsettings.json` already sets `Passwords:RequireCurrentPassword`, `LoginThrottle:Enforce`,
+  `Sessions:Enabled` and `TwoFactor:Enabled` to `true` (`deploy.yml` uploads that file), so those switch on with the backend
+  itself unless the server overrides them.
+- **Known limitation:** with SecurityAudit on, the attempt that pauses an existing account does one extra database write that an
+  unknown name does not: a small timing difference, once per pause, after captchas.
+- **Open:** SMS on sign-in from a new device — proposal waiting for the owner's decision.

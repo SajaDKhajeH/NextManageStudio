@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Logging;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.Authentication;
 using Studio.Application.Features.Authentication.Sessions;
+using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Tenants.Commands.SetTenantUserPassword;
 
@@ -14,7 +16,8 @@ public class SetTenantUserPasswordCommandHandler(
     IPasswordHasher passwordHasher,
     ILogger<SetTenantUserPasswordCommandHandler> logger,
     IUserSessionStore sessions,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ILoginAuditLogger audit)
     : IRequestHandler<SetTenantUserPasswordCommand, Result>
 {
     public async Task<Result> Handle(SetTenantUserPasswordCommand request, CancellationToken ct)
@@ -46,6 +49,8 @@ public class SetTenantUserPasswordCommandHandler(
 
         logger.LogInformation("Password of user {UserId} in tenant {TenantId} was set by a platform admin",
             request.UserId, request.TenantId);
+        await audit.LogEventAsync(new SecurityAuditEntry(
+            SecurityEvents.PasswordSetByPlatform, user.Id, TenantId: request.TenantId, Identifier: user.UserName));
         return Result.Ok("رمز عبور جدید ذخیره شد");
     }
 }

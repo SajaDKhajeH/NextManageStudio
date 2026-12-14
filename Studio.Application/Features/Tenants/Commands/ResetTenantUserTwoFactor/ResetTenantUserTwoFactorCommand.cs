@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Logging;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.Authentication.Sessions;
 using Studio.Application.Features.Authentication.TwoFactor;
+using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Tenants.Commands.ResetTenantUserTwoFactor;
 
@@ -13,7 +15,8 @@ public sealed class ResetTenantUserTwoFactorCommandHandler(
     TwoFactorService twoFactor,
     IUserSessionStore sessions,
     TimeProvider timeProvider,
-    ILogger<ResetTenantUserTwoFactorCommandHandler> logger)
+    ILogger<ResetTenantUserTwoFactorCommandHandler> logger,
+    ILoginAuditLogger audit)
     : IRequestHandler<ResetTenantUserTwoFactorCommand, Result>
 {
     public async Task<Result> Handle(ResetTenantUserTwoFactorCommand request, CancellationToken ct)
@@ -35,6 +38,9 @@ public sealed class ResetTenantUserTwoFactorCommandHandler(
 
         logger.LogInformation("Two-factor of user {UserId} in tenant {TenantId} was reset by a platform admin",
             request.UserId, request.TenantId);
+        // The platform account is not named: a studio's own log does not show who the platform admins are.
+        await audit.LogEventAsync(new SecurityAuditEntry(
+            SecurityEvents.TwoFactorResetByPlatform, request.UserId, TenantId: request.TenantId));
         return Result.Ok("ورود دومرحله‌ای این کاربر غیرفعال شد");
     }
 }

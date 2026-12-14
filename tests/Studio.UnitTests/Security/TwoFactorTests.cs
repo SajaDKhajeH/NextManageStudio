@@ -97,7 +97,7 @@ public class TwoFactorTests
                 .Handle(new SelectRoleCommand(ticket, role.ToString()), default);
 
         public ManageTwoFactorHandler Manage
-            => new(_uow, this, Sessions, _twoFactor, this, this, new StaffManagementGuard(_uow, this), Clock);
+            => new(_uow, this, Sessions, _twoFactor, this, this, new StaffManagementGuard(_uow, this), Clock, this);
 
         public string Code(string secret)
             => new Totp(Base32Encoding.ToBytes(secret)).ComputeTotp(Clock.Now.UtcDateTime);
@@ -117,7 +117,7 @@ public class TwoFactorTests
             _uow.Tenants.Add(new Tenant { Id = 2 });
             _user.TenantId = 2;
             return new ResetTenantUserTwoFactorCommandHandler(_uow, _twoFactor, Sessions, Clock,
-                    NullLogger<ResetTenantUserTwoFactorCommandHandler>.Instance)
+                    NullLogger<ResetTenantUserTwoFactorCommandHandler>.Instance, this)
                 .Handle(new ResetTenantUserTwoFactorCommand(tenantId, userId), default);
         }
 
@@ -205,6 +205,14 @@ public class TwoFactorTests
         public Task ResetAsync(int tenantId, string userNameKey, CancellationToken ct)
         {
             Guesses.Remove(userNameKey);
+            return Task.CompletedTask;
+        }
+
+        public List<SecurityAuditEntry> Events { get; } = [];
+
+        public Task LogEventAsync(SecurityAuditEntry entry)
+        {
+            Events.Add(entry);
             return Task.CompletedTask;
         }
 
@@ -347,6 +355,9 @@ public class TwoFactorTests
                 await world.VerifyCode(ticket, "not-a-code");
         }
 
+        // The tenth wrong code is the one that paused the account.
+        Assert.Equal(SecurityEvents.AccountPaused, Assert.Single(world.Events).Event);
+
         var third = (await world.Login()).Data.LoginTicket;
         var refused = await world.VerifyCode(third, world.Code(secret));
 
@@ -442,6 +453,7 @@ public class TwoFactorTests
         Assert.True(codes.Success, codes.Message);
         Assert.False((await world.Manage.Handle(new SetupTwoFactorCommand(Password), default)).Success);
         Assert.True((await world.Manage.Handle(new SetupTwoFactorCommand(Password, codes.Data[0]), default)).Success);
+        Assert.Equal(SecurityEvents.TwoFactorEnabled, Assert.Single(world.Events).Event);
     }
 
     [Theory]
@@ -456,6 +468,7 @@ public class TwoFactorTests
 
         Assert.Equal(allowed, result.Success);
         Assert.Equal(allowed, world.Rows.Single().Secret == null);
+        Assert.Equal(allowed, world.Events.Any(x => x.Event == SecurityEvents.TwoFactorDisabled));
     }
 
     [Theory]
@@ -472,6 +485,8 @@ public class TwoFactorTests
         Assert.Equal(done, result.Success);
         Assert.Equal(done, world.Rows.Single().Secret == null);
         Assert.Equal(done, world.Sessions.RevokedAll.Count == 1);
+        Assert.Equal(done, world.Events.Any(x =>
+            x.Event == SecurityEvents.TwoFactorResetByPlatform && x.TenantId == tenantId && x.ActorUserId == null));
     }
 
     [Fact]

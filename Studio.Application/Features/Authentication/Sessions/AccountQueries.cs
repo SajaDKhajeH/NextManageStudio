@@ -65,7 +65,7 @@ public sealed class AccountQueriesHandler(
 
     /// <summary>Newest first. The half-way steps (role choice, code asked) are not sign-ins and are left out.</summary>
     internal static IQueryable<LoginAuditLog> Own(IQueryable<LoginAuditLog> log, long userId)
-        => log.Where(x => x.UserId == userId && x.Method == LoginMethods.Password
+        => log.Where(x => x.UserId == userId && x.EventType == null && x.Method == LoginMethods.Password
                           && (x.Outcome == LoginOutcomes.Succeeded || LoginAuditRules.FailedOutcomes.Contains(x.Outcome)))
             .OrderByDescending(x => x.OccurredAtUtc)
             .ThenByDescending(x => x.Id)

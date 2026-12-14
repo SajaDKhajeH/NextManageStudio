@@ -105,6 +105,14 @@ public class UserSessionStoreIntegrationTests
 
     private sealed class NoAudit : Studio.Application.Common.Interfaces.Logging.ILoginAuditLogger
     {
+        public List<Studio.Application.Common.Interfaces.Logging.SecurityAuditEntry> Events { get; } = [];
+
+        public Task LogEventAsync(Studio.Application.Common.Interfaces.Logging.SecurityAuditEntry entry)
+        {
+            Events.Add(entry);
+            return Task.CompletedTask;
+        }
+
         public Task LogAsync(Studio.Application.Common.Interfaces.Logging.LoginAuditEntry entry, CancellationToken ct = default)
             => Task.CompletedTask;
     }
@@ -159,7 +167,7 @@ public class UserSessionStoreIntegrationTests
             Assert.True(await Valid(userRoleId));
 
             var changed = await new SetTenantUserPasswordCommandHandler(uow, hasher,
-                    NullLogger<SetTenantUserPasswordCommandHandler>.Instance, store, TimeProvider.System)
+                    NullLogger<SetTenantUserPasswordCommandHandler>.Instance, store, TimeProvider.System, new NoAudit())
                 .Handle(new SetTenantUserPasswordCommand(created.Data.TenantId, userId, "Another-s3cret"), default);
             Assert.True(changed.Success, changed.Message);
 

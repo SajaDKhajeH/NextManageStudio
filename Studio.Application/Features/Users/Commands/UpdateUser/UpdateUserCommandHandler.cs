@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.Authentication;
 using Studio.Application.Features.Authentication.Sessions;
+using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Users.Commands.UpdateUser;
 
@@ -12,7 +14,8 @@ public class UpdateUserCommandHandler(
     ICurrentUserService currentUserService,
     IOptions<PasswordChangeOptions> passwordOptions,
     IUserSessionStore sessions,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ILoginAuditLogger audit)
 : IRequestHandler<UpdateUserCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
@@ -93,6 +96,12 @@ public class UpdateUserCommandHandler(
         var res = await uow.SaveChangesAsync(cancellationToken);
         if (!res.Success)
             return res.Failed<long>();
+
+        if (!string.IsNullOrEmpty(request.Password))
+            await audit.LogEventAsync(request.Id == currentUserService.UserId
+                ? new SecurityAuditEntry(SecurityEvents.PasswordChanged, request.Id, Identifier: request.UserName)
+                : new SecurityAuditEntry(SecurityEvents.PasswordSetByAdmin, request.Id, currentUserService.UserId,
+                    Identifier: request.UserName));
 
         return Result<long>.Ok(user.Id);
     }

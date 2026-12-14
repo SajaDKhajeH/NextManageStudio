@@ -1,6 +1,6 @@
 namespace Studio.Application.Features.LoginAudit.Queries.GetLoginAuditLogs;
 
-/// <summary>One sign-in attempt. Enum values are returned by name (stable wire values).</summary>
+/// <summary>One sign-in attempt or security event. Enum values are returned by name (stable wire values).</summary>
 public sealed class LoginAuditLogDto
 {
     public long Id { get; set; }
@@ -20,4 +20,8 @@ public sealed class LoginAuditLogDto
     public string Role { get; set; }
     public string IpAddress { get; set; }
     public string UserAgent { get; set; }
+    /// <summary>Name of the <c>SecurityEvents</c> value; null for a sign-in attempt.</summary>
+    public string EventType { get; set; }
+    /// <summary>Who did it, for an event one staff member did to another.</summary>
+    public string ActorName { get; set; }
 }

@@ -114,7 +114,7 @@ public class LoginAuditIntegrationTests
                 var tenant = new MutableTenant { TenantId = tenantId };
                 await using var provider = Services(tenant, new FakeClient(ip, "UA/1.0"));
                 var writer = new LoginAuditLogger(provider.GetRequiredService<IServiceScopeFactory>(), provider.GetRequiredService<IClientInfoAccessor>(),
-                    writerLog);
+                    writerLog, new Studio.UnitTests.Security.SessionDoubles.Monitor<Studio.Application.Features.Authentication.SecurityAuditOptions>(new()));
                 foreach (var entry in entries)
                     await writer.LogAsync(entry);
             }
@@ -136,7 +136,7 @@ public class LoginAuditIntegrationTests
             var (dbA, uowA) = OpenFor(tenantA);
             await using var _ = dbA;
             var logs = new GetLoginAuditLogsQueryHandler(uowA);
-            var summary = new GetLoginAuditSummaryQueryHandler(uowA);
+            var summary = new GetLoginAuditSummaryQueryHandler(uowA, new Studio.UnitTests.Security.SessionDoubles.Monitor<Studio.Application.Features.Authentication.SecurityAuditOptions>(new()));
 
             // tenant isolation + stamping
             var all = (await logs.Handle(new GetLoginAuditLogsQuery { PageSize = 100 }, default)).Data;
@@ -198,7 +198,7 @@ public class LoginAuditIntegrationTests
         var tenant = new MutableTenant();
         await using var provider = Services(tenant, new FakeClient("203.0.113.7", "Mozilla/5.0 (test)"));
         var audit = new LoginAuditLogger(provider.GetRequiredService<IServiceScopeFactory>(), provider.GetRequiredService<IClientInfoAccessor>(),
-            NullLogger<LoginAuditLogger>.Instance);
+            NullLogger<LoginAuditLogger>.Instance, new Studio.UnitTests.Security.SessionDoubles.Monitor<Studio.Application.Features.Authentication.SecurityAuditOptions>(new()));
 
         await using var db = new StudioDbContext(Options(), TestStudioDbContext.NoUserService, TestStudioDbContext.NoTenantService);
         var uow = new StudioUnitOfWork(db, NullLogger<StudioUnitOfWork>.Instance);

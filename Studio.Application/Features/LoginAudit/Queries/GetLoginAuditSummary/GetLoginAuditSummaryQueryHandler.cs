@@ -1,8 +1,12 @@
+using Microsoft.Extensions.Options;
+using Studio.Application.Features.Authentication;
 using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.LoginAudit.Queries.GetLoginAuditSummary;
 
-public class GetLoginAuditSummaryQueryHandler(IStudioUnitOfWork uow)
+public class GetLoginAuditSummaryQueryHandler(
+    IStudioUnitOfWork uow,
+    IOptionsMonitor<SecurityAuditOptions> securityAudit)
     : IRequestHandler<GetLoginAuditSummaryQuery, Result<LoginAuditSummaryDto>>
 {
     public async Task<Result<LoginAuditSummaryDto>> Handle(GetLoginAuditSummaryQuery request, CancellationToken ct)
@@ -13,7 +17,9 @@ public class GetLoginAuditSummaryQueryHandler(IStudioUnitOfWork uow)
         if ((to - from).TotalDays > LoginAuditRules.MaxSummaryDays)
             return Result<LoginAuditSummaryDto>.Invalid($"بازه گزارش نمی‌تواند بیشتر از {LoginAuditRules.MaxSummaryDays} روز باشد");
 
-        var query = uow.LoginAuditLogs.AsNoTracking().Where(x => x.OccurredAtUtc >= from && x.OccurredAtUtc < to);
+        // Sign-in attempts only: security events are never counted here.
+        var query = uow.LoginAuditLogs.AsNoTracking()
+            .Where(x => x.EventType == null && x.OccurredAtUtc >= from && x.OccurredAtUtc < to);
         if (request.Method.HasValue)
             query = query.Where(x => x.Method == request.Method.Value);
 
@@ -52,11 +58,13 @@ public class GetLoginAuditSummaryQueryHandler(IStudioUnitOfWork uow)
             .Take(LoginAuditRules.TopSourcesCount)
             .ToListAsync(ct);
 
-        return Result<LoginAuditSummaryDto>.Ok(Build(
+        var summary = Build(
             from, to,
             counts.Select(x => (x.Method, x.Outcome, x.Count)),
             perDay.Select(x => (x.Day, x.Outcome, x.Count)),
-            uniqueUsers, topIps, topIdentifiers));
+            uniqueUsers, topIps, topIdentifiers);
+        summary.SecurityEventsAvailable = securityAudit.CurrentValue.Enabled;
+        return Result<LoginAuditSummaryDto>.Ok(summary);
     }
 
     /// <summary>Applies the defaults: <c>to</c> = now, <c>from</c> = <c>to</c> minus the default number of days.</summary>

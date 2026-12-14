@@ -21,6 +21,10 @@ public class TwoFactorSetupDto
     public string QrImage { get; set; }
 }
 
+/// <param name="Allowed">False while paused: the code must not be checked.</param>
+/// <param name="Pauses">This guess used up the limit: when it is wrong, the account is now paused.</param>
+public readonly record struct SecondFactorGuess(bool Allowed, bool Pauses);
+
 /// <summary>The rules of the second factor shared by sign-in and the account-security actions.</summary>
 public sealed class TwoFactorService(
     ITwoFactorStore store,
@@ -78,9 +82,9 @@ public sealed class TwoFactorService(
 
     /// <summary>
     /// Counts a guess of this user <b>before</b> it is checked, across sign-ins, so a known password does not buy
-    /// unlimited codes. False while paused.
+    /// unlimited codes.
     /// </summary>
-    public async Task<bool> RegisterGuessAsync(long userId, CancellationToken ct)
+    public async Task<SecondFactorGuess> RegisterGuessAsync(long userId, CancellationToken ct)
     {
         var settings = options.CurrentValue;
         var limits = new LoginThrottleOptions
@@ -90,7 +94,8 @@ public sealed class TwoFactorService(
             BlockMinutes = settings.BlockMinutes
         };
         var attempt = await throttle.RegisterAttemptAsync(TenantId, GuessKey(userId), captchaPassed: true, limits, UtcNow, ct);
-        return attempt.Status == LoginAttemptStatus.Granted;
+        var allowed = attempt.Status == LoginAttemptStatus.Granted;
+        return new SecondFactorGuess(allowed, allowed && attempt.Attempts >= settings.BlockAfter);
     }
 
     public Task ForgetGuessesAsync(long userId, CancellationToken ct) => throttle.ResetAsync(TenantId, GuessKey(userId), ct);

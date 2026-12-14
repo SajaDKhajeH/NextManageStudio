@@ -12,6 +12,13 @@ public class GetLoginAuditLogsQueryHandler(IStudioUnitOfWork uow)
 
         var query = uow.LoginAuditLogs.AsNoTracking();
 
+        if (request.EventType.HasValue)
+            query = query.Where(x => x.EventType == request.EventType.Value);
+        else if (request.Category == LoginAuditCategory.SignIns)
+            query = query.Where(x => x.EventType == null);
+        else if (request.Category == LoginAuditCategory.Security)
+            query = query.Where(x => x.EventType != null);
+
         if (request.From.HasValue)
         {
             var from = request.From.Value.UtcDateTime;
@@ -67,7 +74,12 @@ public class GetLoginAuditLogsQueryHandler(IStudioUnitOfWork uow)
                 x.AttemptedIdentifier,
                 x.Role,
                 x.IpAddress,
-                x.UserAgent
+                x.UserAgent,
+                x.EventType,
+                ActorName = uow.Persons
+                    .Where(p => p.Id == x.ActorUserId)
+                    .Select(p => p.FirstName + " " + p.LastName)
+                    .FirstOrDefault()
             })
             .ToListAsync(ct);
 
@@ -85,7 +97,9 @@ public class GetLoginAuditLogsQueryHandler(IStudioUnitOfWork uow)
                 AttemptedIdentifier = x.AttemptedIdentifier,
                 Role = x.Role?.ToString(),
                 IpAddress = x.IpAddress,
-                UserAgent = x.UserAgent
+                UserAgent = x.UserAgent,
+                EventType = x.EventType?.ToString(),
+                ActorName = x.ActorName
             }).ToList(),
             PageIndex = pageIndex,
             PageSize = pageSize,

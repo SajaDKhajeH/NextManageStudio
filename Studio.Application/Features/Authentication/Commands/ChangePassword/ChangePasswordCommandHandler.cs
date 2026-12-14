@@ -1,6 +1,8 @@
 ﻿using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.Authentication.Sessions;
+using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Authentication.Commands.ChangePassword;
 
@@ -10,7 +12,8 @@ public class ChangePasswordCommandHandler(
     IPasswordHasher passwordHasher,
     IOptions<PasswordChangeOptions> options,
     IUserSessionStore sessions,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ILoginAuditLogger audit)
     : IRequestHandler<ChangePasswordCommand, Result>
 {
     public async Task<Result> Handle(ChangePasswordCommand request, CancellationToken ct)
@@ -54,6 +57,7 @@ public class ChangePasswordCommandHandler(
         if (!result.Success)
             return Result.Failed(result.Message);
 
+        await audit.LogEventAsync(new SecurityAuditEntry(SecurityEvents.PasswordChanged, userId, Identifier: user.UserName));
         return Result.Ok();
     }
 }

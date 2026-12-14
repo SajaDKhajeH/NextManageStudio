@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.Authentication.Sessions;
+using Studio.Domain.Enums;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Authentication.Commands.ResetPasswordByOTP;
@@ -30,7 +32,8 @@ public class ResetPasswordByOTPCommandHandler(
     IUserSessionStore sessions,
     TimeProvider timeProvider,
     IOptions<PasswordChangeOptions> passwordOptions,
-    ILoginThrottleStore throttle)
+    ILoginThrottleStore throttle,
+    ILoginAuditLogger audit)
     : IRequestHandler<ResetPasswordByOTPCommand, Result>
 {
     internal const string InvalidCodeMessage = "کد تأیید نامعتبر یا منقضی شده است. در صورت نیاز کد جدید درخواست کنید.";
@@ -107,6 +110,7 @@ public class ResetPasswordByOTPCommandHandler(
             // Someone who was paused for guessing can sign in with the new password right away.
             await throttle.ResetAsync(tenantId, LoginThrottleKey.For(user.UserName), ct);
             logger.LogInformation("Password of user {UserId} in tenant {TenantId} was changed by SMS recovery", userId, tenantId);
+            await audit.LogEventAsync(new SecurityAuditEntry(SecurityEvents.PasswordResetBySms, userId, Identifier: user.UserName));
             return Result.Ok(PasswordSetMessage);
         }
 
@@ -119,7 +123,10 @@ public class ResetPasswordByOTPCommandHandler(
         // SEC-D04: Development-only switch (validated at startup).
         var isDebug = otpDelivery.Value.ReturnCodeInResponse;
         if (isDebug)
+        {
+            await audit.LogEventAsync(new SecurityAuditEntry(SecurityEvents.PasswordResetBySms, userId, Identifier: user.UserName));
             return Result.Ok($"رمز موقت برای حالت دیباگ : {temporaryPassword}");
+        }
 
         var sent = await smsSender.SendSmsOTPAsync(tenantId, mobile, text, ct);
         if (!sent.Success)
@@ -134,6 +141,7 @@ public class ResetPasswordByOTPCommandHandler(
         }
 
         logger.LogInformation("Password of user {UserId} in tenant {TenantId} was reset by SMS recovery", userId, tenantId);
+        await audit.LogEventAsync(new SecurityAuditEntry(SecurityEvents.PasswordResetBySms, userId, Identifier: user.UserName));
         return Result.Ok(SentMessage);
     }
 }
