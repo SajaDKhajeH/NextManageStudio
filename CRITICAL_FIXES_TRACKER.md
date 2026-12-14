@@ -282,6 +282,9 @@ migration `ReleaseNotes_20261215_AccountSecurity`.
   password sign-ins and refused attempts). Both answer `success:false` while the flag is off.
 - `Login`, `SelectRole` and `ChangePassword` are unchanged, so either deploy order works. Rollout: backend, frontend, flag.
   Publish the release note only after the flag is on.
+  **Superseded 2026-12-15:** the change-password popup was removed from the master page, so the security tab is now the only way
+  staff change their own password. Ship that frontend only where `AccountUi:Enabled` is already on, and publish
+  `ReleaseNotes_20261215_SecurityMenu` only then.
 - Verified: build 0 errors, 851 unit tests, headless Edge against a local API on a throw-away LocalDB, flag on and off.
 
 ## Security events and cleanup (2026-12-15, AUTH 5)

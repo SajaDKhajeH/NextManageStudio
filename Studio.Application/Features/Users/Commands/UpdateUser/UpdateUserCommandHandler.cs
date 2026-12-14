@@ -28,7 +28,7 @@ public class UpdateUserCommandHandler(
         // Your own password needs the current one (SEC-A08), which only ChangePassword asks for.
         if (passwordOptions.Value.RequireCurrentPassword && !string.IsNullOrEmpty(request.Password)
             && request.Id == currentUserService.UserId)
-            return Result<long>.Invalid("برای تغییر رمز خودتان از «ویرایش رمز عبور» در منوی حساب استفاده کنید");
+            return Result<long>.Invalid("برای تغییر رمز خودتان از «امنیت حساب» در منوی حساب استفاده کنید");
 
         if (!string.IsNullOrEmpty(request.Password)
             && PasswordPolicy.Check(request.Password, request.UserName) is { } rejected)
