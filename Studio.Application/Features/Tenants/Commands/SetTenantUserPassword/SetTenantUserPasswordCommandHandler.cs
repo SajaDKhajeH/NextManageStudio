@@ -36,6 +36,7 @@ public class SetTenantUserPasswordCommandHandler(
             return Result.Invalid(rejected);
 
         user.Password = passwordHasher.Hash(request.Password);
+        user.MustChangePassword = true;
         await sessions.StageRevokeAllAsync(user.Id, null, SessionRevokeReasons.PasswordChanged,
             timeProvider.GetUtcNow().UtcDateTime, ct);
 

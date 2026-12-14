@@ -45,6 +45,7 @@ public class ChangePasswordCommandHandler(
             return Result.Invalid("کلمه عبور جاری شما همین است!");
 
         user.Password = passwordHasher.Hash(request.Password);
+        user.MustChangePassword = false;
         // Every other browser is signed out; this one stays.
         await sessions.StageRevokeAllAsync(userId, currentUserService.SessionId, SessionRevokeReasons.PasswordChanged,
             timeProvider.GetUtcNow().UtcDateTime, ct);

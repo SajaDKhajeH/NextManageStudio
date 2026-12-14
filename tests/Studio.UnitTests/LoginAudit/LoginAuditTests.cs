@@ -105,7 +105,8 @@ public class LoginAuditTests
         Assert.DoesNotContain(LoginOutcomes.RoleSelectionRequired, LoginAuditRules.FailedOutcomes);
         // every other outcome is a failure — a newly added outcome must be classified deliberately
         var others = Enum.GetValues<LoginOutcomes>().Except(
-            [LoginOutcomes.Succeeded, LoginOutcomes.RoleSelectionRequired, LoginOutcomes.SecondFactorRequired]);
+            [LoginOutcomes.Succeeded, LoginOutcomes.RoleSelectionRequired, LoginOutcomes.SecondFactorRequired,
+                LoginOutcomes.PasswordChangeRequired]);
         Assert.Equal(others.Order(), LoginAuditRules.FailedOutcomes.Order());
     }
 

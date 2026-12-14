@@ -17,10 +17,12 @@ public class SessionController : BaseController
     [EnableRateLimiting(RateLimitPolicies.Session)]
     public ActionResult<object> Options(
         [FromServices] IOptionsMonitor<AuthSessionOptions> options,
-        [FromServices] IOptionsMonitor<TwoFactorOptions> twoFactor)
+        [FromServices] IOptionsMonitor<TwoFactorOptions> twoFactor,
+        [FromServices] IOptions<PasswordChangeOptions> passwords)
         => Ok(new
         {
             enabled = options.CurrentValue.Enabled,
+            passwordRecovery = passwords.Value.LifecycleEnabled, // recovery takes the new password
             twoFactor = options.CurrentValue.Enabled && twoFactor.CurrentValue.Enabled
         });
 

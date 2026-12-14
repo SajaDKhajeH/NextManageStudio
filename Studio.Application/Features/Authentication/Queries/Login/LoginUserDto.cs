@@ -14,6 +14,8 @@ public class LoginUserDto
     public string LoginTicket { get; set; }
     /// <summary>Set on a refused login: the next attempt for this user name needs a captcha.</summary>
     public bool CaptchaRequired { get; set; }
+    /// <summary>The password was right but must be replaced: send <c>Login</c> again with <c>newPassword</c>.</summary>
+    public bool PasswordChangeRequired { get; set; }
 
     /// <summary>The password was right; finish with <c>Authentication/VerifyTwoFactor</c> and the <see cref="LoginTicket"/>.</summary>
     public bool TwoFactorRequired { get; set; }

@@ -70,7 +70,10 @@ public class UpdateUserCommandHandler(
         user.UserName = request.UserName;
         // Empty password = keep the current one (passwords are never sent to clients, so forms cannot echo them back).
         if (!string.IsNullOrEmpty(request.Password))
+        {
             user.Password = passwordHasher.Hash(request.Password);
+            user.MustChangePassword = request.Id != currentUserService.UserId;
+        }
         user.Active = request.Active;
         user.Address = request.Address;
         user.Description = request.Desc;

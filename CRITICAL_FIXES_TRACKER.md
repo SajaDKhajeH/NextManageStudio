@@ -247,3 +247,29 @@ everywhere"). 5 codes per login ticket and a per-user pause after 10, independen
 - New login audit outcomes: `SecondFactorRequired` (neutral), `WrongSecondFactor` (failure).
 - Rollout: backend → frontend → flag. Sessions already open when the flag is turned on stay until they end.
 - Not covered: platform admin and customer sign-in; audit rows for enable / disable / reset (AUTH 5).
+
+## Password recovery and lifecycle (2026-12-15, AUTH 3)
+Behind `Authentication:Passwords:LifecycleEnabled` (default **false**; not added to `appsettings.json`). Migrations
+`PasswordLifecycle` (`base.Person.MustChangePassword`, database default 0; clear-text passwords are marked) and release note
+`ReleaseNotes_20261215_PasswordRecovery`. The mark is **recorded** with the flag off (password given by `User/Create`,
+`User/Update` of another user, `Tenant/SetUserPassword`, new tenant's Admin, temporary recovery password) and cleared when the
+person chooses a password; the flag only enforces it.
+- Recovery, flag on: `Authentication/ResetPasswordByOTP` takes `newPassword`, saves it, ends all sessions, clears the login pause
+  and sends nothing. A refused password does not burn the code. Flag off: unchanged (temporary password by SMS).
+- Sign-in, flag on: a marked password gets no token or ticket until `Login` is sent again with `newPassword`; the second factor
+  is asked for after the change.
+- **Contract changes (all additive).** `Login` accepts `passwordChange`, `newPassword` and may answer `passwordChangeRequired`;
+  `ResetPasswordByOTP` accepts `newPassword`; `Session/Options` adds `passwordRecovery`; new platform endpoint
+  `Tenant/GetLegacyPasswords`; new login audit outcome `PasswordChangeRequired` (neutral).
+- Rollout: backend → frontend → flag. With the flag on, a cached old `Login.aspx` is told to reload, only for a marked user's
+  sign-in and for recovery. Sessions already open when the flag is turned on stay until they end.
+- **Remaining:** the clear-text path of `Pbkdf2PasswordHasher` is still there; removing it would lock out anyone who has not
+  signed in since hashing. Remove it once `Tenant/GetLegacyPasswords` is empty on every server.
+- **Remaining:** the temporary-password branch of `ResetPasswordByOTP` (and `TemporaryPassword`) goes once the flag is on
+  everywhere.
+- **Known limitation:** the forced change comes before the second factor. Someone who knows the marked password of an enrolled
+  user can replace it (ending that user's sessions and trusted devices) without a code. They still get no token; the user gets
+  back in through SMS recovery. Closing it means moving the change behind `VerifyTwoFactor`.
+- Publish the two release notes only after the flag is on. `Tenant/GetLegacyPasswords` has not run against SQL Server.
+- Verified: build 0 errors, 846 unit tests, 35 of 42 integration tests on a throw-away LocalDB (the other 7 need business data the
+  empty database lacks), headless Edge with the flag on and off. Not verified: real SMS, real data.

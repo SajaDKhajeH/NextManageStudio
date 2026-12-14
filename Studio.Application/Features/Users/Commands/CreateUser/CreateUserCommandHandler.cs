@@ -51,6 +51,7 @@ public class CreateUserCommandHandler(IStudioUnitOfWork uow, IPasswordHasher pas
                 UserName = request.UserName,
                 // Hashed; a user created without a password gets an unguessable one (cannot log in until it is set).
                 Password = passwordHasher.Hash(string.IsNullOrEmpty(request.Password) ? Guid.NewGuid().ToString("N") : request.Password),
+                MustChangePassword = !string.IsNullOrEmpty(request.Password),
                 Active = request.Active,
                 Address = request.Address,
                 Description = request.Desc,

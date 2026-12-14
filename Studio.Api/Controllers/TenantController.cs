@@ -9,6 +9,7 @@ using Studio.Application.Features.Tenants.Commands.CreateTenant;
 using Studio.Application.Features.Tenants.Commands.ResetTenantUserTwoFactor;
 using Studio.Application.Features.Tenants.Commands.SetTenantUserPassword;
 using Studio.Application.Features.Tenants.Commands.UpdateTenant;
+using Studio.Application.Features.Tenants.Queries.GetLegacyPasswords;
 using Studio.Application.Features.Tenants.Queries.GetTenant;
 using Studio.Application.Features.Tenants.Queries.GetTenantInfoForReport;
 using Studio.Application.Features.Tenants.Queries.GetTenantUsers;
@@ -60,6 +61,12 @@ public class TenantController(
     [Authorize(Policy = StudioPolicies.PlatformAdmin)]
     public async Task<ActionResult<Result>> SetUserPassword(SetTenantUserPasswordCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
+
+
+    [HttpGet]
+    [Authorize(Policy = StudioPolicies.PlatformAdmin)]
+    public async Task<ActionResult<Result<List<LegacyPasswordsDto>>>> GetLegacyPasswords(CancellationToken ct)
+        => await Mediator.Send(new GetLegacyPasswordsQuery(), ct);
 
 
     [HttpPost]

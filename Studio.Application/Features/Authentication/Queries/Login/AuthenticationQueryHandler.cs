@@ -24,13 +24,18 @@ public class AuthenticationQueryHandler(
     TimeProvider timeProvider,
     StaffSessionIssuer sessions,
     TwoFactorService twoFactor,
-    IOptionsMonitor<TwoFactorOptions> twoFactorOptions)
+    IOptionsMonitor<TwoFactorOptions> twoFactorOptions,
+    IOptions<PasswordChangeOptions> passwordOptions,
+    IUserSessionStore sessionStore)
     : IRequestHandler<LoginQuery, Result<LoginUserDto>>
 {
     private const string InvalidCredentials = "نام کاربری یا کلمه عبور اشتباه است!";
 
     internal const string ReloadForTwoFactor =
         "برای ورود دومرحله‌ای صفحه را تازه‌سازی کنید (Ctrl+F5) و دوباره وارد شوید.";
+
+    internal const string ReloadForPasswordChange =
+        "رمز عبور شما باید تغییر کند. صفحه را تازه‌سازی کنید (Ctrl+F5) و دوباره وارد شوید.";
 
     public async Task<Result<LoginUserDto>> Handle(LoginQuery request, CancellationToken cancellationToken)
     {
@@ -61,6 +66,7 @@ public class AuthenticationQueryHandler(
                     x.Password,
                     x.UserName,
                     x.Active,
+                    x.MustChangePassword,
                     Roles = x.UserRoles
                         .Where(y => y.Active && (selectedRole == 0 || y.RoleId == selectedRole))
                         .Select(r => new LoginUserRoleDto
@@ -100,11 +106,34 @@ public class AuthenticationQueryHandler(
             return await Audit(Result<LoginUserDto>.Forbidden("هیچ سمتی برای شما در سیستم تعریف نشده!"),
                 LoginOutcomes.NoActiveRole, request, user.Id, requestedRole, cancellationToken);
 
-        if (verification == PasswordVerificationOutcome.SuccessRehashNeeded)
+        // AUTH 3: before the second factor and the role choice, so no token or ticket exists for the old password.
+        var passwordHash = user.Password;
+        if (passwordOptions.Value.LifecycleEnabled && user.MustChangePassword)
+        {
+            if (!request.PasswordChange)
+                return await Audit(Result<LoginUserDto>.Invalid(ReloadForPasswordChange),
+                    LoginOutcomes.PasswordChangeRequired, request, user.Id, requestedRole, cancellationToken);
+            if (string.IsNullOrEmpty(request.NewPassword))
+                return await Audit(Result<LoginUserDto>.Ok(new LoginUserDto { PasswordChangeRequired = true, Roles = [] }),
+                    LoginOutcomes.PasswordChangeRequired, request, user.Id, requestedRole, cancellationToken);
+
+            var rejected = PasswordPolicy.Check(request.NewPassword, user.UserName)
+                           ?? (request.NewPassword == request.Password ? "رمز جدید باید با رمز فعلی متفاوت باشد" : null);
+            if (rejected != null)
+                return Result<LoginUserDto>.Invalid(rejected);
+
+            var changed = await ReplacePasswordAsync(user.Id, request.NewPassword, cancellationToken);
+            if (!changed.Success)
+                return Result<LoginUserDto>.Failed(changed.Message);
+            passwordHash = changed.Data;
+        }
+        else if (verification == PasswordVerificationOutcome.SuccessRehashNeeded)
+        {
             await UpgradePasswordHashAsync(user.Id, request.Password, cancellationToken);
+        }
 
         // AUTH 2: decided on all of the user's roles, so choosing a role cannot avoid it.
-        var second = await twoFactor.EvaluateAsync(user.Id, user.Password, request.DeviceToken, cancellationToken);
+        var second = await twoFactor.EvaluateAsync(user.Id, passwordHash, request.DeviceToken, cancellationToken);
         if (second.Required && !request.TwoFactor)
             return await Audit(Result<LoginUserDto>.Invalid(ReloadForTwoFactor),
                 LoginOutcomes.SecondFactorRequired, request, user.Id, requestedRole, cancellationToken);
@@ -244,6 +273,19 @@ public class AuthenticationQueryHandler(
     }
 
     private static RoleEnum? ToRole(byte roleId) => Enum.IsDefined(typeof(RoleEnum), roleId) ? (RoleEnum)roleId : null;
+
+    /// <summary>The forced change at sign-in: the new hash, and every earlier session of the user ends.</summary>
+    private async Task<Result<string>> ReplacePasswordAsync(long userId, string password, CancellationToken ct)
+    {
+        var entity = await uow.Users.SingleAsync(x => x.Id == userId, ct);
+        entity.Password = passwordHasher.Hash(password);
+        entity.MustChangePassword = false;
+        await sessionStore.StageRevokeAllAsync(userId, null, SessionRevokeReasons.PasswordChanged,
+            timeProvider.GetUtcNow().UtcDateTime, ct);
+
+        var saved = await uow.SaveChangesAsync(ct);
+        return saved.Success ? Result<string>.Ok(entity.Password) : Result<string>.Failed(saved.Message);
+    }
 
     /// <summary>Replaces a legacy (plaintext / outdated) password value with a current hash. Never blocks login.</summary>
     private async Task UpgradePasswordHashAsync(long userId, string password, CancellationToken cancellationToken)

@@ -85,7 +85,7 @@ public class AuthenticationController : BaseController
     public async Task<ActionResult<Result>> SendResetPasswordOTP([FromBody] SendResetPasswordOTPCommand command, CancellationToken ct)
         => await Mediator.Send(command with { IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown" }, ct);
 
-    /// <summary>Staff password recovery, step 2: redeem the code; a temporary password is sent by SMS.</summary>
+    /// <summary>Staff password recovery, step 2: redeem the code and set the new password (or SMS a temporary one).</summary>
     [HttpPost]
     [AllowAnonymous]
     public async Task<ActionResult<Result>> ResetPasswordByOTP([FromBody] ResetPasswordByOTPCommand command, CancellationToken ct)

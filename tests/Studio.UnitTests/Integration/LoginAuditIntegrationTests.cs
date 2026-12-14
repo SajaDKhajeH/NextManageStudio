@@ -219,7 +219,8 @@ public class LoginAuditIntegrationTests
             var login = new AuthenticationQueryHandler(uow, hasher, new FakeTokens(), audit, NullLogger<AuthenticationQueryHandler>.Instance, new NoPlatformAccounts(),
                 null!, null!, null!, Microsoft.Extensions.Options.Options.Create(new LoginThrottleOptions()), TimeProvider.System,
                 Studio.UnitTests.Security.SessionDoubles.Issuer(),
-                Studio.UnitTests.Security.SessionDoubles.TwoFactorOff(), null!);
+                Studio.UnitTests.Security.SessionDoubles.TwoFactorOff(), null!,
+                Microsoft.Extensions.Options.Options.Create(new PasswordChangeOptions()), null!);
             var adminName = created.Data.AdminUserName;
 
             var ok = await login.Handle(new LoginQuery(adminName, created.Data.AdminPassword, ""), default);

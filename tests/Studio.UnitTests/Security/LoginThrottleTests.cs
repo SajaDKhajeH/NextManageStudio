@@ -139,7 +139,8 @@ public class LoginThrottleTests
             string name, string password, long? captchaId = null, string code = null)
             => new AuthenticationQueryHandler(_uow, this, this, this, NullLogger<AuthenticationQueryHandler>.Instance, this,
                     this, this, this, Options.Create(new LoginThrottleOptions { Enforce = Enforce }), TimeProvider.System,
-                    SessionDoubles.Issuer(), SessionDoubles.TwoFactorOff(), null!)
+                    SessionDoubles.Issuer(), SessionDoubles.TwoFactorOff(), null!,
+                    Options.Create(new PasswordChangeOptions()), null!)
                 .Handle(new LoginQuery(name, password, "", captchaId, code), default);
 
         public Task<LoginAttempt> RegisterAttemptAsync(int tenantId, string userNameKey, bool captchaPassed,

@@ -77,7 +77,8 @@ public class TwoFactorTests
             => new AuthenticationQueryHandler(_uow, this, new Tokens(), this,
                     NullLogger<AuthenticationQueryHandler>.Instance,
                     new SessionDoubles.Monitor<PlatformOptions>(new PlatformOptions()), null!, null!, this,
-                    Options.Create(new LoginThrottleOptions()), Clock, _issuer, _twoFactor, _options)
+                    Options.Create(new LoginThrottleOptions()), Clock, _issuer, _twoFactor, _options,
+                    Options.Create(new PasswordChangeOptions()), Sessions)
                 .Handle(new LoginQuery("staff", Password, selectedRole, TwoFactor: newClient, DeviceToken: deviceToken), default);
 
         private TwoFactorSignInHandler SignIn => new(_uow, Sessions, this, _twoFactor, _issuer, this, _options, Clock);

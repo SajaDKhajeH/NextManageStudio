@@ -36,5 +36,7 @@ public enum LoginOutcomes : byte
     /// <summary>The password was right; a second factor is asked for.</summary>
     SecondFactorRequired = 10,
     /// <summary>The password was right but the second-factor code was wrong, used or refused.</summary>
-    WrongSecondFactor = 11
+    WrongSecondFactor = 11,
+    /// <summary>The password was right but has to be replaced before the sign-in can finish.</summary>
+    PasswordChangeRequired = 12
 }

@@ -37,6 +37,7 @@ public class TenantUserPasswordTests
 
         Assert.True(result.Success);
         Assert.Equal(("hash:new-secret", 1), (user.Password, saves));
+        Assert.True(user.MustChangePassword); // chosen by someone else
     }
 
     [Theory]

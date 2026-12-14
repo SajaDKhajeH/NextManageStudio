@@ -227,6 +227,7 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
             Active = true,
             UserName = AdminUserName,
             Password = _passwordHasher.Hash(AdminPassword),
+            MustChangePassword = true,
             Gender = Domain.Enums.Gender.Male,
             CreatedById = _creationBy,
             TenantId = tenantId,

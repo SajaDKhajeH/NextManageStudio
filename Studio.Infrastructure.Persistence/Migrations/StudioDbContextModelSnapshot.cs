@@ -6833,6 +6833,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int?>("MaxDiscountPriceAllow")
                         .HasColumnType("int");
 
+                    b.Property<bool>("MustChangePassword")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<string>("Password")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -6870,6 +6875,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Active = false,
                             Address = "",
                             Description = "",
+                            MustChangePassword = false,
                             Password = "admin",
                             Phone = "",
                             UserName = "admin"
