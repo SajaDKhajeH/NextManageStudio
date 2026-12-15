@@ -1,4 +1,4 @@
-using Studio.Domain.Entities.Permissions;
+﻿using Studio.Domain.Entities.Permissions;
 using Studio.Domain.Enums;
 
 namespace Studio.Infrastructure.Persistence.Seed;
@@ -168,11 +168,19 @@ internal static class PageSeed
             CustomerProfilePage(),
             .. AlertPages(),
             .. SurveyPages(),
-            .. ExecutionPages()
+            .. ExecutionPages(),
+            ContractTemplateEditorPage()
         ];
     }
 
     /// <summary>Alert Center V2. Page 38 = view/act on alerts (menu key <c>alertcenter</c>); 39 = rules and settings, grantable to a secretary by the admin.</summary>
+    /// <summary>Contract template editor (قالب قرارداد). Opened from Settings.aspx, so it is not a menu item. Admin by default.</summary>
+    private static Page ContractTemplateEditorPage() => new()
+    {
+        Id = (short)Pages.ContractTemplateEditor, Title = "قالب قرارداد", Name = "ContractTemplateEditor.aspx", Priority = 130, ShowOnMenu = false,
+        Icon = "<span class='menu-icon'><i class='fas fa-file-contract'></i></span>"
+    };
+
     private static Page[] AlertPages() =>
     [
         new Page { Id = (short)Pages.AlertCenter, Title = "مرکز هشدارها", Name = "AlertCenter.aspx", Priority = 5, ShowOnMenu = true,

@@ -1,6 +1,7 @@
-using Microsoft.Extensions.Configuration;
+﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Contracts;
 using Studio.Application.Common.Interfaces.Config;
 using Studio.Infrastructure.BackgroundServices.Notifications;
 using Studio.Infrastructure.Services;
@@ -35,6 +36,12 @@ public static class ConfigureServices
         services.AddScoped<IClientInfoAccessor, ClientInfoAccessor>();
         services.AddScoped<IExportService, ExcelExportService>();
         services.AddScoped<IExecutionPerformanceExporter, ExecutionPerformanceExporter>();
+
+        services.AddOptions<Studio.Infrastructure.Services.Contracts.ContractPdfOptions>()
+            .Bind(config.GetSection(Studio.Infrastructure.Services.Contracts.ContractPdfOptions.Section))
+            .ValidateDataAnnotations().ValidateOnStart();
+        services.AddSingleton<IContractDocumentEngine, Studio.Infrastructure.Services.Contracts.OpenXmlContractEngine>();
+        services.AddSingleton<IContractPdfConverter, Studio.Infrastructure.Services.Contracts.LibreOfficePdfConverter>();
 
         services.AddScoped<IFileUploader, FtpUploader>();
 

@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Alerts;
 using Studio.Domain.Entities.Invoices;
@@ -66,6 +66,13 @@ public partial class StudioDbContext
         modelBuilder.Entity<Domain.Entities.Execution.ExecutionActivityEvent>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Domain.Entities.Execution.ExecutionStatusMapping>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
 
+        modelBuilder.Entity<Domain.Entities.Contracts.ContractTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Domain.Entities.Contracts.ContractTemplateProjectType>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Contracts.ContractTemplateVersion>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Contracts.ContractTemplateField>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Contracts.ContractManualValue>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Contracts.ContractPrintLog>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Contracts.ContractAnalysisSession>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Holiday>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Setting>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
 

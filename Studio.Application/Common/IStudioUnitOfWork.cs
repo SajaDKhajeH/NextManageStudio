@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore.Storage;
+﻿using Microsoft.EntityFrameworkCore.Storage;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Permissions;
@@ -54,6 +54,13 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Page> Pages { get; }
     public DbSet<Setting> Settings { get; }
     public DbSet<Holiday> Holidays { get; }
+    public DbSet<Studio.Domain.Entities.Contracts.ContractTemplate> ContractTemplates { get; }
+    public DbSet<Studio.Domain.Entities.Contracts.ContractTemplateProjectType> ContractTemplateProjectTypes { get; }
+    public DbSet<Studio.Domain.Entities.Contracts.ContractTemplateVersion> ContractTemplateVersions { get; }
+    public DbSet<Studio.Domain.Entities.Contracts.ContractTemplateField> ContractTemplateFields { get; }
+    public DbSet<Studio.Domain.Entities.Contracts.ContractManualValue> ContractManualValues { get; }
+    public DbSet<Studio.Domain.Entities.Contracts.ContractPrintLog> ContractPrintLogs { get; }
+    public DbSet<Studio.Domain.Entities.Contracts.ContractAnalysisSession> ContractAnalysisSessions { get; }
     public DbSet<Notification> Notifications { get; }
     public DbSet<NotificationSchedule> NotificationSchedules { get; }
     public DbSet<NotificationTemplate> NotificationTemplates { get; }

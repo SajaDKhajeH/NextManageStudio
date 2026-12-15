@@ -2438,3 +2438,10 @@ draft row stays unpublished and can be archived from the admin panel.
 API changes are additive: `executionTeamV1` in `Setting/FormDefaults`, two fields in `StudioSettings`, `executionAssignments` per project
 time, `reservationPersonnelId` on schedules, optional `transitionToken`/`activityConfirmations` on `Project/ChangeStatus`. With the feature
 on, a status that requires confirmation refuses a change without them.
+
+## قالب قرارداد مشتری و چاپ خودکار – 2026-12-15
+- [x] فرانت (کامیت `5f293e4` در ریپوی frontend): Settings.aspx، ContractTemplateEditor.aspx، دکمه «چاپ قرارداد» در ManageProject و AddEditProject
+- [x] بک‌اند: `ContractTemplate/*` و `Contract/*` (Studio.Api)، Features/Contracts (Application)، OpenXmlContractEngine + LibreOfficePdfConverter (Infrastructure)، ۷ جدول + صفحه ۴۵ در PageSeed (migration `ContractTemplates`)، یادداشت انتشار، تست‌های واحد (`Contracts/ContractEngineTests`)
+- [ ] استقرار: نصب LibreOffice روی سرور (`ContractPdf:SofficePath`) و فونت‌های فارسی (B Nazanin, B Lotus, B Titr, IRANSans, Vazirmatn)
+- [ ] تست با ۳ قالب واقعی آتلیه‌ها و بررسی کیفیت راست‌به‌چپ PDF؛ تست روی IIS و API واقعی
+- حدس‌ها و تصمیم‌های پیاده‌سازی: `قالب قرارداد/GUESSES.md`

@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Permissions;
@@ -29,6 +29,13 @@ public partial class StudioUnitOfWork
     public DbSet<Page> Pages => _context.Set<Page>();
     public DbSet<Setting> Settings => _context.Set<Setting>();
     public DbSet<Holiday> Holidays => _context.Set<Holiday>();
+    public DbSet<Domain.Entities.Contracts.ContractTemplate> ContractTemplates => _context.Set<Domain.Entities.Contracts.ContractTemplate>();
+    public DbSet<Domain.Entities.Contracts.ContractTemplateProjectType> ContractTemplateProjectTypes => _context.Set<Domain.Entities.Contracts.ContractTemplateProjectType>();
+    public DbSet<Domain.Entities.Contracts.ContractTemplateVersion> ContractTemplateVersions => _context.Set<Domain.Entities.Contracts.ContractTemplateVersion>();
+    public DbSet<Domain.Entities.Contracts.ContractTemplateField> ContractTemplateFields => _context.Set<Domain.Entities.Contracts.ContractTemplateField>();
+    public DbSet<Domain.Entities.Contracts.ContractManualValue> ContractManualValues => _context.Set<Domain.Entities.Contracts.ContractManualValue>();
+    public DbSet<Domain.Entities.Contracts.ContractPrintLog> ContractPrintLogs => _context.Set<Domain.Entities.Contracts.ContractPrintLog>();
+    public DbSet<Domain.Entities.Contracts.ContractAnalysisSession> ContractAnalysisSessions => _context.Set<Domain.Entities.Contracts.ContractAnalysisSession>();
     public DbSet<Notification> Notifications => _context.Set<Notification>();
     public DbSet<NotificationSchedule> NotificationSchedules => _context.Set<NotificationSchedule>();
     public DbSet<NotificationTemplate> NotificationTemplates => _context.Set<NotificationTemplate>();

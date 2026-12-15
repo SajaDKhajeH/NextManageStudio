@@ -1,4 +1,4 @@
-namespace Studio.Domain.Enums;
+﻿namespace Studio.Domain.Enums;
 
 public enum Pages : short
 {
@@ -18,4 +18,5 @@ public enum Pages : short
     CommissionRules = 42,
     CommissionCalculation = 43,
     CommissionSettlements = 44,
+    ContractTemplateEditor = 45,
 }

@@ -25,6 +25,7 @@ public static class ConfigureServices
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddSingleton<INotificationTemplateRenderer, NotificationTemplateRenderer>();
         services.AddScoped<IProjectActivityLogger, ProjectActivityLogger>();
+        services.AddScoped<Features.Contracts.ContractValueResolver>();
         services.AddScoped<ILoginAuditLogger, LoginAuditLogger>();
         services.AddScoped<Features.Authentication.AuthDataCleanup>(); // AUTH 5
         services.AddScoped<Features.Authentication.Sessions.StaffSessionIssuer>(); // AUTH 1
