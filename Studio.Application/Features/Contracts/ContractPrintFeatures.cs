@@ -143,7 +143,7 @@ public class RenderContractHandler(
         var manual = (r.ManualValues ?? []).Where(m => m.Tag != null && manualTags.Contains(m.Tag))
             .GroupBy(m => m.Tag).ToDictionary(g => g.Key, g => Trim(g.Last().Value));
 
-        var docx = engine.Render(version.TaggedFile, ContractRenderer.Build(data, version.Fields, manual));
+        var docx = engine.Render(version.TaggedFile, ContractRenderer.Build(data, version.Fields, manual, version.InvoicePlacement));
         byte[] file = docx;
         if (format == "pdf")
         {

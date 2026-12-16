@@ -45,6 +45,10 @@ public class ContractMappingDto
     public string ManualLabel { get; set; }
     public string ManualDefault { get; set; }
     public bool Multiline { get; set; }
+    /// <summary>table برای جدول خدمات؛ برای بقیه خالی.</summary>
+    public string Kind { get; set; }
+    public List<ContractColumnMapping> Columns { get; set; }
+    public bool? ShowTotals { get; set; }
 }
 
 public class ContractTemplateDetailDto
@@ -124,21 +128,29 @@ public class GetContractTemplateHandler(IStudioUnitOfWork uow) : IRequestHandler
             .Select(x => new
             {
                 x.Id, x.Title, x.IsActive, Types = x.ProjectTypes.Select(p => p.ProjectTypeId).ToList(),
-                VersionId = x.CurrentVersionId, x.CurrentVersion.VersionNo, x.CurrentVersion.FileName, x.CurrentVersion.AnalysisJson
+                VersionId = x.CurrentVersionId, x.CurrentVersion.VersionNo, x.CurrentVersion.FileName, x.CurrentVersion.AnalysisJson,
+                x.CurrentVersion.InvoicePlacement
             }).SingleOrDefaultAsync(ct);
         if (t is null || t.VersionId is null) return Result<ContractTemplateDetailDto>.NotFound("قالب یافت نشد");
         var fields = await uow.ContractTemplateFields.AsNoTracking().Where(f => f.VersionId == t.VersionId).ToListAsync(ct);
+        var analysis = JsonSerializer.Deserialize<ContractAnalysisResult>(t.AnalysisJson, ContractJson.Options);
+        analysis.InvoicePlacement = t.InvoicePlacement ?? ContractInvoiceTables.PlacementEnd;
         return Result<ContractTemplateDetailDto>.Ok(new ContractTemplateDetailDto
         {
             Id = t.Id, Title = t.Title, IsActive = t.IsActive, ProjectTypeIds = t.Types, VersionNo = t.VersionNo, FileName = t.FileName,
-            Analysis = JsonSerializer.Deserialize<ContractAnalysisResult>(t.AnalysisJson, ContractJson.Options),
+            Analysis = analysis,
             Mappings = fields.Select(f => new ContractMappingDto
             {
                 SlotId = f.SlotId, Mode = f.Mode, FieldKey = f.FieldKey, Format = f.Format,
-                ManualLabel = f.ManualLabel, ManualDefault = f.ManualDefault, Multiline = f.Multiline
+                ManualLabel = f.ManualLabel, ManualDefault = f.ManualDefault, Multiline = f.Multiline,
+                Kind = IsTable(f) ? ContractInvoiceTables.Kind : null,
+                Columns = IsTable(f) ? ContractRenderer.ReadColumns(f.ColumnsJson) : null,
+                ShowTotals = IsTable(f) ? f.ShowTotals : null
             }).ToList()
         });
     }
+
+    private static bool IsTable(ContractTemplateField f) => ContractInvoiceTables.TryTableIndex(f.SlotId, out _);
 }
 
 #endregion
@@ -193,6 +205,8 @@ public class SaveContractTemplateCommand : IRequest<Result<ContractSavedDto>>
     public List<long> ProjectTypeIds { get; set; } = new();
     public bool IsActive { get; set; } = true;
     public List<ContractMappingDto> Mappings { get; set; } = new();
+    /// <summary>table | end | none؛ خالی یعنی end.</summary>
+    public string InvoicePlacement { get; set; }
 }
 
 public class SaveContractTemplateHandler(IStudioUnitOfWork uow, IContractDocumentEngine engine) : IRequestHandler<SaveContractTemplateCommand, Result<ContractSavedDto>>
@@ -230,6 +244,14 @@ public class SaveContractTemplateHandler(IStudioUnitOfWork uow, IContractDocumen
         if (!analysis.Success) return analysis.Failed<ContractSavedDto>();
         var slots = analysis.Data.Slots;
         var mapBySlot = (r.Mappings ?? []).Where(m => m.SlotId != null).GroupBy(m => m.SlotId).ToDictionary(g => g.Key, g => g.Last());
+        // صفحه ویرایش برای هر جدول سند می‌تواند خودش جای «table:{n}» بسازد، حتی اگر Analyze آن را جدول خدمات نشناخته باشد.
+        var tableBlocks = analysis.Data.Blocks.Where(b => b.Type == ContractInvoiceTables.Kind).ToList();
+        foreach (var key in mapBySlot.Keys.Where(k => slots.All(s => s.SlotId != k)).ToList())
+        {
+            if (!ContractInvoiceTables.TryTableIndex(key, out var ti) || ti >= tableBlocks.Count || key != ContractInvoiceTables.SlotPrefix + ti) continue;
+            tableBlocks[ti].TableSlotId = key;
+            slots.Add(ContractInvoiceTables.NewSlot(ti, ContractInvoiceTables.Headers(tableBlocks[ti].Rows)));
+        }
         var unknown = mapBySlot.Keys.FirstOrDefault(k => slots.All(s => s.SlotId != k));
         if (unknown != null) return Result<ContractSavedDto>.Invalid("نگاشت ارسال‌شده با فایل جور نیست؛ صفحه را دوباره باز کنید");
 
@@ -239,6 +261,13 @@ public class SaveContractTemplateHandler(IStudioUnitOfWork uow, IContractDocumen
         foreach (var slot in slots)
         {
             mapBySlot.TryGetValue(slot.SlotId, out var m);
+            if (slot.Kind == ContractInvoiceTables.Kind)
+            {
+                var table = TableField(slot, m);
+                if (table is null) return Result<ContractSavedDto>.Invalid("ستون انتخاب‌شده برای جدول معتبر نیست");
+                fields.Add(table);
+                continue;
+            }
             var mode = m?.Mode;
             if (mode is not ("field" or "manual" or "skip")) mode = "skip";
             var f = new ContractTemplateField { SlotId = slot.SlotId, Mode = mode };
@@ -264,6 +293,9 @@ public class SaveContractTemplateHandler(IStudioUnitOfWork uow, IContractDocumen
             fields.Add(f);
         }
         var tagged = engine.BuildTagged(original, replacements);
+        var placement = fields.Any(f => f.Mode == ContractInvoiceTables.Mode) ? ContractInvoiceTables.PlacementTable
+            : r.InvoicePlacement == ContractInvoiceTables.PlacementNone ? ContractInvoiceTables.PlacementNone
+            : ContractInvoiceTables.PlacementEnd;
 
         return await uow.ExecuteInTransactionAsync(async tct =>
         {
@@ -289,7 +321,7 @@ public class SaveContractTemplateHandler(IStudioUnitOfWork uow, IContractDocumen
             var version = new ContractTemplateVersion
             {
                 TemplateId = template.Id, VersionNo = next, FileName = fileName, OriginalFile = original, TaggedFile = tagged,
-                AnalysisJson = JsonSerializer.Serialize(analysis.Data, ContractJson.Options)
+                AnalysisJson = JsonSerializer.Serialize(analysis.Data, ContractJson.Options), InvoicePlacement = placement
             };
             foreach (var f in fields) version.Fields.Add(f);
             uow.ContractTemplateVersions.Add(version);
@@ -301,6 +333,23 @@ public class SaveContractTemplateHandler(IStudioUnitOfWork uow, IContractDocumen
             if (!third.Success) return third.Failed<ContractSavedDto>();
             return Result<ContractSavedDto>.Ok(new ContractSavedDto { Id = template.Id, VersionNo = version.VersionNo });
         }, ct);
+    }
+
+    /// <summary>نگاشت جدول خدمات؛ عنوان ستون‌ها از خود فایل خوانده می‌شود. null = ستون نامعتبر.</summary>
+    private static ContractTemplateField TableField(ContractSlot slot, ContractMappingDto m)
+    {
+        var chosen = (m?.Columns ?? []).GroupBy(c => c.Index).ToDictionary(g => g.Key, g => g.Last().Column);
+        var columns = slot.Columns.Select(c => new ContractColumnMapping
+        {
+            Index = c.Index, Header = c.Header,
+            Column = chosen.TryGetValue(c.Index, out var column) && !string.IsNullOrEmpty(column) ? column : null
+        }).ToList();
+        if (columns.Any(c => c.Column != null && !ContractInvoiceTables.Columns.Contains(c.Column))) return null;
+        return new ContractTemplateField
+        {
+            SlotId = slot.SlotId, Mode = m?.Mode == ContractInvoiceTables.Mode ? ContractInvoiceTables.Mode : "skip",
+            ColumnsJson = JsonSerializer.Serialize(columns, ContractJson.Options), ShowTotals = m?.ShowTotals ?? true
+        };
     }
 
     private static string TagOf(string key, string fmt)

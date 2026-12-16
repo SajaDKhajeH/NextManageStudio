@@ -6,7 +6,7 @@ namespace Studio.Application.Features.Contracts;
 public class ContractSlot
 {
     public string SlotId { get; set; }
-    /// <summary>tag | dots</summary>
+    /// <summary>tag | dots | table</summary>
     public string Kind { get; set; }
     public string Original { get; set; }
     public string Label { get; set; }
@@ -14,6 +14,8 @@ public class ContractSlot
     public string SuggestedKey { get; set; }
     public double Confidence { get; set; }
     public string Format { get; set; }
+    /// <summary>ستون‌های جدول خدمات (فقط kind=table).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<ContractTableColumn> Columns { get; set; }
 
     /// <summary>برای تشخیص: نام برچسب و آرگومان آن (فقط kind=tag).</summary>
     [JsonIgnore] public string TagName { get; set; }
@@ -36,12 +38,15 @@ public class ContractBlock
     public string Type { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<ContractPart> Parts { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<List<ContractCell>> Rows { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string TableSlotId { get; set; }
 }
 
 public class ContractAnalysisResult
 {
     public List<ContractBlock> Blocks { get; set; } = new();
     public List<ContractSlot> Slots { get; set; } = new();
+    /// <summary>table | end | none — صفحه ویرایش آن را از داخل همین شیء می‌خواند.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string InvoicePlacement { get; set; }
 }
 
 /// <summary>مقدارگیر برای چاپ: engine فقط برچسب‌ها را پیدا می‌کند و مقدار را از این‌جا می‌پرسد.</summary>
@@ -51,6 +56,11 @@ public class ContractRenderContext
     public Func<string, string, string> Scalar { get; init; }
     /// <summary>نام فهرست (مثل «اقلام») → یک مقدارگیر برای هر ردیف.</summary>
     public Func<string, IReadOnlyList<Func<string, string, string>>> Rows { get; init; }
+    /// <summary>فاکتورهای پروژه، قدیمی‌ترین اول.</summary>
+    public IReadOnlyList<ContractInvoicePrint> Invoices { get; init; } = [];
+    /// <summary>جدول‌هایی از قالب که با فاکتورها پر می‌شوند.</summary>
+    public IReadOnlyList<ContractInvoiceTableTarget> InvoiceTables { get; init; } = [];
+    public bool AppendInvoicesAtEnd { get; init; }
 }
 
 /// <summary>پورت پردازش Word (پیاده‌سازی در Infrastructure با OpenXml).</summary>

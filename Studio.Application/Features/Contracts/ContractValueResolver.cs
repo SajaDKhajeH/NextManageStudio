@@ -16,6 +16,8 @@ public class ContractProjectData
     public Dictionary<string, string> Values { get; } = new();
     public List<Dictionary<string, string>> Items { get; } = new();
     public List<long> ProjectTypeIds { get; } = new();
+    /// <summary>قدیمی‌ترین اول.</summary>
+    public List<ContractInvoiceData> Invoices { get; } = new();
 }
 
 /// <summary>داده‌های پروژه را از سامانه می‌خواند. فقط خواندنی؛ هر پرس‌وجو با فیلتر tenant همان درخواست.</summary>
@@ -108,6 +110,14 @@ public class ContractValueResolver(IStudioUnitOfWork uow, ICurrentTenantService 
                 ["price"] = D(d.Price), ["total"] = D(d.SumPrice), ["desc"] = d.Description
             });
         v["invoice.tax"] = D(invoices.Sum(i => i.TaxPrice));
+        data.Invoices.AddRange(invoices.OrderBy(i => i.DateMiladi).ThenBy(i => i.InvoiceNumber).Select(i => new ContractInvoiceData
+        {
+            Number = i.InvoiceNumber, Date = i.Date, Sum = i.SumPrice, Discount = i.SumDiscount, Tax = i.TaxPrice,
+            Lines = (i.InvoiceDetails ?? []).Where(d => !d.Deleted).OrderBy(d => d.Id).Select(d => new ContractInvoiceLine
+            {
+                Title = d.Product?.Title, Count = d.Count, UnitPrice = d.Price, Total = d.SumPrice, Description = d.Description
+            }).ToList()
+        }));
         var summary = await mediator.Send(new GetProjectSummaryQuery { ProjectId = project.Id }, ct);
         if (summary.Success)
         {

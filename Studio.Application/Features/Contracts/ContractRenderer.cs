@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Studio.Domain.Entities.Contracts;
 
 namespace Studio.Application.Features.Contracts;
@@ -6,8 +7,17 @@ namespace Studio.Application.Features.Contracts;
 /// <summary>مقدارگیر چاپ: نام برچسب → متن قالب‌بندی‌شده، با فیلدهای سامانه، دستی و ردیف‌های اقلام.</summary>
 public static class ContractRenderer
 {
-    public static ContractRenderContext Build(ContractProjectData data, IEnumerable<ContractTemplateField> fields, IReadOnlyDictionary<string, string> manual)
+    public static ContractRenderContext Build(ContractProjectData data, IEnumerable<ContractTemplateField> fields, IReadOnlyDictionary<string, string> manual,
+        string invoicePlacement = null)
     {
+        // قالب‌های قبل از این امکان مقدار ندارند: فاکتورها انتهای سند.
+        var placement = invoicePlacement ?? ContractInvoiceTables.PlacementEnd;
+        var targets = new List<ContractInvoiceTableTarget>();
+        if (placement == ContractInvoiceTables.PlacementTable)
+            foreach (var f in fields.Where(f => f.Mode == ContractInvoiceTables.Mode))
+                if (ContractInvoiceTables.TryTableIndex(f.SlotId, out var index))
+                    targets.Add(new ContractInvoiceTableTarget { TableIndex = index, Columns = ReadColumns(f.ColumnsJson), ShowTotals = f.ShowTotals });
+
         var manualByTag = fields.Where(f => f.Mode == "manual" && f.ManualTag != null)
             .GroupBy(f => ContractFieldCatalog.Norm(f.ManualTag)).ToDictionary(g => g.Key, g => g.First());
         var manualNorm = manual.GroupBy(x => ContractFieldCatalog.Norm(x.Key)).ToDictionary(g => g.Key, g => g.Last().Value);
@@ -44,6 +54,9 @@ public static class ContractRenderer
         return new ContractRenderContext
         {
             Scalar = Scalar,
+            Invoices = placement == ContractInvoiceTables.PlacementNone ? [] : ContractInvoiceTables.Print(data.Invoices, data.IsToman),
+            InvoiceTables = targets,
+            AppendInvoicesAtEnd = placement == ContractInvoiceTables.PlacementEnd,
             Rows = list =>
             {
                 var l = ContractFieldCatalog.Norm(list);
@@ -55,6 +68,9 @@ public static class ContractRenderer
             }
         };
     }
+
+    public static List<ContractColumnMapping> ReadColumns(string json)
+        => string.IsNullOrEmpty(json) ? [] : JsonSerializer.Deserialize<List<ContractColumnMapping>>(json, ContractJson.Options);
 
     public static string Format(string raw, string type, string fmt, bool isToman)
     {

@@ -1226,6 +1226,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("ColumnsJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<long>("CreatedById")
                         .HasColumnType("bigint");
 
@@ -1260,6 +1263,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(10)");
 
                     b.Property<bool>("Multiline")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ShowTotals")
                         .HasColumnType("bit");
 
                     b.Property<string>("SlotId")
@@ -1344,6 +1350,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("InvoicePlacement")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<byte[]>("OriginalFile")
                         .IsRequired()

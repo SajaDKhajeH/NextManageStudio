@@ -41,6 +41,7 @@ public class ContractTemplateVersionConfig : IEntityTypeConfiguration<ContractTe
         entity.Property(x => x.OriginalFile).IsRequired();
         entity.Property(x => x.TaggedFile).IsRequired();
         entity.Property(x => x.AnalysisJson).IsRequired();
+        entity.Property(x => x.InvoicePlacement).HasMaxLength(10);
         entity.HasIndex(x => new { x.TemplateId, x.VersionNo }).IsUnique();
         entity.HasOne(x => x.Template).WithMany(x => x.Versions).HasForeignKey(x => x.TemplateId).OnDelete(DeleteBehavior.NoAction);
     }

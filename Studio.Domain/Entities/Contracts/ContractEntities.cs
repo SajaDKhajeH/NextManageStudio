@@ -31,6 +31,8 @@ public class ContractTemplateVersion : BaseTenantEntity
     public byte[] TaggedFile { get; set; }
     /// <summary>خروجی تحلیل (blocks و slots) برای نمایش دوباره در صفحه ویرایش.</summary>
     public string AnalysisJson { get; set; }
+    /// <summary>محل فاکتورهای پروژه: table | end | none. خالی (قالب‌های قبلی) یعنی end.</summary>
+    public string InvoicePlacement { get; set; }
     public ICollection<ContractTemplateField> Fields { get; set; } = new List<ContractTemplateField>();
 }
 
@@ -39,7 +41,7 @@ public class ContractTemplateField : BaseTenantEntity
     public long VersionId { get; set; }
     public ContractTemplateVersion Version { get; set; }
     public string SlotId { get; set; }
-    /// <summary>field | manual | skip</summary>
+    /// <summary>field | manual | skip | invoices (فقط جدول)</summary>
     public string Mode { get; set; }
     public string FieldKey { get; set; }
     public string Format { get; set; }
@@ -47,6 +49,9 @@ public class ContractTemplateField : BaseTenantEntity
     public string ManualLabel { get; set; }
     public string ManualDefault { get; set; }
     public bool Multiline { get; set; }
+    /// <summary>فقط جدول خدمات (SlotId = table:{n}): نگاشت ستون‌ها.</summary>
+    public string ColumnsJson { get; set; }
+    public bool ShowTotals { get; set; }
 }
 
 /// <summary>آخرین مقدار فیلد «موقع چاپ بپرس» برای یک پروژه.</summary>

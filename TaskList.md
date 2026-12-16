@@ -2445,3 +2445,10 @@ on, a status that requires confirmation refuses a change without them.
 - [ ] استقرار: نصب LibreOffice روی سرور (`ContractPdf:SofficePath`) و فونت‌های فارسی (B Nazanin, B Lotus, B Titr, IRANSans, Vazirmatn)
 - [ ] تست با ۳ قالب واقعی آتلیه‌ها و بررسی کیفیت راست‌به‌چپ PDF؛ تست روی IIS و API واقعی
 - حدس‌ها و تصمیم‌های پیاده‌سازی: `قالب قرارداد/GUESSES.md`
+
+## فاکتورهای پروژه در قرارداد – 2026-12-16
+- [x] بک‌اند بخش 2b: تشخیص جدول خدمات (`table:{n}`)، ذخیره نگاشت ستون‌ها و `invoicePlacement`، چاپ یک جدول برای هر فاکتور (یا جدول ساده قبل از امضاها). migration `ContractInvoiceTables` (سه ستون افزایشی) + یادداشت انتشار. تست: `Contracts/ContractInvoiceTableTests` و `Integration/ContractInvoiceIntegrationTests` (روی LocalDB پاس شد).
+- تغییر API (افزایشی): `ContractTemplate/Analyze` و `Get` جای `kind=table` با `columns` و `tableSlotId` برمی‌گردانند؛ `Get` در `analysis.invoicePlacement`؛ `Save` فیلدهای `invoicePlacement` و در نگاشت `kind/columns/showTotals` و `mode=invoices`.
+- [ ] آزمایش PDF (LibreOffice)، مرورگر و یک قرارداد واقعی
+- [ ] تصمیم مدیر محصول درباره حدس‌ها: `../اضافه شدن فاکتور به قرارداد/GUESSES.md` (به‌ویژه پیش‌فرض قالب‌های قبلی)
+- استقرار: بک‌اند و فرانت با هم؛ فرانتِ `b45c7cd` بدون این بک‌اند، ذخیره قالبِ دارای جدول خدمات را رد می‌کند.

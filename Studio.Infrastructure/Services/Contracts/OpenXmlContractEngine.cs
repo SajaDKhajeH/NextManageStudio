@@ -14,7 +14,7 @@ namespace Studio.Infrastructure.Services.Contracts;
 /// پردازش قالب Word با OpenXml. متن هر پاراگراف قبل از تطبیق یکپارچه می‌شود (Word یک برچسب را بین چند run پخش می‌کند)،
 /// در Analyze، BuildTagged و Render با همان الگوریتم. قالب‌بندی run اول جای خالی حفظ می‌شود.
 /// </summary>
-public sealed class OpenXmlContractEngine : IContractDocumentEngine
+public sealed partial class OpenXmlContractEngine : IContractDocumentEngine
 {
     public const int MaxBytes = 5 * 1024 * 1024;
     private const long MaxUncompressedBytes = 60L * 1024 * 1024;
@@ -183,6 +183,7 @@ public sealed class OpenXmlContractEngine : IContractDocumentEngine
                 return parts;
             }
 
+            var tableIndex = -1;
             foreach (var child in body.ChildElements)
             {
                 if (child is Paragraph p)
@@ -192,6 +193,8 @@ public sealed class OpenXmlContractEngine : IContractDocumentEngine
                 }
                 else if (child is Table t)
                 {
+                    tableIndex++;
+                    var slotsBefore = res.Slots.Count;
                     var rows = new List<List<ContractCell>>();
                     foreach (var row in t.Elements<TableRow>())
                     {
@@ -210,7 +213,14 @@ public sealed class OpenXmlContractEngine : IContractDocumentEngine
                         }
                         rows.Add(cells);
                     }
-                    res.Blocks.Add(new ContractBlock { Type = "table", Rows = rows });
+                    var block = new ContractBlock { Type = "table", Rows = rows };
+                    // شناسه‌ی جدول از Pass گرفته نمی‌شود تا شناسه‌ی جاهای خالی قالب‌های قبلی عوض نشود.
+                    if (ContractInvoiceTables.Detect(tableIndex, rows) is { } tableSlot)
+                    {
+                        block.TableSlotId = tableSlot.SlotId;
+                        res.Slots.Insert(slotsBefore, tableSlot);
+                    }
+                    res.Blocks.Add(block);
                 }
                 else if (child is SdtBlock sdt && sdt.SdtContentBlock != null)
                 {
@@ -221,7 +231,7 @@ public sealed class OpenXmlContractEngine : IContractDocumentEngine
                     }
                 }
             }
-            foreach (var s in res.Slots) ContractSlotSuggester.Suggest(s);
+            foreach (var s in res.Slots.Where(s => s.Kind != ContractInvoiceTables.Kind)) ContractSlotSuggester.Suggest(s);
             return Result<ContractAnalysisResult>.Ok(res);
         }
         catch (Exception ex) when (ex is OpenXmlPackageException or InvalidDataException or System.Xml.XmlException)
@@ -309,21 +319,27 @@ public sealed class OpenXmlContractEngine : IContractDocumentEngine
             var roots = new List<OpenXmlElement> { main.Document.Body };
             roots.AddRange(main.HeaderParts.Select(h => (OpenXmlElement)h.Header));
             roots.AddRange(main.FooterParts.Select(f => (OpenXmlElement)f.Footer));
+            var plans = PlanInvoiceTables(main.Document.Body, ctx);
+            var invoiceTables = plans.Select(x => x.Table).ToHashSet();
             foreach (var root in roots)
             {
-                ExpandLoops(root, ctx);
+                ExpandLoops(root, ctx, invoiceTables);
                 foreach (var p in root.Descendants<Paragraph>().ToList())
                     FillParagraph(p, ctx.Scalar);
             }
+            // پس از پر شدن برچسب‌ها، تا متن اقلام فاکتور هرگز برچسب تلقی نشود.
+            foreach (var plan in plans) ExpandInvoiceTable(plan, ctx.Invoices);
+            if (ctx.AppendInvoicesAtEnd) AppendInvoices(main.Document.Body, ctx.Invoices);
             main.Document.Save();
         }
         return ms.ToArray();
     }
 
-    private static void ExpandLoops(OpenXmlElement root, ContractRenderContext ctx)
+    private static void ExpandLoops(OpenXmlElement root, ContractRenderContext ctx, IReadOnlySet<Table> skip)
     {
         foreach (var row in root.Descendants<TableRow>().ToList())
         {
+            if (row.Parent is Table parent && skip.Contains(parent)) continue;
             var rowText = string.Concat(row.Descendants<Paragraph>().Select(TextOf));
             var open = Find(rowText).FirstOrDefault(m => m.IsLoop && m.TagBody[0] == '#');
             if (open is null) continue;
