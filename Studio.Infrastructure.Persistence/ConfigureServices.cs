@@ -69,6 +69,7 @@ public static class ConfigureServices
         services.AddScoped<ILoginThrottleStore, LoginThrottleStore>();
         services.AddScoped<IUserSessionStore, UserSessionStore>();
         services.AddScoped<IImpersonationStore, ImpersonationStore>();
+        services.AddScoped<ISupportTicketStore, SupportTicketStore>();
         services.AddScoped<IAuthDataCleanupStore, AuthDataCleanupStore>(); // AUTH 5
         services.AddScoped<ITwoFactorStore, TwoFactorStore>();
         // Keys live in the database: a file key ring under IIS can be lost on a recycle or redeploy. The fixed

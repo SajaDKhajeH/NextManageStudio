@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Options;
+using Studio.Api.Middlewares;
 using Studio.Api.Options;
 using Studio.Application.Common.Interfaces;
 using Studio.Shared.Tenancy;
@@ -54,6 +55,7 @@ internal sealed class TenantCorsPolicyProvider(
             .WithOrigins(origin)
             .AllowAnyHeader()
             .AllowAnyMethod()
+            .WithExposedHeaders(TraceIdHeaderMiddleware.HeaderName)
             .AllowCredentials()
             .SetPreflightMaxAge(options.Value.PreflightMaxAge)
             .Build();

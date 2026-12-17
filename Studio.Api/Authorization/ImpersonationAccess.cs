@@ -69,6 +69,7 @@ public static class ImpersonationAccess
     ShiftSchedule.GetMonthSchedule
     SurveyRule.GetAll
     SurveySetting.Get
+    SupportTicket.Config
     SurveyTemplate.GetAll SurveyTemplate.GetVersions
     SurveyWorkspace.Get
     Tag.GetAll Tag.GetAllForFamily Tag.GetAllForProject Tag.GetByFamily Tag.GetByProject
@@ -152,6 +153,9 @@ public static class ImpersonationAccess
     ReleaseNote.Create ReleaseNote.Export ReleaseNote.Item ReleaseNote.Manage ReleaseNote.SetStatus
     ReleaseNote.Sync
     Role.Assign
+    SupportTicket.Create SupportTicket.Manage SupportTicket.ManageAttachment SupportTicket.ManageGet
+    SupportTicket.NotificationSetting SupportTicket.SaveNotificationSetting SupportTicket.SetStatus
+    SupportTicket.TestNotification
     Session.ExchangeImpersonation Session.Refresh Session.Revoke Session.RevokeAll Session.SwitchRole
     Tenant.Create Tenant.ExportData Tenant.GetById Tenant.GetFeatures Tenant.GetLegacyPasswords Tenant.GetTenants
     Tenant.GetUsers Tenant.ResetUserTwoFactor Tenant.SetFeature Tenant.SetUserPassword Tenant.StartImpersonation

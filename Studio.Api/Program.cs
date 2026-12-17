@@ -48,6 +48,7 @@ await app.Services.ApplyDatabaseMigrationsAsync();
 
 // ===== HTTP pipeline (order matters) =====
 app.UseSerilogRequestLogging();
+app.UseMiddleware<TraceIdHeaderMiddleware>(); // X-Trace-Id on every response, to match an error report to the log
 app.UseExceptionHandler();              // IExceptionHandler chain → ProblemDetails (Studio.Api/ExceptionHandling)
 
 if (!app.Environment.IsDevelopment())

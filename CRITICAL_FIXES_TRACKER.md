@@ -327,3 +327,15 @@ logging and the login report use the new columns.
   a `Login.aspx` without the code field: deploy the frontend before setting it.
 - **Verified:** 935 unit tests, HTTP and headless browser against a temporary LocalDB. Not verified: real domains, a real
   authenticator app, stage.
+
+## Customer error reports, phase 1 (2026-12-17, `../ERROR_REPORTING_PLAN.md`)
+- **Added:** `SupportTicket/*` (`Config`, `Create` multipart; platform: `Manage`, `ManageGet`, `ManageAttachment`, `SetStatus`,
+  `NotificationSetting`, `SaveNotificationSetting`, `TestNotification`); migrations `SupportTickets` and
+  `ReleaseNotes_20261217_ErrorReports`; `SupportNoticeWorker` (Telegram or Eitaa, chosen on the admin page).
+- **Config:** `SupportTickets:Enabled` (default off), `SupportTickets:Telegram:Token`, `SupportTickets:Eitaa:Token`
+  (optional `:BaseUrl`, `SupportTickets:EnvironmentLabel`). Never commit real tokens.
+- **Contract (additive):** every response carries `X-Trace-Id` (= `HttpContext.TraceIdentifier`), exposed by CORS. It is not the
+  same value as the `traceId` inside ProblemDetails (that one is the W3C activity id).
+- **Verified:** 960 unit tests; HTTP and headless Chrome against a temporary local database, with fake tokens and an
+  unreachable address. **Not verified:** a real Telegram or Eitaa send, the Eitaayar address against its own documentation,
+  reachability from the production server, Seq correlation, stage.

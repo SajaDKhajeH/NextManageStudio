@@ -22,6 +22,9 @@ public static class RateLimitPolicies
 
     /// <summary>Anonymous customer survey page (<c>SurveyPublic/*</c>); partitioned by client IP.</summary>
     public const string SurveyPublic = "SurveyPublicPolicy";
+
+    /// <summary>Filing an error report; partitioned by client IP (the per-user quota is in the handler).</summary>
+    public const string SupportTicket = "SupportTicketPolicy";
 }
 
 public static class RateLimitingExtensions
@@ -83,6 +86,18 @@ public static class RateLimitingExtensions
                         PermitLimit = 30,
                         Window = TimeSpan.FromMinutes(1),
                         SegmentsPerWindow = 4,
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        QueueLimit = 0
+                    }));
+
+            // A whole studio is one address, so this only stops floods; uploads are the cost.
+            options.AddPolicy(RateLimitPolicies.SupportTicket, httpContext =>
+                RateLimitPartition.GetSlidingWindowLimiter(httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new SlidingWindowRateLimiterOptions
+                    {
+                        PermitLimit = 30,
+                        Window = TimeSpan.FromMinutes(10),
+                        SegmentsPerWindow = 5,
                         QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                         QueueLimit = 0
                     }));

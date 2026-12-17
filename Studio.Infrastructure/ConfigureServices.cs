@@ -98,6 +98,17 @@ public static class ConfigureServices
         services.AddHostedService<BirthdaySmsSenderWorker>();
         services.AddHostedService<MinutelySmsSenderWorker>();
 
+        // Customer error reports. Tokens are part of the request address, so this client does not log requests.
+        services.AddOptions<Studio.Application.Features.SupportTickets.SupportTicketOptions>()
+            .BindConfiguration(Studio.Application.Features.SupportTickets.SupportTicketOptions.SectionName);
+        services.AddHttpClient(Studio.Infrastructure.Services.Support.SupportBotNotifier.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+            .RemoveAllLoggers();
+        services.AddSingleton<ISupportNotifier, Studio.Infrastructure.Services.Support.TelegramSupportNotifier>();
+        services.AddSingleton<ISupportNotifier, Studio.Infrastructure.Services.Support.EitaaSupportNotifier>();
+        services.AddScoped<Studio.Application.Features.SupportTickets.SupportNoticeDispatcher>();
+        services.AddHostedService<Studio.Infrastructure.BackgroundServices.SupportNoticeWorker>();
+
         return services;
     }
 }
