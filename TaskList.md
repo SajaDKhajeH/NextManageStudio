@@ -2452,3 +2452,13 @@ on, a status that requires confirmation refuses a change without them.
 - [ ] آزمایش PDF (LibreOffice)، مرورگر و یک قرارداد واقعی
 - [ ] تصمیم مدیر محصول درباره حدس‌ها: `../اضافه شدن فاکتور به قرارداد/GUESSES.md` (به‌ویژه پیش‌فرض قالب‌های قبلی)
 - استقرار: بک‌اند و فرانت با هم؛ فرانتِ `b45c7cd` بدون این بک‌اند، ذخیره قالبِ دارای جدول خدمات را رد می‌کند.
+
+
+## عودت وجه در مدیریت پرداختی‌ها – 2026-12-17
+- [x] `GET /Pay/GetPayments`: پارامتر اختیاری `type` = `All|Received|Refund` (بدون آن، مثل قبل فقط دریافت‌ها). ردیف‌ها: `kind`، `signedAmount` (ورودی مثبت، خروجی منفی)، `isVoided`، `isReversal`. پاسخ: `totalReceived`، `totalRefunded`، `totalNet` روی همه نتایج فیلترشده (نه فقط صفحه). تغییر افزایشی؛ `price` بدون تغییر. مرتب‌سازی با `Id` پایدار شد.
+- [x] `GET /Pay/GetPaymentBreakdown` ردیف عودت وجه را هم می‌پذیرد (`isRefund`، `sources`). حذف و ابطال و مجوزها بدون تغییر.
+- [x] بدون تغییر schema. تنها migration: یادداشت انتشار `ReleaseNotes_20261217_RefundsInPayments` (فقط INSERT). `ReleaseNoteDrafts.AddKeyed` حالا هر item را با `IF NOT EXISTS` روی `Key` درج می‌کند؛ بلوک SQL آن دو بار پشت سر هم روی LocalDB اجرا شد و همان یک ردیف ماند.
+- جمع‌ها: ردیف باطل‌شده و سند برگشت آن یکدیگر را صفر می‌کنند (مثل گزارش پرداخت‌ها).
+- آزمایش: `dotnet build` بدون خطا؛ `dotnet test` بدون دیتابیس 895 پاس؛ `PaymentListIntegrationTests` روی LocalDB (ثبت عودت، فیلترها، جمع‌ها، صفحه‌بندی، جزئیات، ابطال، حذف) پاس؛ migration روی دیتابیس موقت اعمال شد و `ReleaseNotes*`/`ReportsIntegration` پاس شدند.
+- [ ] `CustomerPanelPaymentIntegrationTests` (۴ تست) اجرا نشد: دیتابیسی با خانواده و درگاه پرداخت لازم دارد.
+- استقرار: اول بک‌اند، بعد فرانت. migration هنگام اجرای برنامه اعمال می‌شود.

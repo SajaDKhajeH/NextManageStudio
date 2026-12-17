@@ -2,7 +2,10 @@ using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Transactions.Queries.GetPaymentBreakdown;
 
-/// <summary>What one customer payment was spent on: the invoices it settled, refunds, and the part left as prepayment / credit.</summary>
+/// <summary>
+/// What one customer payment was spent on: the invoices it settled, refunds, and the part left as prepayment / credit.
+/// For a refund row: the payments whose money was given back.
+/// </summary>
 public record GetPaymentBreakdownQuery(long PaymentId) : IRequest<Result<PaymentBreakdownDto>>;
 
 public class PaymentBreakdownDto
@@ -19,6 +22,16 @@ public class PaymentBreakdownDto
     public string RemainderLabel { get; set; }
     /// <summary>Voided payment (also a bounced / returned cheque): the money was never received, nothing remains of it.</summary>
     public bool IsVoided { get; set; }
+    /// <summary>The row is money paid back to the customer; only <see cref="Sources"/> is filled.</summary>
+    public bool IsRefund { get; set; }
+    public List<PaymentBreakdownSourceDto> Sources { get; set; } = [];
+}
+
+public class PaymentBreakdownSourceDto
+{
+    public decimal Amount { get; set; }
+    /// <summary>Jalali date of the receipt the refunded money came from.</summary>
+    public string Date { get; set; }
 }
 
 public class PaymentBreakdownInvoiceDto
@@ -43,7 +56,7 @@ public class GetPaymentBreakdownQueryHandler(IStudioUnitOfWork uow)
 {
     public async Task<Result<PaymentBreakdownDto>> Handle(GetPaymentBreakdownQuery request, CancellationToken ct)
     {
-        PayRegards[] regards = [PayRegards.CustomerPay, PayRegards.ScheduleDeposit];
+        PayRegards[] regards = [PayRegards.CustomerPay, PayRegards.ScheduleDeposit, PayRegards.CreditRefund];
 
         var payment = await uow.Transactions
             .AsNoTracking()
@@ -56,12 +69,33 @@ public class GetPaymentBreakdownQueryHandler(IStudioUnitOfWork uow)
                 x.RemainderToCredit,
                 x.IsVoided,
                 x.ProjectId,
+                x.PayRegard,
                 ProjectTitle = x.Project == null ? null : x.Project.Title
             })
             .FirstOrDefaultAsync(ct);
 
         if (payment == null)
             return Result<PaymentBreakdownDto>.NotFound("پرداخت پیدا نشد");
+
+        if (payment.PayRegard == PayRegards.CreditRefund)
+        {
+            var sources = await uow.PaymentAllocations
+                .AsNoTracking()
+                .Where(a => a.RefundTransactionId == request.PaymentId)
+                .OrderBy(a => a.Id)
+                .Select(a => new PaymentBreakdownSourceDto { Amount = a.Amount, Date = a.Payment.Date })
+                .ToListAsync(ct);
+
+            return Result<PaymentBreakdownDto>.Ok(new PaymentBreakdownDto
+            {
+                PaymentId = payment.Id,
+                Family = payment.Family,
+                Price = payment.Price,
+                IsVoided = payment.IsVoided,
+                IsRefund = true,
+                Sources = sources
+            });
+        }
 
         var allocations = await uow.PaymentAllocations
             .AsNoTracking()

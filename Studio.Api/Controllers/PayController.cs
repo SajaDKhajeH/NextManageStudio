@@ -32,7 +32,7 @@ public class PayController : BaseController
     public async Task<ActionResult<Result>> Void([FromBody] VoidPaymentCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpGet]
-    public async Task<ActionResult<PaginatedResultDto<PayDto>>> GetPayments([FromQuery] GetPaymentsQuery query, CancellationToken ct)
+    public async Task<ActionResult<PaymentListDto>> GetPayments([FromQuery] GetPaymentsQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
     /// <summary>The invoices (and refunds) one payment was spent on, plus the unallocated remainder.</summary>
     [HttpGet]
