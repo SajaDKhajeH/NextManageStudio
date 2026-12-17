@@ -2442,14 +2442,14 @@ on, a status that requires confirmation refuses a change without them.
 ## قالب قرارداد مشتری و چاپ خودکار – 2026-12-15
 - [x] فرانت (کامیت `5f293e4` در ریپوی frontend): Settings.aspx، ContractTemplateEditor.aspx، دکمه «چاپ قرارداد» در ManageProject و AddEditProject
 - [x] بک‌اند: `ContractTemplate/*` و `Contract/*` (Studio.Api)، Features/Contracts (Application)، OpenXmlContractEngine + LibreOfficePdfConverter (Infrastructure)، ۷ جدول + صفحه ۴۵ در PageSeed (migration `ContractTemplates`)، یادداشت انتشار، تست‌های واحد (`Contracts/ContractEngineTests`)
-- [ ] استقرار: نصب LibreOffice روی سرور (`ContractPdf:SofficePath`) و فونت‌های فارسی (B Nazanin, B Lotus, B Titr, IRANSans, Vazirmatn)
-- [ ] تست با ۳ قالب واقعی آتلیه‌ها و بررسی کیفیت راست‌به‌چپ PDF؛ تست روی IIS و API واقعی
+- [x] استقرار LibreOffice دیگر لازم نیست (خروجی PDF در ۲۰۲۶-۱۲-۱۷ حذف شد). قلم‌ها روی سیستمی لازم‌اند که فایل Word در آن باز می‌شود.
+- [ ] تست با ۳ قالب واقعی آتلیه‌ها و بررسی فایل Word در Word؛ تست روی IIS و API واقعی
 - حدس‌ها و تصمیم‌های پیاده‌سازی: `قالب قرارداد/GUESSES.md`
 
 ## فاکتورهای پروژه در قرارداد – 2026-12-16
 - [x] بک‌اند بخش 2b: تشخیص جدول خدمات (`table:{n}`)، ذخیره نگاشت ستون‌ها و `invoicePlacement`، چاپ یک جدول برای هر فاکتور (یا جدول ساده قبل از امضاها). migration `ContractInvoiceTables` (سه ستون افزایشی) + یادداشت انتشار. تست: `Contracts/ContractInvoiceTableTests` و `Integration/ContractInvoiceIntegrationTests` (روی LocalDB پاس شد).
 - تغییر API (افزایشی): `ContractTemplate/Analyze` و `Get` جای `kind=table` با `columns` و `tableSlotId` برمی‌گردانند؛ `Get` در `analysis.invoicePlacement`؛ `Save` فیلدهای `invoicePlacement` و در نگاشت `kind/columns/showTotals` و `mode=invoices`.
-- [ ] آزمایش PDF (LibreOffice)، مرورگر و یک قرارداد واقعی
+- [ ] آزمایش با مرورگر و یک قرارداد واقعی (خروجی Word)
 - [ ] تصمیم مدیر محصول درباره حدس‌ها: `../اضافه شدن فاکتور به قرارداد/GUESSES.md` (به‌ویژه پیش‌فرض قالب‌های قبلی)
 - استقرار: بک‌اند و فرانت با هم؛ فرانتِ `b45c7cd` بدون این بک‌اند، ذخیره قالبِ دارای جدول خدمات را رد می‌کند.
 
@@ -2462,3 +2462,14 @@ on, a status that requires confirmation refuses a change without them.
 - آزمایش: `dotnet build` بدون خطا؛ `dotnet test` بدون دیتابیس 895 پاس؛ `PaymentListIntegrationTests` روی LocalDB (ثبت عودت، فیلترها، جمع‌ها، صفحه‌بندی، جزئیات، ابطال، حذف) پاس؛ migration روی دیتابیس موقت اعمال شد و `ReleaseNotes*`/`ReportsIntegration` پاس شدند.
 - [ ] `CustomerPanelPaymentIntegrationTests` (۴ تست) اجرا نشد: دیتابیسی با خانواده و درگاه پرداخت لازم دارد.
 - استقرار: اول بک‌اند، بعد فرانت. migration هنگام اجرای برنامه اعمال می‌شود.
+
+## خروجی قرارداد فقط Word – 2026-12-17
+- [x] **[CTR-DOCX-01]** `POST /Contract/Render` فقط `docx` می‌سازد (پیش‌فرض). **تغییر API (ناسازگار):** `format=pdf` دیگر پذیرفته نمی‌شود و پیام «صفحه را دوباره بارگذاری کنید» برمی‌گردد. مسیرها و دسترسی‌ها بدون تغییر؛ `GET /Contract/File` فایل‌های PDF قدیمی را همچنان می‌دهد.
+- [x] `IContractPdfConverter`، `LibreOfficePdfConverter` و تنظیم `ContractPdf` حذف شدند.
+- [x] نام فایل: `قرارداد_{شماره قرارداد یا کد پروژه}_{نام مشتری}_{تاریخ}.docx`، بدون نویسه‌های غیرمجاز ویندوز (`ContractFileName`).
+- [x] خطای ساخت فایل (یا خروجی خالی) پیام فارسی می‌دهد و چیزی ذخیره نمی‌شود.
+- [x] فایل خروجی قفل ویرایش قالب (Document protection، Mark as Final، کنترل‌های قفل) را ندارد.
+- [x] تاریخ‌هایی که سامانه می‌نویسد در Word وارونه (روز اول) دیده می‌شدند؛ حالا در run جدا با `w:cs` به‌جای `w:rtl` نوشته می‌شوند. متن خود قالب دست نمی‌خورد.
+- [x] یادداشت انتشار: migration `ReleaseNotes_20261217_ContractWord` (فقط داده؛ تکرارپذیر).
+- تست: `dotnet build` بدون خطا؛ `dotnet test` ۹۰۴ مورد پاس؛ `ContractInvoiceIntegrationTests` و تست‌های ReleaseNote روی LocalDB موقت پاس شد؛ دو خروجی نمونه در Microsoft Word بدون پیام تعمیر باز شدند و جدول‌ها و راست‌به‌چپ بررسی شد.
+- [ ] تست با قالب‌های واقعی آتلیه‌ها و API واقعی (استقرار stage).

@@ -144,10 +144,16 @@ public class ContractInvoiceIntegrationTests
             Assert.Equal(["title", "count", "total"], mapping.Columns.Select(c => c.Column));
 
             var resolver = new ContractValueResolver(uow, tenant, user, new NoSummary());
-            var rendered = await new RenderContractHandler(uow, resolver, engine, null!, user).Handle(
+            var rendered = await new RenderContractHandler(uow, resolver, engine, user, NullLogger<RenderContractHandler>.Instance).Handle(
                 new RenderContractCommand { ProjectId = project.Id, TemplateId = saved.Data.Id, Format = "docx" }, default);
             Assert.True(rendered.Success, rendered.Message);
+            Assert.StartsWith("قرارداد_C-1_خانواده_", rendered.Data.FileName);
+            Assert.EndsWith(".docx", rendered.Data.FileName);
+            var pdf = await new RenderContractHandler(uow, resolver, engine, user, NullLogger<RenderContractHandler>.Instance).Handle(
+                new RenderContractCommand { ProjectId = project.Id, TemplateId = saved.Data.Id, Format = "pdf" }, default);
+            Assert.False(pdf.Success);
             var file = await new GetContractFileHandler(uow).Handle(new GetContractFileQuery(rendered.Data.PrintId), default);
+            Assert.Equal((ContractTypes.Docx, rendered.Data.FileName), (file.Data.ContentType, file.Data.FileName));
 
             using var ms = new MemoryStream(file.Data.Content);
             using var doc = WordprocessingDocument.Open(ms, false);

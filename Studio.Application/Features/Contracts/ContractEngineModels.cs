@@ -72,9 +72,3 @@ public interface IContractDocumentEngine
     byte[] BuildTagged(byte[] docx, IReadOnlyDictionary<string, string> replacements);
     byte[] Render(byte[] tagged, ContractRenderContext context);
 }
-
-/// <summary>پورت تبدیل Word به PDF (LibreOffice headless).</summary>
-public interface IContractPdfConverter
-{
-    Task<Result<byte[]>> ConvertAsync(byte[] docx, CancellationToken ct);
-}

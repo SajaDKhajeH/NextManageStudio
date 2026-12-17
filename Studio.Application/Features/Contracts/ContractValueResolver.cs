@@ -11,6 +11,7 @@ public class ContractProjectData
 {
     public long ProjectId { get; init; }
     public string ProjectCode { get; init; }
+    public string ContractNumber { get; init; }
     public bool IsToman { get; init; }
     /// <summary>پول: عدد invariant، تاریخ: yyyy/MM/dd، ساعت: HH:mm، بقیه متن.</summary>
     public Dictionary<string, string> Values { get; } = new();
@@ -46,6 +47,7 @@ public class ContractValueResolver(IStudioUnitOfWork uow, ICurrentTenantService 
         {
             ProjectId = project.Id,
             ProjectCode = project.Code,
+            ContractNumber = project.ContractNumber,
             IsToman = await uow.Settings.AsNoTracking().Where(x => x.TenantId == tenantId && x.Key == SettingKeys.IsToman)
                 .Select(x => x.Value).SingleOrDefaultAsync(ct) == "1"
         };

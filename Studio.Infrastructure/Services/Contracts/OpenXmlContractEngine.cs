@@ -247,7 +247,9 @@ public sealed partial class OpenXmlContractEngine : IContractDocumentEngine
         var end = start + len;
         var pos = 0;
         var first = true;
-        foreach (var t in TextsOf(p))
+        // Runs are split only after the walk: splitting adds text nodes, and the offsets below count the original ones.
+        var inserted = new List<(Run Run, Text Text, int From, int Length)>();
+        foreach (var t in TextsOf(p).ToList())
         {
             var s = t.Text ?? "";
             var tStart = pos; pos += s.Length;
@@ -272,14 +274,54 @@ public sealed partial class OpenXmlContractEngine : IContractDocumentEngine
                         nr.Append(new Text(i == lines.Length - 1 ? lines[i] + tail : lines[i]) { Space = SpaceProcessingModeValues.Preserve });
                         anchor.InsertAfterSelf(nr);
                         anchor = nr;
+                        inserted.Add((nr, nr.Elements<Text>().First(), 0, lines[i].Length));
                     }
                 }
+                if (t.Parent is Run owner) inserted.Add((owner, t, head.Length, lines[0].Length));
             }
             else
             {
                 t.Text = head + tail;
                 t.Space = SpaceProcessingModeValues.Preserve;
             }
+        }
+        foreach (var x in inserted) KeepDatesInOrder(x.Run, x.Text, x.From, x.Length);
+    }
+
+    [GeneratedRegex(@"\d{4}/\d{1,2}/\d{1,2}")]
+    private static partial Regex DatePattern();
+
+    /// <summary>
+    /// Word shows a date day-first inside a right-to-left run. An inserted date gets a run of its own that keeps the
+    /// complex-script font (<c>w:cs</c>) but not <c>w:rtl</c>. Text typed in the template is never touched.
+    /// </summary>
+    private static void KeepDatesInOrder(Run run, Text text, int from, int length)
+    {
+        if (run.RunProperties?.RightToLeftText is null) return;
+        var matches = DatePattern().Matches(text.Text).Where(m => m.Index >= from && m.Index + m.Length <= from + length);
+        foreach (var m in matches.Reverse())
+        {
+            var value = text.Text;
+            var rest = new Run();
+            rest.RunProperties = (RunProperties)run.RunProperties.CloneNode(true);
+            var tail = value[(m.Index + m.Length)..];
+            if (tail.Length > 0) rest.Append(new Text(tail) { Space = SpaceProcessingModeValues.Preserve });
+            foreach (var sibling in text.ElementsAfter().ToList())
+            {
+                sibling.Remove();
+                rest.Append(sibling);
+            }
+
+            var date = new Run();
+            date.RunProperties = (RunProperties)run.RunProperties.CloneNode(true);
+            date.RunProperties.RightToLeftText = null;
+            date.RunProperties.ComplexScript = new ComplexScript();
+            date.Append(new Text(m.Value));
+
+            text.Text = value[..m.Index];
+            text.Space = SpaceProcessingModeValues.Preserve;
+            run.InsertAfterSelf(date);
+            if (rest.ChildElements.Count > 1) date.InsertAfterSelf(rest);
         }
     }
 
@@ -330,9 +372,25 @@ public sealed partial class OpenXmlContractEngine : IContractDocumentEngine
             // پس از پر شدن برچسب‌ها، تا متن اقلام فاکتور هرگز برچسب تلقی نشود.
             foreach (var plan in plans) ExpandInvoiceTable(plan, ctx.Invoices);
             if (ctx.AppendInvoicesAtEnd) AppendInvoices(main.Document.Body, ctx.Invoices);
+            AllowEditing(doc, roots);
             main.Document.Save();
         }
         return ms.ToArray();
+    }
+
+    /// <summary>The contract is edited before signing: a template's read-only / «final» / locked-control flags are not carried over.</summary>
+    private static void AllowEditing(WordprocessingDocument doc, IEnumerable<OpenXmlElement> roots)
+    {
+        var settings = doc.MainDocumentPart.DocumentSettingsPart?.Settings;
+        settings?.RemoveAllChildren<DocumentProtection>();
+        settings?.RemoveAllChildren<WriteProtection>();
+        foreach (var root in roots)
+            foreach (var locked in root.Descendants<Lock>().ToList())
+                locked.Remove();
+        var custom = doc.CustomFilePropertiesPart?.Properties;
+        foreach (var property in custom?.Elements<DocumentFormat.OpenXml.CustomProperties.CustomDocumentProperty>()
+                     .Where(p => p.Name?.Value == "_MarkAsFinal").ToList() ?? [])
+            property.Remove();
     }
 
     private static void ExpandLoops(OpenXmlElement root, ContractRenderContext ctx, IReadOnlySet<Table> skip)

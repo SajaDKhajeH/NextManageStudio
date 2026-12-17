@@ -37,11 +37,7 @@ public static class ConfigureServices
         services.AddScoped<IExportService, ExcelExportService>();
         services.AddScoped<IExecutionPerformanceExporter, ExecutionPerformanceExporter>();
 
-        services.AddOptions<Studio.Infrastructure.Services.Contracts.ContractPdfOptions>()
-            .Bind(config.GetSection(Studio.Infrastructure.Services.Contracts.ContractPdfOptions.Section))
-            .ValidateDataAnnotations().ValidateOnStart();
         services.AddSingleton<IContractDocumentEngine, Studio.Infrastructure.Services.Contracts.OpenXmlContractEngine>();
-        services.AddSingleton<IContractPdfConverter, Studio.Infrastructure.Services.Contracts.LibreOfficePdfConverter>();
 
         services.AddScoped<IFileUploader, FtpUploader>();
 

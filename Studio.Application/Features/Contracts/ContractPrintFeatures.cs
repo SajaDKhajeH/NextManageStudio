@@ -1,7 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.Extensions.Logging;
 using Studio.Application.Common.Interfaces;
 using Studio.Domain.Entities.Contracts;
+using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Contracts;
 
@@ -113,19 +115,22 @@ public class RenderContractCommand : IRequest<Result<ContractRenderedDto>>
     public long? ProjectId { get; set; }
     public string ProjectCode { get; set; }
     public long TemplateId { get; set; }
-    public string Format { get; set; } = "pdf";
+    /// <summary>Only <c>docx</c>: the contract is an editable Word file.</summary>
+    public string Format { get; set; } = "docx";
     public List<ContractManualValueDto> ManualValues { get; set; } = new();
     public bool Preview { get; set; }
 }
 
 public class RenderContractHandler(
     IStudioUnitOfWork uow, ContractValueResolver resolver, IContractDocumentEngine engine,
-    IContractPdfConverter pdf, ICurrentUserService currentUser) : IRequestHandler<RenderContractCommand, Result<ContractRenderedDto>>
+    ICurrentUserService currentUser, ILogger<RenderContractHandler> logger) : IRequestHandler<RenderContractCommand, Result<ContractRenderedDto>>
 {
     public async Task<Result<ContractRenderedDto>> Handle(RenderContractCommand r, CancellationToken ct)
     {
-        var format = (r.Format ?? "pdf").ToLowerInvariant();
-        if (format is not ("pdf" or "docx")) return Result<ContractRenderedDto>.Invalid("قالب خروجی معتبر نیست");
+        const string format = "docx";
+        // A page cached from before the change still asks for pdf.
+        if (!string.Equals(r.Format ?? format, format, StringComparison.OrdinalIgnoreCase))
+            return Result<ContractRenderedDto>.Invalid("خروجی PDF حذف شده است؛ صفحه را دوباره بارگذاری کنید و فایل Word را دانلود کنید");
         if (r.ProjectId is null && string.IsNullOrWhiteSpace(r.ProjectCode)) return Result<ContractRenderedDto>.Invalid("پروژه مشخص نشده است");
 
         var template = await uow.ContractTemplates.AsNoTracking().Include(x => x.ProjectTypes).SingleOrDefaultAsync(x => x.Id == r.TemplateId, ct);
@@ -143,16 +148,20 @@ public class RenderContractHandler(
         var manual = (r.ManualValues ?? []).Where(m => m.Tag != null && manualTags.Contains(m.Tag))
             .GroupBy(m => m.Tag).ToDictionary(g => g.Key, g => Trim(g.Last().Value));
 
-        var docx = engine.Render(version.TaggedFile, ContractRenderer.Build(data, version.Fields, manual, version.InvoicePlacement));
-        byte[] file = docx;
-        if (format == "pdf")
+        byte[] file;
+        try
         {
-            var converted = await pdf.ConvertAsync(docx, ct);
-            if (!converted.Success) return converted.Failed<ContractRenderedDto>();
-            file = converted.Data;
+            file = engine.Render(version.TaggedFile, ContractRenderer.Build(data, version.Fields, manual, version.InvoicePlacement));
         }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Contract Word generation failed for template version {VersionId}", version.Id);
+            file = null;
+        }
+        if (file is not { Length: > 0 })
+            return Result<ContractRenderedDto>.Failed("ساخت فایل Word قرارداد انجام نشد. فایل قالب را در «قالب‌های قرارداد» دوباره بارگذاری کنید و اگر خطا ماند به پشتیبانی خبر دهید");
 
-        var fileName = $"Contract-{Safe(data.ProjectCode)}.{format}";
+        var fileName = ContractFileName.Build(data.ContractNumber, data.ProjectCode, data.Values.GetValueOrDefault("customer.title"), DateTime.Now.ToShamsi());
         var log = new ContractPrintLog
         {
             ProjectId = data.ProjectId, VersionId = version.Id, Format = format, IsPreview = r.Preview, FileName = fileName, FileData = file,
@@ -177,7 +186,6 @@ public class RenderContractHandler(
     }
 
     private static string Trim(string v) => v == null ? null : v.Length > 1000 ? v[..1000] : v;
-    private static string Safe(string code) => string.Concat((code ?? "").Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_'));
 }
 
 public record GetContractFileQuery(long PrintId) : IRequest<Result<ContractFileDto>>;

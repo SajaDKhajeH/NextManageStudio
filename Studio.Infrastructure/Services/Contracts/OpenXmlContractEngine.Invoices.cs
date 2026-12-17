@@ -214,7 +214,12 @@ public sealed partial class OpenXmlContractEngine
     // ---------------------------------------------------------------- text helpers
 
     private static Paragraph Heading(string text, RunProperties style)
-        => new(new ParagraphProperties { KeepNext = new KeepNext(), BiDi = new BiDi() }, NewRun(text, style, bold: true));
+    {
+        var run = NewRun(text, style, bold: true);
+        var paragraph = new Paragraph(new ParagraphProperties { KeepNext = new KeepNext(), BiDi = new BiDi() }, run);
+        KeepDatesInOrder(run, run.Elements<Text>().First(), 0, text.Length);
+        return paragraph;
+    }
 
     private static Run NewRun(string text, RunProperties style, bool bold)
     {
