@@ -169,9 +169,17 @@ internal static class PageSeed
             .. AlertPages(),
             .. SurveyPages(),
             .. ExecutionPages(),
-            ContractTemplateEditorPage()
+            ContractTemplateEditorPage(),
+            InvoiceTemplateEditorPage()
         ];
     }
+
+    /// <summary>Invoice template editor (قالب فاکتور). Opened from Settings.aspx, so it is not a menu item. Admin by default.</summary>
+    private static Page InvoiceTemplateEditorPage() => new()
+    {
+        Id = (short)Pages.InvoiceTemplateEditor, Title = "قالب فاکتور", Name = "InvoiceTemplateEditor.aspx", Priority = 131, ShowOnMenu = false,
+        Icon = "<span class='menu-icon'><i class='fas fa-file-invoice'></i></span>"
+    };
 
     /// <summary>Alert Center V2. Page 38 = view/act on alerts (menu key <c>alertcenter</c>); 39 = rules and settings, grantable to a secretary by the admin.</summary>
     /// <summary>Contract template editor (قالب قرارداد). Opened from Settings.aspx, so it is not a menu item. Admin by default.</summary>

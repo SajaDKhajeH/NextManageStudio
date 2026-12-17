@@ -61,6 +61,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Studio.Domain.Entities.Contracts.ContractManualValue> ContractManualValues { get; }
     public DbSet<Studio.Domain.Entities.Contracts.ContractPrintLog> ContractPrintLogs { get; }
     public DbSet<Studio.Domain.Entities.Contracts.ContractAnalysisSession> ContractAnalysisSessions { get; }
+    public DbSet<Studio.Domain.Entities.Invoices.InvoiceTemplate> InvoiceTemplates { get; }
     public DbSet<Notification> Notifications { get; }
     public DbSet<NotificationSchedule> NotificationSchedules { get; }
     public DbSet<NotificationTemplate> NotificationTemplates { get; }

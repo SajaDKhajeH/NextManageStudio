@@ -2473,3 +2473,12 @@ on, a status that requires confirmation refuses a change without them.
 - [x] یادداشت انتشار: migration `ReleaseNotes_20261217_ContractWord` (فقط داده؛ تکرارپذیر).
 - تست: `dotnet build` بدون خطا؛ `dotnet test` ۹۰۴ مورد پاس؛ `ContractInvoiceIntegrationTests` و تست‌های ReleaseNote روی LocalDB موقت پاس شد؛ دو خروجی نمونه در Microsoft Word بدون پیام تعمیر باز شدند و جدول‌ها و راست‌به‌چپ بررسی شد.
 - [ ] تست با قالب‌های واقعی آتلیه‌ها و API واقعی (استقرار stage).
+
+## قالب فاکتور از روی تصویر (یک قالب برای هر آتلیه) – 2026-12-17
+- [x] **[INV-TPL-01]** جدول `base.InvoiceTemplates` (ایندکس یکتا روی `TenantId`، فیلتر tenant) و صفحه `InvoiceTemplateEditor.aspx` (`Page` شماره ۴۶، خارج از منو). migrationها: `InvoiceTemplates` و `ReleaseNotes_20261217_InvoiceTemplate` (فقط افزودنی).
+- [x] API: `GET /InvoiceTemplate/Get`، `GET /InvoiceTemplate/Image`، `GET /InvoiceTemplate/PrintData?invoiceId=` (Admin و Secretary، مثل فاکتور)؛ `GET /InvoiceTemplate/Fields` و `POST /InvoiceTemplate/Save` فقط Admin. تصویر فقط JPG/PNG (تشخیص از محتوای فایل)، حداکثر ۸ مگابایت.
+- [x] `DELETE /InvoiceTemplate/Delete` (فقط Admin): حذف نرم قالب؛ چاپ به حالت معمول برمی‌گردد. ذخیره بعدی همان سطر را زنده می‌کند (ایندکس یکتا). یادداشت انتشار: `ReleaseNotes_20261217_InvoiceTemplateRemove`. تست Integration و ۹۲۲ تست پاس.
+- [x] **تغییر API (سازگار):** `GET /Invoice/InvoicesOfProject` فیلد `guid` هم دارد (برای چاپ پیش‌فرض از صفحه پروژه).
+- [x] «نوع فاکتور» در فهرست فیلدها نیست: موجودیت `Invoice` چنین فیلدی ندارد.
+- تست: `dotnet build` بدون خطا؛ `dotnet test` بدون دیتابیس ۹۲۲ پاس؛ `InvoiceTemplateIntegrationTests` روی LocalDB موقت پاس. با همان دیتابیس خالی ۷ تست Integration دیگر به‌خاطر نبود داده نمونه رد شدند.
+- استقرار: اول بک‌اند، بعد فرانت (بدون API جدید، دکمه چاپ فاکتور خطا نشان می‌دهد).

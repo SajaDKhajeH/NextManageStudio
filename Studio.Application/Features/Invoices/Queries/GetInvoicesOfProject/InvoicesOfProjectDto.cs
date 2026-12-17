@@ -3,6 +3,8 @@
 public class InvoicesOfProjectDto
 {
     public long Id { get; set; }
+    /// <summary>Access key of the printable invoice (same as <c>InvoiceDto.Guid</c>).</summary>
+    public Guid Guid { get; set; }
     public string Date { get; set; }
     public string Code { get; set; }
     public string Creator { get; set; }

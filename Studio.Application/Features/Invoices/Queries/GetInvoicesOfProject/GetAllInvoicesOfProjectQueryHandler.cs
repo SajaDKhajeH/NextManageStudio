@@ -12,6 +12,7 @@ public class GetAllInvoicesOfProjectQueryHandler(IStudioUnitOfWork uow) : IReque
             .Select(x => new InvoicesOfProjectDto
             {
                 Id = x.I.Id,
+                Guid = x.I.Guid,
                 Date = x.I.Date,
                 Code = $"F-{x.I.InvoiceNumber}",
                 CreationDateTime = x.I.CreationTime.ToShamsiWithTime(),

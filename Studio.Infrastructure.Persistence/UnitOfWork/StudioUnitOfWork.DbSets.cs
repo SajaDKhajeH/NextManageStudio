@@ -36,6 +36,7 @@ public partial class StudioUnitOfWork
     public DbSet<Domain.Entities.Contracts.ContractManualValue> ContractManualValues => _context.Set<Domain.Entities.Contracts.ContractManualValue>();
     public DbSet<Domain.Entities.Contracts.ContractPrintLog> ContractPrintLogs => _context.Set<Domain.Entities.Contracts.ContractPrintLog>();
     public DbSet<Domain.Entities.Contracts.ContractAnalysisSession> ContractAnalysisSessions => _context.Set<Domain.Entities.Contracts.ContractAnalysisSession>();
+    public DbSet<Domain.Entities.Invoices.InvoiceTemplate> InvoiceTemplates => _context.Set<Domain.Entities.Invoices.InvoiceTemplate>();
     public DbSet<Notification> Notifications => _context.Set<Notification>();
     public DbSet<NotificationSchedule> NotificationSchedules => _context.Set<NotificationSchedule>();
     public DbSet<NotificationTemplate> NotificationTemplates => _context.Set<NotificationTemplate>();
