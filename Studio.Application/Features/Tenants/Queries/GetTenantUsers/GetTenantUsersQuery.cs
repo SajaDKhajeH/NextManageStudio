@@ -5,7 +5,10 @@ public record GetTenantUsersQuery(int TenantId) : IRequest<Result<List<TenantUse
 
 /// <summary>Only what is needed to pick the account; never the password hash.</summary>
 public sealed record TenantUserDto(
-    long Id, string FirstName, string LastName, string UserName, string Mobile, bool Active, List<string> Roles);
+    long Id, string FirstName, string LastName, string UserName, string Mobile, bool Active, List<string> Roles,
+    List<TenantUserRoleDto> UserRoles);
+
+public sealed record TenantUserRoleDto(long UserRoleId, string Title);
 
 public class GetTenantUsersQueryHandler(IStudioUnitOfWork uow)
     : IRequestHandler<GetTenantUsersQuery, Result<List<TenantUserDto>>>
@@ -23,7 +26,8 @@ public class GetTenantUsersQueryHandler(IStudioUnitOfWork uow)
             .Where(x => x.TenantId == request.TenantId)
             .OrderByDescending(x => x.Active).ThenBy(x => x.LastName).ThenBy(x => x.FirstName)
             .Select(x => new TenantUserDto(x.Id, x.FirstName, x.LastName, x.UserName, x.Mobile, x.Active,
-                x.UserRoles.Where(r => r.Active).Select(r => r.Role.Title).ToList()))
+                x.UserRoles.Where(r => r.Active).Select(r => r.Role.Title).ToList(),
+                x.UserRoles.Where(r => r.Active).Select(r => new TenantUserRoleDto(r.Id, r.Role.Title)).ToList()))
             .ToListAsync(ct);
 
         return Result<List<TenantUserDto>>.Ok(users);

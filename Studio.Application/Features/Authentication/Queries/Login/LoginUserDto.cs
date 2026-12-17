@@ -27,6 +27,11 @@ public class LoginUserDto
     public string DeviceToken { get; set; }
     /// <summary>Sent once, after a setup made during sign-in.</summary>
     public List<string> RecoveryCodes { get; set; }
+    /// <summary>Platform account: the password was right; send <c>Login</c> again with <c>platformCode</c>.</summary>
+    public bool PlatformCodeRequired { get; set; }
+    /// <summary>For the token only.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool PlatformMfa { get; set; }
 }
 public class LoginUserRoleDto
 {

@@ -26,7 +26,8 @@ public class AuthenticationQueryHandler(
     TwoFactorService twoFactor,
     IOptionsMonitor<TwoFactorOptions> twoFactorOptions,
     IOptions<PasswordChangeOptions> passwordOptions,
-    IUserSessionStore sessionStore)
+    IUserSessionStore sessionStore,
+    ITwoFactorCrypto platformTotp = null)
     : IRequestHandler<LoginQuery, Result<LoginUserDto>>
 {
     private const string InvalidCredentials = "نام کاربری یا کلمه عبور اشتباه است!";
@@ -256,6 +257,26 @@ public class AuthenticationQueryHandler(
             return Refused(throttled.CaptchaRequiredNext);
         }
 
+        var secondFactor = !string.IsNullOrWhiteSpace(account.TotpSecret);
+        if (secondFactor)
+        {
+            // The count is kept until the code is right too: otherwise a known password buys unlimited codes.
+            if (string.IsNullOrWhiteSpace(request.PlatformCode))
+                return Result<LoginUserDto>.Ok(new LoginUserDto { PlatformCodeRequired = true, Roles = [] });
+            if (!PlatformTotp.TryUse(platformTotp, account, request.PlatformCode, timeProvider.GetUtcNow().UtcDateTime))
+            {
+                logger.LogWarning("Wrong second factor for platform login {UserName}.", account.UserName);
+                var refused = Result<LoginUserDto>.Unauthorized(TwoFactorService.WrongCodeMessage);
+                refused.Data = new LoginUserDto
+                {
+                    PlatformCodeRequired = true,
+                    CaptchaRequired = throttled.CaptchaRequiredNext,
+                    Roles = []
+                };
+                return refused;
+            }
+        }
+
         await ForgetAttemptsAsync(throttled, ct);
 
         var role = new LoginUserRoleDto
@@ -268,7 +289,8 @@ public class AuthenticationQueryHandler(
         {
             UserName = account.UserName,
             FullName = account.FullName ?? account.UserName,
-            Roles = [role]
+            Roles = [role],
+            PlatformMfa = secondFactor
         };
         user.Token = tokenIssuer.IssueToken(user, role);
         logger.LogInformation("Platform login: {UserName}.", account.UserName);

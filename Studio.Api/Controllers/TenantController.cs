@@ -1,9 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Studio.Api.Authorization;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Authentication.Impersonation;
 using Studio.Application.Features.TenantFeatures;
 using Studio.Application.Features.Tenants.Commands.CreateTenant;
 using Studio.Application.Features.Tenants.Commands.ResetTenantUserTwoFactor;
@@ -15,6 +18,7 @@ using Studio.Application.Features.Tenants.Queries.GetTenantInfoForReport;
 using Studio.Application.Features.Tenants.Queries.GetTenantUsers;
 using Studio.Application.Features.Tenants.Queries.GetTenants;
 using Studio.Domain.Repositories;
+using Studio.Shared.Constants;
 using Studio.Shared.Dtos;
 
 namespace Studio.Api.Controllers;
@@ -61,6 +65,18 @@ public class TenantController(
     [Authorize(Policy = StudioPolicies.PlatformAdmin)]
     public async Task<ActionResult<Result>> SetUserPassword(SetTenantUserPasswordCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
+
+
+    /// <summary>A link that signs the caller in, on the studio's domain, as one of its staff.</summary>
+    [HttpPost]
+    [Authorize(Policy = StudioPolicies.PlatformAdmin)]
+    public async Task<ActionResult<Result<ImpersonationLinkDto>>> StartImpersonation(StartImpersonationCommand command, CancellationToken ct)
+        => await Mediator.Send(command with
+        {
+            // Who is asking comes from the token, never from the body.
+            PlatformUserName = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst(JwtRegisteredClaimNames.NameId)?.Value,
+            PlatformMfa = User.HasClaim(c => c.Type == StudioClaimTypes.PlatformMfa)
+        }, ct);
 
 
     [HttpGet]

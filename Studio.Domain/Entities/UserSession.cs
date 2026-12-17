@@ -11,6 +11,7 @@ public class UserSession : ITenantOwned // created by anonymous requests, so no 
     public const int IpMaxLength = 64;
     public const int UserAgentMaxLength = 512;
     public const int RevokeReasonMaxLength = 32;
+    public const int ImpersonatorMaxLength = 100;
 
     public long Id { get; set; }
     public int TenantId { get; set; }
@@ -33,4 +34,7 @@ public class UserSession : ITenantOwned // created by anonymous requests, so no 
     public string UserAgent { get; set; }
     public DateTime? RevokedUtc { get; set; }
     public string RevokeReason { get; set; }
+
+    /// <summary>The platform admin behind a support session; null for the user's own sign-in.</summary>
+    public string ImpersonatorUserName { get; set; }
 }

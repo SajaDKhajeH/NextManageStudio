@@ -33,7 +33,7 @@ public sealed class UserSessionStore(StudioDbContext db, IOptionsMonitor<AuthSes
 
     public Task<List<UserSession>> ListActiveAsync(long userId, DateTime utcNow, CancellationToken ct)
         => db.Set<UserSession>().AsNoTracking()
-            .Where(x => x.UserId == userId && x.RevokedUtc == null
+            .Where(x => x.UserId == userId && x.RevokedUtc == null && x.ImpersonatorUserName == null // support sessions are not the user's
                         && x.IdleExpiresUtc > utcNow && x.AbsoluteExpiresUtc > utcNow)
             .OrderByDescending(x => x.LastSeenUtc)
             .ToListAsync(ct);

@@ -66,6 +66,13 @@ public static class ConfigureServices
                 (o, sessions) => !o.Enabled || sessions.Value.Enabled,
                 "Authentication:TwoFactor:Enabled needs Authentication:Sessions:Enabled.")
             .ValidateOnStart();
+        services.AddOptions<Studio.Application.Features.Authentication.ImpersonationOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.ImpersonationOptions.SectionName)
+            .ValidateDataAnnotations()
+            .Validate<IOptions<Studio.Application.Features.Authentication.AuthSessionOptions>>(
+                (o, sessions) => !o.Enabled || sessions.Value.Enabled,
+                "Authentication:Impersonation:Enabled needs Authentication:Sessions:Enabled.")
+            .ValidateOnStart();
         services.AddOptions<Studio.Application.Features.Authentication.LoginThrottleOptions>()
             .BindConfiguration(Studio.Application.Features.Authentication.LoginThrottleOptions.SectionName)
             .ValidateDataAnnotations()

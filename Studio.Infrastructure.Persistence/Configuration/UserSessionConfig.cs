@@ -16,6 +16,7 @@ public class UserSessionConfig : IEntityTypeConfiguration<UserSession>
         entity.Property(x => x.Ip).HasMaxLength(UserSession.IpMaxLength);
         entity.Property(x => x.UserAgent).HasMaxLength(UserSession.UserAgentMaxLength);
         entity.Property(x => x.RevokeReason).HasMaxLength(UserSession.RevokeReasonMaxLength);
+        entity.Property(x => x.ImpersonatorUserName).HasMaxLength(UserSession.ImpersonatorMaxLength);
         entity.Property(x => x.CreatedUtc).HasColumnType("datetime2(3)");
         entity.Property(x => x.LastSeenUtc).HasColumnType("datetime2(3)");
         entity.Property(x => x.IdleExpiresUtc).HasColumnType("datetime2(3)");

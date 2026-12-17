@@ -2146,6 +2146,70 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("Holiday", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.ImpersonationGrant", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("AllowWrite")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("CodeExpiresUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("ConsumedUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime?>("EndedUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Ip")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("PlatformUserName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid?>("Sid")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("UserRoleId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "CodeHash")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "Sid");
+
+                    b.ToTable("ImpersonationGrant", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Invoices.Invoice", b =>
                 {
                     b.Property<long>("Id")
@@ -7139,6 +7203,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime>("IdleExpiresUtc")
                         .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("ImpersonatorUserName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Ip")
                         .HasMaxLength(64)

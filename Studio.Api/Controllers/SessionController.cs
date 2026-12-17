@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Studio.Api.Extensions;
 using Studio.Application.Common;
 using Studio.Application.Features.Authentication;
+using Studio.Application.Features.Authentication.Impersonation;
 using Studio.Application.Features.Authentication.Sessions;
 
 namespace Studio.Api.Controllers;
@@ -19,13 +20,15 @@ public class SessionController : BaseController
         [FromServices] IOptionsMonitor<AuthSessionOptions> options,
         [FromServices] IOptionsMonitor<TwoFactorOptions> twoFactor,
         [FromServices] IOptions<PasswordChangeOptions> passwords,
-        [FromServices] IOptions<AccountUiOptions> accountUi)
+        [FromServices] IOptions<AccountUiOptions> accountUi,
+        [FromServices] IOptionsMonitor<ImpersonationOptions> impersonation)
         => Ok(new
         {
             enabled = options.CurrentValue.Enabled,
             passwordRecovery = passwords.Value.LifecycleEnabled, // recovery takes the new password
             twoFactor = options.CurrentValue.Enabled && twoFactor.CurrentValue.Enabled,
             accountUi = accountUi.Value.Enabled,
+            impersonation = options.CurrentValue.Enabled && impersonation.CurrentValue.Enabled,
             idleMinutes = options.CurrentValue.IdleMinutes // for the warning before an idle session ends
         });
 
@@ -50,6 +53,19 @@ public class SessionController : BaseController
     [EnableRateLimiting(RateLimitPolicies.Session)]
     public async Task<ActionResult<Result>> Logout([FromBody] LogoutCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
+
+    /// <summary>Turns a platform admin's single-use code into a support session, on the studio's own domain.</summary>
+    [HttpPost]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Session)]
+    public async Task<ActionResult<Result<ImpersonationSessionDto>>> ExchangeImpersonation(
+        [FromBody] ExchangeImpersonationCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+
+    [HttpPost]
+    [Authorize]
+    public async Task<ActionResult<Result>> EndImpersonation(CancellationToken ct)
+        => await Mediator.Send(new EndImpersonationCommand(), ct);
 
     [HttpPost]
     [Authorize]

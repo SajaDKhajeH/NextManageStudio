@@ -69,7 +69,8 @@ public sealed class ManageTwoFactorHandler(
         var status = new TwoFactorStatusDto { Available = true, Enabled = row?.Secret != null, Mandatory = mandatory };
         if (status.Enabled)
             status.RecoveryCodesLeft = await store.CountRecoveryCodesAsync(UserId, ct);
-        else if (mandatory)
+        // Not in a support session: looking must not start the person's countdown.
+        else if (mandatory && currentUser.ImpersonatorUserName == null)
         {
             // Starts the grace period for someone who was already signed in when the feature was switched on.
             var demand = await twoFactor.EvaluateAsync(UserId, null, null, ct);

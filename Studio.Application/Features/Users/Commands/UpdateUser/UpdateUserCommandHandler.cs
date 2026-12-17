@@ -25,6 +25,10 @@ public class UpdateUserCommandHandler(
         if (!allowed.Success)
             return allowed.Failed<long>();
 
+        // A support session never sets credentials: they would outlive it.
+        if (currentUserService.ImpersonatorUserName != null && !string.IsNullOrEmpty(request.Password))
+            return Result<long>.Forbidden("در نشست پشتیبانی نمی‌توان رمز عبور تعیین کرد");
+
         // Your own password needs the current one (SEC-A08), which only ChangePassword asks for.
         if (passwordOptions.Value.RequireCurrentPassword && !string.IsNullOrEmpty(request.Password)
             && request.Id == currentUserService.UserId)

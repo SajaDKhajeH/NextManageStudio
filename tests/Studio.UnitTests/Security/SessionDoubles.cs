@@ -36,7 +36,7 @@ internal sealed class FakeSessionStore : IUserSessionStore
         => Task.FromResult(Sessions.FirstOrDefault(x => x.RefreshKeyHash == refreshKeyHash))!;
 
     public Task<List<UserSession>> ListActiveAsync(long userId, DateTime utcNow, CancellationToken ct)
-        => Task.FromResult(Sessions.Where(x => x.UserId == userId && x.RevokedUtc == null
+        => Task.FromResult(Sessions.Where(x => x.UserId == userId && x.RevokedUtc == null && x.ImpersonatorUserName == null
                                                && x.IdleExpiresUtc > utcNow && x.AbsoluteExpiresUtc > utcNow).ToList());
 
     public Task<bool> TryRotateAsync(long id, string currentHash, string nextHash, DateTime utcNow, DateTime idleExpiresUtc,

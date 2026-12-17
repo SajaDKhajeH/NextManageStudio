@@ -316,3 +316,14 @@ logging and the login report use the new columns.
 - **Known limitation:** with SecurityAudit on, the attempt that pauses an existing account does one extra database write that an
   unknown name does not: a small timing difference, once per pause, after captchas.
 - **Open:** SMS on sign-in from a new device — proposal waiting for the owner's decision.
+
+## Support impersonation (2026-12-17, `../IMPERSONATION_PLAN.md`)
+- **Added:** `POST Tenant/StartImpersonation`, `POST Session/ExchangeImpersonation` (anonymous, single-use code),
+  `POST Session/EndImpersonation`; migration `ImpersonationSupport`; flag `Authentication:Impersonation:Enabled` (default off);
+  platform 2FA via `Platform:Admins[]:TotpSecret`. Every new controller action must be listed in
+  `Api/Authorization/ImpersonationAccess.cs` (a unit test enforces it).
+- **Contract (additive):** `Tenant/GetUsers` returns `userRoles`; `Authentication/Login` takes `platformCode` and may answer
+  `platformCodeRequired`; `Session/Options` returns `impersonation`. A platform account with a `TotpSecret` cannot sign in from
+  a `Login.aspx` without the code field: deploy the frontend before setting it.
+- **Verified:** 935 unit tests, HTTP and headless browser against a temporary LocalDB. Not verified: real domains, a real
+  authenticator app, stage.

@@ -24,8 +24,22 @@ public sealed class JwtTokenHelper(IOptions<JwtOptions> options, TimeProvider ti
     public string IssueSessionToken(LoginUserDto user, LoginUserRoleDto role, Guid sid, DateTime expiresUtc)
         => Write(user, role, expiresUtc, new Claim(StudioClaimTypes.SessionId, sid.ToString("N")));
 
+    public string IssueImpersonationToken(LoginUserDto user, LoginUserRoleDto role, Guid sid, DateTime expiresUtc,
+        string platformUserName, bool allowWrite)
+    {
+        List<Claim> claims =
+        [
+            new(StudioClaimTypes.SessionId, sid.ToString("N")),
+            new(StudioClaimTypes.ImpersonatedBy, platformUserName)
+        ];
+        if (allowWrite)
+            claims.Add(new Claim(StudioClaimTypes.ImpersonationWrite, "1"));
+        return Write(user, role, expiresUtc, [.. claims]);
+    }
+
     public string GenerateToken(LoginUserDto user, LoginUserRoleDto role)
-        => Write(user, role, timeProvider.GetUtcNow().UtcDateTime.AddMinutes(_options.ExpiryMinutes));
+        => Write(user, role, timeProvider.GetUtcNow().UtcDateTime.AddMinutes(_options.ExpiryMinutes),
+            user.PlatformMfa ? [new Claim(StudioClaimTypes.PlatformMfa, "1")] : []);
 
     private string Write(LoginUserDto user, LoginUserRoleDto role, DateTime expiresUtc, params Claim[] extra)
     {

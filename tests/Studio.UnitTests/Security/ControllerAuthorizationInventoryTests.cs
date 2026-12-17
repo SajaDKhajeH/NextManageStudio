@@ -26,6 +26,7 @@ public class ControllerAuthorizationInventoryTests
         "Authentication.ValidateCaptcha",
         "Authentication.VerifyOTP",
         "HealthCheck.Check",
+        "Session.ExchangeImpersonation", // the single-use code a platform admin created
         "Session.Logout", // the refresh token is the credential (the access token may have expired)
         "Session.Options", // says only whether sign-in creates sessions
         "Session.Refresh",
@@ -79,6 +80,41 @@ public class ControllerAuthorizationInventoryTests
         return data.Count > 0 && data.All(d =>
             CustomerPolicies.Contains(d.Policy)
             || (d.Roles?.Split(',').Select(r => r.Trim()).Contains("Customer") ?? false));
+    }
+
+    [Fact]
+    public void Every_action_is_classified_once_for_support_sessions()
+    {
+        var actions = Actions().Where(a => !IsPublicApi(a)).Select(a => a.Name).Distinct().Order().ToList();
+        var listed = ImpersonationAccess.Read.Concat(ImpersonationAccess.Write).Concat(ImpersonationAccess.Blocked)
+            .Order().ToList();
+
+        Assert.Equal(actions, listed); // a new action must be added to exactly one set
+    }
+
+    [Theory]
+    [InlineData("Authentication.ChangePassword")]
+    [InlineData("Session.SwitchRole")] // would hand out a session without the support claim
+    [InlineData("Session.Refresh")]
+    [InlineData("TwoFactor.Disable")]
+    [InlineData("Tenant.ExportData")]
+    [InlineData("User.Create")]
+    [InlineData("Role.Assign")]
+    [InlineData("Permission.CreatePermission")]
+    [InlineData("PaymentGateway.Create")]
+    public void Support_sessions_never_reach_credentials_exports_or_gateways(string action)
+        => Assert.False(ImpersonationAccess.IsAllowed(action, allowWrite: true));
+
+    [Fact]
+    public void Changes_need_the_write_mode()
+    {
+        Assert.False(ImpersonationAccess.IsAllowed("Schedule.Create", allowWrite: false));
+        Assert.True(ImpersonationAccess.IsAllowed("Schedule.Create", allowWrite: true));
+        Assert.True(ImpersonationAccess.IsAllowed("Schedule.GetAllSchedules", allowWrite: false));
+        Assert.False(ImpersonationAccess.IsAllowed("Unknown.Action", allowWrite: true));
+        // One name for reading and saving: only the GET is open in read mode.
+        Assert.True(ImpersonationAccess.IsAllowed("Setting.WorkingHours", allowWrite: false, isGet: true));
+        Assert.False(ImpersonationAccess.IsAllowed("Setting.WorkingHours", allowWrite: false));
     }
 
     [Fact]

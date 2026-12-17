@@ -29,5 +29,8 @@ public sealed class PlatformOptions
         public string PasswordHash { get; set; }
 
         public string FullName { get; set; }
+
+        /// <summary>Base32 secret of the authenticator app. When set, signing in needs its code.</summary>
+        public string TotpSecret { get; set; }
     }
 }
