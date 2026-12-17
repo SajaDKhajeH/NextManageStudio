@@ -73,6 +73,9 @@ public sealed class SetSupportTicketStatusCommandHandler(IStudioUnitOfWork uow, 
         // The admin is signed in on one studio's domain; the write belongs to the report's studio.
         uow.UseTenant(ticket.TenantId);
         var now = time.GetUtcNow().UtcDateTime;
+        if (ticket.Status != request.Status || ticket.StatusNote != note)
+            ticket.SupportRevision++;
+        ticket.AwaitingSupport = false;
         ticket.ClosedUtc = SupportTicketRules.IsClosed(request.Status) ? ticket.ClosedUtc ?? now : null;
         ticket.Status = request.Status;
         ticket.StatusNote = note;

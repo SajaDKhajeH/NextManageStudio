@@ -45,7 +45,43 @@ public class SupportTicket : BaseTenantEntity
     /// <summary>Set while the report is closed, rejected or a duplicate; attachments are purged some time after.</summary>
     public DateTime? ClosedUtc { get; set; }
 
+    /// <summary>Raised by every answer or status change the reporter can see.</summary>
+    public int SupportRevision { get; set; }
+
+    /// <summary>The <see cref="SupportRevision"/> the reporter has opened; lower means unread.</summary>
+    public int ReporterSeenRevision { get; set; }
+
+    /// <summary>The reporter wrote last and the platform team has not answered.</summary>
+    public bool AwaitingSupport { get; set; }
+
     public List<SupportTicketAttachment> Attachments { get; set; } = [];
+}
+
+/// <summary>
+/// One entry of the conversation. Not a <see cref="BaseTenantEntity"/>: a platform admin has no user row, so the sender
+/// is stored explicitly.
+/// </summary>
+public class SupportTicketMessage : ITenantOwned
+{
+    public long Id { get; set; }
+    public int TenantId { get; set; }
+    public long SupportTicketId { get; set; }
+
+    /// <summary>Chosen by the browser, so a retried send does not post twice.</summary>
+    public Guid ClientRequestId { get; set; }
+
+    public SupportSender Sender { get; set; }
+
+    /// <summary>Set for the reporter only.</summary>
+    public long? SenderUserId { get; set; }
+
+    public string SenderName { get; set; }
+    public string Text { get; set; }
+
+    /// <summary>A platform team note. Never leaves the platform-admin endpoints.</summary>
+    public bool IsInternal { get; set; }
+
+    public DateTime CreatedUtc { get; set; }
 }
 
 public class SupportTicketAttachment : BaseTenantEntity

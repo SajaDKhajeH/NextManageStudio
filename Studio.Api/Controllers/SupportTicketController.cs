@@ -62,6 +62,46 @@ public class SupportTicketController : BaseController
             form.ContextJson!, images), ct);
     }
 
+    [HttpGet]
+    public async Task<ActionResult<Result<SupportThreadPage>>> Mine([FromQuery] int pageIndex, [FromQuery] int pageSize = 20,
+        CancellationToken ct = default)
+        => await Mediator.Send(new GetSupportThreadsQuery(false, pageIndex, pageSize), ct);
+
+    [HttpGet]
+    public async Task<ActionResult<Result<SupportThread>>> Get([FromQuery] long id, CancellationToken ct)
+        => await Mediator.Send(new GetSupportThreadQuery(id, false), ct);
+
+    [HttpGet]
+    public async Task<IActionResult> Attachment([FromQuery] long id, CancellationToken ct)
+        => await Mediator.Send(new GetOwnSupportAttachmentQuery(id), ct) is { } file
+            ? File(file.Content, file.ContentType, $"attachment-{id}")
+            : NotFound();
+
+    [HttpGet]
+    public async Task<ActionResult<Result<int>>> UnreadCount(CancellationToken ct)
+        => await Mediator.Send(new GetSupportUnreadCountQuery(), ct);
+
+    [HttpPost, EnableRateLimiting(RateLimitPolicies.SupportTicket)]
+    public async Task<ActionResult<Result>> Reply([FromBody] ReplyToSupportTicketCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+
+    [HttpPost]
+    public async Task<ActionResult<Result>> MarkRead([FromBody] MarkSupportReadCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+
+    [HttpGet, Authorize(Policy = StudioPolicies.Admin)]
+    public async Task<ActionResult<Result<SupportThreadPage>>> StaffReports([FromQuery] int pageIndex, [FromQuery] int pageSize = 20,
+        CancellationToken ct = default)
+        => await Mediator.Send(new GetSupportThreadsQuery(true, pageIndex, pageSize), ct);
+
+    [HttpGet, Authorize(Policy = StudioPolicies.Admin)]
+    public async Task<ActionResult<Result<SupportThread>>> StaffGet([FromQuery] long id, CancellationToken ct)
+        => await Mediator.Send(new GetSupportThreadQuery(id, true), ct);
+
+    [HttpPost, Authorize(Policy = StudioPolicies.PlatformAdmin)]
+    public async Task<ActionResult<Result>> ManageReply([FromBody] ReplyAsSupportCommand command, CancellationToken ct)
+        => await Mediator.Send(command with { SentBy = PlatformUserName }, ct);
+
     [HttpGet, Authorize(Policy = StudioPolicies.PlatformAdmin)]
     public async Task<ActionResult<Result<SupportTicketPage>>> Manage([FromQuery] GetSupportTicketsQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);

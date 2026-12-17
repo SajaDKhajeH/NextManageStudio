@@ -12,6 +12,7 @@ public sealed class SupportTicketOptions
     public string EnvironmentLabel { get; set; }
 
     public int ReportsPerUserPer10Minutes { get; set; } = 5;
+    public int RepliesPerUserPer10Minutes { get; set; } = 20;
     public int AttachmentRetentionDays { get; set; } = 90;
 
     public SupportBotOptions Telegram { get; set; } = new() { BaseUrl = "https://api.telegram.org" };

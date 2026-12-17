@@ -89,6 +89,7 @@ public partial class StudioDbContext
         modelBuilder.Entity<Domain.Entities.Support.SupportTicket>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Domain.Entities.Support.SupportTicketAttachment>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Domain.Entities.Support.SupportTicketOutbox>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Support.SupportTicketMessage>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<LoginTicket>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<UserTwoFactor>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // AUTH 2
         modelBuilder.Entity<UserRecoveryCode>().HasQueryFilter(x => x.TenantId == CurrentTenantId);

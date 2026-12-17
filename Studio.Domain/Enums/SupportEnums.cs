@@ -19,6 +19,12 @@ public enum SupportSeverity
     Cosmetic = 3
 }
 
+public enum SupportSender
+{
+    Reporter = 1,
+    Support = 2
+}
+
 public enum SupportNotificationChannel
 {
     Off = 0,

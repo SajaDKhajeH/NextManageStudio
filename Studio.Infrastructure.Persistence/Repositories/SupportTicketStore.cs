@@ -51,7 +51,8 @@ public sealed class SupportTicketStore(StudioDbContext db) : ISupportTicketStore
                 x.ReporterName,
                 x.Description.Length > 160 ? x.Description.Substring(0, 160) : x.Description,
                 x.Severity, x.Status, x.PageUrl, x.CreatedUtc,
-                db.Set<SupportTicketAttachment>().IgnoreQueryFilters().Count(a => a.SupportTicketId == x.Id)))
+                db.Set<SupportTicketAttachment>().IgnoreQueryFilters().Count(a => a.SupportTicketId == x.Id),
+                x.AwaitingSupport))
             .ToListAsync(ct);
         return (items, total, newCount);
     }
@@ -75,10 +76,16 @@ public sealed class SupportTicketStore(StudioDbContext db) : ISupportTicketStore
             .Select(x => x.LastError)
             .FirstOrDefaultAsync(ct);
 
+        var messages = await db.Set<SupportTicketMessage>().IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.SupportTicketId == id && x.TenantId == ticket.TenantId)
+            .OrderBy(x => x.Id)
+            .Select(x => new SupportMessageDto(x.Id, x.Sender, x.SenderName, x.Text, x.IsInternal, x.CreatedUtc))
+            .ToListAsync(ct);
+
         return new SupportTicketDetail(ticket.Id, ticket.TenantId, tenant?.Name, tenant?.DomainName, ticket.ReporterName,
             ticket.ReporterRole, ticket.CreatedById, ticket.Description, ticket.Expected, ticket.Severity, ticket.Status,
             ticket.PageUrl, ticket.AppVersion, ticket.UserAgent, ticket.Viewport, ticket.ContextJson, ticket.CreatedUtc,
-            ticket.StatusNote, ticket.StatusChangedUtc, ticket.StatusChangedBy, attachments, notificationError);
+            ticket.StatusNote, ticket.StatusChangedUtc, ticket.StatusChangedBy, attachments, notificationError, messages);
     }
 
     public Task<SupportTicket> FindAnyTenantAsync(long id, CancellationToken ct)
@@ -92,6 +99,81 @@ public sealed class SupportTicketStore(StudioDbContext db) : ISupportTicketStore
             .FirstOrDefaultAsync(ct);
         return file == null ? null : (file.ContentType, file.Content);
     }
+
+    private IQueryable<SupportTicket> Tickets(long? reporterUserId)
+    {
+        var query = db.Set<SupportTicket>().AsQueryable();
+        return reporterUserId is { } userId ? query.Where(x => x.CreatedById == userId) : query;
+    }
+
+    public async Task<(List<SupportThreadRow> Items, int Total)> ListAsync(long? reporterUserId, int pageIndex, int pageSize,
+        CancellationToken ct)
+    {
+        var query = Tickets(reporterUserId).AsNoTracking();
+        var total = await query.CountAsync(ct);
+        var own = reporterUserId != null; // "unread" means something only to the reporter
+        var items = await query
+            .OrderByDescending(x => x.Id)
+            .Skip(pageIndex * pageSize)
+            .Take(pageSize)
+            .Select(x => new SupportThreadRow(
+                x.Id, x.ReporterName,
+                x.Description.Length > 160 ? x.Description.Substring(0, 160) : x.Description,
+                x.Severity, x.Status, x.CreatedUtc,
+                own && x.SupportRevision > x.ReporterSeenRevision))
+            .ToListAsync(ct);
+        return (items, total);
+    }
+
+    public async Task<SupportThread> GetThreadAsync(long id, long? reporterUserId, CancellationToken ct)
+    {
+        var ticket = await Tickets(reporterUserId).AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (ticket == null)
+            return null;
+
+        var messages = await db.Set<SupportTicketMessage>().AsNoTracking()
+            .Where(x => x.SupportTicketId == id && !x.IsInternal)
+            .OrderBy(x => x.Id)
+            .Select(x => new SupportMessageDto(x.Id, x.Sender,
+                x.Sender == SupportSender.Support ? "پشتیبانی" : x.SenderName, x.Text, false, x.CreatedUtc))
+            .ToListAsync(ct);
+        List<SupportAttachmentInfo> attachments = reporterUserId == null
+            ? []
+            : await db.Set<SupportTicketAttachment>().AsNoTracking()
+                .Where(x => x.SupportTicketId == id)
+                .OrderBy(x => x.Id)
+                .Select(x => new SupportAttachmentInfo(x.Id, x.ContentType, x.Size))
+                .ToListAsync(ct);
+
+        return new SupportThread(ticket.Id, ticket.ReporterName, ticket.Description, ticket.Expected, ticket.Severity,
+            ticket.Status, ticket.PageUrl, ticket.CreatedUtc, ticket.StatusNote, ticket.StatusChangedUtc,
+            ticket.SupportRevision, messages, attachments);
+    }
+
+    public Task<int> CountUnreadAsync(long reporterUserId, CancellationToken ct)
+        => Tickets(reporterUserId).CountAsync(x => x.SupportRevision > x.ReporterSeenRevision, ct);
+
+    public Task<SupportTicket> FindOwnAsync(long id, long reporterUserId, CancellationToken ct)
+        => Tickets(reporterUserId).FirstOrDefaultAsync(x => x.Id == id, ct);
+
+    public async Task<(string ContentType, byte[] Content)?> GetOwnAttachmentAsync(long attachmentId, long reporterUserId,
+        CancellationToken ct)
+    {
+        var file = await db.Set<SupportTicketAttachment>().AsNoTracking()
+            .Where(x => x.Id == attachmentId && Tickets(reporterUserId).Any(t => t.Id == x.SupportTicketId))
+            .Select(x => new { x.ContentType, x.Content })
+            .FirstOrDefaultAsync(ct);
+        return file == null ? null : (file.ContentType, file.Content);
+    }
+
+    public Task<int> CountRepliesByUserSinceAsync(long userId, DateTime sinceUtc, CancellationToken ct)
+        => db.Set<SupportTicketMessage>().CountAsync(x => x.SenderUserId == userId && x.CreatedUtc >= sinceUtc, ct);
+
+    public void AddMessage(SupportTicketMessage message) => db.Set<SupportTicketMessage>().Add(message);
+
+    public Task<bool> MessageExistsAnyTenantAsync(int tenantId, long ticketId, Guid clientRequestId, CancellationToken ct)
+        => db.Set<SupportTicketMessage>().IgnoreQueryFilters()
+            .AnyAsync(x => x.TenantId == tenantId && x.SupportTicketId == ticketId && x.ClientRequestId == clientRequestId, ct);
 
     public Task<SupportNotificationSetting> GetSettingAsync(CancellationToken ct)
         => db.Set<SupportNotificationSetting>().FirstOrDefaultAsync(x => x.Id == SupportNotificationSetting.SingleId, ct);

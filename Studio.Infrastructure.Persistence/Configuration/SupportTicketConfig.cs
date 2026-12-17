@@ -31,6 +31,22 @@ public class SupportTicketConfig : IEntityTypeConfiguration<SupportTicket>
     }
 }
 
+public class SupportTicketMessageConfig : IEntityTypeConfiguration<SupportTicketMessage>
+{
+    public void Configure(EntityTypeBuilder<SupportTicketMessage> entity)
+    {
+        entity.ToTable("SupportTicketMessage");
+        entity.HasKey(x => x.Id);
+        entity.Property(x => x.Text).HasMaxLength(SupportTicket.TextMaxLength).IsRequired();
+        entity.Property(x => x.SenderName).HasMaxLength(SupportTicket.NameMaxLength);
+        entity.Property(x => x.CreatedUtc).HasColumnType("datetime2(3)");
+        entity.HasOne<SupportTicket>().WithMany().HasForeignKey(x => x.SupportTicketId).OnDelete(DeleteBehavior.Cascade);
+        entity.HasIndex(x => new { x.TenantId, x.ClientRequestId }).IsUnique();
+        entity.HasIndex(x => new { x.TenantId, x.SenderUserId, x.CreatedUtc });
+        entity.HasIndex(x => x.SupportTicketId);
+    }
+}
+
 public class SupportTicketAttachmentConfig : IEntityTypeConfiguration<SupportTicketAttachment>
 {
     public void Configure(EntityTypeBuilder<SupportTicketAttachment> entity)

@@ -339,3 +339,13 @@ logging and the login report use the new columns.
 - **Verified:** 960 unit tests; HTTP and headless Chrome against a temporary local database, with fake tokens and an
   unreachable address. **Not verified:** a real Telegram or Eitaa send, the Eitaayar address against its own documentation,
   reachability from the production server, Seq correlation, stage.
+
+## Customer error reports, phase 2 (2026-12-17, `../ERROR_REPORTING_PLAN.md`)
+- **Added:** conversation on a report (`base.SupportTicketMessage`, migration `SupportTicketConversation`; release note
+  `ReleaseNotes_20261217_ErrorReportReplies`). Staff: `SupportTicket/Mine`, `Get`, `Attachment`, `UnreadCount`, `Reply`, `MarkRead`;
+  studio Admin: `StaffReports`, `StaffGet`; platform: `ManageReply` (public or internal note). Internal notes and platform account
+  names never reach studio users. Support sessions can read, not reply or mark read.
+- **Contract (additive):** `ManageGet` returns `messages`; `Manage` rows carry `awaitingSupport`. The status note is now shown to the
+  studio, including notes written in phase 1. Optional `SupportTickets:RepliesPerUserPer10Minutes` (default 20).
+- **Verified:** 961 unit tests; `SupportConversationIntegrationTests` on LocalDB; HTTP and headless Chrome against a temporary
+  database. Not verified: stage, real domains, a real phone.
