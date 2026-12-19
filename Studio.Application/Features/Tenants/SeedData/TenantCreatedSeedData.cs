@@ -42,6 +42,10 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
         #region SiteProfile
 
         _uow.SiteProfiles.Add(new SiteProfile { TenantId = tenantId, Enabled = false, CreatedAtUtc = DateTime.UtcNow, UpdatedAtUtc = DateTime.UtcNow });
+        _uow.BookingPatterns.AddRange(BookingPatternKinds.All.Select(k => new BookingPattern
+        {
+            TenantId = tenantId, Kind = k, Title = BookingPatternKinds.DefaultTitle(k), Active = true
+        }));
 
         #endregion
 
