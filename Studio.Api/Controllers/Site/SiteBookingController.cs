@@ -22,4 +22,53 @@ public class SiteBookingController : SiteBaseController
     [HttpDelete("holds/{code}")]
     public async Task<ActionResult<Result>> ReleaseHold(string code, CancellationToken ct)
         => await Mediator.Send(new ReleaseSiteHoldCommand(code), ct);
+
+    public sealed class SubmitForm
+    {
+        /// <summary>The form as JSON (see <c>SiteSubmitData</c>).</summary>
+        public string Data { get; set; }
+        /// <summary>The receipt, for the receipt payment method.</summary>
+        public IFormFile Receipt { get; set; }
+    }
+
+    /// <summary>Final step: multipart with the JSON in <c>data</c> and the receipt, if any, in <c>receipt</c>.</summary>
+    [HttpPost("requests")]
+    [RequestSizeLimit(SiteReceiptRules.MaxBytes + 256 * 1024)]
+    public async Task<ActionResult<Result<SiteSubmitResultDto>>> Submit([FromForm] SubmitForm form, CancellationToken ct)
+    {
+        byte[] receipt = null;
+        if (form.Receipt is { Length: > 0 } file)
+        {
+            // Never read more than the limit plus one byte: the rules then refuse an oversized file.
+            await using var stream = file.OpenReadStream();
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(new LimitedWriter(buffer, SiteReceiptRules.MaxBytes + 1), ct);
+            receipt = buffer.ToArray();
+        }
+        return await Mediator.Send(new SubmitSiteRequestCommand(form.Data, receipt), ct);
+    }
+
+    private sealed class LimitedWriter(Stream inner, int limit) : Stream
+    {
+        private int _written;
+        public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            var take = Math.Min(buffer.Length, limit - _written);
+            if (take > 0)
+                inner.Write(buffer[..take]);
+            _written += Math.Max(take, 0);
+        }
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken ct) { Write(buffer.AsSpan(offset, count)); return Task.CompletedTask; }
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken ct = default) { Write(buffer.Span); return ValueTask.CompletedTask; }
+        public override bool CanRead => false;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+    }
 }

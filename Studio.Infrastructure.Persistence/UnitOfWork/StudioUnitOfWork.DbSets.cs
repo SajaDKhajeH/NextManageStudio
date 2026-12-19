@@ -81,6 +81,7 @@ public partial class StudioUnitOfWork
     public DbSet<Studio.Domain.Entities.SiteMedia> SiteMedias => _context.Set<Studio.Domain.Entities.SiteMedia>();
     public DbSet<Studio.Domain.Entities.BookingPattern> BookingPatterns => _context.Set<Studio.Domain.Entities.BookingPattern>();
     public DbSet<Studio.Domain.Entities.BookingRequest> BookingRequests => _context.Set<Studio.Domain.Entities.BookingRequest>();
+    public DbSet<Studio.Domain.Entities.BookingReceipt> BookingReceipts => _context.Set<Studio.Domain.Entities.BookingReceipt>();
     public DbSet<Studio.Domain.Entities.BookingOtp> BookingOtps => _context.Set<Studio.Domain.Entities.BookingOtp>();
     public DbSet<Studio.Domain.Entities.SiteProfile> SiteProfiles => _context.Set<Studio.Domain.Entities.SiteProfile>();
     public DbSet<Studio.Domain.Entities.TenantFeature> TenantFeatures => _context.Set<Studio.Domain.Entities.TenantFeature>();

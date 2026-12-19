@@ -11,15 +11,15 @@ internal static class SiteCapacityLoader
 {
     /// <summary>The capacity of the halls for the range, with the studio's minimum lead time (one call, a fixed number of queries).</summary>
     public static async Task<SiteCapacity> BuildAsync(
-        IStudioUnitOfWork uow, IReadOnlyCollection<long> hallIds, DateOnly from, DateOnly to, DateTime now, DateTime utcNow, CancellationToken ct)
+        IStudioUnitOfWork uow, IReadOnlyCollection<long> hallIds, DateOnly from, DateOnly to, DateTime now, DateTime utcNow, CancellationToken ct, long? exceptRequestId = null)
     {
         var lead = await uow.SiteProfiles.AsNoTracking().Select(x => x.MinLeadMinutes).FirstOrDefaultAsync(ct);
-        var (workDays, holidays, busy) = await LoadAsync(uow, hallIds, from, to, utcNow, ct);
+        var (workDays, holidays, busy) = await LoadAsync(uow, hallIds, from, to, utcNow, ct, exceptRequestId);
         return new SiteCapacity(workDays, holidays, busy, now, lead);
     }
 
     public static async Task<(List<CapacityWorkDay> WorkDays, List<DateOnly> Holidays, List<CapacityBusy> Busy)> LoadAsync(
-        IStudioUnitOfWork uow, IReadOnlyCollection<long> hallIds, DateOnly from, DateOnly to, DateTime utcNow, CancellationToken ct)
+        IStudioUnitOfWork uow, IReadOnlyCollection<long> hallIds, DateOnly from, DateOnly to, DateTime utcNow, CancellationToken ct, long? exceptRequestId = null)
     {
         var fromTime = from.ToDateTime(TimeOnly.MinValue);
         var toTime = to.ToDateTime(TimeOnly.MinValue);
@@ -45,7 +45,7 @@ internal static class SiteCapacityLoader
 
         // A live hold takes its time like a booking; one past its expiry takes nothing, cleaned up or not.
         var holdRows = await uow.BookingRequests.AsNoTracking()
-            .Where(x => x.Status == BookingRequestStatus.Held && x.ExpiresUtc > utcNow && x.MiladiDate >= fromTime && x.MiladiDate <= toTime)
+            .Where(x => x.Status == BookingRequestStatus.Held && x.ExpiresUtc > utcNow && x.Id != exceptRequestId && x.MiladiDate >= fromTime && x.MiladiDate <= toTime)
             .Select(x => new { x.MiladiDate, x.HallId, x.Time, x.EndTime })
             .ToListAsync(ct);
 

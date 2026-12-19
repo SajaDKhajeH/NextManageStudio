@@ -41,7 +41,10 @@ public sealed class SiteCapacity
     }
 
     /// <param name="slotMinutes">The hall's slot length for the type; <c>null</c> = the length of the shift.</param>
-    public IReadOnlyList<SiteSlot> Slots(long hallId, DateOnly date, int? slotMinutes)
+    public IReadOnlyList<SiteSlot> Slots(long hallId, DateOnly date, int? slotMinutes) => Slots(hallId, date, slotMinutes, applyLeadTime: true);
+
+    /// <param name="applyLeadTime"><c>false</c> for a customer who already holds the time: it must not vanish from under them.</param>
+    public IReadOnlyList<SiteSlot> Slots(long hallId, DateOnly date, int? slotMinutes, bool applyLeadTime)
     {
         if (_holidays.Contains(date) || !_days.TryGetValue((hallId, date), out var day) || day.IsOff)
             return [];
@@ -57,7 +60,7 @@ public sealed class SiteCapacity
             for (var start = shift.Start; start + step <= shift.End; start += step)
             {
                 var end = start + step;
-                if (date.ToDateTime(TimeOnly.MinValue) + start < _earliest)
+                if (applyLeadTime && date.ToDateTime(TimeOnly.MinValue) + start < _earliest)
                     continue;
                 slots.Add(new SiteSlot(start, end, Free: !taken.Any(b => b.Start < end && b.End > start)));
             }
@@ -69,6 +72,6 @@ public sealed class SiteCapacity
         => Slots(hallId, date, slotMinutes).Count(s => s.Free);
 
     /// <summary>Is <paramref name="start"/> one of the slots offered and free? A time that is not a generated slot is refused.</summary>
-    public bool IsFreeSlot(long hallId, DateOnly date, int? slotMinutes, TimeSpan start)
-        => Slots(hallId, date, slotMinutes).Any(s => s.Start == start && s.Free);
+    public bool IsFreeSlot(long hallId, DateOnly date, int? slotMinutes, TimeSpan start, bool applyLeadTime = true)
+        => Slots(hallId, date, slotMinutes, applyLeadTime).Any(s => s.Start == start && s.Free);
 }

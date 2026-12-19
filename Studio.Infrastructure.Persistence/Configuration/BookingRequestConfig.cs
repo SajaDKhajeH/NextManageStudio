@@ -21,6 +21,7 @@ public class BookingRequestConfig : IEntityTypeConfiguration<BookingRequest>
         entity.Property(x => x.CreatedUtc).HasColumnType("datetime2(0)");
         entity.Property(x => x.ExpiresUtc).HasColumnType("datetime2(0)");
         entity.Property(x => x.SubmittedUtc).HasColumnType("datetime2(0)");
+        entity.Property(x => x.DepositAmount).HasColumnType("decimal(18,0)").HasDefaultValue(0m);
         entity.Property(x => x.PeopleJson).HasColumnType("nvarchar(max)");
         entity.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
         entity.HasOne<Schedule>().WithMany().HasForeignKey(x => x.ScheduleId).OnDelete(DeleteBehavior.NoAction);

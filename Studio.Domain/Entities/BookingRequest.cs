@@ -30,6 +30,8 @@ public class BookingRequest : ITenantOwned
     /// <summary>The hold lasts until then; a hold past it no longer takes the time, whether or not it was cleaned up.</summary>
     public DateTime ExpiresUtc { get; set; }
     public DateTime? SubmittedUtc { get; set; }
+    /// <summary>The deposit asked at submit, fixed here: the studio may change its setting before staff review the receipt.</summary>
+    public decimal DepositAmount { get; set; }
     public BookingPaymentMethod? PaymentMethod { get; set; }
     public long? DiscoveryMethodId { get; set; }
     /// <summary>What the customer entered (people, as typed), kept on the request. The family itself is never edited from it.</summary>

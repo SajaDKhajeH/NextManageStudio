@@ -42,6 +42,8 @@ public class ControllerAuthorizationInventoryTests
         "ShortUrl.Click",
         "SiteBooking.Hold",
         "SiteBooking.ReleaseHold",
+        "SiteBooking.Submit",
+        "SiteStatus.Get",
         "SiteCatalog.Bootstrap",
         "SiteCatalog.Calendar",
         "SiteCatalog.Halls",
