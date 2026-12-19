@@ -1129,13 +1129,14 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     5. Use `ErrorType`-based results with neutral messages.
   - **Web Forms Frontend Impact**: None (`Panels/Customer/ProjectRules.aspx` posts a RulesAcceptance token). Status codes change only if `MapFailuresToHttpStatusCodes` is on.
 
-- [ ] **[SEC-S02]**: Public API rate limiter can be bypassed by rotating the `x-api-key` header
+- [x] **[SEC-S02]**: Public API rate limiter can be bypassed by rotating the `x-api-key` header
   - **Priority & Layer**: MEDIUM — Api
   - **Files & Lines**: `Studio.Api/Extentions/RateLimitingExtensions.cs` L20-35 (`PublicApiKeyPolicy`); used by `Controllers/Public/PublicBaseController.cs`
   - **Problem Analysis**: The limiter partitions by the raw, unvalidated `x-api-key` value and runs before tenant resolution. Each random key gets a fresh 60/min bucket, so an attacker can flood `GET/POST appointments` (DB lock contention via `sp_getapplock`, tenant-lookup queries) without limit. Rate limiting on public/booking endpoints is required by CLAUDE.md.
   - **Exact Refactoring Plan**: 1. Partition by client IP (`RemoteIpAddress`, behind `ForwardedHeaders`) with a global IP cap, and add a second per-tenant partition after the key is validated. 2. Tighter policy for `POST appointments` (e.g. 5/min per IP). 3. Return ProblemDetails on 429.
   - **Web Forms Frontend Impact**: None (Internal refactor).
   - **Related**: SEC-A02
+  - **Status**: ✅ **Resolved 2026-12-19** (branch `feature/booking-website`, phase 0 of `../BOOKING_WEBSITE_PLAN.md`). Two stages: (1) the middleware policy `PublicApi` counts per connection address (`ClientAddress`, IPv6 per /64), never the key text: 240/min; (2) `PublicTenantRateLimitAttribute` on `PublicBaseController` runs after tenant resolution and counts per studio: 60/min in total, 20/min for bookings. Calls identified only by `Origin` have their own studio budget, so they cannot use up the one of the website that holds the key. Configurable: `RateLimiting:PublicApi`. Both answer the same 429 ProblemDetails. **Deviation from the plan above:** bookings are limited per studio, not 5/min per address, because the caller is a website server that carries all its visitors. **Not done:** `ForwardedHeaders` (no proxy in front of the API today; behind one all clients would share a budget). Counters are per process. Tests: `Security/PublicRateLimitTests` (real HTTP, real tenant middleware).
 
 ### Domain & Shared
 
