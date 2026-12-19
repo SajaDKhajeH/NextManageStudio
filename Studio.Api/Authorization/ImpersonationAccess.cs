@@ -11,6 +11,7 @@ public static class ImpersonationAccess
     public static readonly IReadOnlySet<string> Read = Set("""
     Alert.Lookups Alert.Summary Alert.Workspace
     SurveyInvitation.GetLink SurveyPublic.Get
+    SiteBooking.Hold SiteBooking.ReleaseHold
     SiteOtp.Captcha SiteOtp.Send SiteOtp.Verify
     SiteCatalog.Bootstrap SiteCatalog.Calendar SiteCatalog.Halls SiteCatalog.Media SiteCatalog.Slots
     BasicData.AlbumSizes BasicData.AlbumTypes BasicData.ClipTypes BasicData.DiscoveryMethods

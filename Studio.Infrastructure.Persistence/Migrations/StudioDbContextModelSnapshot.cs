@@ -772,6 +772,108 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("BookingPattern", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.BookingRequest", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid?>("ClientRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("Date")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<long?>("DiscoveryMethodId")
+                        .HasColumnType("bigint");
+
+                    b.Property<TimeSpan>("EndTime")
+                        .HasColumnType("time(0)");
+
+                    b.Property<DateTime>("ExpiresUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("FamilyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("HallId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("MiladiDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Mobile")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<byte?>("PaymentMethod")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("PeopleJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("PhotoTopicId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("PublicCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<long?>("ScheduleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<DateTime?>("SubmittedUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<TimeSpan>("Time")
+                        .HasColumnType("time(0)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyId");
+
+                    b.HasIndex("ScheduleId");
+
+                    b.HasIndex("TenantId", "ClientRequestId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_BookingRequest_Tenant_ClientRequest")
+                        .HasFilter("[ClientRequestId] IS NOT NULL");
+
+                    b.HasIndex("TenantId", "PublicCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_BookingRequest_Tenant_Code");
+
+                    b.HasIndex("TenantId", "HallId", "MiladiDate")
+                        .HasDatabaseName("IX_BookingRequest_Held")
+                        .HasFilter("[Status] = 1");
+
+                    b.HasIndex("TenantId", "Mobile", "Status")
+                        .HasDatabaseName("IX_BookingRequest_Mobile");
+
+                    b.HasIndex("TenantId", "Status", "ExpiresUtc")
+                        .HasDatabaseName("IX_BookingRequest_Status_Expires");
+
+                    b.ToTable("BookingRequest", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Category", b =>
                 {
                     b.Property<short>("Id")
@@ -8323,6 +8425,25 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Studio.Domain.Entities.BookingPattern", b =>
                 {
+                    b.HasOne("Studio.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.BookingRequest", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Studio.Domain.Entities.Schedule", null)
+                        .WithMany()
+                        .HasForeignKey("ScheduleId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Studio.Domain.Entities.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")

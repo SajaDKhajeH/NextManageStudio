@@ -61,7 +61,7 @@ public class GetSiteCalendarQueryHandler(IStudioUnitOfWork uow) : IRequestHandle
         var calendar = new PersianCalendar();
         var days = calendar.GetDaysInMonth(request.Year, request.Month);
         var first = DateOnly.FromDateTime(calendar.ToDateTime(request.Year, request.Month, 1, 0, 0, 0, 0));
-        var capacity = await SiteCapacityLoader.BuildAsync(uow, [request.HallId], first, first.AddDays(days - 1), DateTime.Now, ct);
+        var capacity = await SiteCapacityLoader.BuildAsync(uow, [request.HallId], first, first.AddDays(days - 1), DateTime.Now, DateTime.UtcNow, ct);
 
         var result = new List<SiteCalendarDayDto>(days);
         for (var i = 0; i < days; i++)
@@ -92,7 +92,7 @@ public class GetSiteSlotsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<G
             return offered.Failed<SiteSlotsDto>();
 
         var date = persian.MiladiDateOnly;
-        var capacity = await SiteCapacityLoader.BuildAsync(uow, [request.HallId], date, date, DateTime.Now, ct);
+        var capacity = await SiteCapacityLoader.BuildAsync(uow, [request.HallId], date, date, DateTime.Now, DateTime.UtcNow, ct);
         var slots = capacity.Slots(request.HallId, date, offered.Data.HallTopic.SlotMinutes)
             .Select(s => new SiteSlotDto(s.Start.ToString(@"hh\:mm"), s.End.ToString(@"hh\:mm"), s.Free)).ToList();
         return Result<SiteSlotsDto>.Ok(new SiteSlotsDto(persian.Date, slots));

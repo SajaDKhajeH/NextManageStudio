@@ -1,3 +1,4 @@
+using Studio.Domain.Entities;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Site.Capacity;
@@ -10,15 +11,15 @@ internal static class SiteCapacityLoader
 {
     /// <summary>The capacity of the halls for the range, with the studio's minimum lead time (one call, a fixed number of queries).</summary>
     public static async Task<SiteCapacity> BuildAsync(
-        IStudioUnitOfWork uow, IReadOnlyCollection<long> hallIds, DateOnly from, DateOnly to, DateTime now, CancellationToken ct)
+        IStudioUnitOfWork uow, IReadOnlyCollection<long> hallIds, DateOnly from, DateOnly to, DateTime now, DateTime utcNow, CancellationToken ct)
     {
         var lead = await uow.SiteProfiles.AsNoTracking().Select(x => x.MinLeadMinutes).FirstOrDefaultAsync(ct);
-        var (workDays, holidays, busy) = await LoadAsync(uow, hallIds, from, to, ct);
+        var (workDays, holidays, busy) = await LoadAsync(uow, hallIds, from, to, utcNow, ct);
         return new SiteCapacity(workDays, holidays, busy, now, lead);
     }
 
     public static async Task<(List<CapacityWorkDay> WorkDays, List<DateOnly> Holidays, List<CapacityBusy> Busy)> LoadAsync(
-        IStudioUnitOfWork uow, IReadOnlyCollection<long> hallIds, DateOnly from, DateOnly to, CancellationToken ct)
+        IStudioUnitOfWork uow, IReadOnlyCollection<long> hallIds, DateOnly from, DateOnly to, DateTime utcNow, CancellationToken ct)
     {
         var fromTime = from.ToDateTime(TimeOnly.MinValue);
         var toTime = to.ToDateTime(TimeOnly.MinValue);
@@ -46,12 +47,19 @@ internal static class SiteCapacityLoader
             .Select(x => new { x.MiladiDate, x.HallId, Start = x.Time.Value, x.Duration })
             .ToListAsync(ct);
 
+        // A live hold takes its time like a booking; one past its expiry takes nothing, cleaned up or not.
+        var holdRows = await uow.BookingRequests.AsNoTracking()
+            .Where(x => x.Status == BookingRequestStatus.Held && x.ExpiresUtc > utcNow && x.MiladiDate >= fromTime && x.MiladiDate <= toTime)
+            .Select(x => new { x.MiladiDate, x.HallId, x.Time, x.EndTime })
+            .ToListAsync(ct);
+
         return (
             workDayRows.Select(r => new CapacityWorkDay(r.HallId, r.MiladiDate, r.IsOff,
                 r.Shifts.Select(s => new CapacityShift(s.StartTime, s.EndTime, s.SlotDuration)).ToList())).ToList(),
             holidayTexts.Select(ParseHoliday).Where(d => d.HasValue).Select(d => d.Value).ToList(),
             busyRows.Select(r => new CapacityBusy(DateOnly.FromDateTime(r.MiladiDate), r.HallId, r.Start,
-                r.Start + TimeSpan.FromMinutes(r.Duration))).ToList());
+                r.Start + TimeSpan.FromMinutes(r.Duration)))
+                .Concat(holdRows.Select(h => new CapacityBusy(DateOnly.FromDateTime(h.MiladiDate), h.HallId, h.Time, h.EndTime))).ToList());
     }
 
     private static DateOnly? ParseHoliday(string persian)

@@ -40,6 +40,8 @@ public class ControllerAuthorizationInventoryTests
         "Setting.Enamad",
         "Setting.StudioName",
         "ShortUrl.Click",
+        "SiteBooking.Hold",
+        "SiteBooking.ReleaseHold",
         "SiteCatalog.Bootstrap",
         "SiteCatalog.Calendar",
         "SiteCatalog.Halls",
