@@ -37,6 +37,8 @@ public class BookingRequest : ITenantOwned
     /// <summary>What the customer entered (people, as typed), kept on the request. The family itself is never edited from it.</summary>
     public string PeopleJson { get; set; }
     public long? FamilyId { get; set; }
+    /// <summary>The family was made by this request (not found by mobile): an abandoned payment removes it again.</summary>
+    public bool FamilyCreated { get; set; }
     public long? ScheduleId { get; set; }
 }
 
@@ -51,7 +53,11 @@ public enum BookingRequestStatus : byte
     /// <summary>Submitted, waiting for staff (a receipt to check).</summary>
     PendingReview = 4,
     /// <summary>Booked and confirmed.</summary>
-    Confirmed = 5
+    Confirmed = 5,
+    /// <summary>The appointment is made and waits for the customer to pay at the gateway; <see cref="BookingRequest.ExpiresUtc"/> is the payment deadline.</summary>
+    AwaitingPayment = 6,
+    /// <summary>The customer paid but the time is no longer free (or the appointment was cancelled meanwhile): staff move it.</summary>
+    NeedsReschedule = 7
 }
 
 public enum BookingPaymentMethod : byte

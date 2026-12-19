@@ -851,6 +851,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("ExpiresUtc")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<bool>("FamilyCreated")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<long?>("FamilyId")
                         .HasColumnType("bigint");
 

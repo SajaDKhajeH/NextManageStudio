@@ -20,6 +20,10 @@ public static class SiteRequestStates
     public const string Confirmed = "confirmed";
     public const string Cancelled = "cancelled";
     public const string Expired = "expired";
+    /// <summary>The appointment is made and the customer is to pay at the gateway.</summary>
+    public const string Payment = "payment";
+    /// <summary>Paid, but the time is no longer free: staff will move it.</summary>
+    public const string Reschedule = "reschedule";
 }
 
 /// <summary>
@@ -42,7 +46,6 @@ public class SubmitSiteRequestCommandHandler(
     public const string BadRequest = "اطلاعات ارسالی معتبر نیست";
     public const string HoldMissing = "رزرو موقت شما پیدا نشد. لطفاً دوباره زمان را انتخاب کنید";
     public const string MethodNotOffered = "این روش پرداخت فعال نیست";
-    public const string GatewayLater = "پرداخت با درگاه هنوز فعال نشده است";
     public const string TooManyUnpaid = "برای هر شماره حداکثر دو نوبت آینده بدون پرداخت ثبت می‌شود";
     public const string FamilyBusy = "برای شما در این ساعت نوبت دیگری ثبت شده است";
     public const string DiscoveryInvalid = "نحوه آشنایی معتبر نیست";
@@ -78,8 +81,6 @@ public class SubmitSiteRequestCommandHandler(
         };
         if (method is null)
             return Result<SiteSubmitResultDto>.Invalid(BadRequest);
-        if (method == BookingPaymentMethod.Gateway)
-            return Result<SiteSubmitResultDto>.Invalid(GatewayLater);
 
         var offered = await SiteOffering.FindAsync(uow, hold.PhotoTopicId, hold.HallId, ct);
         if (!offered.Success)
@@ -89,7 +90,12 @@ public class SubmitSiteRequestCommandHandler(
         var paymentCheck = SitePaymentContext.Check(payment);
         if (!paymentCheck.Success)
             return paymentCheck.Failed<SiteSubmitResultDto>();
-        var allowed = method == BookingPaymentMethod.None ? payment.Mode == SitePaymentMode.NoPayment : SitePaymentRules.UsesReceipt(payment.Mode);
+        var allowed = method switch
+        {
+            BookingPaymentMethod.None => payment.Mode == SitePaymentMode.NoPayment,
+            BookingPaymentMethod.Receipt => SitePaymentRules.UsesReceipt(payment.Mode),
+            _ => SitePaymentRules.UsesGateway(payment.Mode)
+        };
         if (!allowed)
             return Result<SiteSubmitResultDto>.Invalid(MethodNotOffered);
 
@@ -116,7 +122,8 @@ public class SubmitSiteRequestCommandHandler(
             return Result<SiteSubmitResultDto>.Invalid(DiscoveryInvalid);
 
         var tenantId = tenantService.CurrentTenant.TenantId;
-        var websiteMethodId = await uow.SiteProfiles.AsNoTracking().Select(x => x.WebsiteBookingMethodId).FirstAsync(ct);
+        var site = await uow.SiteProfiles.AsNoTracking().Select(x => new { x.WebsiteBookingMethodId, x.HoldMinutes }).FirstAsync(ct);
+        var websiteMethodId = site.WebsiteBookingMethodId;
         SiteSubmitResultDto outcome = null;
         Result refusal = null;
 
@@ -216,7 +223,34 @@ public class SubmitSiteRequestCommandHandler(
             if (!first.Success)
                 return first;
 
-            request.Status = method == BookingPaymentMethod.None ? BookingRequestStatus.Confirmed : BookingRequestStatus.PendingReview;
+            request.Status = method switch
+            {
+                BookingPaymentMethod.None => BookingRequestStatus.Confirmed,
+                BookingPaymentMethod.Receipt => BookingRequestStatus.PendingReview,
+                _ => BookingRequestStatus.AwaitingPayment
+            };
+            request.FamilyCreated = newFamily is not null;
+            if (method == BookingPaymentMethod.Gateway)
+            {
+                // The deadline is now the payment deadline; starting a payment extends it. The link carries the studio's website
+                // origin, so the gateway returns the customer to the website and not to the panel.
+                request.ExpiresUtc = utcNow.AddMinutes(site.HoldMinutes);
+                var personId = newFamily is not null ? (newFamily.FatherId ?? newFamily.MotherId) : await FindPersonAsync(mobile, tct);
+                var info = new Dtos.ShortUrl.ShortUrlPaymentInfo
+                {
+                    ScheduleId = schedule.Id,
+                    FamilyId = schedule.FamilyId,
+                    PersonId = personId ?? 0,
+                    Price = payment.DepositAmount,
+                    IsToman = await Features.CustomerBalances.CustomerBalanceReader.IsTomanAsync(uow, tenantId, tct),
+                    ShortUrlPaymentType = ShortUrlPaymentTypes.ScheduleDeposit
+                };
+                var origin = Shared.Tenancy.TenantOrigin.Normalize(
+                    await uow.Tenants.AsNoTracking().Where(x => x.Id == tenantId).Select(x => x.WebsiteUrl).FirstAsync(tct), "https");
+                var token = Guid.NewGuid().ToString();
+                uow.ShortUrls.Add(new Domain.Entities.ShortUrl(token, $"{origin}/pay/{token}", JsonSerializer.Serialize(info),
+                    DateTime.Now.AddDays(1), tenantId, ShortUrlTypes.ScheduleDeposit, schedule.Id));
+            }
             request.ClientRequestId = data.ClientRequestId;
             request.PaymentMethod = method;
             request.SubmittedUtc = utcNow;
@@ -251,7 +285,13 @@ public class SubmitSiteRequestCommandHandler(
 
     private static SiteSubmitResultDto Describe(BookingRequest r) => new(
         r.PublicCode,
-        r.Status == BookingRequestStatus.Confirmed ? SiteRequestStates.Confirmed : SiteRequestStates.Pending,
+        r.Status switch
+        {
+            BookingRequestStatus.Confirmed => SiteRequestStates.Confirmed,
+            BookingRequestStatus.AwaitingPayment => SiteRequestStates.Payment,
+            BookingRequestStatus.NeedsReschedule => SiteRequestStates.Reschedule,
+            _ => SiteRequestStates.Pending
+        },
         r.Date, r.Time.ToString(@"hh\:mm"), r.EndTime.ToString(@"hh\:mm"));
 
     /// <summary>The same resolution as customer login (father of the oldest family first, then mother), so one mobile is one customer.</summary>
@@ -260,6 +300,13 @@ public class SubmitSiteRequestCommandHandler(
                .Select(x => (long?)x.Id).FirstOrDefaultAsync(ct)
            ?? await uow.Families.Where(x => x.MotherId != null && x.Mother.Mobile == mobile).OrderBy(x => x.Id)
                .Select(x => (long?)x.Id).FirstOrDefaultAsync(ct);
+
+    /// <summary>The person of the existing family that owns the mobile (the payer of the deposit link).</summary>
+    private async Task<long?> FindPersonAsync(string mobile, CancellationToken ct)
+        => await uow.Families.Where(x => x.FatherId != null && x.Father.Mobile == mobile).OrderBy(x => x.Id)
+               .Select(x => x.FatherId).FirstOrDefaultAsync(ct)
+           ?? await uow.Families.Where(x => x.MotherId != null && x.Mother.Mobile == mobile).OrderBy(x => x.Id)
+               .Select(x => x.MotherId).FirstOrDefaultAsync(ct);
 
     private static Family NewFamily(CleanPeople p, long? discoveryMethodId)
     {
@@ -342,7 +389,9 @@ public class GetSiteRequestStatusQueryHandler(IStudioUnitOfWork uow, TimeProvide
         {
             BookingRequestStatus.Held when row.ExpiresUtc > now => SiteRequestStates.Held,
             BookingRequestStatus.Held or BookingRequestStatus.Released or BookingRequestStatus.Expired => SiteRequestStates.Expired,
+            BookingRequestStatus.NeedsReschedule => SiteRequestStates.Reschedule,
             _ when row.Cancelled => SiteRequestStates.Cancelled,
+            BookingRequestStatus.AwaitingPayment => SiteRequestStates.Payment,
             BookingRequestStatus.Confirmed => SiteRequestStates.Confirmed,
             _ => SiteRequestStates.Pending
         };

@@ -22,7 +22,7 @@ public class SiteProfile : ITenantOwned
     public Item WebsiteBookingMethod { get; set; }
     /// <summary>What a customer does at the payment step. Anything but <see cref="SitePaymentMode.NoPayment"/> needs the matching setup (checked on save).</summary>
     public SitePaymentMode PaymentMode { get; set; }
-    /// <summary>The deposit a customer pays for a booking, in rials, the same for every project type. Only read when <see cref="PaymentMode"/> asks for a payment.</summary>
+    /// <summary>The deposit a customer pays for a booking, in the studio's own currency unit (rial or toman, as its settings say), the same for every project type. Only read when <see cref="PaymentMode"/> asks for a payment.</summary>
     public decimal DepositAmount { get; set; }
     /// <summary>How long a chosen time is kept for the customer while they enter details and pay.</summary>
     public int HoldMinutes { get; set; } = DefaultHoldMinutes;

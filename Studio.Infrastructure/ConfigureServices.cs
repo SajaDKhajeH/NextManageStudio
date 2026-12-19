@@ -95,6 +95,7 @@ public static class ConfigureServices
             .BindConfiguration(Studio.Application.Features.Authentication.AuthCleanupOptions.SectionName)
             .ValidateDataAnnotations().ValidateOnStart();
         services.AddHostedService<Studio.Infrastructure.BackgroundServices.AuthCleanupWorker>();
+        services.AddHostedService<Studio.Infrastructure.BackgroundServices.SiteUnpaidBookingWorker>();
         services.AddHostedService<BirthdaySmsSenderWorker>();
         services.AddHostedService<MinutelySmsSenderWorker>();
 

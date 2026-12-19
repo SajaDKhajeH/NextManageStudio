@@ -157,7 +157,7 @@ public static class ImpersonationAccess
     Help.AdminList Help.Editor Help.Export Help.Import Help.Publish Help.Reorder Help.Restore Help.SaveDraft Help.UploadImage
     ReleaseNote.Create ReleaseNote.Export ReleaseNote.Item ReleaseNote.Manage ReleaseNote.SetStatus
     ReleaseNote.Sync
-    SiteBooking.Hold SiteBooking.ReleaseHold SiteBooking.Submit SiteOtp.Captcha SiteOtp.Send SiteOtp.Verify
+    SiteBooking.Hold SiteBooking.ReleaseHold SiteBooking.Submit SitePayment.PaymentResult SitePayment.Start SiteOtp.Captcha SiteOtp.Send SiteOtp.Verify
     SiteAdmin.BankAccount SiteAdmin.BankAccountChanges SiteAdmin.BankAccounts SiteAdmin.PaymentSettings SiteAdmin.SaveBankAccount
     SiteAdmin.SavePaymentMode
     Role.Assign

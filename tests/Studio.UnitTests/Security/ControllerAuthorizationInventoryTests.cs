@@ -43,6 +43,8 @@ public class ControllerAuthorizationInventoryTests
         "SiteBooking.Hold",
         "SiteBooking.ReleaseHold",
         "SiteBooking.Submit",
+        "SitePayment.PaymentResult",
+        "SitePayment.Start",
         "SiteStatus.Get",
         "SiteCatalog.Bootstrap",
         "SiteCatalog.Calendar",
