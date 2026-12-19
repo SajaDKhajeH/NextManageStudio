@@ -158,6 +158,8 @@ public static class ConfigureServices
         services.AddAuthorization(StudioPolicies.Configure);
 
         services.AddSingleton<JwtTokenHelper>();
+        services.AddScoped<Studio.Application.Common.Interfaces.ISiteSessionContext, Studio.Api.Filter.SiteSessionContext>();
+        services.AddSingleton<Studio.Application.Common.Interfaces.ISiteSessionTokens, Studio.Api.Helpers.SiteSessionTokens>();
         services.AddSingleton<Studio.Application.Common.Interfaces.ITokenIssuer>(sp => sp.GetRequiredService<JwtTokenHelper>()); // API-01
     }
 }

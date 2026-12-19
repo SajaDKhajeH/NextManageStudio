@@ -45,6 +45,9 @@ public class ControllerAuthorizationInventoryTests
         "SiteCatalog.Halls",
         "SiteCatalog.Media",
         "SiteCatalog.Slots",
+        "SiteOtp.Captcha",
+        "SiteOtp.Send",
+        "SiteOtp.Verify",
         "Tenant.GetTenantInfoForReport",
     ];
 

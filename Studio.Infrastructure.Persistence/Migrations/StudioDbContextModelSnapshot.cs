@@ -696,6 +696,51 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("BankAccountProfile", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.BookingOtp", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varbinary(32)");
+
+                    b.Property<DateTime?>("ConsumedUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime>("ExpiresUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("Mobile")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "CreatedUtc")
+                        .HasDatabaseName("IX_BookingOtp_Tenant_Created");
+
+                    b.HasIndex("TenantId", "Mobile", "Id")
+                        .HasDatabaseName("IX_BookingOtp_Tenant_Mobile");
+
+                    b.ToTable("BookingOtp", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.BookingPattern", b =>
                 {
                     b.Property<long>("Id")
@@ -8260,6 +8305,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
+                    b.HasOne("Studio.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.BookingOtp", b =>
+                {
                     b.HasOne("Studio.Domain.Entities.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")

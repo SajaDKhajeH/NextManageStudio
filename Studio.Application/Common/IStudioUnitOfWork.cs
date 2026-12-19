@@ -38,6 +38,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Tenant> Tenants { get; }
     public DbSet<TenantFeature> TenantFeatures { get; }
     public DbSet<SiteProfile> SiteProfiles { get; }
+    public DbSet<BookingOtp> BookingOtps { get; }
     public DbSet<BookingPattern> BookingPatterns { get; }
     public DbSet<SiteTopic> SiteTopics { get; }
     public DbSet<BankAccountProfile> BankAccountProfiles { get; }
