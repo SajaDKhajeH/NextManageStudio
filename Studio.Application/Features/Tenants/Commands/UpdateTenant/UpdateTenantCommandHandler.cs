@@ -39,7 +39,7 @@ public class UpdateTenantCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSer
             var newWebsite = request.WebsiteUrl?.Trim() ?? "";
             if (newWebsite != (tenant.WebsiteUrl?.Trim() ?? ""))
             {
-                var refused = TenantAddressRules.CheckWebsite(newWebsite, tenant.Id, all);
+                var refused = TenantAddressRules.CheckWebsite(newWebsite, tenant.Id, all, request.DomainName);
                 if (refused is not null)
                     return refused.Failed<int>();
             }

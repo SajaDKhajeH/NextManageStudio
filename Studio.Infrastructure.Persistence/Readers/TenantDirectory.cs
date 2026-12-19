@@ -3,6 +3,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Tenants;
 using Studio.Infrastructure.Persistence.Options;
 using Studio.Shared.Tenancy;
 using System.Data.Common;
@@ -71,22 +72,36 @@ internal sealed class TenantDirectory(
         await using var connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
         var rows = (await connection.QueryAsync<SiteRow>(new CommandDefinition(WebsitesSql, cancellationToken: cancellationToken))).ToList();
 
+        var owners = TenantAddressRules.WebsiteOwners(rows.Select(r => new TenantAddressRules.Row(r.TenantId, r.Domain ?? string.Empty, r.WebsiteUrl ?? string.Empty)));
+        foreach (var (host, owner) in owners.Where(o => o.Value is null))
+            logger.LogWarning("Website address {Host} is shared by several active tenants; the booking site is unavailable for it", host);
+
+        // One query for the two settings of every owning studio (not two per studio).
+        var ownerIds = owners.Values.OfType<int>().ToList();
+        var settings = ownerIds.Count == 0
+            ? []
+            : (await connection.QueryAsync<(int TenantId, string Key, string Value)>(new CommandDefinition(
+                "SELECT [TenantId], [key] AS [Key], [Value] FROM base.setting WHERE [TenantId] IN @Ids AND [key] IN ('EnamadId', 'EnamadCode')",
+                new { Ids = ownerIds }, cancellationToken: cancellationToken))).ToList();
+
         var map = new Dictionary<string, TenantContext?>(StringComparer.OrdinalIgnoreCase);
-        foreach (var group in rows.Select(r => (Host: WebsiteHost.Normalize(r.WebsiteUrl), Row: r)).Where(x => x.Host is not null).GroupBy(x => x.Host!))
+        foreach (var (host, owner) in owners)
         {
-            var members = group.ToList();
-            if (members.Count > 1)
+            if (owner is not { } id)
             {
-                logger.LogWarning("Website address {Host} is shared by {Count} active tenants; the booking site is unavailable for it", group.Key, members.Count);
-                map[group.Key] = null;
+                map[host] = null;
                 continue;
             }
 
-            var tenant = new TenantContext { TenantId = members[0].Row.TenantId, TenantName = members[0].Row.TenantName ?? string.Empty };
-            tenant.EnamadId = await GetSettingAsync(connection, tenant.TenantId, "EnamadId", cancellationToken);
-            tenant.EnamadCode = await GetSettingAsync(connection, tenant.TenantId, "EnamadCode", cancellationToken);
-            tenant.Domain = TenantOrigin.Normalize(members[0].Row.Domain, urlOptions.Value.DefaultScheme) ?? string.Empty;
-            map[group.Key] = tenant;
+            var row = rows.First(r => r.TenantId == id);
+            map[host] = new TenantContext
+            {
+                TenantId = id,
+                TenantName = row.TenantName ?? string.Empty,
+                EnamadId = settings.FirstOrDefault(s => s.TenantId == id && s.Key == "EnamadId").Value,
+                EnamadCode = settings.FirstOrDefault(s => s.TenantId == id && s.Key == "EnamadCode").Value,
+                Domain = TenantOrigin.Normalize(row.Domain, urlOptions.Value.DefaultScheme) ?? string.Empty
+            };
         }
 
         cache.Set(SiteMapCacheKey, (IReadOnlyDictionary<string, TenantContext?>)map, cacheOptions.Value.Duration);

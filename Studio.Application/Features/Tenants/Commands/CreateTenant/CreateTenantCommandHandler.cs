@@ -33,11 +33,9 @@ public class CreateTenantCommandHandler(IStudioUnitOfWork uow, IPasswordHasher p
                 .Select(x => new TenantAddressRules.Row(x.Id, x.DomainName, x.WebsiteUrl)).ToList();
             if (all.Any(r => OriginHost.Normalize(r.DomainName) == host))
                 return Result<CreateTenantResultDto>.Conflict("این دامنه قبلاً برای مستأجر دیگری ثبت شده است");
-            var refused = TenantAddressRules.CheckDomain(request.DomainName, all) ?? TenantAddressRules.CheckWebsite(request.WebsiteUrl, 0, all);
+            var refused = TenantAddressRules.CheckDomain(request.DomainName, all) ?? TenantAddressRules.CheckWebsite(request.WebsiteUrl, 0, all, request.DomainName);
             if (refused is not null)
                 return refused.Failed<CreateTenantResultDto>();
-            if (!WebsiteHost.IsNone(request.WebsiteUrl) && WebsiteHost.Normalize(request.WebsiteUrl) == host)
-                return Result<CreateTenantResultDto>.Conflict(TenantAddressRules.WebsiteInUse);
 
             tenant = new Tenant
             {

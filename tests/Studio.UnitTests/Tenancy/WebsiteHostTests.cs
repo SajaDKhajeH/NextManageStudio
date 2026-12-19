@@ -53,3 +53,25 @@ public class WebsiteHostTests
     public void Domain_rules(string domain, ErrorType? expected)
         => Assert.Equal(expected, TenantAddressRules.CheckDomain(domain, Studios)?.ErrorType);
 }
+
+public class WebsiteOwnersTests
+{
+    [Fact]
+    public void A_shared_address_serves_nobody_and_missing_websites_are_not_listed()
+    {
+        var owners = TenantAddressRules.WebsiteOwners(
+        [
+            new(1, "p1.ir", "dup.ir"),
+            new(2, "p2.ir", "https://www.DUP.ir/"),      // same address, written differently
+            new(3, "p3.ir", "own.ir"),
+            new(4, "p4.ir", "-"),
+            new(5, "p5.ir", ""),
+            new(6, "p6.ir", "http://"),                  // unusable
+        ]);
+
+        Assert.Equal(2, owners.Count);
+        Assert.Null(owners["dup.ir"]);
+        Assert.Equal(3, owners["own.ir"]);
+        Assert.Equal(3, owners["OWN.ir"]);
+    }
+}

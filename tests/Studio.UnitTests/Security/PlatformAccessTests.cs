@@ -213,4 +213,14 @@ public class PlatformAccessTests
 
         Assert.Equal(ErrorType.Conflict, result.ErrorType);
     }
+
+    [Fact]
+    public async Task One_request_cannot_set_the_website_and_the_new_panel_domain_to_the_same_address()
+    {
+        // Studio 2 (not the one we came through) changes both fields at once; neither exists in the database yet.
+        var (result, tenant, _) = await UpdateWebsite("-", "-", 2, "new.test", "https://www.New.test/");
+
+        Assert.Equal(ErrorType.Conflict, result.ErrorType);
+        Assert.Equal("two.test", tenant.DomainName);
+    }
 }
