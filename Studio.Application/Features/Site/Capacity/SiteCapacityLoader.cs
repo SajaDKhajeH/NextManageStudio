@@ -1,0 +1,53 @@
+using Studio.Shared.Extentions;
+
+namespace Studio.Application.Features.Site.Capacity;
+
+/// <summary>
+/// Loads what <see cref="SiteCapacity"/> needs for a date range in a fixed number of queries (work days with shifts,
+/// holidays, bookings, and holds are added by the caller), whatever the number of days or halls.
+/// </summary>
+internal static class SiteCapacityLoader
+{
+    public static async Task<(List<CapacityWorkDay> WorkDays, List<DateOnly> Holidays, List<CapacityBusy> Busy)> LoadAsync(
+        IStudioUnitOfWork uow, IReadOnlyCollection<long> hallIds, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var fromTime = from.ToDateTime(TimeOnly.MinValue);
+        var toTime = to.ToDateTime(TimeOnly.MinValue);
+
+        var workDayRows = await uow.StudioWorkDays.AsNoTracking()
+            .Where(x => hallIds.Contains(x.HallId) && x.MiladiDate >= from && x.MiladiDate <= to)
+            .Select(x => new
+            {
+                x.HallId, x.MiladiDate, x.IsOff,
+                Shifts = x.Shifts.Select(s => new { s.StartTime, s.EndTime, s.SlotDuration }).ToList()
+            })
+            .ToListAsync(ct);
+
+        // Holiday.Date is a zero-padded Persian date, so a text range is a date range.
+        var fromText = fromTime.ToShamsi();
+        var toText = toTime.ToShamsi();
+        var holidayTexts = await uow.Holidays.AsNoTracking()
+            .Where(x => string.Compare(x.Date, fromText) >= 0 && string.Compare(x.Date, toText) <= 0)
+            .Select(x => x.Date)
+            .ToListAsync(ct);
+
+        // A booking without a time takes none; a booking without a hall takes the time in every hall.
+        var busyRows = await uow.Schedules.AsNoTracking()
+            .Where(x => !x.IsCanceled && x.Time != null && x.MiladiDate >= fromTime && x.MiladiDate <= toTime)
+            .Select(x => new { x.MiladiDate, x.HallId, Start = x.Time.Value, x.Duration })
+            .ToListAsync(ct);
+
+        return (
+            workDayRows.Select(r => new CapacityWorkDay(r.HallId, r.MiladiDate, r.IsOff,
+                r.Shifts.Select(s => new CapacityShift(s.StartTime, s.EndTime, s.SlotDuration)).ToList())).ToList(),
+            holidayTexts.Select(ParseHoliday).Where(d => d.HasValue).Select(d => d.Value).ToList(),
+            busyRows.Select(r => new CapacityBusy(DateOnly.FromDateTime(r.MiladiDate), r.HallId, r.Start,
+                r.Start + TimeSpan.FromMinutes(r.Duration))).ToList());
+    }
+
+    private static DateOnly? ParseHoliday(string persian)
+    {
+        try { return DateOnly.FromDateTime(persian.ToEnglishNumber().ToMiladi()); }
+        catch { return null; } // a malformed old row must not close or break the site
+    }
+}
