@@ -1,5 +1,6 @@
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Tenants.SeedData;
+using Studio.Application.Features.Tenants;
 using Studio.Domain.Entities;
 using Studio.Shared.Tenancy;
 
@@ -11,7 +12,7 @@ namespace Studio.Application.Features.Tenants.Commands.CreateTenant;
 /// cannot be reused. Creation is serialized with an application lock, and domains are compared in canonical host form
 /// (case, scheme, <c>www.</c>, path ignored), backed by a unique index on <c>DomainName</c>.
 /// </summary>
-public class CreateTenantCommandHandler(IStudioUnitOfWork uow, IPasswordHasher passwordHasher)
+public class CreateTenantCommandHandler(IStudioUnitOfWork uow, IPasswordHasher passwordHasher, ITenantDirectory directory = null)
     : IRequestHandler<CreateTenantCommand, Result<CreateTenantResultDto>>
 {
     public async Task<Result<CreateTenantResultDto>> Handle(CreateTenantCommand request, CancellationToken cancellationToken)
@@ -28,9 +29,15 @@ public class CreateTenantCommandHandler(IStudioUnitOfWork uow, IPasswordHasher p
             // One tenant creation at a time: the duplicate check below is then race-free.
             await uow.AcquireExclusiveLockAsync("tenant-create", ct);
 
-            var existingDomains = await uow.Tenants.Select(x => x.DomainName).ToListAsync(ct);
-            if (existingDomains.Any(d => OriginHost.Normalize(d) == host))
+            var all = (await uow.Tenants.Select(x => new { x.Id, x.DomainName, x.WebsiteUrl }).ToListAsync(ct))
+                .Select(x => new TenantAddressRules.Row(x.Id, x.DomainName, x.WebsiteUrl)).ToList();
+            if (all.Any(r => OriginHost.Normalize(r.DomainName) == host))
                 return Result<CreateTenantResultDto>.Conflict("این دامنه قبلاً برای مستأجر دیگری ثبت شده است");
+            var refused = TenantAddressRules.CheckDomain(request.DomainName, all) ?? TenantAddressRules.CheckWebsite(request.WebsiteUrl, 0, all);
+            if (refused is not null)
+                return refused.Failed<CreateTenantResultDto>();
+            if (!WebsiteHost.IsNone(request.WebsiteUrl) && WebsiteHost.Normalize(request.WebsiteUrl) == host)
+                return Result<CreateTenantResultDto>.Conflict(TenantAddressRules.WebsiteInUse);
 
             tenant = new Tenant
             {
@@ -63,6 +70,10 @@ public class CreateTenantCommandHandler(IStudioUnitOfWork uow, IPasswordHasher p
                 ? Result<CreateTenantResultDto>.Ok(new CreateTenantResultDto(tenant.Id, TenantCreatedSeedData.AdminUserName, seed.AdminPassword))
                 : seeded.Failed<CreateTenantResultDto>();
         }, cancellationToken);
+
+        // The website lookup is cached whole: a new studio's website must be found at once.
+        if (result.Success)
+            directory?.Evict(tenant.ApiKey, new[] { request.DomainName, request.WebsiteUrl }.Where(x => !WebsiteHost.IsNone(x)).ToArray());
 
         // The first Admin's one-time password is shown once to the SystemAdmin who created the tenant; never stored in clear.
         return result;

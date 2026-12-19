@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Permissions;
@@ -73,6 +73,7 @@ public partial class StudioUnitOfWork
     public DbSet<SurveyAnswer> SurveyAnswers => _context.Set<SurveyAnswer>();
     public DbSet<SurveyFollowup> SurveyFollowups => _context.Set<SurveyFollowup>();
     public DbSet<SurveySetting> SurveySettings => _context.Set<SurveySetting>();
+    public DbSet<Studio.Domain.Entities.SiteProfile> SiteProfiles => _context.Set<Studio.Domain.Entities.SiteProfile>();
     public DbSet<Studio.Domain.Entities.TenantFeature> TenantFeatures => _context.Set<Studio.Domain.Entities.TenantFeature>();
     public DbSet<Tag> Tags => _context.Set<Tag>();
     public DbSet<FamilyTag> FamilyTags => _context.Set<FamilyTag>();

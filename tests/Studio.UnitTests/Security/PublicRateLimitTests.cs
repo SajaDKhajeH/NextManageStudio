@@ -91,7 +91,7 @@ public class PublicRateLimitTests
             ["RateLimiting:Site:OtpPermitLimit"] = "2",
             ["RateLimiting:Site:SubmitPermitLimit"] = "1"
         }, website: true);
-        const string origin = "https://one.ir";
+        const string origin = "https://site.one.ir";
 
         Assert.Equal(HttpStatusCode.OK, await host.Status(Site + "/otp", "1.1.1.1", origin: origin));
         Assert.Equal(HttpStatusCode.OK, await host.Status(Site + "/otp", "1.1.1.1", origin: origin));
@@ -113,22 +113,39 @@ public class PublicRateLimitTests
         for (var customer = 0; customer < 10; customer++)
         {
             for (var i = 0; i < 30; i++)
-                Assert.Equal(HttpStatusCode.OK, await host.Status(Site, "5.5.5.5", origin: "https://one.ir"));
+                Assert.Equal(HttpStatusCode.OK, await host.Status(Site, "5.5.5.5", origin: "https://site.one.ir"));
             for (var i = 0; i < 5; i++)
-                Assert.Equal(HttpStatusCode.OK, await host.Status(Site + "/otp", "5.5.5.5", origin: "https://one.ir"));
+                Assert.Equal(HttpStatusCode.OK, await host.Status(Site + "/otp", "5.5.5.5", origin: "https://site.one.ir"));
             for (var i = 0; i < 2; i++)
-                Assert.Equal(HttpStatusCode.OK, await host.Status(Site + "/submit", "5.5.5.5", origin: "https://one.ir"));
+                Assert.Equal(HttpStatusCode.OK, await host.Status(Site + "/submit", "5.5.5.5", origin: "https://site.one.ir"));
         }
+    }
+
+    [Fact]
+    public async Task The_website_is_found_by_its_address_only_and_the_address_opens_nothing_else()
+    {
+        await using var host = await Host.StartAsync(new(), website: true);
+
+        Assert.Equal(HttpStatusCode.OK, await host.Status(Site, "1.1.1.1", origin: "https://www.Site.one.ir"));
+        // The panel domain is not a website, the API key is ignored there, and no origin means no studio.
+        Assert.Equal(HttpStatusCode.Forbidden, await host.Status(Site, "1.1.1.1", origin: "https://one.ir"));
+        Assert.Equal(HttpStatusCode.Forbidden, await host.Status(Site, "1.1.1.1", apiKey: "key-1"));
+        Assert.Equal(HttpStatusCode.Forbidden, await host.Status(Site, "1.1.1.1", apiKey: "key-1", origin: "https://one.ir"));
+        Assert.Equal(HttpStatusCode.OK, await host.Status(Site, "1.1.1.1", apiKey: "key-2", origin: "https://site.one.ir"));
+        // The website address reaches no other endpoint; the panel domain and the key still do.
+        Assert.Equal(HttpStatusCode.Forbidden, await host.Status(Read, "1.1.1.1", origin: "https://site.one.ir"));
+        Assert.Equal(HttpStatusCode.OK, await host.Status(Read, "1.1.1.1", origin: "https://one.ir"));
+        Assert.Equal(HttpStatusCode.OK, await host.Status(Read, "1.1.1.1", apiKey: "key-1"));
     }
 
     [Fact]
     public async Task The_website_api_is_closed_until_the_platform_gives_it_to_the_studio()
     {
         await using var without = await Host.StartAsync(new());
-        Assert.Equal(HttpStatusCode.Forbidden, await without.Status(Site, "1.1.1.1", origin: "https://one.ir"));
+        Assert.Equal(HttpStatusCode.Forbidden, await without.Status(Site, "1.1.1.1", origin: "https://site.one.ir"));
 
         await using var with = await Host.StartAsync(new(), website: true);
-        Assert.Equal(HttpStatusCode.OK, await with.Status(Site, "1.1.1.1", origin: "https://one.ir"));
+        Assert.Equal(HttpStatusCode.OK, await with.Status(Site, "1.1.1.1", origin: "https://site.one.ir"));
     }
 
     [Fact]
@@ -193,6 +210,7 @@ public class PublicRateLimitTests
         public Task<TenantContext?> FindActiveByApiKeyAsync(string apiKey, CancellationToken ct) => Find(apiKey switch { "key-1" => 1, "key-2" => 2, _ => 0 });
         public Task<TenantContext?> FindActiveByDomainAsync(string domain, CancellationToken ct) => Find(domain == "one.ir" ? 1 : 0);
         public Task<IReadOnlySet<string>> GetActiveOriginHostsAsync(CancellationToken ct) => throw new NotSupportedException();
+        public Task<TenantContext?> FindActiveByWebsiteAsync(string host, CancellationToken ct) => Find(host == "site.one.ir" ? 1 : 0);
         public void Evict(string apiKey, params string[] domainNames) { }
     }
 

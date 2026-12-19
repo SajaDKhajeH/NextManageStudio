@@ -5977,6 +5977,35 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("ShortUrl", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.SiteProfile", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SiteProfile_TenantId");
+
+                    b.ToTable("SiteProfile", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Support.SupportNotificationSetting", b =>
                 {
                     b.Property<int>("Id")
@@ -9445,6 +9474,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.SiteProfile", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Support.SupportTicket", b =>

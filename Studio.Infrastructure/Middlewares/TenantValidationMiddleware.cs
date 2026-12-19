@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Studio.Application.Common.Interfaces;
@@ -23,6 +23,12 @@ public sealed class TenantValidationMiddleware(RequestDelegate next, ILogger<Ten
             return;
         }
 
+        if (context.GetEndpoint()?.Metadata.GetMetadata<SiteTenantResolutionAttribute>() is not null)
+        {
+            await ResolveSiteTenantAsync(context, tenantDirectory, problemDetailsService);
+            return;
+        }
+
         var resolved = TenantResolver.ResolveTenant(context, logger);
         if (resolved is null || string.IsNullOrWhiteSpace(resolved.Value))
         {
@@ -44,6 +50,26 @@ public sealed class TenantValidationMiddleware(RequestDelegate next, ILogger<Ten
                 resolved.Type,
                 resolved.Type == TenantResolveType.ApiKey ? "<redacted>" : resolved.Value,
                 context.Request.Path, context.Connection.RemoteIpAddress);
+            await WriteForbiddenAsync(context, problemDetailsService);
+            return;
+        }
+
+        context.Items[TenantContextItemKey] = tenant;
+        await next(context);
+    }
+
+    /// <summary>
+    /// Booking website: the studio is the one whose <c>WebsiteUrl</c> is the request's <c>Origin</c>. The API key is not
+    /// consulted, and a panel domain is not a website, so neither opens these endpoints.
+    /// </summary>
+    private async Task ResolveSiteTenantAsync(HttpContext context, ITenantDirectory tenantDirectory, IProblemDetailsService problemDetailsService)
+    {
+        var host = TenantResolver.ResolveSiteHost(context);
+        var tenant = host is null ? null : await tenantDirectory.FindActiveByWebsiteAsync(host, context.RequestAborted);
+        if (tenant is null)
+        {
+            logger.LogWarning("Site tenant not found for origin {Origin} on {Path} from {RemoteIp}",
+                host ?? "<none>", context.Request.Path, context.Connection.RemoteIpAddress);
             await WriteForbiddenAsync(context, problemDetailsService);
             return;
         }

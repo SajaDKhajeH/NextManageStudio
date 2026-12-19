@@ -1,4 +1,4 @@
-﻿using Studio.Domain.Entities;
+using Studio.Domain.Entities;
 using Studio.Domain.Entities.Execution;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.NotifyHelper;
@@ -36,6 +36,12 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
         #region Settings
 
         _uow.Settings.AddRange(GetSettings());
+
+        #endregion
+
+        #region SiteProfile
+
+        _uow.SiteProfiles.Add(new SiteProfile { TenantId = tenantId, Enabled = false, CreatedAtUtc = DateTime.UtcNow, UpdatedAtUtc = DateTime.UtcNow });
 
         #endregion
 

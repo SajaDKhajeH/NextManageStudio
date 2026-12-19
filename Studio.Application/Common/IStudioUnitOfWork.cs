@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.EntityFrameworkCore.Storage;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Permissions;
@@ -37,6 +37,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public void DiscardPendingChanges();
     public DbSet<Tenant> Tenants { get; }
     public DbSet<TenantFeature> TenantFeatures { get; }
+    public DbSet<SiteProfile> SiteProfiles { get; }
     public DbSet<User> Users { get; }
     public DbSet<Item> Items { get; }
     public DbSet<Category> Categories { get; }

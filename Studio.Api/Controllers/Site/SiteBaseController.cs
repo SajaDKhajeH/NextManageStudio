@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Studio.Api.Extensions;
 using Studio.Api.Filter;
+using Studio.Shared.Attributes;
 using Studio.Shared.Constants;
 
 namespace Studio.Api.Controllers.Site;
@@ -13,6 +14,7 @@ namespace Studio.Api.Controllers.Site;
 /// <see cref="RateLimitPolicies.SiteOtp"/> and one that books or pays <see cref="RateLimitPolicies.SiteSubmit"/>.
 /// </summary>
 [AllowAnonymous]
+[SiteTenantResolution]
 [Route("api/site"), ApiController]
 [EnableRateLimiting(RateLimitPolicies.SiteRead)]
 [RequireTenantFeature(TenantFeatureKeys.BookingWebsite)]
