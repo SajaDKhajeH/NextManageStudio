@@ -1,4 +1,4 @@
-using Studio.Api.Constants.Authentication;
+﻿using Studio.Api.Constants.Authentication;
 using Studio.Shared.Constants;
 using System.Security.Claims;
 
@@ -26,6 +26,9 @@ public static class StudioPolicies
     /// <summary>Staff or customer — for read-only lookups the customer panel shares with staff pages.</summary>
     public const string StaffOrCustomer = "StaffOrCustomer";
 
+    /// <summary>Anyone who reads tutorials: staff, customer or platform admin. What each may read is decided by the tutorial's audience.</summary>
+    public const string HelpReader = "HelpReader";
+
     /// <summary>Tenant administrator.</summary>
     public const string Admin = "Admin";
 
@@ -52,6 +55,9 @@ public static class StudioPolicies
         options.AddPolicy(StaffOrCustomer, policy => policy
             .RequireAuthenticatedUser()
             .RequireAssertion(ctx => IsStaff(ctx.User) || IsCustomer(ctx.User)));
+        options.AddPolicy(HelpReader, policy => policy
+            .RequireAuthenticatedUser()
+            .RequireAssertion(ctx => IsStaff(ctx.User) || IsCustomer(ctx.User) || ctx.User.IsInRole(AuthRolesConstants.SystemAdmin)));
         options.AddPolicy(Admin, policy => policy
             .RequireAuthenticatedUser()
             .RequireRole(AuthRolesConstants.Admin));
@@ -59,6 +65,12 @@ public static class StudioPolicies
             .RequireAuthenticatedUser()
             .RequireRole(AuthRolesConstants.SystemAdmin));
     }
+
+    /// <summary>Which tutorials this caller may read.</summary>
+    public static Studio.Domain.Entities.Help.HelpAudience HelpAudienceOf(ClaimsPrincipal user)
+        => user.IsInRole(AuthRolesConstants.SystemAdmin) ? Studio.Domain.Entities.Help.HelpAudience.Platform
+         : IsCustomer(user) ? Studio.Domain.Entities.Help.HelpAudience.Customer
+         : Studio.Domain.Entities.Help.HelpAudience.Staff;
 
     private static bool IsCustomer(ClaimsPrincipal user)
         => user.IsInRole(AuthRolesConstants.Customer)

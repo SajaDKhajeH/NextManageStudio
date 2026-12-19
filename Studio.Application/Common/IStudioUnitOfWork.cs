@@ -125,6 +125,9 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Domain.Entities.Loyalty.LoyaltySettings> LoyaltySettings { get; }
     public DbSet<Domain.Entities.ReleaseNotes.ReleaseNote> ReleaseNotes { get; }
     public DbSet<Domain.Entities.ReleaseNotes.ReleaseNoteItem> ReleaseNoteItems { get; }
+    public DbSet<Domain.Entities.Help.HelpPage> HelpPages { get; }
+    public DbSet<Domain.Entities.Help.HelpPageVersion> HelpPageVersions { get; }
+    public DbSet<Domain.Entities.Help.HelpImage> HelpImages { get; }
 
 
 

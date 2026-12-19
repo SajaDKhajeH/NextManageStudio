@@ -98,4 +98,7 @@ public partial class StudioUnitOfWork
     public DbSet<Domain.Entities.Loyalty.LoyaltySettings> LoyaltySettings => _context.Set<Domain.Entities.Loyalty.LoyaltySettings>();
     public DbSet<Domain.Entities.ReleaseNotes.ReleaseNote> ReleaseNotes => _context.Set<Domain.Entities.ReleaseNotes.ReleaseNote>();
     public DbSet<Domain.Entities.ReleaseNotes.ReleaseNoteItem> ReleaseNoteItems => _context.Set<Domain.Entities.ReleaseNotes.ReleaseNoteItem>();
+    public DbSet<Domain.Entities.Help.HelpPage> HelpPages => _context.Set<Domain.Entities.Help.HelpPage>();
+    public DbSet<Domain.Entities.Help.HelpPageVersion> HelpPageVersions => _context.Set<Domain.Entities.Help.HelpPageVersion>();
+    public DbSet<Domain.Entities.Help.HelpImage> HelpImages => _context.Set<Domain.Entities.Help.HelpImage>();
 }

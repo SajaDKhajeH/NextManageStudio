@@ -58,6 +58,7 @@ public static class ImpersonationAccess
     ProjectWorker.GetAllWorkerDesc ProjectWorker.GetDesignerStepsWithDetail
     ProjectWorker.GetEditorStepsWithDetail
     ReleaseNote.Mode ReleaseNote.Published
+    Help.Image Help.Page Help.Search Help.Toc
     Report.Appointments Report.Cheques Report.Expenses Report.Invoices Report.Lookups Report.Payments
     Report.Production Report.Tracking
     Role.GetAllRoles
@@ -151,6 +152,7 @@ public static class ImpersonationAccess
     DataPermission.AssignProjectStatus DataPermission.AssignProjectTypes
     PaymentGateway.Create PaymentGateway.CreateCustomerPayment PaymentGateway.Result
     Permission.CreatePermission
+    Help.AdminList Help.Editor Help.Export Help.Import Help.Publish Help.Reorder Help.Restore Help.SaveDraft Help.UploadImage
     ReleaseNote.Create ReleaseNote.Export ReleaseNote.Item ReleaseNote.Manage ReleaseNote.SetStatus
     ReleaseNote.Sync
     Role.Assign

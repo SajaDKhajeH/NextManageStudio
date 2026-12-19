@@ -1,4 +1,4 @@
-# TaskList — `Studio.sln` Architectural & Code-Quality Audit
+﻿# TaskList — `Studio.sln` Architectural & Code-Quality Audit
 
 Audit date: 2026-11-11 · Branch `stage` @ `6bb4adf` · Standard: `CLAUDE.md` (architectural constitution) + enterprise .NET 8 / Clean Architecture / DDD practice.
 Prior work: items marked Resolved/Done in `CRITICAL_FIXES_TRACKER.md` were not re-reported unless the code shows a regression; open tracker items (MAJ-01, MAJ-02, MAJ-08, MIN-01/02/08, OPS-NEW-03) are referenced where concrete instances were found.
@@ -2482,3 +2482,17 @@ on, a status that requires confirmation refuses a change without them.
 - [x] «نوع فاکتور» در فهرست فیلدها نیست: موجودیت `Invoice` چنین فیلدی ندارد.
 - تست: `dotnet build` بدون خطا؛ `dotnet test` بدون دیتابیس ۹۲۲ پاس؛ `InvoiceTemplateIntegrationTests` روی LocalDB موقت پاس. با همان دیتابیس خالی ۷ تست Integration دیگر به‌خاطر نبود داده نمونه رد شدند.
 - استقرار: اول بک‌اند، بعد فرانت (بدون API جدید، دکمه چاپ فاکتور خطا نشان می‌دهد).
+
+
+## [FEATURE] In-app help system — tutorial storage and admin API (planned 2026-12-19)
+
+Counterpart of the frontend `[FEATURE] In-app help system` section. Plan and open questions: `../frontend/docs/help/HELP-INVENTORY.md` (sections 4.1 and 7). Nothing below is started.
+
+- [x] **[BE-HELP-01]** Decide editor scope (Q3): platform `SystemAdmin` (platform-wide content, like `ReleaseNote`, no tenant filter) or tenant `Admin` (`Pages` enum value + `PageSeed.cs` row, tenant-owned content). — DECIDED: platform SystemAdmin only, content shared by all studios; audience Staff/Platform/Customer.
+- [x] **[BE-HELP-02]** Additive EF migration (CreateTable only; unique PageKey; no UPDATE/DELETE/DROP/TRUNCATE) for `HelpPage`, `HelpPageVersion` (append-only, Draft/Published), `HelpTourStep`, `HelpImage`; also commit the generated idempotent SQL script. Check the model snapshot diff. — DONE: migrations Help_20261219_Tutorials + Help_20261219_Audience; idempotent script docs/help/Help_20261219_Tutorials.idempotent.sql.
+- [x] **[BE-HELP-03]** Features/Help: read queries (TOC, page by key, search) for staff roles — published only; admin commands (save draft, publish, restore = new version, reorder, upload image JPG/PNG with content sniffing and size cap, export, import with validation). Thin `HelpController`. — DONE: HelpController (readers + PlatformAdmin writes), versioning, restore, import/export.
+- [x] **[BE-HELP-04]** HTML sanitizer allow-list on save (client sanitizes again on render); import rejects scripts/inline handlers/foreign URLs. — DONE: HelpSanitizer allow-list + tests.
+- [x] **[BE-HELP-05]** Seed the initial tutorials from the frontend seed JSON (insert-if-not-exists only). **Done 2026-12-19:** seeding is done by importing `assets/help/_seed-import.json` through HelpAdmin (import, insert-if-not-exists semantics, publish option); no seed migration. `HelpSanitizer` also accepts `Guide/<name>.html` links.
+- [x] **[BE-HELP-06]** Unit tests (sanitizer, versioning/restore, import) and a release-note migration `ReleaseNotes_<date>_Help`. — DONE: tests (988+ pass) and migration ReleaseNotes_20261219_HelpDrawer.
+
+- [ ] **[BE-DEAD-REFUND]** Review/remove legacy `Finance/RefundCredit` (and its command/handler/tests) — owner says unused; do not document in tutorials; delete only after a separate review.
