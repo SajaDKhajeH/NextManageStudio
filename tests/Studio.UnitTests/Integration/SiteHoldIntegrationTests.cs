@@ -17,28 +17,29 @@ namespace Studio.UnitTests.Integration;
 /// W2-05: of many customers choosing the same time at once, exactly one gets it; the others are told it is taken. Opt-in
 /// (<c>STUDIO_INTEGRATION_DB</c>, a throwaway database): it builds its own studio data under the first tenant and removes it.
 /// </summary>
+[Collection("SiteIntegration")]
 public class SiteHoldIntegrationTests
 {
     private static readonly string? ConnectionString = Environment.GetEnvironmentVariable("STUDIO_INTEGRATION_DB");
 
-    private sealed class Tenant(int id) : ICurrentTenantService
+    internal sealed class Tenant(int id) : ICurrentTenantService
     {
         public TenantContext CurrentTenant { get; } = new() { TenantId = id, TenantName = "t" };
     }
 
-    private sealed class Session(string mobile) : ISiteSessionContext
+    internal sealed class Session(string mobile) : ISiteSessionContext
     {
         public string Mobile { get; } = mobile;
     }
 
-    private static StudioUnitOfWork NewUow(Tenant tenant)
+    internal static StudioUnitOfWork NewUow(Tenant tenant)
     {
         var db = new StudioDbContext(new DbContextOptionsBuilder<StudioDbContext>().UseSqlServer(ConnectionString).Options,
             TestStudioDbContext.NoUserService, tenant);
         return new StudioUnitOfWork(db, NullLogger<StudioUnitOfWork>.Instance);
     }
 
-    private static async Task<T?> ScalarAsync<T>(string sql, params (string Name, object Value)[] args)
+    internal static async Task<T?> ScalarAsync<T>(string sql, params (string Name, object Value)[] args)
     {
         await using var connection = new SqlConnection(ConnectionString);
         await connection.OpenAsync();
@@ -95,7 +96,7 @@ public class SiteHoldIntegrationTests
         finally { await CleanupAsync(tenantId, marker, hall, topicItem); }
     }
 
-    private static async Task<(Tenant Tenant, int TenantId, string Marker, long TopicItem, long Hall)> SetupAsync(
+    internal static async Task<(Tenant Tenant, int TenantId, string Marker, long TopicItem, long Hall)> SetupAsync(
         SitePaymentMode mode = SitePaymentMode.NoPayment, BookingPatternKind kind = BookingPatternKind.Portrait)
     {
         var tenantId = await ScalarAsync<int>("SELECT TOP 1 Id FROM base.Tenant ORDER BY Id");
@@ -135,7 +136,7 @@ public class SiteHoldIntegrationTests
         return (tenant, tenantId, marker, topicItem, hall);
     }
 
-    private static Task CleanupAsync(int tenantId, string marker, long hall, long topicItem)
+    internal static Task CleanupAsync(int tenantId, string marker, long hall, long topicItem)
         => ScalarAsync<int>("""
             DELETE FROM base.BookingReceipt WHERE BookingRequestId IN (SELECT Id FROM base.BookingRequest WHERE HallId = @h);
             DELETE FROM base.BookingRequest WHERE HallId = @h;
@@ -154,14 +155,14 @@ public class SiteHoldIntegrationTests
             SELECT 0;
             """, ("@h", hall), ("@t", topicItem), ("@tenant", tenantId), ("@m", marker));
 
-    private static async Task<Studio.Application.Common.Result<SiteHoldDto>> HoldAsync(Tenant tenant, string mobile, long topic, long hall, string date, string start)
+    internal static async Task<Studio.Application.Common.Result<SiteHoldDto>> HoldAsync(Tenant tenant, string mobile, long topic, long hall, string date, string start)
     {
         await using var uow = NewUow(tenant);
         return await new CreateSiteHoldCommandHandler(uow, tenant, new Session(mobile), TimeProvider.System)
             .Handle(new CreateSiteHoldCommand(topic, hall, date, start), default);
     }
 
-    private static async Task<Studio.Application.Common.Result<SiteSubmitResultDto>> SubmitAsync(
+    internal static async Task<Studio.Application.Common.Result<SiteSubmitResultDto>> SubmitAsync(
         Tenant tenant, string mobile, object data, byte[]? receipt = null)
     {
         await using var uow = NewUow(tenant);
@@ -169,7 +170,7 @@ public class SiteHoldIntegrationTests
             .Handle(new SubmitSiteRequestCommand(System.Text.Json.JsonSerializer.Serialize(data, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)), receipt), default);
     }
 
-    private static object Form(Guid id, string hold, string method, string first, string last, string mobile)
+    internal static object Form(Guid id, string hold, string method, string first, string last, string mobile)
         => new { clientRequestId = id, holdCode = hold, paymentMethod = method,
                  parent = new { firstName = first, lastName = last, birthDate = "1370/05/10", gender = "male", mobile } };
 
