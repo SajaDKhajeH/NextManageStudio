@@ -40,6 +40,8 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<SiteProfile> SiteProfiles { get; }
     public DbSet<BookingPattern> BookingPatterns { get; }
     public DbSet<SiteTopic> SiteTopics { get; }
+    public DbSet<BankAccountProfile> BankAccountProfiles { get; }
+    public DbSet<BankAccountChange> BankAccountChanges { get; }
     public DbSet<LocationProfile> LocationProfiles { get; }
     public DbSet<HallTopic> HallTopics { get; }
     public DbSet<SiteMedia> SiteMedias { get; }

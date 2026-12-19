@@ -155,6 +155,8 @@ public static class ImpersonationAccess
     Help.AdminList Help.Editor Help.Export Help.Import Help.Publish Help.Reorder Help.Restore Help.SaveDraft Help.UploadImage
     ReleaseNote.Create ReleaseNote.Export ReleaseNote.Item ReleaseNote.Manage ReleaseNote.SetStatus
     ReleaseNote.Sync
+    SiteAdmin.BankAccount SiteAdmin.BankAccountChanges SiteAdmin.BankAccounts SiteAdmin.PaymentSettings SiteAdmin.SaveBankAccount
+    SiteAdmin.SavePaymentMode
     Role.Assign
     SupportTicket.Create SupportTicket.Manage SupportTicket.ManageAttachment SupportTicket.ManageGet
     SupportTicket.NotificationSetting SupportTicket.SaveNotificationSetting SupportTicket.SetStatus
