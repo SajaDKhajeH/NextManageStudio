@@ -1,4 +1,4 @@
-﻿namespace Studio.Application.Features.Families.Queries.GetFamily;
+namespace Studio.Application.Features.Families.Queries.GetFamily;
 
 public class GetFamilyQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetFamilyQuery, Result<GetFamilyDto>>
 {
@@ -18,7 +18,7 @@ public class GetFamilyQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetF
               DiscoveryMethodId = x.DiscoveryMethodId,
               Father = x.Father == null ? null : new PersonForFamilyDto(x.Father.Id, x.Father.FirstName, x.Father.LastName, x.Father.Mobile, x.Father.BirthDate),
               Mother = x.Mother == null ? null : new PersonForFamilyDto(x.Mother.Id, x.Mother.FirstName, x.Mother.LastName, x.Mother.Mobile, x.Mother.BirthDate),
-              Children = x.Children.Select(c => new ChildForFamilyDto(c.Id, c.FirstName, c.BirthDate, c.Gender, c.HospitalId)).ToList()
+              Children = x.Children.Select(c => new ChildForFamilyDto(c.Id, c.FirstName, c.BirthDate, c.Gender, c.HospitalId, c.LastName)).ToList()
           }).FirstOrDefaultAsync(cancellationToken);
 
         return Result<GetFamilyDto>.Ok(family);

@@ -70,7 +70,7 @@ public class ContractValueResolver(IStudioUnitOfWork uow, ICurrentTenantService 
         var child = family?.Children?.Where(c => !c.Deleted).OrderBy(c => c.Id).FirstOrDefault();
         if (child != null)
         {
-            v["child.fullName"] = $"{child.FirstName} {family.Father?.LastName}".Trim();
+            v["child.fullName"] = Families.Commands.Shared.ChildNames.FullName(child.FirstName, child.LastName, family.Father?.LastName);
             v["child.birthDate"] = child.BirthDate;
             v["child.age"] = Age(child.BirthDateMiladi);
         }

@@ -1139,6 +1139,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long?>("HospitalId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("LastName")
+                        .HasMaxLength(59)
+                        .HasColumnType("nvarchar(59)");
+
                     b.Property<long?>("ModifiedById")
                         .HasColumnType("bigint");
 

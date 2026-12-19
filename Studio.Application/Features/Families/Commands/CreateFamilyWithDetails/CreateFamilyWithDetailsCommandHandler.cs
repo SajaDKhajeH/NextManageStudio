@@ -1,4 +1,5 @@
-﻿using Studio.Application.Features.Families.Events;
+using Studio.Application.Features.Families.Commands.Shared;
+using Studio.Application.Features.Families.Events;
 using Studio.Application.Features.Loyalty;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Loyalty;
@@ -195,6 +196,7 @@ public class CreateFamilyWithDetailsCommandHandler(
                     {
                         FamilyId = family.Id,
                         FirstName = childDto.FirstName,
+                        LastName = ChildNames.Clean(childDto.LastName),
                         Gender = childDto.Gender,
                         BirthDate = childBirthDate.Date,
                         BirthDateMiladi = childBirthDate.MiladiDate,
