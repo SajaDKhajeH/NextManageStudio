@@ -13,6 +13,13 @@ public sealed class RequireTenantFeatureAttribute(string key) : Attribute, IAsyn
 
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
+        // An action with no tenant of its own (public images) checks the module itself, from the row it serves.
+        if (context.ActionDescriptor.EndpointMetadata.OfType<Studio.Shared.Attributes.AllowAnonymousTenantAttribute>().Any())
+        {
+            await next();
+            return;
+        }
+
         var mediator = context.HttpContext.RequestServices.GetRequiredService<IMediator>();
         if (!await mediator.Send(new IsTenantFeatureEnabledQuery(Key), context.HttpContext.RequestAborted))
         {

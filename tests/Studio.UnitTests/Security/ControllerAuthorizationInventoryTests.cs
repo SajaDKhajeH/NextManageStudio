@@ -40,6 +40,9 @@ public class ControllerAuthorizationInventoryTests
         "Setting.Enamad",
         "Setting.StudioName",
         "ShortUrl.Click",
+        "SiteCatalog.Bootstrap",
+        "SiteCatalog.Halls",
+        "SiteCatalog.Media",
         "Tenant.GetTenantInfoForReport",
     ];
 
