@@ -33,13 +33,9 @@ internal static class SiteCapacityLoader
             })
             .ToListAsync(ct);
 
-        // Holiday.Date is a zero-padded Persian date, so a text range is a date range.
-        var fromText = fromTime.ToShamsi();
-        var toText = toTime.ToShamsi();
-        var holidayTexts = await uow.Holidays.AsNoTracking()
-            .Where(x => string.Compare(x.Date, fromText) >= 0 && string.Compare(x.Date, toText) <= 0)
-            .Select(x => x.Date)
-            .ToListAsync(ct);
+        // Holiday.Date is typed by staff and stored as given (digits, zero padding), so a text range in SQL cannot be trusted.
+        // A studio has a few dozen holidays a year: read them all and compare real dates.
+        var holidayTexts = await uow.Holidays.AsNoTracking().Select(x => x.Date).ToListAsync(ct);
 
         // A booking without a time takes none; a booking without a hall takes the time in every hall.
         var busyRows = await uow.Schedules.AsNoTracking()
@@ -56,7 +52,7 @@ internal static class SiteCapacityLoader
         return (
             workDayRows.Select(r => new CapacityWorkDay(r.HallId, r.MiladiDate, r.IsOff,
                 r.Shifts.Select(s => new CapacityShift(s.StartTime, s.EndTime, s.SlotDuration)).ToList())).ToList(),
-            holidayTexts.Select(ParseHoliday).Where(d => d.HasValue).Select(d => d.Value).ToList(),
+            holidayTexts.Select(ParseHoliday).Where(d => d.HasValue && d.Value >= from && d.Value <= to).Select(d => d.Value).ToList(),
             busyRows.Select(r => new CapacityBusy(DateOnly.FromDateTime(r.MiladiDate), r.HallId, r.Start,
                 r.Start + TimeSpan.FromMinutes(r.Duration)))
                 .Concat(holdRows.Select(h => new CapacityBusy(DateOnly.FromDateTime(h.MiladiDate), h.HallId, h.Time, h.EndTime))).ToList());

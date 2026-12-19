@@ -1,3 +1,5 @@
+using Studio.Shared.Extentions;
+
 namespace Studio.Application.Features.Schedules;
 
 /// <summary>
@@ -7,5 +9,15 @@ namespace Studio.Application.Features.Schedules;
 /// </summary>
 internal static class ScheduleBookingLock
 {
-    public static string For(int tenantId, string date) => $"schedule-booking:{tenantId}:{date}";
+    /// <summary>
+    /// The day is written in its one canonical form (<c>1405/09/03</c>) so staff typing <c>1405/9/3</c> and the website
+    /// holding the same day take the same lock.
+    /// </summary>
+    public static string For(int tenantId, string date) => $"schedule-booking:{tenantId}:{Canonical(date)}";
+
+    private static string Canonical(string date)
+    {
+        var persian = new Studio.Domain.ValueObjects.PersianDate(date);
+        return persian.IsValidDate ? persian.MiladiDate.Value.ToShamsi() : date;
+    }
 }

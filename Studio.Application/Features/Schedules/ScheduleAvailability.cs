@@ -45,9 +45,14 @@ internal static class ScheduleAvailability
         this IStudioUnitOfWork uow, string date, TimeSpan start, TimeSpan end, long? hallId, CancellationToken ct)
     {
         var now = DateTime.UtcNow;
+        // By real date, not by text: staff may type 1405/9/3 where the hold stored 1405/09/03.
+        var day = new Studio.Domain.ValueObjects.PersianDate(date);
+        if (!day.IsValidDate)
+            return Task.FromResult(false);
+        var miladi = day.MiladiDate.Value.Date;
         var query = uow.BookingRequests.AsNoTracking()
             .Where(x => x.Status == BookingRequestStatus.Held && x.ExpiresUtc > now)
-            .Where(x => x.Date == date && x.Time < end && x.EndTime > start);
+            .Where(x => x.MiladiDate == miladi && x.Time < end && x.EndTime > start);
         if (hallId.HasValue)
             query = query.Where(x => x.HallId == hallId);
         return query.AnyAsync(ct);
