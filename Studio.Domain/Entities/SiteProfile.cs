@@ -10,6 +10,12 @@ public class SiteProfile : ITenantOwned
     public int TenantId { get; set; }
     /// <summary>The studio switched its website on. Needs the platform feature too (<c>TenantFeature</c>).</summary>
     public bool Enabled { get; set; }
+    /// <summary>
+    /// The «وب‌سایت» item of the booking methods (<see cref="Item"/>, category BookingMethod): every site booking gets it,
+    /// so reports can tell them apart. Kept by id because staff may rename the item.
+    /// </summary>
+    public long? WebsiteBookingMethodId { get; set; }
+    public Item WebsiteBookingMethod { get; set; }
     /// <summary>What a customer does at the payment step. Anything but <see cref="SitePaymentMode.NoPayment"/> needs the matching setup (checked on save).</summary>
     public SitePaymentMode PaymentMode { get; set; }
     public DateTime CreatedAtUtc { get; set; }

@@ -13,6 +13,7 @@ public class SiteProfileConfig : IEntityTypeConfiguration<SiteProfile>
         entity.Property(x => x.PaymentMode).HasConversion<byte>().HasDefaultValue(SitePaymentMode.NoPayment);
         entity.Property(x => x.CreatedAtUtc).HasColumnType("datetime2(0)");
         entity.Property(x => x.UpdatedAtUtc).HasColumnType("datetime2(0)");
+        entity.HasOne(x => x.WebsiteBookingMethod).WithMany().HasForeignKey(x => x.WebsiteBookingMethodId).OnDelete(DeleteBehavior.NoAction);
         entity.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
         entity.HasIndex(x => x.TenantId).IsUnique().HasDatabaseName("UX_SiteProfile_TenantId");
     }

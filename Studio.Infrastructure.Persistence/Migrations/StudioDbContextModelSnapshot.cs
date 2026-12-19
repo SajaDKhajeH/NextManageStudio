@@ -6284,11 +6284,16 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<long?>("WebsiteBookingMethodId")
+                        .HasColumnType("bigint");
+
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId")
                         .IsUnique()
                         .HasDatabaseName("UX_SiteProfile_TenantId");
+
+                    b.HasIndex("WebsiteBookingMethodId");
 
                     b.ToTable("SiteProfile", "base");
                 });
@@ -9910,6 +9915,13 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Item", "WebsiteBookingMethod")
+                        .WithMany()
+                        .HasForeignKey("WebsiteBookingMethodId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("WebsiteBookingMethod");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.SiteTopic", b =>

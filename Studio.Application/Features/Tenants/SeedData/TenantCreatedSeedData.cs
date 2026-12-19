@@ -10,6 +10,9 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
     /// <summary>User name of the tenant's first Admin.</summary>
     public const string AdminUserName = "admin";
 
+    /// <summary>Booking method given to every booking made on the website.</summary>
+    public const string WebsiteBookingMethodTitle = "وب‌سایت";
+
     /// <summary>
     /// One-time password of the tenant's first Admin (SEC-A07): random per tenant, returned once by CreateTenant and
     /// stored only as a hash. Replaces the shared default "1".
@@ -41,7 +44,10 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
 
         #region SiteProfile
 
-        _uow.SiteProfiles.Add(new SiteProfile { TenantId = tenantId, Enabled = false, CreatedAtUtc = DateTime.UtcNow, UpdatedAtUtc = DateTime.UtcNow });
+        SiteProfile siteProfile;
+
+        siteProfile = new SiteProfile { TenantId = tenantId, Enabled = false, CreatedAtUtc = DateTime.UtcNow, UpdatedAtUtc = DateTime.UtcNow };
+        _uow.SiteProfiles.Add(siteProfile);
         _uow.BookingPatterns.AddRange(BookingPatternKinds.All.Select(k => new BookingPattern
         {
             TenantId = tenantId, Kind = k, Title = BookingPatternKinds.DefaultTitle(k), Active = true
@@ -74,6 +80,7 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
             bookingMethods[i].CategoryId = ((short)Domain.Enums.Categories.BookingMethod);
         }
 
+        siteProfile.WebsiteBookingMethod = bookingMethods.Single(x => x.Title == WebsiteBookingMethodTitle);
         basicDatas.AddRange(bookingMethods);
 
         #endregion
@@ -317,7 +324,8 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
         [
             new Item("تلفنی"),
             new Item("حضوری"),
-            new Item("فضای مجازی")
+            new Item("فضای مجازی"),
+            new Item(WebsiteBookingMethodTitle)
         ];
     }
 
