@@ -104,4 +104,13 @@ public class SiteCapacityTests
     [Fact]
     public void Slots_carry_no_identity()
         => Assert.Equal(["Start", "End", "Free"], typeof(SiteSlot).GetProperties().Select(p => p.Name).Where(n => n != "EqualityContract"));
+
+    [Fact]
+    public void Public_calendar_and_slot_answers_have_no_identity_fields()
+    {
+        var names = new[] { typeof(Studio.Application.Features.Site.Public.SiteCalendarDayDto), typeof(Studio.Application.Features.Site.Public.SiteSlotDto),
+                typeof(Studio.Application.Features.Site.Public.SiteSlotsDto) }
+            .SelectMany(t => t.GetProperties().Select(p => p.Name)).Order().ToList();
+        Assert.Equal(["Date", "Date", "End", "Free", "Free", "Slots", "Start", "State"], names);
+    }
 }

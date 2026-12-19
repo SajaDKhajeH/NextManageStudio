@@ -11,6 +11,10 @@ public class SiteProfileConfig : IEntityTypeConfiguration<SiteProfile>
         entity.ToTable("SiteProfile");
         entity.HasKey(x => x.Id);
         entity.Property(x => x.PaymentMode).HasConversion<byte>().HasDefaultValue(SitePaymentMode.NoPayment);
+        entity.Property(x => x.DepositAmount).HasColumnType("decimal(18,0)").HasDefaultValue(0m);
+        entity.Property(x => x.HoldMinutes).HasDefaultValue(SiteProfile.DefaultHoldMinutes);
+        entity.Property(x => x.MinLeadMinutes).HasDefaultValue(SiteProfile.DefaultMinLeadMinutes);
+        entity.Property(x => x.OtpDailySmsCap).HasDefaultValue(SiteProfile.DefaultOtpDailySmsCap);
         entity.Property(x => x.CreatedAtUtc).HasColumnType("datetime2(0)");
         entity.Property(x => x.UpdatedAtUtc).HasColumnType("datetime2(0)");
         entity.HasOne(x => x.WebsiteBookingMethod).WithMany().HasForeignKey(x => x.WebsiteBookingMethodId).OnDelete(DeleteBehavior.NoAction);

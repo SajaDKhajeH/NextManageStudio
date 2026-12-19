@@ -16,6 +16,18 @@ public class SiteCatalogController : SiteBaseController
     public async Task<ActionResult<Result<List<SiteLocationDto>>>> Halls([FromQuery] long topicId, CancellationToken ct)
         => await Mediator.Send(new GetSiteHallsQuery(topicId), ct);
 
+    /// <summary>Capacity of each day of a Persian month for a hall and type.</summary>
+    [HttpGet("calendar")]
+    public async Task<ActionResult<Result<List<SiteCalendarDayDto>>>> Calendar(
+        [FromQuery] long topicId, [FromQuery] long hallId, [FromQuery] int year, [FromQuery] int month, CancellationToken ct)
+        => await Mediator.Send(new GetSiteCalendarQuery(topicId, hallId, year, month), ct);
+
+    /// <summary>The times of one day (<c>date</c> as <c>1405/09/30</c>), free or taken.</summary>
+    [HttpGet("slots")]
+    public async Task<ActionResult<Result<SiteSlotsDto>>> Slots(
+        [FromQuery] long topicId, [FromQuery] long hallId, [FromQuery] string date, CancellationToken ct)
+        => await Mediator.Send(new GetSiteSlotsQuery(topicId, hallId, date), ct);
+
     /// <summary>
     /// Logo and samples. An image tag sends no <c>Origin</c>, so the studio is the one that owns the image (found by its
     /// unguessable id) instead of the one named by the origin; the feature and site switches are still checked there.

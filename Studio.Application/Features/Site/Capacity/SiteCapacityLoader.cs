@@ -8,6 +8,15 @@ namespace Studio.Application.Features.Site.Capacity;
 /// </summary>
 internal static class SiteCapacityLoader
 {
+    /// <summary>The capacity of the halls for the range, with the studio's minimum lead time (one call, a fixed number of queries).</summary>
+    public static async Task<SiteCapacity> BuildAsync(
+        IStudioUnitOfWork uow, IReadOnlyCollection<long> hallIds, DateOnly from, DateOnly to, DateTime now, CancellationToken ct)
+    {
+        var lead = await uow.SiteProfiles.AsNoTracking().Select(x => x.MinLeadMinutes).FirstOrDefaultAsync(ct);
+        var (workDays, holidays, busy) = await LoadAsync(uow, hallIds, from, to, ct);
+        return new SiteCapacity(workDays, holidays, busy, now, lead);
+    }
+
     public static async Task<(List<CapacityWorkDay> WorkDays, List<DateOnly> Holidays, List<CapacityBusy> Busy)> LoadAsync(
         IStudioUnitOfWork uow, IReadOnlyCollection<long> hallIds, DateOnly from, DateOnly to, CancellationToken ct)
     {

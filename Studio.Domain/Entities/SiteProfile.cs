@@ -6,6 +6,10 @@ namespace Studio.Domain.Entities;
 /// </summary>
 public class SiteProfile : ITenantOwned
 {
+    public const int DefaultHoldMinutes = 20;
+    public const int DefaultMinLeadMinutes = 60;
+    public const int DefaultOtpDailySmsCap = 200;
+
     public long Id { get; set; }
     public int TenantId { get; set; }
     /// <summary>The studio switched its website on. Needs the platform feature too (<c>TenantFeature</c>).</summary>
@@ -18,6 +22,14 @@ public class SiteProfile : ITenantOwned
     public Item WebsiteBookingMethod { get; set; }
     /// <summary>What a customer does at the payment step. Anything but <see cref="SitePaymentMode.NoPayment"/> needs the matching setup (checked on save).</summary>
     public SitePaymentMode PaymentMode { get; set; }
+    /// <summary>The deposit a customer pays for a booking, in rials, the same for every project type. Only read when <see cref="PaymentMode"/> asks for a payment.</summary>
+    public decimal DepositAmount { get; set; }
+    /// <summary>How long a chosen time is kept for the customer while they enter details and pay.</summary>
+    public int HoldMinutes { get; set; } = DefaultHoldMinutes;
+    /// <summary>A time starting sooner than this from now is not offered.</summary>
+    public int MinLeadMinutes { get; set; } = DefaultMinLeadMinutes;
+    /// <summary>Most verification SMS the website may send for this studio in a day (the studio pays for them).</summary>
+    public int OtpDailySmsCap { get; set; } = DefaultOtpDailySmsCap;
     public DateTime CreatedAtUtc { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
 }

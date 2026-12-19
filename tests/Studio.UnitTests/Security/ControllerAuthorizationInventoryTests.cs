@@ -41,8 +41,10 @@ public class ControllerAuthorizationInventoryTests
         "Setting.StudioName",
         "ShortUrl.Click",
         "SiteCatalog.Bootstrap",
+        "SiteCatalog.Calendar",
         "SiteCatalog.Halls",
         "SiteCatalog.Media",
+        "SiteCatalog.Slots",
         "Tenant.GetTenantInfoForReport",
     ];
 
