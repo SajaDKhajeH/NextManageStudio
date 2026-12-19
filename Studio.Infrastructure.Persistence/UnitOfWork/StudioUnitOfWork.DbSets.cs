@@ -73,6 +73,8 @@ public partial class StudioUnitOfWork
     public DbSet<SurveyAnswer> SurveyAnswers => _context.Set<SurveyAnswer>();
     public DbSet<SurveyFollowup> SurveyFollowups => _context.Set<SurveyFollowup>();
     public DbSet<SurveySetting> SurveySettings => _context.Set<SurveySetting>();
+    public DbSet<Studio.Domain.Entities.HallTopic> HallTopics => _context.Set<Studio.Domain.Entities.HallTopic>();
+    public DbSet<Studio.Domain.Entities.LocationProfile> LocationProfiles => _context.Set<Studio.Domain.Entities.LocationProfile>();
     public DbSet<Studio.Domain.Entities.SiteTopic> SiteTopics => _context.Set<Studio.Domain.Entities.SiteTopic>();
     public DbSet<Studio.Domain.Entities.SiteMedia> SiteMedias => _context.Set<Studio.Domain.Entities.SiteMedia>();
     public DbSet<Studio.Domain.Entities.BookingPattern> BookingPatterns => _context.Set<Studio.Domain.Entities.BookingPattern>();

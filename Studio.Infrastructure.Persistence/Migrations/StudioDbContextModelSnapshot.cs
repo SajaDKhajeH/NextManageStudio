@@ -2125,6 +2125,47 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("FinancialAuditLog", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.HallTopic", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<long>("HallId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("PatternOverrideId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("SiteTopicId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("SlotMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HallId");
+
+                    b.HasIndex("PatternOverrideId");
+
+                    b.HasIndex("SiteTopicId");
+
+                    b.HasIndex("TenantId", "HallId", "SiteTopicId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_HallTopic_Tenant_Hall_Topic");
+
+                    b.ToTable("HallTopic", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Help.HelpImage", b =>
                 {
                     b.Property<int>("Id")
@@ -2760,6 +2801,41 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("PreStepNotificationTemplateId");
 
                     b.ToTable("Item", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.LocationProfile", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(59)
+                        .HasColumnType("nvarchar(59)");
+
+                    b.Property<long>("ItemId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_LocationProfile_Item");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("LocationProfile", "base");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.LoginAuditLog", b =>
@@ -8527,6 +8603,36 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("CreatedBy");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.HallTopic", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Item", null)
+                        .WithMany()
+                        .HasForeignKey("HallId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.BookingPattern", "PatternOverride")
+                        .WithMany()
+                        .HasForeignKey("PatternOverrideId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Studio.Domain.Entities.SiteTopic", "SiteTopic")
+                        .WithMany()
+                        .HasForeignKey("SiteTopicId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("PatternOverride");
+
+                    b.Navigation("SiteTopic");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Help.HelpPageVersion", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.Help.HelpPage", "HelpPage")
@@ -8679,6 +8785,21 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Parent");
 
                     b.Navigation("PreStepNotificationTemplate");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.LocationProfile", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Item", null)
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Loyalty.LoyaltyAccount", b =>
