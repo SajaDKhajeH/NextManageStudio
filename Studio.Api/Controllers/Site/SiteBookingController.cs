@@ -23,12 +23,16 @@ public class SiteBookingController : SiteBaseController
     public async Task<ActionResult<Result>> ReleaseHold(string code, CancellationToken ct)
         => await Mediator.Send(new ReleaseSiteHoldCommand(code), ct);
 
+    /// <remarks>
+    /// Both are nullable on purpose: MVC treats a non-nullable one as required and refuses the request itself, with no message for
+    /// the customer. What is required depends on the payment method and is decided by the handler.
+    /// </remarks>
     public sealed class SubmitForm
     {
         /// <summary>The form as JSON (see <c>SiteSubmitData</c>).</summary>
-        public string Data { get; set; }
+        public string? Data { get; set; }
         /// <summary>The receipt, for the receipt payment method.</summary>
-        public IFormFile Receipt { get; set; }
+        public IFormFile? Receipt { get; set; }
     }
 
     /// <summary>Final step: multipart with the JSON in <c>data</c> and the receipt, if any, in <c>receipt</c>.</summary>
