@@ -7663,6 +7663,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(110)
                         .HasColumnType("nvarchar(110)");
 
+                    b.Property<string>("Instagram")
+                        .HasMaxLength(59)
+                        .HasColumnType("nvarchar(59)");
+
                     b.Property<DateTime?>("LastExportDate")
                         .HasColumnType("datetime2(0)");
 

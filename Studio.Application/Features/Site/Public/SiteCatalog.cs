@@ -11,12 +11,29 @@ public sealed record SiteLocationDto(long Id, string Title, string City, string 
 public sealed record SiteOptionDto(long Id, string Title);
 
 /// <summary>Everything the first screen needs. No payment or bank data: that comes only with a hold.</summary>
-public sealed record SiteBootstrapDto(string BusinessName, Guid? LogoId, List<SiteTopicDto> Topics, List<SiteOptionDto> DiscoveryMethods, string Phone);
+public sealed record SiteBootstrapDto(string BusinessName, Guid? LogoId, List<SiteTopicDto> Topics, List<SiteOptionDto> DiscoveryMethods, string Phone, string Instagram);
 
 /// <summary>What the public site is allowed to offer, from already-loaded rows (pure, so it is tested without a database).</summary>
 public static class SiteCatalog
 {
     /// <summary>The studio's public contact number for the help dialog: the office phone, else the mobile, else empty.</summary>
+    /// <summary>
+    /// The page's handle for a link on the site. Anything that is not a plain handle (or a profile link to one) gives empty,
+    /// so a stored value can never turn into another address or markup.
+    /// </summary>
+    public static string InstagramHandle(string raw)
+    {
+        var v = raw?.Trim() ?? "";
+        foreach (var prefix in new[] { "https://", "http://" })
+            if (v.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) { v = v[prefix.Length..]; break; }
+        foreach (var host in new[] { "www.instagram.com/", "instagram.com/" })
+            if (v.StartsWith(host, StringComparison.OrdinalIgnoreCase)) { v = v[host.Length..]; break; }
+        v = v.TrimStart('@').TrimEnd('/');
+        return v.Length is >= 1 and <= 30 && v.All(c => c is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or (>= '0' and <= '9') or '.' or '_')
+            ? v
+            : "";
+    }
+
     public static string ContactPhone(string tel, string mobile)
         => !string.IsNullOrWhiteSpace(tel) ? tel.Trim() : mobile?.Trim() ?? "";
 
