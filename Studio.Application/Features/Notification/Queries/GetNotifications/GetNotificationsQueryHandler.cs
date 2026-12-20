@@ -79,7 +79,7 @@ public class GetNotificationsQueryHandler(
 
         if (request.IsFailed)
         {
-            notifQuery = notifQuery.Where(x => x.SentTime == null && x.FailedTime != null);
+            notifQuery = notifQuery.Where(x => x.SentTime == null && !x.Canceled && x.FailedTime != null);
         }
 
         var now = DateTime.Now;
@@ -103,7 +103,8 @@ public class GetNotificationsQueryHandler(
                 x.SendAt,
                 x.FailedTime,
                 x.FailedText,
-                x.SentTime
+                x.SentTime,
+                x.Canceled
             }).ToListAsync(ct);
 
         var creatorIds = page.Select(x => x.CreatedById).Distinct().ToArray();
@@ -112,17 +113,21 @@ public class GetNotificationsQueryHandler(
             .Select(x => new { x.Id, x.FirstName, x.LastName })
             .ToDictionaryAsync(x => x.Id, ct);
 
-        var notifications = page.Select(x => new GetNotificationsDto
+        var notifications = page.Select(x =>
         {
-            Id = x.Id,
-            CreationDateTime = x.CreationTime.ToShamsiWithTime(),
-            Mobile = x.Mobile,
-            Text = x.Text,
-            Creator = creators.TryGetValue(x.CreatedById, out var creator) ? $"{creator.FirstName} {creator.LastName}" : "سیستم",
-            SendDateTime = x.SendAt.ToShamsiWithTime(),
-            Status = x.FailedTime != null ? -1 : x.SentTime != null ? 3 : (x.SendAt < now ? 1 : 2),
-            // A successful retry clears FailedTime but keeps the old text, so it is not sent for such rows.
-            FailedText = x.FailedTime != null ? x.FailedText : null
+            var status = GetNotificationsDto.StatusOf(x.SentTime, x.Canceled, x.FailedTime, x.SendAt, now);
+            return new GetNotificationsDto
+            {
+                Id = x.Id,
+                CreationDateTime = x.CreationTime.ToShamsiWithTime(),
+                Mobile = x.Mobile,
+                Text = x.Text,
+                Creator = creators.TryGetValue(x.CreatedById, out var creator) ? $"{creator.FirstName} {creator.LastName}" : "سیستم",
+                SendDateTime = x.SendAt.ToShamsiWithTime(),
+                Status = status,
+                // A successful retry clears FailedTime but keeps the old text, so it is not sent for such rows.
+                FailedText = status == -1 ? x.FailedText : null
+            };
         }).ToList();
 
         return new PaginatedResultDto<GetNotificationsDto>
