@@ -63,6 +63,7 @@ public sealed class AlertSourceReader(StudioDbContext db, IStudioUnitOfWork uow,
         await Load("project", ["project_stalled", "project_ready"], w => ReadProjectStatusAsync(w, ct));
         await Load("track", ["track_overdue", "track_due", "track_inactive", "track_no_owner", "track_no_next"], w => ReadTracksAsync(w, ct));
         await Load("schedule", ["schedule_due", "schedule_no_deposit"], w => ReadSchedulesAsync(w, nowUtc, ct));
+        await Load("site", ["site_request_unreviewed"], w => ReadSiteRequestsAsync(w, ct));
         return result;
     }
 
@@ -201,6 +202,9 @@ public sealed class AlertSourceReader(StudioDbContext db, IStudioUnitOfWork uow,
             {
                 Id = s.Id, FamilyId = s.FamilyId, FamilyTitle = s.Family.Title, MiladiDate = s.MiladiDate, Time = s.Time,
                 CreationTime = s.CreationTime, RequiredGetDeposit = s.RequiredGetDeposit,
+                // A website booking waiting for its receipt check or for the gateway is not «forgotten»: it has its own alert.
+                SiteRequestWaiting = db.Set<BookingRequest>().Any(b => b.ScheduleId == s.Id
+                    && (b.Status == BookingRequestStatus.PendingReview || b.Status == BookingRequestStatus.AwaitingPayment)),
                 DepositPaid = receipts.Any(t => t.ScheduleId == s.Id && t.PayRegard == PayRegards.ScheduleDeposit
                                                 && !t.IsVoided && t.VoidOfTransactionId == null && t.BesPrice > 0),
             }).ToListAsync(ct);
@@ -221,7 +225,7 @@ public sealed class AlertSourceReader(StudioDbContext db, IStudioUnitOfWork uow,
         if (wanted.Contains("schedule_no_deposit"))
             // Active booking, deposit required and none received yet; grace counts from the booking's registration.
             data["schedule_no_deposit"] = rows
-                .Where(r => r.RequiredGetDeposit && !r.DepositPaid && r.CreationTime > MinValidCreation
+                .Where(r => r.RequiredGetDeposit && !r.DepositPaid && !r.SiteRequestWaiting && r.CreationTime > MinValidCreation
                             && (r.Time is null ? r.MiladiDate.Date >= today : AlertTime.FromTehranWall(r.MiladiDate.Date + r.Time.Value) > nowUtc))
                 .Select(r => Make("schedule_no_deposit", r, AlertTime.FromServerLocal(r.CreationTime))).ToList();
         return data;
@@ -248,6 +252,28 @@ public sealed class AlertSourceReader(StudioDbContext db, IStudioUnitOfWork uow,
         public TrackLast Last { get; set; }
     }
 
+    /// <summary>Website requests nobody has dealt with: a receipt to check, or a payment for a time that was taken meanwhile.</summary>
+    private async Task<Dictionary<string, List<AlertFact>>> ReadSiteRequestsAsync(HashSet<string> wanted, CancellationToken ct)
+    {
+        var rows = await (from r in db.Set<BookingRequest>().AsNoTracking()
+                          where (r.Status == BookingRequestStatus.PendingReview || r.Status == BookingRequestStatus.NeedsReschedule)
+                                && r.ScheduleId != null && r.SubmittedUtc != null
+                          select new
+                          {
+                              r.Id, ScheduleId = r.ScheduleId.Value, r.FamilyId, r.SubmittedUtc, r.Status, r.PaymentMethod,
+                              Family = db.Set<Family>().Where(f => f.Id == r.FamilyId).Select(f => f.Title).FirstOrDefault()
+                          }).ToListAsync(ct);
+        return new Dictionary<string, List<AlertFact>>
+        {
+            ["site_request_unreviewed"] = rows.Select(r => new AlertFact
+            {
+                Condition = "site_request_unreviewed", SourceKind = AlertSourceKind.Schedule, EntityId = r.ScheduleId, SourceId = r.Id,
+                FamilyId = r.FamilyId, Customer = r.Family, ReferenceUtc = r.SubmittedUtc,
+                Context = r.Status == BookingRequestStatus.NeedsReschedule ? "پرداخت شده؛ زمان انتخابی دیگر آزاد نبود" : "رسید منتظر بررسی"
+            }).ToList()
+        };
+    }
+
     private sealed class ScheduleRow
     {
         public long Id { get; set; }
@@ -256,6 +282,7 @@ public sealed class AlertSourceReader(StudioDbContext db, IStudioUnitOfWork uow,
         public DateTime MiladiDate { get; set; }
         public TimeSpan? Time { get; set; }
         public DateTime CreationTime { get; set; }
+        public bool SiteRequestWaiting { get; set; }
         public bool RequiredGetDeposit { get; set; }
         public bool DepositPaid { get; set; }
     }
