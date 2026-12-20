@@ -41,4 +41,18 @@ public class SiteAdminController : BaseController
     [HttpPut]
     public async Task<ActionResult<Result>> SavePaymentMode(SavePaymentModeCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
+
+    /// <summary>Deposit, hold time, lead time, on/off state and the setup checklist.</summary>
+    [HttpGet]
+    public async Task<ActionResult<Result<SiteSettingsDto>>> Settings(CancellationToken ct)
+        => await Mediator.Send(new GetSiteSettingsQuery(), ct);
+
+    [HttpPut]
+    public async Task<ActionResult<Result>> SaveSettings(SaveSiteSettingsCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+
+    /// <summary>Switch the website on or off; the server refuses «on» while an essential checklist item is missing.</summary>
+    [HttpPut]
+    public async Task<ActionResult<Result>> SetEnabled(SetSiteEnabledCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
 }
