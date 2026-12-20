@@ -43,6 +43,9 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
 
 var app = builder.Build();
 
+if (app.Services.GetRequiredService<IOptions<Studio.Application.Common.SmsOptions>>().Value.RedirectToSupportChannel)
+    app.Logger.LogWarning("Sms:RedirectToSupportChannel is on: no SMS reaches a phone, all go to the error-report chat");
+
 // Gated by Database:MigrateOnStartup; throws (fail-fast) if a migration fails.
 await app.Services.ApplyDatabaseMigrationsAsync();
 

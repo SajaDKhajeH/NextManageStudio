@@ -61,7 +61,10 @@ public static class ConfigureServices
                 c.Timeout = TimeSpan.FromSeconds(15);
             })
             .RemoveAllLoggers();
-        services.AddScoped<ISmsSender, KavenegarSmsSender>();
+        services.AddOptions<Studio.Application.Common.SmsOptions>()
+            .BindConfiguration(Studio.Application.Common.SmsOptions.SectionName);
+        services.AddScoped<KavenegarSmsSender>();
+        services.AddScoped<ISmsSender, SupportChannelSmsSender>(); // Kavenegar, or the error-report chat on stage
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddSingleton<ITwoFactorCrypto, TwoFactorCrypto>(); // AUTH 2
         // SEC-A06: GDI+ renderer is Windows-only (System.Drawing.Common); a cross-platform renderer is BUILD-02.
