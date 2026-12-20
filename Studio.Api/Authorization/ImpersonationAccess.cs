@@ -12,7 +12,7 @@ public static class ImpersonationAccess
     Alert.Lookups Alert.Summary Alert.Workspace
     SurveyInvitation.GetLink SurveyPublic.Get
     SiteStatus.Get
-    SiteCatalog.Bootstrap SiteCatalog.Calendar SiteCatalog.Halls SiteCatalog.Media SiteCatalog.Slots
+    SiteCatalog.Bootstrap SiteCatalog.Brand SiteCatalog.Calendar SiteCatalog.Halls SiteCatalog.Media SiteCatalog.Slots
     BasicData.AlbumSizes BasicData.AlbumTypes BasicData.ClipTypes BasicData.DiscoveryMethods
     BasicData.ExpenseTypes BasicData.FailedProjectReasons BasicData.FundAndBanks BasicData.Get
     BasicData.GetAlbumSteps BasicData.GetCancelScheduleReasons BasicData.GetCategories BasicData.GetDesignerSteps

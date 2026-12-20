@@ -12,6 +12,11 @@ public class SiteCatalogController : SiteBaseController
     public async Task<ActionResult<Result<SiteBootstrapDto>>> Bootstrap(CancellationToken ct)
         => await Mediator.Send(new GetSiteBootstrapQuery(), ct);
 
+    /// <summary>Name and logo, answered even while the studio has switched its website off (bootstrap then answers 404).</summary>
+    [HttpGet("brand")]
+    public async Task<ActionResult<Result<SiteBrandDto>>> Brand(CancellationToken ct)
+        => await Mediator.Send(new GetSiteBrandQuery(), ct);
+
     [HttpGet("halls")]
     public async Task<ActionResult<Result<List<SiteLocationDto>>>> Halls([FromQuery] long topicId, CancellationToken ct)
         => await Mediator.Send(new GetSiteHallsQuery(topicId), ct);

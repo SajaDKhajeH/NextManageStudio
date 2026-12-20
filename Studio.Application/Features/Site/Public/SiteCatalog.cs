@@ -13,6 +13,9 @@ public sealed record SiteOptionDto(long Id, string Title);
 /// <summary>Everything the first screen needs. No payment or bank data: that comes only with a hold.</summary>
 public sealed record SiteBootstrapDto(string BusinessName, Guid? LogoId, List<SiteTopicDto> Topics, List<SiteOptionDto> DiscoveryMethods, string Phone, string Instagram, bool IsToman);
 
+/// <summary>The studio's name and logo: shown in the header even while the studio has switched its website off.</summary>
+public sealed record SiteBrandDto(string BusinessName, Guid? LogoId);
+
 /// <summary>What the public site is allowed to offer, from already-loaded rows (pure, so it is tested without a database).</summary>
 public static class SiteCatalog
 {

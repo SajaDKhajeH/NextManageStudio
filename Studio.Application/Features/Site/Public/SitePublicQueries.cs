@@ -78,6 +78,23 @@ public class GetSiteBootstrapQueryHandler(IStudioUnitOfWork uow, ICurrentTenantS
     }
 }
 
+/// <summary>Name and logo only. Not behind <see cref="SiteGate"/>: a closed site still shows whose site it is.</summary>
+public record GetSiteBrandQuery : IRequest<Result<SiteBrandDto>>;
+
+public class GetSiteBrandQueryHandler(IStudioUnitOfWork uow, ICurrentTenantService tenant)
+    : IRequestHandler<GetSiteBrandQuery, Result<SiteBrandDto>>
+{
+    public async Task<Result<SiteBrandDto>> Handle(GetSiteBrandQuery request, CancellationToken ct)
+    {
+        var logoId = await uow.SiteMedias.AsNoTracking()
+            .Where(x => x.Purpose == SiteMediaPurpose.Logo)
+            .OrderBy(x => x.SortOrder).ThenBy(x => x.Id)
+            .Select(x => (Guid?)x.PublicId)
+            .FirstOrDefaultAsync(ct);
+        return Result<SiteBrandDto>.Ok(new SiteBrandDto(tenant.CurrentTenant.TenantName, logoId));
+    }
+}
+
 public record GetSiteHallsQuery(long TopicId) : IRequest<Result<List<SiteLocationDto>>>;
 
 public class GetSiteHallsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetSiteHallsQuery, Result<List<SiteLocationDto>>>
@@ -115,14 +132,16 @@ public class GetSiteMediaQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<G
         // The only read that crosses the tenant filter, and only for one row found by its random id.
         var row = await uow.SiteMedias.IgnoreQueryFilters().AsNoTracking()
             .Where(x => x.PublicId == request.PublicId)
-            .Select(x => new { x.TenantId, x.ContentType, x.Content })
+            .Select(x => new { x.TenantId, x.ContentType, x.Content, x.Purpose })
             .FirstOrDefaultAsync(ct);
         if (row is null)
             return Result<SiteMediaFile>.NotFound(NotFoundMessage);
 
         // From here on the studio is the row's: the same gates as the rest of the site, and the same answer when closed.
+        // The logo is the exception to the studio's own switch: a closed site still shows it in the header.
         uow.UseTenant(row.TenantId);
-        if (!await TenantFeatureStore.IsEnabledAsync(uow, TenantFeatureKeys.BookingWebsite, ct) || !await SiteGate.IsOpenAsync(uow, ct))
+        if (!await TenantFeatureStore.IsEnabledAsync(uow, TenantFeatureKeys.BookingWebsite, ct)
+            || (row.Purpose != SiteMediaPurpose.Logo && !await SiteGate.IsOpenAsync(uow, ct)))
             return Result<SiteMediaFile>.NotFound(NotFoundMessage);
 
         return Result<SiteMediaFile>.Ok(new SiteMediaFile(row.ContentType, row.Content));

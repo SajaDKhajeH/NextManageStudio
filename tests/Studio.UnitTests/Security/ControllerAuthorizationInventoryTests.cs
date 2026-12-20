@@ -47,6 +47,7 @@ public class ControllerAuthorizationInventoryTests
         "SitePayment.Start",
         "SiteStatus.Get",
         "SiteCatalog.Bootstrap",
+        "SiteCatalog.Brand",
         "SiteCatalog.Calendar",
         "SiteCatalog.Halls",
         "SiteCatalog.Media",
