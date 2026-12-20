@@ -57,7 +57,9 @@ public enum BookingRequestStatus : byte
     /// <summary>The appointment is made and waits for the customer to pay at the gateway; <see cref="BookingRequest.ExpiresUtc"/> is the payment deadline.</summary>
     AwaitingPayment = 6,
     /// <summary>The customer paid but the time is no longer free (or the appointment was cancelled meanwhile): staff move it.</summary>
-    NeedsReschedule = 7
+    NeedsReschedule = 7,
+    /// <summary>Staff refused the receipt; the appointment is cancelled.</summary>
+    Rejected = 8
 }
 
 public enum BookingPaymentMethod : byte

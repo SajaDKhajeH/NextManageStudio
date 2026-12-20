@@ -20,4 +20,6 @@ public enum Pages : short
     CommissionSettlements = 44,
     ContractTemplateEditor = 45,
     InvoiceTemplateEditor = 46,
+    SiteRequests = 47,
+    SiteSettings = 48,
 }

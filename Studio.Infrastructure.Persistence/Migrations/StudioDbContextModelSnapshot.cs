@@ -4503,6 +4503,24 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Id = (short)47,
+                            Icon = "<span class='menu-icon'><i class='fas fa-globe'></i></span>",
+                            Name = "SiteRequests.aspx",
+                            Priority = 7,
+                            ShowOnMenu = true,
+                            Title = "درخواست‌های وب‌سایت"
+                        },
+                        new
+                        {
+                            Id = (short)48,
+                            Icon = "<span class='menu-icon'><i class='fas fa-sliders-h'></i></span>",
+                            Name = "SiteSettings.aspx",
+                            Priority = 8,
+                            ShowOnMenu = true,
+                            Title = "تنظیمات وب‌سایت"
+                        },
+                        new
+                        {
                             Id = (short)30,
                             Icon = "<span class='menu-icon'>\r\n    <span class='svg-icon svg-icon-2'>\r\n        <!-- Icon: Survey -->\r\n        <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>\r\n            <path d='M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' fill='black'/>\r\n        </svg>\r\n    </span>\r\n</span>",
                             Name = "SurveyDashboard.aspx",

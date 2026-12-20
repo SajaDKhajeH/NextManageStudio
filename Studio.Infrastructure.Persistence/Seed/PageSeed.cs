@@ -167,6 +167,7 @@ internal static class PageSeed
             CustomerBalancesPage(),
             CustomerProfilePage(),
             .. AlertPages(),
+            .. SitePages(),
             .. SurveyPages(),
             .. ExecutionPages(),
             ContractTemplateEditorPage(),
@@ -188,6 +189,15 @@ internal static class PageSeed
         Id = (short)Pages.ContractTemplateEditor, Title = "قالب قرارداد", Name = "ContractTemplateEditor.aspx", Priority = 130, ShowOnMenu = false,
         Icon = "<span class='menu-icon'><i class='fas fa-file-contract'></i></span>"
     };
+
+    /// <summary>Booking website: the requests inbox (secretary, with a counter) and the settings page (admin). Hidden from the menu unless the studio has the website feature.</summary>
+    private static Page[] SitePages() =>
+    [
+        new Page { Id = (short)Pages.SiteRequests, Title = "درخواست‌های وب‌سایت", Name = "SiteRequests.aspx", Priority = 7, ShowOnMenu = true,
+            Icon = "<span class='menu-icon'><i class='fas fa-globe'></i></span>" },
+        new Page { Id = (short)Pages.SiteSettings, Title = "تنظیمات وب‌سایت", Name = "SiteSettings.aspx", Priority = 8, ShowOnMenu = true,
+            Icon = "<span class='menu-icon'><i class='fas fa-sliders-h'></i></span>" },
+    ];
 
     private static Page[] AlertPages() =>
     [

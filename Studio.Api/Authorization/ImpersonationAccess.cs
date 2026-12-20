@@ -65,6 +65,7 @@ public static class ImpersonationAccess
     Report.Production Report.Tracking
     Role.GetAllRoles
     Schedule.GetAllSchedules Schedule.GetScheduleDepositState
+    SiteRequests.Count SiteRequests.Get SiteRequests.List
     Schedule.SchedulesOfProject
     Session.EndImpersonation Session.List Session.Logout Session.Options Session.RecentSignIns Session.Roles
     Setting.CustomerFastRegisterPriority Setting.DefaultDepositAmount Setting.Enamad Setting.Features
@@ -160,6 +161,7 @@ public static class ImpersonationAccess
     SiteBooking.Hold SiteBooking.ReleaseHold SiteBooking.Submit SitePayment.PaymentResult SitePayment.Start SiteOtp.Captcha SiteOtp.Send SiteOtp.Verify
     SiteAdmin.BankAccount SiteAdmin.BankAccountChanges SiteAdmin.BankAccounts SiteAdmin.PaymentSettings SiteAdmin.SaveBankAccount
     SiteAdmin.SavePaymentMode
+    SiteRequests.Approve SiteRequests.Reject SiteRequests.Resolve SiteRequests.Receipt
     Role.Assign
     SupportTicket.Create SupportTicket.Manage SupportTicket.ManageAttachment SupportTicket.ManageGet
     SupportTicket.NotificationSetting SupportTicket.SaveNotificationSetting SupportTicket.SetStatus
