@@ -404,6 +404,7 @@ public class GetSiteRequestStatusQueryHandler(IStudioUnitOfWork uow, TimeProvide
             BookingRequestStatus.Held when row.ExpiresUtc > now => SiteRequestStates.Held,
             BookingRequestStatus.Held or BookingRequestStatus.Released or BookingRequestStatus.Expired => SiteRequestStates.Expired,
             BookingRequestStatus.NeedsReschedule => SiteRequestStates.Reschedule,
+            BookingRequestStatus.Rejected => SiteRequestStates.Cancelled,
             _ when row.Cancelled => SiteRequestStates.Cancelled,
             BookingRequestStatus.AwaitingPayment => SiteRequestStates.Payment,
             BookingRequestStatus.Confirmed => SiteRequestStates.Confirmed,
