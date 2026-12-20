@@ -65,7 +65,7 @@ public static class ImpersonationAccess
     Report.Production Report.Tracking
     Role.GetAllRoles
     Schedule.GetAllSchedules Schedule.GetScheduleDepositState
-    SiteRequests.Count SiteRequests.Get SiteRequests.List
+    SiteRequests.Count SiteRequests.Get SiteRequests.List SiteAdmin.Media
     Schedule.SchedulesOfProject
     Session.EndImpersonation Session.List Session.Logout Session.Options Session.RecentSignIns Session.Roles
     Setting.CustomerFastRegisterPriority Setting.DefaultDepositAmount Setting.Enamad Setting.Features

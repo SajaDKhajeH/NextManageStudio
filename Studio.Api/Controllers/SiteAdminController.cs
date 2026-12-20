@@ -98,4 +98,16 @@ public class SiteAdminController : BaseController
     [HttpDelete]
     public async Task<ActionResult<Result>> DeleteMedia([FromQuery] Guid publicId, CancellationToken ct)
         => await Mediator.Send(new DeleteSiteMediaCommand(publicId), ct);
+
+    /// <summary>A site picture for the settings page (the public one answers only while the site is on).</summary>
+    [HttpGet]
+    public async Task<IActionResult> Media([FromQuery] Guid publicId, CancellationToken ct)
+    {
+        var result = await Mediator.Send(new GetSiteMediaAdminQuery(publicId), ct);
+        if (!result.Success)
+            return NotFound();
+        Response.Headers.XContentTypeOptions = "nosniff";
+        Response.Headers.CacheControl = "private, no-store";
+        return File(result.Data.Content, result.Data.ContentType);
+    }
 }

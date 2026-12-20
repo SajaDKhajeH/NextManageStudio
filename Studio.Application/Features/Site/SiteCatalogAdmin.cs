@@ -234,3 +234,15 @@ internal static class SiteMediaMessages
 {
     public const string NotFound = "تصویر یافت نشد";
 }
+
+/// <summary>A picture of the site for the settings page. Unlike the public one it also works while the site is switched off.</summary>
+public record GetSiteMediaAdminQuery(Guid PublicId) : IRequest<Result<SiteMediaFile>>;
+
+public class GetSiteMediaAdminQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetSiteMediaAdminQuery, Result<SiteMediaFile>>
+{
+    public async Task<Result<SiteMediaFile>> Handle(GetSiteMediaAdminQuery q, CancellationToken ct)
+    {
+        var file = await uow.SiteMedias.AsNoTracking().Where(x => x.PublicId == q.PublicId).Select(x => new SiteMediaFile(x.ContentType, x.Content)).FirstOrDefaultAsync(ct);
+        return file is null ? Result<SiteMediaFile>.NotFound(SiteMediaMessages.NotFound) : Result<SiteMediaFile>.Ok(file);
+    }
+}
