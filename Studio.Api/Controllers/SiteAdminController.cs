@@ -4,6 +4,7 @@ using Studio.Api.Filter;
 using Studio.Application.Common;
 using Studio.Application.Features.Site;
 using Studio.Application.Features.Site.BankAccounts;
+using Studio.Domain.Entities;
 using Studio.Shared.Constants;
 
 namespace Studio.Api.Controllers;
@@ -55,4 +56,46 @@ public class SiteAdminController : BaseController
     [HttpPut]
     public async Task<ActionResult<Result>> SetEnabled(SetSiteEnabledCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
+
+    /// <summary>Patterns, project types, branches, halls and sample pictures, for the settings page.</summary>
+    [HttpGet]
+    public async Task<ActionResult<Result<SiteCatalogAdminDto>>> Catalog(CancellationToken ct)
+        => await Mediator.Send(new GetSiteCatalogAdminQuery(), ct);
+
+    [HttpPut]
+    public async Task<ActionResult<Result>> SavePattern(SaveSitePatternCommand command, CancellationToken ct) => await Mediator.Send(command, ct);
+
+    [HttpPut]
+    public async Task<ActionResult<Result>> SaveTopic(SaveSiteTopicCommand command, CancellationToken ct) => await Mediator.Send(command, ct);
+
+    [HttpPut]
+    public async Task<ActionResult<Result>> SaveLocation(SaveSiteLocationCommand command, CancellationToken ct) => await Mediator.Send(command, ct);
+
+    [HttpPut]
+    public async Task<ActionResult<Result>> SaveHallTopic(SaveSiteHallTopicCommand command, CancellationToken ct) => await Mediator.Send(command, ct);
+
+    public class MediaForm
+    {
+        public int Purpose { get; set; }
+        public long? TopicItemId { get; set; }
+        public IFormFile File { get; set; }
+    }
+
+    /// <summary>A logo (replaces the old one) or a sample picture. The image type comes from the file's content.</summary>
+    [HttpPost]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(3 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 3 * 1024 * 1024)]
+    public async Task<ActionResult<Result<Guid>>> UploadMedia([FromForm] MediaForm form, CancellationToken ct)
+    {
+        if (form.File is null || form.File.Length == 0 || form.File.Length > SiteMedia.MaxBytes)
+            return Result<Guid>.Invalid(form.File is { Length: > 0 } ? SiteMediaRules.TooLarge : SiteMediaRules.Empty);
+        using var buffer = new MemoryStream();
+        await form.File.CopyToAsync(buffer, ct);
+        return await Mediator.Send(new UploadSiteMediaCommand((SiteMediaPurpose)form.Purpose, form.TopicItemId, buffer.ToArray()), ct);
+    }
+
+    [HttpDelete]
+    public async Task<ActionResult<Result>> DeleteMedia([FromQuery] Guid publicId, CancellationToken ct)
+        => await Mediator.Send(new DeleteSiteMediaCommand(publicId), ct);
 }

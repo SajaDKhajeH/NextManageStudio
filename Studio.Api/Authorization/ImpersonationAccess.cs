@@ -161,6 +161,7 @@ public static class ImpersonationAccess
     SiteBooking.Hold SiteBooking.ReleaseHold SiteBooking.Submit SitePayment.PaymentResult SitePayment.Start SiteOtp.Captcha SiteOtp.Send SiteOtp.Verify
     SiteAdmin.BankAccount SiteAdmin.BankAccountChanges SiteAdmin.BankAccounts SiteAdmin.PaymentSettings SiteAdmin.SaveBankAccount
     SiteAdmin.SavePaymentMode SiteAdmin.SaveSettings SiteAdmin.Settings SiteAdmin.SetEnabled
+    SiteAdmin.Catalog SiteAdmin.DeleteMedia SiteAdmin.SaveHallTopic SiteAdmin.SaveLocation SiteAdmin.SavePattern SiteAdmin.SaveTopic SiteAdmin.UploadMedia
     SiteRequests.Approve SiteRequests.Reject SiteRequests.Resolve SiteRequests.Receipt
     Role.Assign
     SupportTicket.Create SupportTicket.Manage SupportTicket.ManageAttachment SupportTicket.ManageGet
