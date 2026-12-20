@@ -186,6 +186,7 @@ public class SiteHoldIntegrationTests
             var hold = await HoldAsync(tenant, mobile, topic, hall, "1410/12/28", "10:00");
             Assert.True(hold.Success, hold.Message);
             Assert.Equal(["none"], hold.Data.Payment.Methods);
+            Assert.Equal("portrait", hold.Data.PatternKey); // the default path of the setup; the site corrects a stale saved path from it
 
             var id = Guid.NewGuid();
             var first = await SubmitAsync(tenant, mobile, Form(id, hold.Data.HoldCode, "none", "نو", "تست" + marker, mobile));

@@ -13,7 +13,9 @@ public sealed record SiteBankAccountDto(long Id, string BankTitle, string OwnerN
 /// <summary>What the payment step needs. Sent only with a hold, never in the public bootstrap.</summary>
 public sealed record SitePaymentOfferDto(string[] Methods, decimal DepositAmount, List<SiteBankAccountDto> Accounts);
 
-public sealed record SiteHoldDto(string HoldCode, DateTime ExpiresUtc, string Date, string Start, string End, SitePaymentOfferDto Payment);
+/// <param name="PatternKey">The form path this hall and type use now (<c>child</c>, <c>family</c>, ...). The site corrects a path it saved
+/// earlier from it, so the final submit asks for exactly the people the server expects.</param>
+public sealed record SiteHoldDto(string HoldCode, DateTime ExpiresUtc, string Date, string Start, string End, SitePaymentOfferDto Payment, string PatternKey);
 
 /// <summary>The studio's payment setup as the website sees it (accounts must be shown on the site and their bank item active).</summary>
 internal static class SitePaymentContext
@@ -151,7 +153,7 @@ public class CreateSiteHoldCommandHandler(
             var result = await uow.SaveChangesAsync(tct);
             if (result.Success)
                 hold = new SiteHoldDto(row.PublicCode, row.ExpiresUtc, dateText, row.Time.ToString(@"hh\:mm"), row.EndTime.ToString(@"hh\:mm"),
-                    SitePaymentContext.Offer(payment));
+                    SitePaymentContext.Offer(payment), BookingPatternKinds.Key(offered.Data.Pattern.Kind));
             return result;
         }, ct);
 
