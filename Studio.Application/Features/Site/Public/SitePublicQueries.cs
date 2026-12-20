@@ -72,7 +72,9 @@ public class GetSiteBootstrapQueryHandler(IStudioUnitOfWork uow, ICurrentTenantS
             result,
             discovery.Where(x => x.Active).Select(x => new SiteOptionDto(x.Id, x.Title)).ToList(),
             SiteCatalog.ContactPhone(contact?.Tel, contact?.Mobile),
-            SiteCatalog.InstagramHandle(contact?.Instagram)));
+            SiteCatalog.InstagramHandle(contact?.Instagram),
+            // The unit of the deposit amount (the studio's currency setting): the site shows «تومان» or «ریال» next to it.
+            await Features.CustomerBalances.CustomerBalanceReader.IsTomanAsync(uow, tenant.CurrentTenant.TenantId, ct)));
     }
 }
 

@@ -11,7 +11,7 @@ public sealed record SiteLocationDto(long Id, string Title, string City, string 
 public sealed record SiteOptionDto(long Id, string Title);
 
 /// <summary>Everything the first screen needs. No payment or bank data: that comes only with a hold.</summary>
-public sealed record SiteBootstrapDto(string BusinessName, Guid? LogoId, List<SiteTopicDto> Topics, List<SiteOptionDto> DiscoveryMethods, string Phone, string Instagram);
+public sealed record SiteBootstrapDto(string BusinessName, Guid? LogoId, List<SiteTopicDto> Topics, List<SiteOptionDto> DiscoveryMethods, string Phone, string Instagram, bool IsToman);
 
 /// <summary>What the public site is allowed to offer, from already-loaded rows (pure, so it is tested without a database).</summary>
 public static class SiteCatalog
