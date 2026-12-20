@@ -136,6 +136,7 @@ public partial class StudioDbContext
         modelBuilder.Entity<Domain.Entities.SiteProfile>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Domain.Entities.BookingRequest>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Domain.Entities.BookingReceipt>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.SiteSmsOutbox>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Domain.Entities.BookingOtp>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Domain.Entities.TenantFeature>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Tag>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);

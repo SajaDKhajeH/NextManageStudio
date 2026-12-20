@@ -30,6 +30,16 @@ public class SiteProfile : ITenantOwned
     public int MinLeadMinutes { get; set; } = DefaultMinLeadMinutes;
     /// <summary>Most verification SMS the website may send for this studio in a day (the studio pays for them).</summary>
     public int OtpDailySmsCap { get; set; } = DefaultOtpDailySmsCap;
+    /// <summary>
+    /// Texts of the website's own SMS. <c>null</c> = the default text, empty = that message is switched off. Placeholders are
+    /// replaced when the message is staged (see <c>SiteSmsCatalog</c>).
+    /// </summary>
+    public string SmsReceiptReceivedText { get; set; }
+    public string SmsBookedText { get; set; }
+    public string SmsNewRequestText { get; set; }
+    public string SmsRejectedText { get; set; }
+    /// <summary>Mobiles (comma or line separated) that get «new request»; empty = nobody is told.</summary>
+    public string StaffSmsNumbers { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
 }

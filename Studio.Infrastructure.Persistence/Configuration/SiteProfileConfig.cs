@@ -15,6 +15,11 @@ public class SiteProfileConfig : IEntityTypeConfiguration<SiteProfile>
         entity.Property(x => x.HoldMinutes).HasDefaultValue(SiteProfile.DefaultHoldMinutes);
         entity.Property(x => x.MinLeadMinutes).HasDefaultValue(SiteProfile.DefaultMinLeadMinutes);
         entity.Property(x => x.OtpDailySmsCap).HasDefaultValue(SiteProfile.DefaultOtpDailySmsCap);
+        entity.Property(x => x.SmsReceiptReceivedText).HasMaxLength(500);
+        entity.Property(x => x.SmsBookedText).HasMaxLength(500);
+        entity.Property(x => x.SmsNewRequestText).HasMaxLength(500);
+        entity.Property(x => x.SmsRejectedText).HasMaxLength(500);
+        entity.Property(x => x.StaffSmsNumbers).HasMaxLength(300);
         entity.Property(x => x.CreatedAtUtc).HasColumnType("datetime2(0)");
         entity.Property(x => x.UpdatedAtUtc).HasColumnType("datetime2(0)");
         entity.HasOne(x => x.WebsiteBookingMethod).WithMany().HasForeignKey(x => x.WebsiteBookingMethodId).OnDelete(DeleteBehavior.NoAction);

@@ -19,7 +19,7 @@ public static class SiteReadiness
 
     public sealed record Facts(
         bool HasWebsiteUrl, int OfferedTopics, SitePaymentMode Mode, decimal Deposit, bool GatewayReady, int UsableAccounts,
-        int OfferedHalls, IReadOnlyList<string> HallsWithoutShifts, bool HasContact);
+        int OfferedHalls, IReadOnlyList<string> HallsWithoutShifts, bool HasContact, IReadOnlyList<string> TopicsWithoutFinalizedSms = null);
 
     public static List<SiteChecklistItem> Build(Facts f)
     {
@@ -38,6 +38,10 @@ public static class SiteReadiness
             new("shifts", "شیفت سالن‌ها برای دو ماه پیش رو", f.OfferedHalls > 0 && f.HallsWithoutShifts.Count == 0, false,
                 f.HallsWithoutShifts.Count == 0 ? "برای سالن‌های قابل رزرو شیفت ثبت شده است."
                     : "این سالن‌ها شیفت ثبت‌شده ندارند و مشتری برایشان نوبتی نمی‌بیند: " + string.Join("، ", f.HallsWithoutShifts), "shifts"),
+            // «قطعی شدن نوبت» is the customer's only word after a receipt is approved or a gateway payment lands; it is off until a topic turns it on.
+            new("finalized-sms", "پیامک «قطعی شدن نوبت» برای نوع‌های عکاسی", !payNeedsSetup || (f.TopicsWithoutFinalizedSms?.Count ?? 0) == 0, false,
+                "برای این نوع‌ها پیامک «قطعی شدن نوبت» خاموش است و مشتری بعد از تأیید پرداخت پیامی نمی‌گیرد: "
+                + string.Join("، ", f.TopicsWithoutFinalizedSms ?? []) + ". در «اطلاعات پایه» روشنش کنید.", "basicdata"),
             new("contact", "تلفن تماس آتلیه", f.HasContact, false, "تلفن یا موبایل آتلیه را در تنظیمات آتلیه وارد کنید تا مشتری بتواند تماس بگیرد.", "tenant"),
         };
         return list;
@@ -83,6 +87,7 @@ internal static class SiteSettingsLoader
         var profiles = await uow.LocationProfiles.AsNoTracking().ToDictionaryAsync(x => x.ItemId, ct);
 
         var offeredTopics = 0;
+        var offeredTopicItems = new List<long>();
         var offeredHallIds = new HashSet<long>();
         foreach (var topic in topics)
         {
@@ -92,6 +97,7 @@ internal static class SiteSettingsLoader
             if (offered.Count == 0)
                 continue;
             offeredTopics++;
+            offeredTopicItems.Add(topic.ItemId);
             foreach (var h in offered.SelectMany(l => l.Halls))
                 offeredHallIds.Add(h.Id);
         }
@@ -104,10 +110,15 @@ internal static class SiteSettingsLoader
             .Select(x => x.HallId).Distinct().ToListAsync(ct)).ToHashSet();
         var without = halls.Where(h => offeredHallIds.Contains(h.Id) && !withShifts.Contains(h.Id)).Select(h => h.Title).ToList();
 
+        var finalizedOn = (await uow.ProjectTypeNotificationTemplates.AsNoTracking()
+            .Where(x => x.Key == Domain.NotifyHelper.ScheduleReminder.ScheduleFinalizedKey && x.Active && offeredTopicItems.Contains(x.ProjectTypeId))
+            .Select(x => x.ProjectTypeId).ToListAsync(ct)).ToHashSet();
+        var withoutFinalized = offeredTopicItems.Where(id => !finalizedOn.Contains(id)).Select(id => topicItems[id].Title).ToList();
+
         var contact = await uow.Tenants.AsNoTracking().Where(x => x.Id == tenant.CurrentTenant.TenantId)
             .Select(x => new { x.WebsiteUrl, x.Tel, x.Mobile }).SingleOrDefaultAsync(ct);
         var facts = new SiteReadiness.Facts(!string.IsNullOrWhiteSpace(contact?.WebsiteUrl), offeredTopics, mode, profile?.DepositAmount ?? 0,
-            gatewayReady, accounts, offeredHallIds.Count, without, SiteCatalog.ContactPhone(contact?.Tel, contact?.Mobile) is { Length: > 0 });
+            gatewayReady, accounts, offeredHallIds.Count, without, SiteCatalog.ContactPhone(contact?.Tel, contact?.Mobile) is { Length: > 0 }, withoutFinalized);
         return (profile, SiteReadiness.Build(facts));
     }
 }

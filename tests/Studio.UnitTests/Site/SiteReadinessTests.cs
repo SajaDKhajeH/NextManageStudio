@@ -73,4 +73,18 @@ public class SiteReadinessTests
     [InlineData(1000, 5, 0, SitePaymentMode.Both, true)]
     public void Settings_are_range_checked(decimal deposit, int hold, int lead, SitePaymentMode mode, bool ok)
         => Assert.Equal(ok, SiteReadiness.CheckSettings(deposit, hold, lead, mode).Success);
+
+    [Fact]
+    public void A_topic_without_the_finalized_sms_only_warns_and_only_when_money_is_asked()
+    {
+        var withPayment = SiteReadiness.Build(Ready(x => x with { TopicsWithoutFinalizedSms = ["کودک"] }));
+        var item = withPayment.Single(x => x.Key == "finalized-sms");
+        Assert.False(item.Done);
+        Assert.False(item.Essential);
+        Assert.Contains("کودک", item.Hint);
+        Assert.True(SiteReadiness.CanActivate(withPayment));
+
+        var free = SiteReadiness.Build(Ready(x => x with { Mode = SitePaymentMode.NoPayment, Deposit = 0, TopicsWithoutFinalizedSms = ["کودک"] }));
+        Assert.True(free.Single(x => x.Key == "finalized-sms").Done);
+    }
 }

@@ -96,6 +96,7 @@ public static class ConfigureServices
             .ValidateDataAnnotations().ValidateOnStart();
         services.AddHostedService<Studio.Infrastructure.BackgroundServices.AuthCleanupWorker>();
         services.AddHostedService<Studio.Infrastructure.BackgroundServices.SiteUnpaidBookingWorker>();
+        services.AddHostedService<Studio.Infrastructure.BackgroundServices.SiteSmsWorker>();
         services.AddHostedService<BirthdaySmsSenderWorker>();
         services.AddHostedService<MinutelySmsSenderWorker>();
 

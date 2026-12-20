@@ -110,4 +110,13 @@ public class SiteAdminController : BaseController
         Response.Headers.CacheControl = "private, no-store";
         return File(result.Data.Content, result.Data.ContentType);
     }
+
+    /// <summary>Texts of the website's own SMS and the numbers that hear about new requests.</summary>
+    [HttpGet]
+    public async Task<ActionResult<Result<SiteSmsSettingsDto>>> SmsSettings(CancellationToken ct)
+        => await Mediator.Send(new GetSiteSmsSettingsQuery(), ct);
+
+    [HttpPut]
+    public async Task<ActionResult<Result>> SaveSmsSettings(SaveSiteSmsSettingsCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
 }

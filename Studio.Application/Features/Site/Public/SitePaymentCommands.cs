@@ -62,6 +62,9 @@ internal static class SitePaymentFinalizer
                     request.Status = BookingRequestStatus.Confirmed;
                 }
             }
+            // The money arrived: staff are told once (the unique outbox row makes a repeated callback harmless).
+            await SiteSmsStager.StageAsync(uow, await uow.SiteProfiles.AsNoTracking().FirstOrDefaultAsync(tct), SiteSmsEvent.GatewayPaid,
+                await SiteSmsStager.ContextAsync(uow, request, tct), DateTime.UtcNow, tct);
             return await uow.SaveChangesAsync(tct);
         }, ct);
     }

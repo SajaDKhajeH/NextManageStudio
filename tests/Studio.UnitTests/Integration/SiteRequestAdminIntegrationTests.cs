@@ -1,9 +1,12 @@
 using MediatR;
 using Studio.Application.Common;
+using Studio.Application.Features.Site;
 using Studio.Application.Features.Site.Admin;
 using Studio.Application.Features.Site.Public;
 using Tenant = Studio.UnitTests.Integration.SiteHoldIntegrationTests.Tenant;
 using Studio.Domain.Enums;
+using Studio.Application.Common.Interfaces;
+using Microsoft.Extensions.Logging.Abstractions;
 using static Studio.UnitTests.Integration.SiteHoldIntegrationTests;
 using BookingRequestStatus = Studio.Domain.Entities.BookingRequestStatus;
 using SitePaymentMode = Studio.Domain.Entities.SitePaymentMode;
@@ -136,5 +139,76 @@ public class SiteRequestAdminIntegrationTests
             Assert.False((await ApproveAsync(tenant, new CountingPayments(true), id, payType)).Success);
         }
         finally { await CleanupRequestsAsync(tenantId, marker, hall, topic); }
+    }
+
+    private sealed class FakeSms(bool succeed) : ISmsSender
+    {
+        public readonly List<(string To, string Text)> Sent = [];
+        public Task<Result<SendSmsResult>> SendSmsAsync(int tenantId, string receiver, string text, CancellationToken ct)
+        {
+            if (!succeed)
+                return Task.FromResult(Result<SendSmsResult>.Failed("gateway down"));
+            Sent.Add((receiver, text));
+            return Task.FromResult(Result<SendSmsResult>.Ok(new SendSmsResult { MessageId = "m", Cost = 1 }));
+        }
+        public Task<Result<SendSmsResult>> SendSmsOTPAsync(int tenantId, string receiver, string text, CancellationToken ct) => throw new InvalidOperationException();
+    }
+
+    private static async Task<Result<bool>> DeliverAsync(Tenant tenant, ISmsSender sms, long id, DateTimeOffset? now = null)
+    {
+        await using var uow = NewUow(tenant);
+        return await new DeliverSiteSmsCommandHandler(uow, sms, now is null ? TimeProvider.System : new FixedClock(now.Value), NullLogger<DeliverSiteSmsCommandHandler>.Instance)
+            .Handle(new DeliverSiteSmsCommand(id), default);
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    [Fact]
+    public async Task A_receipt_booking_stages_a_message_for_the_customer_and_the_staff_and_a_failing_gateway_changes_nothing_else()
+    {
+        if (string.IsNullOrWhiteSpace(ConnectionString))
+            return;
+        var (tenant, tenantId, marker, topic, hall) = await SetupAsync(SitePaymentMode.Receipt);
+        try
+        {
+            await ScalarAsync<int>("UPDATE base.SiteProfile SET StaffSmsNumbers = N'09120000009' WHERE TenantId = @t; SELECT 0", ("@t", tenantId));
+            var (id, _, payType) = await ReceiptRequestAsync(tenant, tenantId, marker, topic, hall, "09125553001");
+
+            Assert.Equal(1, await ScalarAsync<int>("SELECT COUNT(*) FROM base.SiteSmsOutbox WHERE BookingRequestId = @r AND Kind = 'receipt-received' AND Mobile = '09125553001'", ("@r", id)));
+            Assert.Equal(1, await ScalarAsync<int>("SELECT COUNT(*) FROM base.SiteSmsOutbox WHERE BookingRequestId = @r AND Kind = 'new-request' AND Mobile = '09120000009'", ("@r", id)));
+            var customerRow = await ScalarAsync<long>("SELECT Id FROM base.SiteSmsOutbox WHERE BookingRequestId = @r AND Kind = 'receipt-received'", ("@r", id));
+            var text = await ScalarAsync<string>("SELECT [Text] FROM base.SiteSmsOutbox WHERE Id = @i", ("@i", customerRow));
+            Assert.DoesNotContain("{{", text);
+            Assert.Contains("1410/12/28", text);
+
+            // A broken SMS gateway: the row stays, the count goes up, and nothing is thrown at anyone.
+            var failing = new FakeSms(false);
+            var failed = await DeliverAsync(tenant, failing, customerRow);
+            Assert.True(failed.Success);
+            Assert.False(failed.Data);
+            Assert.Equal(1, await ScalarAsync<int>("SELECT Attempts FROM base.SiteSmsOutbox WHERE Id = @i", ("@i", customerRow)));
+            // Too early for the next try: nothing is sent.
+            var okSms = new FakeSms(true);
+            Assert.False((await DeliverAsync(tenant, okSms, customerRow)).Data);
+            Assert.Empty(okSms.Sent);
+            // Later it goes out once, and never again.
+            Assert.True((await DeliverAsync(tenant, okSms, customerRow, DateTimeOffset.UtcNow.AddMinutes(5))).Data);
+            Assert.False((await DeliverAsync(tenant, okSms, customerRow, DateTimeOffset.UtcNow.AddMinutes(10))).Data);
+            Assert.Single(okSms.Sent);
+            Assert.Equal("09125553001", okSms.Sent[0].To);
+
+            // Refusing the receipt tells the customer, with the reason typed by staff.
+            Assert.True((await RejectAsync(tenant, id)).Success);
+            var rejectedText = await ScalarAsync<string>("SELECT [Text] FROM base.SiteSmsOutbox WHERE BookingRequestId = @r AND Kind = 'rejected'", ("@r", id));
+            Assert.Contains("عکس خوانا نیست", rejectedText);
+        }
+        finally
+        {
+            await ScalarAsync<int>("UPDATE base.SiteProfile SET StaffSmsNumbers = NULL WHERE TenantId = @t; SELECT 0", ("@t", tenantId));
+            await CleanupRequestsAsync(tenantId, marker, hall, topic);
+        }
     }
 }

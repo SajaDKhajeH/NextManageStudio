@@ -263,7 +263,7 @@ public class ApproveSiteRequestCommandHandler(IStudioUnitOfWork uow, ISender sen
     }
 }
 
-/// <summary>Receipt refused: the appointment is cancelled with its own reason, no SMS; a family made only for this request goes away.</summary>
+/// <summary>Receipt refused: the appointment is cancelled with its own reason and the customer gets the «رد رسید» SMS (unless switched off); a family made only for this request goes away.</summary>
 public record RejectSiteRequestCommand(long Id, string Reason) : IRequest<Result>;
 
 public class RejectSiteRequestCommandHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService, ISiteRequestAccess access)
@@ -302,6 +302,9 @@ public class RejectSiteRequestCommandHandler(IStudioUnitOfWork uow, ICurrentTena
                 schedule.CanceledById = SeedConstants.AdminId;
             }
             request.Status = BookingRequestStatus.Rejected;
+            // The customer is told with the reason staff typed (if the studio keeps this message on).
+            await SiteSmsStager.StageAsync(uow, await uow.SiteProfiles.AsNoTracking().FirstOrDefaultAsync(tct), SiteSmsEvent.ReceiptRejected,
+                await SiteSmsStager.ContextAsync(uow, request, tct, c.Reason?.Trim()), DateTime.UtcNow, tct);
             if (request.FamilyCreated && request.FamilyId is { } familyId && !await HasOtherActivityAsync(familyId, sid, tct)
                 && await uow.Families.FirstOrDefaultAsync(x => x.Id == familyId, tct) is { } family)
                 uow.Families.Remove(family);

@@ -270,6 +270,20 @@ public class SubmitSiteRequestCommandHandler(
                     Content = command.Receipt,
                     CreatedUtc = utcNow
                 });
+            // The website's own SMS are written with the booking and sent later; a failing gateway can never fail the booking.
+            // Gateway bookings tell staff once the money has arrived (SitePaymentFinalizer), not now.
+            var smsEvent = method switch
+            {
+                BookingPaymentMethod.None => (SiteSmsEvent?)SiteSmsEvent.SubmittedNoPayment,
+                BookingPaymentMethod.Receipt => SiteSmsEvent.SubmittedWithReceipt,
+                _ => null
+            };
+            if (smsEvent is { } smsKind)
+            {
+                var topicTitle = await uow.Items.AsNoTracking().Where(x => x.Id == request.PhotoTopicId).Select(x => x.Title).FirstOrDefaultAsync(tct);
+                await SiteSmsStager.StageAsync(uow, await uow.SiteProfiles.AsNoTracking().FirstAsync(tct), smsKind,
+                    new SiteSmsContext(request, p.Parent.FirstName, tenantService.CurrentTenant.TenantName, topicTitle), utcNow, tct);
+            }
             var second = await uow.SaveChangesAsync(tct);
             if (second.Success)
                 outcome = Describe(request);

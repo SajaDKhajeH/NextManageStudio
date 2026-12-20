@@ -40,6 +40,7 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<SiteProfile> SiteProfiles { get; }
     public DbSet<BookingOtp> BookingOtps { get; }
     public DbSet<BookingReceipt> BookingReceipts { get; }
+    public DbSet<SiteSmsOutbox> SiteSmsOutbox { get; }
     public DbSet<BookingRequest> BookingRequests { get; }
     public DbSet<BookingPattern> BookingPatterns { get; }
     public DbSet<SiteTopic> SiteTopics { get; }
