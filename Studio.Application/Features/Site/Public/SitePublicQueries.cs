@@ -50,6 +50,8 @@ public class GetSiteBootstrapQueryHandler(IStudioUnitOfWork uow, ICurrentTenantS
             .OrderBy(x => x.SortOrder).ThenBy(x => x.Id)
             .Select(x => new { x.PublicId, x.Purpose, x.SiteTopicId }).ToListAsync(ct);
         var discovery = await SiteCatalogLoader.ItemsAsync(uow, Categories.DiscoveryMethod, ct);
+        var contact = await uow.Tenants.AsNoTracking().Where(x => x.Id == tenant.CurrentTenant.TenantId)
+            .Select(x => new { x.Tel, x.Mobile }).SingleOrDefaultAsync(ct);
 
         var result = new List<SiteTopicDto>();
         foreach (var topic in topics)
@@ -68,7 +70,8 @@ public class GetSiteBootstrapQueryHandler(IStudioUnitOfWork uow, ICurrentTenantS
             tenant.CurrentTenant.TenantName,
             media.Where(m => m.Purpose == SiteMediaPurpose.Logo).Select(m => (Guid?)m.PublicId).FirstOrDefault(),
             result,
-            discovery.Where(x => x.Active).Select(x => new SiteOptionDto(x.Id, x.Title)).ToList()));
+            discovery.Where(x => x.Active).Select(x => new SiteOptionDto(x.Id, x.Title)).ToList(),
+            SiteCatalog.ContactPhone(contact?.Tel, contact?.Mobile)));
     }
 }
 

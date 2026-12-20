@@ -11,11 +11,15 @@ public sealed record SiteLocationDto(long Id, string Title, string City, string 
 public sealed record SiteOptionDto(long Id, string Title);
 
 /// <summary>Everything the first screen needs. No payment or bank data: that comes only with a hold.</summary>
-public sealed record SiteBootstrapDto(string BusinessName, Guid? LogoId, List<SiteTopicDto> Topics, List<SiteOptionDto> DiscoveryMethods);
+public sealed record SiteBootstrapDto(string BusinessName, Guid? LogoId, List<SiteTopicDto> Topics, List<SiteOptionDto> DiscoveryMethods, string Phone);
 
 /// <summary>What the public site is allowed to offer, from already-loaded rows (pure, so it is tested without a database).</summary>
 public static class SiteCatalog
 {
+    /// <summary>The studio's public contact number for the help dialog: the office phone, else the mobile, else empty.</summary>
+    public static string ContactPhone(string tel, string mobile)
+        => !string.IsNullOrWhiteSpace(tel) ? tel.Trim() : mobile?.Trim() ?? "";
+
     public sealed record ItemRow(long Id, string Title, bool Active, long? ParentId);
 
     /// <summary>
