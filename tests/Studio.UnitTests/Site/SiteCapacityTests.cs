@@ -102,6 +102,19 @@ public class SiteCapacityTests
     }
 
     [Fact]
+    public void Slots_are_grouped_by_shift_and_a_shift_with_nothing_left_is_dropped()
+    {
+        var day = Work(shifts: [new CapacityShift(T("16:00"), T("18:00"), 60), new CapacityShift(T("09:00"), T("11:00"), 60)]);
+        var shifts = Build([day]).ShiftSlots(1, Day, null);
+        Assert.Equal(["09:00", "16:00"], shifts.Select(s => s.Start.ToString(@"hh\:mm")));
+        Assert.Equal(["09:00", "10:00"], shifts[0].Slots.Select(s => s.Start.ToString(@"hh\:mm")));
+        Assert.Equal(["16:00", "17:00"], shifts[1].Slots.Select(s => s.Start.ToString(@"hh\:mm")));
+
+        var afternoon = Build([day], now: Day.ToDateTime(new TimeOnly(12, 0))).ShiftSlots(1, Day, null);
+        Assert.Equal(["16:00"], afternoon.Select(s => s.Start.ToString(@"hh\:mm")));
+    }
+
+    [Fact]
     public void Slots_carry_no_identity()
         => Assert.Equal(["Start", "End", "Free"], typeof(SiteSlot).GetProperties().Select(p => p.Name).Where(n => n != "EqualityContract"));
 
@@ -109,8 +122,8 @@ public class SiteCapacityTests
     public void Public_calendar_and_slot_answers_have_no_identity_fields()
     {
         var names = new[] { typeof(Studio.Application.Features.Site.Public.SiteCalendarDayDto), typeof(Studio.Application.Features.Site.Public.SiteSlotDto),
-                typeof(Studio.Application.Features.Site.Public.SiteSlotsDto) }
+                typeof(Studio.Application.Features.Site.Public.SiteSlotsDto), typeof(Studio.Application.Features.Site.Public.SiteShiftDto) }
             .SelectMany(t => t.GetProperties().Select(p => p.Name)).Order().ToList();
-        Assert.Equal(["Date", "Date", "End", "Free", "Free", "Slots", "Start", "State"], names);
+        Assert.Equal(["Date", "Date", "End", "End", "Free", "Free", "Shifts", "Slots", "Slots", "Start", "Start", "State"], names);
     }
 }

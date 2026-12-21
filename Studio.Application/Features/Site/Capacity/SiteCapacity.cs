@@ -15,6 +15,9 @@ public sealed record CapacityBusy(DateOnly Date, long? HallId, TimeSpan Start, T
 /// <summary>One bookable time. Only its state is public: never who took it.</summary>
 public sealed record SiteSlot(TimeSpan Start, TimeSpan End, bool Free);
 
+/// <summary>One shift of a day (as registered) with the slots still offered in it.</summary>
+public sealed record SiteShiftSlots(TimeSpan Start, TimeSpan End, IReadOnlyList<SiteSlot> Slots);
+
 /// <summary>
 /// Builds the slots a customer sees from rows that were loaded once for the whole range (see
 /// <see cref="SiteCapacityLoader"/>), so a month or a week costs no more queries than one day. Pure: no database, no clock.
@@ -45,18 +48,23 @@ public sealed class SiteCapacity
 
     /// <param name="applyLeadTime"><c>false</c> for a customer who already holds the time: it must not vanish from under them.</param>
     public IReadOnlyList<SiteSlot> Slots(long hallId, DateOnly date, int? slotMinutes, bool applyLeadTime)
+        => ShiftSlots(hallId, date, slotMinutes, applyLeadTime).SelectMany(s => s.Slots).ToList();
+
+    /// <summary>The same slots grouped by the shift they belong to, in time order; a shift with no slot left is not returned.</summary>
+    public IReadOnlyList<SiteShiftSlots> ShiftSlots(long hallId, DateOnly date, int? slotMinutes, bool applyLeadTime = true)
     {
         if (_holidays.Contains(date) || !_days.TryGetValue((hallId, date), out var day) || day.IsOff)
             return [];
 
         var taken = _busy[date].Where(b => b.HallId == null || b.HallId == hallId).ToList();
-        var slots = new List<SiteSlot>();
+        var shifts = new List<SiteShiftSlots>();
         foreach (var shift in day.Shifts.OrderBy(s => s.Start))
         {
             var length = slotMinutes ?? (shift.SlotMinutes > 0 ? shift.SlotMinutes : (int)(shift.End - shift.Start).TotalMinutes);
             if (length <= 0)
                 continue;
             var step = TimeSpan.FromMinutes(length);
+            var slots = new List<SiteSlot>();
             for (var start = shift.Start; start + step <= shift.End; start += step)
             {
                 var end = start + step;
@@ -64,8 +72,10 @@ public sealed class SiteCapacity
                     continue;
                 slots.Add(new SiteSlot(start, end, Free: !taken.Any(b => b.Start < end && b.End > start)));
             }
+            if (slots.Count > 0)
+                shifts.Add(new SiteShiftSlots(shift.Start, shift.End, slots));
         }
-        return slots;
+        return shifts;
     }
 
     public int FreeCount(long hallId, DateOnly date, int? slotMinutes)

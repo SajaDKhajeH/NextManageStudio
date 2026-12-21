@@ -11,7 +11,11 @@ public sealed record SiteCalendarDayDto(string Date, int Free, string State);
 
 public sealed record SiteSlotDto(string Start, string End, bool Free);
 
-public sealed record SiteSlotsDto(string Date, List<SiteSlotDto> Slots);
+/// <summary>A shift of the day (<c>HH:mm</c>) and its slots, so the site can show the times shift by shift.</summary>
+public sealed record SiteShiftDto(string Start, string End, List<SiteSlotDto> Slots);
+
+/// <summary><see cref="Slots"/> = every slot of the day (all shifts); <see cref="Shifts"/> = the same slots grouped by shift.</summary>
+public sealed record SiteSlotsDto(string Date, List<SiteSlotDto> Slots, List<SiteShiftDto> Shifts);
 
 /// <summary>The hall and type a customer asks times for, accepted only when the studio really offers them.</summary>
 internal static class SiteOffering
@@ -93,8 +97,10 @@ public class GetSiteSlotsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<G
 
         var date = persian.MiladiDateOnly;
         var capacity = await SiteCapacityLoader.BuildAsync(uow, [request.HallId], date, date, DateTime.Now, DateTime.UtcNow, ct);
-        var slots = capacity.Slots(request.HallId, date, offered.Data.HallTopic.SlotMinutes)
-            .Select(s => new SiteSlotDto(s.Start.ToString(@"hh\:mm"), s.End.ToString(@"hh\:mm"), s.Free)).ToList();
-        return Result<SiteSlotsDto>.Ok(new SiteSlotsDto(persian.Date, slots));
+        var shifts = capacity.ShiftSlots(request.HallId, date, offered.Data.HallTopic.SlotMinutes)
+            .Select(sh => new SiteShiftDto(sh.Start.ToString(@"hh\:mm"), sh.End.ToString(@"hh\:mm"),
+                sh.Slots.Select(s => new SiteSlotDto(s.Start.ToString(@"hh\:mm"), s.End.ToString(@"hh\:mm"), s.Free)).ToList()))
+            .ToList();
+        return Result<SiteSlotsDto>.Ok(new SiteSlotsDto(persian.Date, shifts.SelectMany(s => s.Slots).ToList(), shifts));
     }
 }
