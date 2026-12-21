@@ -40,6 +40,8 @@ public class BookingRequest : ITenantOwned
     /// <summary>The family was made by this request (not found by mobile): an abandoned payment removes it again.</summary>
     public bool FamilyCreated { get; set; }
     public long? ScheduleId { get; set; }
+    /// <summary>The sample photo (<see cref="SiteMedia"/>) the customer marked «همین مدل را می‌خواهم»; <c>null</c> when none.</summary>
+    public long? SampleMediaId { get; set; }
 }
 
 public enum BookingRequestStatus : byte

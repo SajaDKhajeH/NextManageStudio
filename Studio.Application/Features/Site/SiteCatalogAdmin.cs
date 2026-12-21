@@ -223,9 +223,13 @@ public class DeleteSiteMediaCommandHandler(IStudioUnitOfWork uow) : IRequestHand
     public Task<Result> Handle(DeleteSiteMediaCommand c, CancellationToken cancellationToken) => SiteCatalogSaver.RunAsync(uow, async ct =>
     {
         var media = await uow.SiteMedias.FirstOrDefaultAsync(x => x.PublicId == c.PublicId, ct);
-        if (media is null)
+        if (media is null || media.Purpose == SiteMediaPurpose.Retired)
             return Result.NotFound(SiteMediaMessages.NotFound);
-        uow.SiteMedias.Remove(media);
+        var chosen = media.Purpose == SiteMediaPurpose.Sample && await uow.BookingRequests.AnyAsync(x => x.SampleMediaId == media.Id, ct);
+        if (SiteMediaRules.RetiresInsteadOfDelete(media.Purpose, chosen))
+            media.Purpose = SiteMediaPurpose.Retired;
+        else
+            uow.SiteMedias.Remove(media);
         return Result.Ok();
     }, cancellationToken);
 }

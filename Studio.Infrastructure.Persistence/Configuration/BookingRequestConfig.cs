@@ -27,6 +27,8 @@ public class BookingRequestConfig : IEntityTypeConfiguration<BookingRequest>
         entity.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
         entity.HasOne<Schedule>().WithMany().HasForeignKey(x => x.ScheduleId).OnDelete(DeleteBehavior.NoAction);
         entity.HasOne<Family>().WithMany().HasForeignKey(x => x.FamilyId).OnDelete(DeleteBehavior.NoAction);
+        // A chosen sample is retired, never deleted, while a request points at it (DeleteSiteMediaCommand).
+        entity.HasOne<SiteMedia>().WithMany().HasForeignKey(x => x.SampleMediaId).OnDelete(DeleteBehavior.NoAction);
 
         entity.HasIndex(x => new { x.TenantId, x.PublicCode }).IsUnique().HasDatabaseName("UX_BookingRequest_Tenant_Code");
         entity.HasIndex(x => new { x.TenantId, x.ClientRequestId }).IsUnique()
@@ -36,5 +38,6 @@ public class BookingRequestConfig : IEntityTypeConfiguration<BookingRequest>
             .HasFilter("[Status] = 1").HasDatabaseName("IX_BookingRequest_Held");
         entity.HasIndex(x => new { x.TenantId, x.Status, x.ExpiresUtc }).HasDatabaseName("IX_BookingRequest_Status_Expires");
         entity.HasIndex(x => new { x.TenantId, x.Mobile, x.Status }).HasDatabaseName("IX_BookingRequest_Mobile");
+        entity.HasIndex(x => x.SampleMediaId).HasFilter("[SampleMediaId] IS NOT NULL").HasDatabaseName("IX_BookingRequest_Sample");
     }
 }

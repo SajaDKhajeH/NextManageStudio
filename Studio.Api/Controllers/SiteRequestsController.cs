@@ -38,6 +38,18 @@ public class SiteRequestsController : BaseController
         return File(result.Data.Content, result.Data.ContentType);
     }
 
+    /// <summary>The sample photo the customer chose with the request (a JPG/PNG/WEBP checked at upload). Private, never sniffed.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Sample([FromQuery] long id, CancellationToken ct)
+    {
+        var result = await Mediator.Send(new GetSiteRequestSampleQuery(id), ct);
+        if (!result.Success)
+            return result.ErrorType == ErrorType.Forbidden ? Forbid() : NotFound();
+        Response.Headers.XContentTypeOptions = "nosniff";
+        Response.Headers.CacheControl = "private, max-age=3600";
+        return File(result.Data.Content, result.Data.ContentType);
+    }
+
     [HttpPost]
     public async Task<ActionResult<Result>> Approve(ApproveSiteRequestCommand command, CancellationToken ct) => await Mediator.Send(command, ct);
 

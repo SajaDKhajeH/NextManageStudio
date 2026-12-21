@@ -12,7 +12,8 @@ public sealed record SiteChildInput(string FirstName, string LastName, string Bi
 public sealed record SitePersonInput(string FirstName, string LastName, string BirthDate, string Gender, string Mobile);
 
 public sealed record SiteSubmitData(
-    Guid ClientRequestId, string HoldCode, string PaymentMethod, long? DiscoveryMethodId, SiteChildInput Child, SitePersonInput Parent);
+    Guid ClientRequestId, string HoldCode, string PaymentMethod, long? DiscoveryMethodId, SiteChildInput Child, SitePersonInput Parent,
+    Guid? SampleId = null);
 
 public sealed record CleanPerson(string FirstName, string LastName, string BirthDate, DateTime BirthDateMiladi, Gender Gender, string Mobile);
 

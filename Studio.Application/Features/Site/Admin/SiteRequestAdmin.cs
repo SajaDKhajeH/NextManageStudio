@@ -74,7 +74,8 @@ internal static class SiteRequestMessages
 
 public sealed record SiteRequestListItemDto(
     long Id, string Code, string Status, string PaymentMethod, string Date, string Start, string Topic, string Hall,
-    string FamilyTitle, string Mobile, decimal DepositAmount, bool HasReceipt, bool NewCustomer, DateTime? SubmittedUtc, long? ScheduleId);
+    string FamilyTitle, string Mobile, decimal DepositAmount, bool HasReceipt, bool NewCustomer, DateTime? SubmittedUtc, long? ScheduleId,
+    bool HasSample);
 
 public sealed record SiteRequestListDto(List<SiteRequestListItemDto> Items, int TotalCount, bool HasNextPage, int Unreviewed);
 
@@ -100,14 +101,14 @@ public class GetSiteRequestsQueryHandler(IStudioUnitOfWork uow, ISiteRequestAcce
                           {
                               r.Id, r.PublicCode, r.Status, r.PaymentMethod, r.Date, r.Time, r.Mobile, r.DepositAmount, r.FamilyCreated,
                               r.SubmittedUtc, r.ScheduleId, Hall = hall.Title, Topic = topic.Title, Family = fam.Title,
-                              HasReceipt = uow.BookingReceipts.Any(b => b.BookingRequestId == r.Id)
+                              HasReceipt = uow.BookingReceipts.Any(b => b.BookingRequestId == r.Id), r.SampleMediaId
                           }).ToListAsync(ct);
         var unreviewed = await uow.BookingRequests.AsNoTracking().CountAsync(
             x => x.Status == BookingRequestStatus.PendingReview || x.Status == BookingRequestStatus.NeedsReschedule, ct);
         return Result<SiteRequestListDto>.Ok(new SiteRequestListDto(
             rows.Select(r => new SiteRequestListItemDto(r.Id, r.PublicCode, SiteRequestRules.Key(r.Status), SiteRequestRules.MethodKey(r.PaymentMethod),
                 r.Date, r.Time.ToString(@"hh\:mm"), r.Topic, r.Hall, r.Family ?? "", r.Mobile, r.DepositAmount, r.HasReceipt, r.FamilyCreated,
-                r.SubmittedUtc, r.ScheduleId)).ToList(),
+                r.SubmittedUtc, r.ScheduleId, r.SampleMediaId != null)).ToList(),
             total, (index + 1) * size < total, unreviewed));
     }
 }
@@ -168,7 +169,7 @@ public class GetSiteRequestQueryHandler(IStudioUnitOfWork uow, ISiteRequestAcces
         var receipt = await uow.BookingReceipts.AsNoTracking().Where(x => x.BookingRequestId == r.Id).Select(x => new { x.ContentType, x.Size }).FirstOrDefaultAsync(ct);
         var item = new SiteRequestListItemDto(r.Id, r.PublicCode, SiteRequestRules.Key(r.Status), SiteRequestRules.MethodKey(r.PaymentMethod), r.Date,
             r.Time.ToString(@"hh\:mm"), topic ?? "", hall?.Title ?? "", family?.Title ?? "", r.Mobile, r.DepositAmount, receipt is not null,
-            r.FamilyCreated, r.SubmittedUtc, r.ScheduleId);
+            r.FamilyCreated, r.SubmittedUtc, r.ScheduleId, r.SampleMediaId != null);
         return Result<SiteRequestDetailDto>.Ok(new SiteRequestDetailDto(item, people?.Child, people?.Parent, existingName, differs, branch ?? "", cancelled,
             SiteRequestRules.CanApprove(r.Status), SiteRequestRules.CanReject(r.Status), SiteRequestRules.CanResolve(r.Status),
             receipt?.ContentType, receipt?.Size ?? 0));
@@ -187,6 +188,23 @@ public class GetSiteRequestReceiptQueryHandler(IStudioUnitOfWork uow, ISiteReque
         if (!await access.CanManageAsync(ct))
             return Result<SiteReceiptFile>.Forbidden(SiteRequestMessages.Denied);
         var file = await uow.BookingReceipts.AsNoTracking().Where(x => x.BookingRequestId == q.Id).Select(x => new SiteReceiptFile(x.ContentType, x.Content)).FirstOrDefaultAsync(ct);
+        return file is null ? Result<SiteReceiptFile>.NotFound(SiteRequestMessages.NotFound) : Result<SiteReceiptFile>.Ok(file);
+    }
+}
+
+/// <summary>The sample photo the customer chose, for staff who may review requests; served even after the studio retired it.</summary>
+public record GetSiteRequestSampleQuery(long Id) : IRequest<Result<SiteReceiptFile>>;
+
+public class GetSiteRequestSampleQueryHandler(IStudioUnitOfWork uow, ISiteRequestAccess access) : IRequestHandler<GetSiteRequestSampleQuery, Result<SiteReceiptFile>>
+{
+    public async Task<Result<SiteReceiptFile>> Handle(GetSiteRequestSampleQuery q, CancellationToken ct)
+    {
+        if (!await access.CanManageAsync(ct))
+            return Result<SiteReceiptFile>.Forbidden(SiteRequestMessages.Denied);
+        var file = await (from r in uow.BookingRequests.AsNoTracking()
+                          where r.Id == q.Id && r.SubmittedUtc != null
+                          join m in uow.SiteMedias.AsNoTracking() on r.SampleMediaId equals m.Id
+                          select new SiteReceiptFile(m.ContentType, m.Content)).FirstOrDefaultAsync(ct);
         return file is null ? Result<SiteReceiptFile>.NotFound(SiteRequestMessages.NotFound) : Result<SiteReceiptFile>.Ok(file);
     }
 }

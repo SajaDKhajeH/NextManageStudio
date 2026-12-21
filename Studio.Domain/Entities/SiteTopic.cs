@@ -45,5 +45,7 @@ public class SiteMedia : ITenantOwned
 public enum SiteMediaPurpose : byte
 {
     Logo = 1,
-    Sample = 2
+    Sample = 2,
+    /// <summary>A sample the studio removed while a request still points at it: kept for staff, never shown on the site.</summary>
+    Retired = 3
 }

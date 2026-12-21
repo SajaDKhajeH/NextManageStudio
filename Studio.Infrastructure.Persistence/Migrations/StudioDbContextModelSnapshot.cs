@@ -886,6 +886,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(10)");
 
+                    b.Property<long?>("SampleMediaId")
+                        .HasColumnType("bigint");
+
                     b.Property<long?>("ScheduleId")
                         .HasColumnType("bigint");
 
@@ -904,6 +907,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("FamilyId");
+
+                    b.HasIndex("SampleMediaId")
+                        .HasDatabaseName("IX_BookingRequest_Sample")
+                        .HasFilter("[SampleMediaId] IS NOT NULL");
 
                     b.HasIndex("ScheduleId");
 
@@ -8613,6 +8620,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasOne("Studio.Domain.Entities.Family", null)
                         .WithMany()
                         .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Studio.Domain.Entities.SiteMedia", null)
+                        .WithMany()
+                        .HasForeignKey("SampleMediaId")
                         .OnDelete(DeleteBehavior.NoAction);
 
                     b.HasOne("Studio.Domain.Entities.Schedule", null)

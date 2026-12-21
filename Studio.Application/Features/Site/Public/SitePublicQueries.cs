@@ -134,7 +134,7 @@ public class GetSiteMediaQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<G
             .Where(x => x.PublicId == request.PublicId)
             .Select(x => new { x.TenantId, x.ContentType, x.Content, x.Purpose })
             .FirstOrDefaultAsync(ct);
-        if (row is null)
+        if (row is null || row.Purpose == SiteMediaPurpose.Retired)
             return Result<SiteMediaFile>.NotFound(NotFoundMessage);
 
         // From here on the studio is the row's: the same gates as the rest of the site, and the same answer when closed.

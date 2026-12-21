@@ -117,6 +117,17 @@ public class SubmitSiteRequestCommandHandler(
         if (!people.Success)
             return people.Failed<SiteSubmitResultDto>();
 
+        // The chosen sample must be a live sample of the held type, in this studio (the tenant filter).
+        long? sampleMediaId = null;
+        if (data.SampleId is { } sampleId)
+        {
+            sampleMediaId = await uow.SiteMedias.AsNoTracking()
+                .Where(x => x.PublicId == sampleId && x.Purpose == SiteMediaPurpose.Sample && x.Topic.ItemId == hold.PhotoTopicId)
+                .Select(x => (long?)x.Id).FirstOrDefaultAsync(ct);
+            if (sampleMediaId is null)
+                return Result<SiteSubmitResultDto>.Invalid(SiteSampleChoice.Unavailable);
+        }
+
         if (data.DiscoveryMethodId is { } discoveryId && !await uow.Items.AsNoTracking()
                 .AnyAsync(x => x.Id == discoveryId && x.CategoryId == (short)Categories.DiscoveryMethod && x.Active, ct))
             return Result<SiteSubmitResultDto>.Invalid(DiscoveryInvalid);
@@ -211,7 +222,7 @@ public class SubmitSiteRequestCommandHandler(
                 BookingMethodId = websiteMethodId,
                 // A payment is expected only when the studio asked for one; no website booking is held back by "deposit required".
                 RequiredGetDeposit = method != BookingPaymentMethod.None,
-                Description = $"ثبت از وب‌سایت · کد پیگیری {request.PublicCode}",
+                Description = SiteSampleChoice.ScheduleDescription(request.PublicCode, sampleMediaId is not null),
                 CreatedById = SeedConstants.AdminId
             };
             if (newFamily is not null)
@@ -256,6 +267,7 @@ public class SubmitSiteRequestCommandHandler(
             request.SubmittedUtc = utcNow;
             request.DepositAmount = method == BookingPaymentMethod.None ? 0 : payment.DepositAmount;
             request.DiscoveryMethodId = data.DiscoveryMethodId;
+            request.SampleMediaId = sampleMediaId;
             request.PeopleJson = JsonSerializer.Serialize(new { child = p.Child, parent = p.Parent }, Json);
             request.FamilyId = schedule.FamilyId;
             request.ScheduleId = schedule.Id;
