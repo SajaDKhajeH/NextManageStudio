@@ -44,7 +44,7 @@ internal static class SiteOffering
         if (hall is null || !projectType || !locationActive || !SiteBookingRules.IsLocationComplete(location))
             return Result<Offered>.NotFound(NotOffered);
 
-        return Result<Offered>.Ok(new Offered(topic, hallTopic, SiteBookingRules.EffectivePattern(topic, hallTopic, patterns), hall, hall.ParentId.Value));
+        return Result<Offered>.Ok(new Offered(topic, hallTopic, SiteBookingRules.EffectivePattern(topic, patterns), hall, hall.ParentId.Value));
     }
 }
 

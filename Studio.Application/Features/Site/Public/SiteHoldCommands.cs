@@ -13,7 +13,7 @@ public sealed record SiteBankAccountDto(long Id, string BankTitle, string OwnerN
 /// <summary>What the payment step needs. Sent only with a hold, never in the public bootstrap.</summary>
 public sealed record SitePaymentOfferDto(string[] Methods, decimal DepositAmount, List<SiteBankAccountDto> Accounts);
 
-/// <param name="PatternKey">The form path this hall and type use now (<c>child</c>, <c>family</c>, ...). The site corrects a path it saved
+/// <param name="PatternKey">The form path the type uses now (<c>child</c>, <c>family</c>, ...). The site corrects a path it saved
 /// earlier from it, so the final submit asks for exactly the people the server expects.</param>
 public sealed record SiteHoldDto(string HoldCode, DateTime ExpiresUtc, string Date, string Start, string End, SitePaymentOfferDto Payment, string PatternKey);
 

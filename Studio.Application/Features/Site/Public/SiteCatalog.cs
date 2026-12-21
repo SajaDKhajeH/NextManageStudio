@@ -4,6 +4,8 @@ namespace Studio.Application.Features.Site.Public;
 
 public sealed record SiteTopicDto(long Id, string Title, string Description, string PatternKey, string PatternTitle, List<Guid> Samples);
 
+/// <param name="PatternKey">The type's form path (a hall never changes it). Kept only for websites built before 2026-12-21, which read it
+/// from the hall; newer ones take the path from the type.</param>
 public sealed record SiteHallDto(long Id, string Title, string PatternKey, string PatternTitle);
 
 public sealed record SiteLocationDto(long Id, string Title, string City, string Address, List<SiteHallDto> Halls);
@@ -62,7 +64,7 @@ public static class SiteCatalog
                 continue;
             if (!SiteBookingRules.IsHallOffered(topic, hallTopic, patterns))
                 continue;
-            offered.Add((hall, SiteBookingRules.EffectivePattern(topic, hallTopic, patterns)));
+            offered.Add((hall, SiteBookingRules.EffectivePattern(topic, patterns)));
         }
 
         var result = new List<SiteLocationDto>();

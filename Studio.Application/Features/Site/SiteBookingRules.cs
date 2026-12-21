@@ -14,24 +14,19 @@ public static class SiteBookingRules
     public const string PatternMustBelongToStudio = "الگوی انتخاب‌شده معتبر نیست";
 
     /// <summary>
-    /// The path a booking for this type in this hall follows: the hall's own choice if it has one, else the type's.
-    /// <c>null</c> when none is usable (missing or switched off).
+    /// The form path a booking for this type follows. It belongs to the type only: branch and hall never change which people are
+    /// asked for. <c>null</c> when none is usable (missing or switched off).
     /// </summary>
-    public static BookingPattern EffectivePattern(SiteTopic topic, HallTopic hallTopic, IReadOnlyDictionary<long, BookingPattern> patterns)
-    {
-        var id = hallTopic?.PatternOverrideId ?? topic?.PatternId;
-        return id is { } key && patterns.TryGetValue(key, out var pattern) && pattern.Active ? pattern : null;
-    }
+    public static BookingPattern EffectivePattern(SiteTopic topic, IReadOnlyDictionary<long, BookingPattern> patterns)
+        => topic?.PatternId is { } key && patterns.TryGetValue(key, out var pattern) && pattern.Active ? pattern : null;
 
-    /// <summary>The type appears on the site: shown by the studio and with a usable default path.</summary>
+    /// <summary>The type appears on the site: shown by the studio and with a usable path.</summary>
     public static bool IsTopicOffered(SiteTopic topic, IReadOnlyDictionary<long, BookingPattern> patterns)
-        => topic is { Shown: true } && EffectivePattern(topic, null, patterns) is not null;
+        => topic is { Shown: true } && EffectivePattern(topic, patterns) is not null;
 
-    /// <summary>The hall can be booked for the type: the type is offered, the row is active and its own path (if any) is usable.</summary>
+    /// <summary>The hall can be booked for the type: the type is offered and the hall's row for it is active.</summary>
     public static bool IsHallOffered(SiteTopic topic, HallTopic hallTopic, IReadOnlyDictionary<long, BookingPattern> patterns)
-        => hallTopic is { Active: true }
-           && IsTopicOffered(topic, patterns)
-           && EffectivePattern(topic, hallTopic, patterns) is not null;
+        => hallTopic is { Active: true } && IsTopicOffered(topic, patterns);
 
     public static Result CheckSlotMinutes(int? minutes)
         => minutes is null or >= HallTopic.MinSlotMinutes and <= HallTopic.MaxSlotMinutes ? Result.Ok() : Result.Invalid(SlotLengthOutOfRange);

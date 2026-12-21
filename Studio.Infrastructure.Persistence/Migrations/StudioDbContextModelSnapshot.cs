@@ -2466,9 +2466,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long>("HallId")
                         .HasColumnType("bigint");
 
-                    b.Property<long?>("PatternOverrideId")
-                        .HasColumnType("bigint");
-
                     b.Property<long>("SiteTopicId")
                         .HasColumnType("bigint");
 
@@ -2481,8 +2478,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("HallId");
-
-                    b.HasIndex("PatternOverrideId");
 
                     b.HasIndex("SiteTopicId");
 
@@ -9152,11 +9147,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("Studio.Domain.Entities.BookingPattern", "PatternOverride")
-                        .WithMany()
-                        .HasForeignKey("PatternOverrideId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
                     b.HasOne("Studio.Domain.Entities.SiteTopic", "SiteTopic")
                         .WithMany()
                         .HasForeignKey("SiteTopicId")
@@ -9168,8 +9158,6 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("PatternOverride");
 
                     b.Navigation("SiteTopic");
                 });

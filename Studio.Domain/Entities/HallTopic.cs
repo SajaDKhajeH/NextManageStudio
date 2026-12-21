@@ -1,7 +1,7 @@
 namespace Studio.Domain.Entities;
 
 /// <summary>
-/// A project type a hall takes bookings for on the website, with optional hall-specific settings. A hall without a row for a
+/// A project type a hall takes bookings for on the website, with the hall's appointment length. The form path is the type's (<see cref="SiteTopic.Pattern"/>), never the hall's. A hall without a row for a
 /// type is not offered for it.
 /// </summary>
 public class HallTopic : ITenantOwned
@@ -16,9 +16,6 @@ public class HallTopic : ITenantOwned
     public long SiteTopicId { get; set; }
     public SiteTopic SiteTopic { get; set; }
     public bool Active { get; set; } = true;
-    /// <summary>A booking path for this hall only; <c>null</c> = the type's own path.</summary>
-    public long? PatternOverrideId { get; set; }
-    public BookingPattern PatternOverride { get; set; }
     /// <summary>Appointment length in minutes; <c>null</c> = the length of the hall's shift.</summary>
     public int? SlotMinutes { get; set; }
 }

@@ -14,25 +14,24 @@ public class SiteBookingRulesTests
     };
 
     private static SiteTopic Topic(long? pattern, bool shown = true) => new() { Shown = shown, PatternId = pattern };
-    private static HallTopic Hall(long? over = null, bool active = true) => new() { Active = active, PatternOverrideId = over };
+    private static HallTopic Hall(bool active = true) => new() { Active = active };
 
     [Fact]
-    public void The_hall_choice_wins_over_the_topic_default()
+    public void The_path_is_the_type_s_own()
     {
-        Assert.Equal(2, SiteBookingRules.EffectivePattern(Topic(1), Hall(2), Patterns).Id);
-        Assert.Equal(1, SiteBookingRules.EffectivePattern(Topic(1), Hall(), Patterns).Id);
-        Assert.Equal(1, SiteBookingRules.EffectivePattern(Topic(1), null, Patterns).Id);
+        Assert.Equal(1, SiteBookingRules.EffectivePattern(Topic(1), Patterns).Id);
+        Assert.Equal(2, SiteBookingRules.EffectivePattern(Topic(2), Patterns).Id);
+        Assert.Null(SiteBookingRules.EffectivePattern(null, Patterns));
     }
 
     [Theory]
-    [InlineData(null, null, false)]   // nothing chosen
-    [InlineData(3L, null, false)]     // default path switched off
-    [InlineData(99L, null, false)]    // unknown path
-    [InlineData(1L, 3L, false)]       // the hall's own path is switched off: no silent fallback to the type's
-    [InlineData(1L, 2L, true)]
-    [InlineData(1L, null, true)]
-    public void An_incomplete_setting_is_not_offered(long? topicPattern, long? hallPattern, bool offered)
-        => Assert.Equal(offered, SiteBookingRules.IsHallOffered(Topic(topicPattern), Hall(hallPattern), Patterns));
+    [InlineData(null, false)]   // nothing chosen
+    [InlineData(3L, false)]     // path switched off
+    [InlineData(99L, false)]    // unknown path
+    [InlineData(1L, true)]
+    [InlineData(2L, true)]
+    public void An_incomplete_setting_is_not_offered(long? topicPattern, bool offered)
+        => Assert.Equal(offered, SiteBookingRules.IsHallOffered(Topic(topicPattern), Hall(), Patterns));
 
     [Fact]
     public void Hidden_types_and_inactive_rows_are_not_offered()

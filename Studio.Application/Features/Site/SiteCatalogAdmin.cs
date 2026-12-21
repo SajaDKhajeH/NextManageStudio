@@ -8,7 +8,7 @@ namespace Studio.Application.Features.Site;
 public sealed record SitePatternAdminDto(long Id, string Key, string Title, bool Active);
 public sealed record SiteTopicAdminDto(long ItemId, string Title, bool ItemActive, bool Shown, string Description, long? PatternId, short SortOrder, List<Guid> Samples);
 public sealed record SiteLocationAdminDto(long ItemId, string Title, bool ItemActive, string City, string Address);
-public sealed record SiteHallTopicAdminDto(long TopicItemId, bool Active, long? PatternOverrideId, int? SlotMinutes);
+public sealed record SiteHallTopicAdminDto(long TopicItemId, bool Active, int? SlotMinutes);
 public sealed record SiteHallAdminDto(long ItemId, string Title, bool ItemActive, long? LocationId, List<SiteHallTopicAdminDto> Topics);
 public sealed record SiteCatalogAdminDto(List<SitePatternAdminDto> Patterns, List<SiteTopicAdminDto> Topics, List<SiteLocationAdminDto> Locations, List<SiteHallAdminDto> Halls, Guid? Logo);
 
@@ -46,7 +46,7 @@ public class GetSiteCatalogAdminQueryHandler(IStudioUnitOfWork uow) : IRequestHa
             }).ToList(),
             halls.Select(h => new SiteHallAdminDto(h.Id, h.Title, h.Active, h.ParentId,
                 hallTopics.Where(x => x.HallId == h.Id && itemByTopic.ContainsKey(x.SiteTopicId))
-                    .Select(x => new SiteHallTopicAdminDto(itemByTopic[x.SiteTopicId], x.Active, x.PatternOverrideId, x.SlotMinutes)).ToList())).ToList(),
+                    .Select(x => new SiteHallTopicAdminDto(itemByTopic[x.SiteTopicId], x.Active, x.SlotMinutes)).ToList())).ToList(),
             media.Where(m => m.Purpose == SiteMediaPurpose.Logo).Select(m => (Guid?)m.PublicId).FirstOrDefault()));
     }
 }
@@ -143,7 +143,8 @@ public class SaveSiteLocationCommandHandler(IStudioUnitOfWork uow) : IRequestHan
     }, cancellationToken);
 }
 
-public record SaveSiteHallTopicCommand(long HallId, long TopicItemId, bool Active, long? PatternOverrideId, int? SlotMinutes) : IRequest<Result>;
+/// <summary>Which types a hall takes on the website and how long an appointment is. The form path is the type's, not the hall's.</summary>
+public record SaveSiteHallTopicCommand(long HallId, long TopicItemId, bool Active, int? SlotMinutes) : IRequest<Result>;
 
 public class SaveSiteHallTopicCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<SaveSiteHallTopicCommand, Result>
 {
@@ -159,9 +160,6 @@ public class SaveSiteHallTopicCommandHandler(IStudioUnitOfWork uow) : IRequestHa
         var topic = await uow.SiteTopics.FirstOrDefaultAsync(x => x.ItemId == c.TopicItemId, ct);
         if (topic is null)
             return Result.Invalid("ابتدا نوع عکاسی را برای سایت تنظیم کنید");
-        if (c.PatternOverrideId is { } pid && !await uow.BookingPatterns.AnyAsync(x => x.Id == pid, ct))
-            return Result.Invalid(SiteBookingRules.PatternMustBelongToStudio);
-
         var row = await uow.HallTopics.FirstOrDefaultAsync(x => x.HallId == c.HallId && x.SiteTopicId == topic.Id, ct);
         if (row is null)
         {
@@ -169,7 +167,6 @@ public class SaveSiteHallTopicCommandHandler(IStudioUnitOfWork uow) : IRequestHa
             uow.HallTopics.Add(row);
         }
         row.Active = c.Active;
-        row.PatternOverrideId = c.PatternOverrideId;
         row.SlotMinutes = c.SlotMinutes;
         return Result.Ok();
     }, cancellationToken);

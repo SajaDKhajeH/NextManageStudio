@@ -61,7 +61,7 @@ public class GetSiteBootstrapQueryHandler(IStudioUnitOfWork uow, ICurrentTenantS
             // A type nobody can book (no usable hall) would lead the customer to a dead end.
             if (SiteCatalog.OfferedLocations(topic, patterns, hallTopics, halls, locations, profiles).Count == 0)
                 continue;
-            var pattern = SiteBookingRules.EffectivePattern(topic, null, patterns);
+            var pattern = SiteBookingRules.EffectivePattern(topic, patterns);
             result.Add(new SiteTopicDto(item.Id, item.Title, topic.Description ?? "", BookingPatternKinds.Key(pattern.Kind), pattern.Title,
                 media.Where(m => m.Purpose == SiteMediaPurpose.Sample && m.SiteTopicId == topic.Id).Select(m => m.PublicId).ToList()));
         }
