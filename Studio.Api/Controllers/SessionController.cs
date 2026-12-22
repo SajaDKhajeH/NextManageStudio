@@ -21,15 +21,17 @@ public class SessionController : BaseController
         [FromServices] IOptionsMonitor<TwoFactorOptions> twoFactor,
         [FromServices] IOptions<PasswordChangeOptions> passwords,
         [FromServices] IOptions<AccountUiOptions> accountUi,
-        [FromServices] IOptionsMonitor<ImpersonationOptions> impersonation)
+        [FromServices] IOptionsMonitor<ImpersonationOptions> impersonation,
+        [FromServices] IOptions<DemoOptions> demo)
         => Ok(new
         {
             enabled = options.CurrentValue.Enabled,
-            passwordRecovery = passwords.Value.LifecycleEnabled, // recovery takes the new password
-            twoFactor = options.CurrentValue.Enabled && twoFactor.CurrentValue.Enabled,
+            passwordRecovery = passwords.Value.LifecycleEnabled && !demo.Value.Enabled, // recovery takes the new password
+            twoFactor = options.CurrentValue.Enabled && twoFactor.CurrentValue.Enabled && !demo.Value.Enabled,
             accountUi = accountUi.Value.Enabled,
             impersonation = options.CurrentValue.Enabled && impersonation.CurrentValue.Enabled,
-            idleMinutes = options.CurrentValue.IdleMinutes // for the warning before an idle session ends
+            idleMinutes = options.CurrentValue.IdleMinutes, // for the warning before an idle session ends
+            demo = demo.Value.Enabled // the public demo: pages say so and hide what it refuses (DemoOptions)
         });
 
     [HttpGet]

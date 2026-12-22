@@ -33,7 +33,8 @@ public class ResetPasswordByOTPCommandHandler(
     TimeProvider timeProvider,
     IOptions<PasswordChangeOptions> passwordOptions,
     ILoginThrottleStore throttle,
-    ILoginAuditLogger audit)
+    ILoginAuditLogger audit,
+    IOptions<DemoOptions> demo)
     : IRequestHandler<ResetPasswordByOTPCommand, Result>
 {
     internal const string InvalidCodeMessage = "کد تأیید نامعتبر یا منقضی شده است. در صورت نیاز کد جدید درخواست کنید.";
@@ -45,6 +46,9 @@ public class ResetPasswordByOTPCommandHandler(
 
     public async Task<Result> Handle(ResetPasswordByOTPCommand request, CancellationToken ct)
     {
+        if (demo.Value.Enabled)
+            return Result.Forbidden(DemoOptions.RefusedMessage);
+
         var choosesPassword = passwordOptions.Value.LifecycleEnabled;
         if (choosesPassword)
         {

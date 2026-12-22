@@ -19,13 +19,17 @@ public class SendResetPasswordOTPCommandHandler(
     ICurrentTenantService currentTenantService,
     IStudioUnitOfWork uow,
     ISmsSender smsSender,
-    IOptions<OtpDeliveryOptions> otpDelivery)
+    IOptions<OtpDeliveryOptions> otpDelivery,
+    IOptions<DemoOptions> demo)
     : IRequestHandler<SendResetPasswordOTPCommand, Result>
 {
     internal const string GenericSentMessage = "در صورت ثبت بودن این شماره، کد تأیید برای آن پیامک شد";
 
     public async Task<Result> Handle(SendResetPasswordOTPCommand request, CancellationToken ct)
     {
+        if (demo.Value.Enabled)
+            return Result.Forbidden(DemoOptions.RefusedMessage);
+
         var tenant = currentTenantService.CurrentTenant;
         var mobile = request.Mobile.NormalizeMobile();
         if (mobile == null)

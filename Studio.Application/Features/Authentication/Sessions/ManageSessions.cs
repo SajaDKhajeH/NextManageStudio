@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.Users.StaffManagement;
@@ -32,7 +33,8 @@ public sealed class ManageSessionsHandler(
     IStaffManagementGuard guard,
     TimeProvider timeProvider,
     ITwoFactorStore twoFactorStore,
-    ILoginAuditLogger audit)
+    ILoginAuditLogger audit,
+    IOptions<DemoOptions> demo)
     : IRequestHandler<GetUserSessionsQuery, Result<List<UserSessionDto>>>,
       IRequestHandler<RevokeSessionCommand, Result>,
       IRequestHandler<RevokeAllSessionsCommand, Result>
@@ -41,6 +43,10 @@ public sealed class ManageSessionsHandler(
 
     public async Task<Result<List<UserSessionDto>>> Handle(GetUserSessionsQuery request, CancellationToken ct)
     {
+        // The demo's accounts are shared: the list would show the other visitors (DemoOptions).
+        if (demo.Value.Enabled)
+            return Result<List<UserSessionDto>>.Forbidden(DemoOptions.RefusedMessage);
+
         var (userId, allowed) = await TargetAsync(request.UserId, ct);
         if (!allowed.Success)
             return allowed.Failed<List<UserSessionDto>>();
@@ -59,6 +65,10 @@ public sealed class ManageSessionsHandler(
 
     public async Task<Result> Handle(RevokeSessionCommand request, CancellationToken ct)
     {
+        // One visitor must not sign the others out.
+        if (demo.Value.Enabled)
+            return Result.Forbidden(DemoOptions.RefusedMessage);
+
         var (userId, allowed) = await TargetAsync(request.UserId, ct);
         if (!allowed.Success)
             return allowed;
@@ -75,6 +85,9 @@ public sealed class ManageSessionsHandler(
 
     public async Task<Result> Handle(RevokeAllSessionsCommand request, CancellationToken ct)
     {
+        if (demo.Value.Enabled)
+            return Result.Forbidden(DemoOptions.RefusedMessage);
+
         var (userId, allowed) = await TargetAsync(request.UserId, ct);
         if (!allowed.Success)
             return allowed;

@@ -220,7 +220,7 @@ public class PasswordLifecycleTests
             var issuer = SessionDoubles.Issuer(enabled: true, Sessions, this);
             var second = new TwoFactorService(new EnrolledStore(), new TwoFactorCrypto(new EphemeralDataProtectionProvider()),
                 this, this, issuer, new SessionDoubles.Monitor<TwoFactorOptions>(new TwoFactorOptions { Enabled = TwoFactor }),
-                TimeProvider.System);
+                TimeProvider.System, Options.Create(new DemoOptions()));
             return new AuthenticationQueryHandler(_uow, this, this, this, NullLogger<AuthenticationQueryHandler>.Instance,
                     new SessionDoubles.Monitor<PlatformOptions>(new PlatformOptions()), null!, null!, this,
                     Options.Create(new LoginThrottleOptions()), TimeProvider.System, issuer, second,
@@ -232,7 +232,7 @@ public class PasswordLifecycleTests
         public Task<Result> Recover(string newPassword, int code = Code)
             => new ResetPasswordByOTPCommandHandler(this, _uow, this, this, this,
                     Options.Create(new OtpDeliveryOptions()), NullLogger<ResetPasswordByOTPCommandHandler>.Instance,
-                    Sessions, TimeProvider.System, Passwords, this, this)
+                    Sessions, TimeProvider.System, Passwords, this, this, Options.Create(new DemoOptions()))
                 .Handle(new ResetPasswordByOTPCommand(Mobile, code.ToString(), newPassword), default);
 
         public string Hash(string password) => password;

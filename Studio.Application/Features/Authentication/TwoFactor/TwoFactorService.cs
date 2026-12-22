@@ -33,7 +33,8 @@ public sealed class TwoFactorService(
     ICurrentTenantService tenantService,
     StaffSessionIssuer sessions,
     IOptionsMonitor<TwoFactorOptions> options,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IOptions<DemoOptions> demo)
 {
     public const int RecoveryCodeCount = 10;
     public const string BlockedMessage = "تعداد تلاش‌های ناموفق زیاد است. کمی بعد دوباره امتحان کنید.";
@@ -42,7 +43,8 @@ public sealed class TwoFactorService(
     // No 0/O, 1/I/L: the codes are copied by hand.
     private const string RecoveryAlphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 
-    public bool Enabled => options.CurrentValue.Enabled && sessions.Enabled;
+    /// <summary>Never in the demo: a visitor could lock the shared accounts, and an Admin would be forced to set it up.</summary>
+    public bool Enabled => options.CurrentValue.Enabled && sessions.Enabled && !demo.Value.Enabled;
 
     private DateTime UtcNow => timeProvider.GetUtcNow().UtcDateTime;
 

@@ -28,7 +28,8 @@ public sealed class AccountQueriesHandler(
     IUserSessionStore store,
     StaffSessionIssuer sessions,
     ICurrentUserService currentUser,
-    IOptions<AccountUiOptions> options)
+    IOptions<AccountUiOptions> options,
+    IOptions<DemoOptions> demo)
     : IRequestHandler<GetMyRolesQuery, Result<List<MyRoleDto>>>,
       IRequestHandler<GetMyRecentSignInsQuery, Result<List<MySignInDto>>>
 {
@@ -49,6 +50,9 @@ public sealed class AccountQueriesHandler(
     {
         if (!options.Value.Enabled)
             return Result<List<MySignInDto>>.NotFound(DisabledMessage);
+        // One shared account: the list would show the other visitors.
+        if (demo.Value.Enabled)
+            return Result<List<MySignInDto>>.Forbidden(DemoOptions.RefusedMessage);
 
         var rows = await Own(uow.LoginAuditLogs.AsNoTracking(), currentUser.UserId)
             .Select(x => new { x.OccurredAtUtc, x.Outcome, x.IpAddress, x.UserAgent })

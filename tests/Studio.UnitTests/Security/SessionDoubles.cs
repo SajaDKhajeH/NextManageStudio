@@ -114,7 +114,8 @@ internal static class SessionDoubles
 
     /// <summary>The default: two-factor switched off, so nothing behind it is touched.</summary>
     public static TwoFactorService TwoFactorOff()
-        => new(null!, null!, null!, null!, Issuer(), new Monitor<TwoFactorOptions>(new TwoFactorOptions()), TimeProvider.System);
+        => new(null!, null!, null!, null!, Issuer(), new Monitor<TwoFactorOptions>(new TwoFactorOptions()), TimeProvider.System,
+            Options.Create(new DemoOptions()));
 
     public static StaffSessionIssuer Issuer(bool enabled = false, IUserSessionStore? store = null,
         ITokenIssuer? tokens = null, TimeProvider? time = null)

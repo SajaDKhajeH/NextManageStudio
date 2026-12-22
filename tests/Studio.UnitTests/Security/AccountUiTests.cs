@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Authentication;
 using Studio.Application.Features.Authentication.Queries.Login;
@@ -21,7 +22,7 @@ public class AccountUiTests
         public Task<string> GetFullNameAsync(CancellationToken ct) => Task.FromResult("Staff Member");
     }
 
-    private static AccountQueriesHandler Handler(bool ui, bool sessions = true)
+    private static AccountQueriesHandler Handler(bool ui, bool sessions = true, bool demo = false)
     {
         var store = new FakeSessionStore
         {
@@ -29,7 +30,7 @@ public class AccountUiTests
                 [new LoginUserRoleDto { Name = "Designer", Title = "طراح" }, new LoginUserRoleDto { Name = "Editor", Title = "تدوینگر" }])
         };
         return new(null!, store, SessionDoubles.Issuer(sessions, store), new CurrentUser(),
-            Options.Create(new AccountUiOptions { Enabled = ui }));
+            Options.Create(new AccountUiOptions { Enabled = ui }), Options.Create(new DemoOptions { Enabled = demo }));
     }
 
     [Fact]
@@ -50,6 +51,31 @@ public class AccountUiTests
     [Fact]
     public async Task Recent_sign_ins_are_refused_while_switched_off()
         => Assert.False((await Handler(ui: false).Handle(new GetMyRecentSignInsQuery(), default)).Success);
+
+    /// <summary>Nor its devices, and no visitor signs the others out. Refused before anything is read (null stores).</summary>
+    [Fact]
+    public async Task Devices_are_neither_listed_nor_signed_out_in_the_demo()
+    {
+        var handler = new ManageSessionsHandler(null!, null!, new CurrentUser(), null!, TimeProvider.System, null!, null!,
+            Options.Create(new DemoOptions { Enabled = true }));
+
+        var list = await handler.Handle(new GetUserSessionsQuery(), default);
+        var one = await handler.Handle(new RevokeSessionCommand(Guid.NewGuid()), default);
+        var all = await handler.Handle(new RevokeAllSessionsCommand(KeepCurrent: true), default);
+
+        Assert.All(new Result[] { list, one, all }, x => Assert.Equal(DemoOptions.RefusedMessage, x.Message));
+        Assert.All(new Result[] { list, one, all }, x => Assert.False(x.Success));
+    }
+
+    /// <summary>The demo's account is shared: its list would show the other visitors. Read before any query (null uow).</summary>
+    [Fact]
+    public async Task Recent_sign_ins_are_refused_in_the_demo()
+    {
+        var result = await Handler(ui: true, demo: true).Handle(new GetMyRecentSignInsQuery(), default);
+
+        Assert.False(result.Success);
+        Assert.Equal(DemoOptions.RefusedMessage, result.Message);
+    }
 
     [Fact]
     public void Recent_sign_ins_are_only_the_callers_finished_password_attempts_newest_first()
