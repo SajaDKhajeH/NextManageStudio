@@ -27,7 +27,8 @@ public class AuthenticationQueryHandler(
     IOptionsMonitor<TwoFactorOptions> twoFactorOptions,
     IOptions<PasswordChangeOptions> passwordOptions,
     IUserSessionStore sessionStore,
-    ITwoFactorCrypto platformTotp = null)
+    ITwoFactorCrypto platformTotp = null,
+    IOptions<DemoOptions> demo = null)
     : IRequestHandler<LoginQuery, Result<LoginUserDto>>
 {
     private const string InvalidCredentials = "نام کاربری یا کلمه عبور اشتباه است!";
@@ -115,7 +116,8 @@ public class AuthenticationQueryHandler(
 
         // AUTH 3: before the second factor and the role choice, so no token or ticket exists for the old password.
         var passwordHash = user.Password;
-        if (passwordOptions.Value.LifecycleEnabled && user.MustChangePassword)
+        // The demo has no password change (DemoOptions): asking for one would lock the account.
+        if (passwordOptions.Value.LifecycleEnabled && user.MustChangePassword && demo?.Value.Enabled != true)
         {
             if (!request.PasswordChange)
                 return await Audit(Result<LoginUserDto>.Invalid(ReloadForPasswordChange),

@@ -82,6 +82,9 @@ public static class ConfigureServices
         services.AddOptions<Studio.Application.Features.Authentication.AccountUiOptions>()
             .BindConfiguration(Studio.Application.Features.Authentication.AccountUiOptions.SectionName)
             .ValidateOnStart();
+        services.AddOptions<Studio.Application.Features.Authentication.DemoOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.DemoOptions.SectionName)
+            .ValidateOnStart();
         return services;
     }
 

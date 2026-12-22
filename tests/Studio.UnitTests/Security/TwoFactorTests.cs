@@ -50,14 +50,19 @@ public class TwoFactorTests
         private readonly StaffSessionIssuer _issuer;
         private readonly TwoFactorService _twoFactor;
 
-        public World(bool enabled = true, bool sessionsOn = true, params Roles[] roles)
+        public World(bool enabled = true, bool sessionsOn = true, params Roles[] roles) : this(enabled, sessionsOn, demo: false, roles)
+        {
+        }
+
+        public World(bool enabled, bool sessionsOn, bool demo, params Roles[] roles)
         {
             if (roles.Length == 0)
                 roles = [Roles.Designer];
             _sessionsOn = sessionsOn;
             _options = new(new TwoFactorOptions { Enabled = enabled });
             _issuer = SessionDoubles.Issuer(sessionsOn, Sessions, time: Clock);
-            _twoFactor = new TwoFactorService(this, _crypto, this, this, _issuer, _options, Clock);
+            _twoFactor = new TwoFactorService(this, _crypto, this, this, _issuer, _options, Clock,
+                Options.Create(new DemoOptions { Enabled = demo }));
 
             (_uow, _) = ScheduleNotificationDoubles.Create();
             _user = new User
@@ -363,6 +368,24 @@ public class TwoFactorTests
 
         Assert.Equal(TwoFactorService.BlockedMessage, refused.Message);
         AssertNothingIssued(world, refused);
+    }
+
+    /// <summary>The demo's visitors share the Admin account: nobody is ever made to set up (or asked for) a code there.</summary>
+    [Fact]
+    public async Task The_demo_never_asks_an_admin_for_two_factor_nor_lets_anyone_set_it_up()
+    {
+        var world = new World(enabled: true, sessionsOn: true, demo: true, Roles.Admin);
+        var first = await world.Login();
+        Assert.NotNull(first.Data.Token);
+        Assert.Null(first.Data.TwoFactorGraceDaysLeft);
+
+        world.Clock.Advance(TimeSpan.FromDays(30));
+        world.Sessions.Sessions.Clear();
+        var late = await world.Login(selectedRole: "Admin");
+        Assert.NotNull(late.Data.Token);
+        Assert.False(late.Data.TwoFactorRequired);
+
+        Assert.False((await world.Manage.Handle(new SetupTwoFactorCommand(Password), default)).Success);
     }
 
     [Fact]

@@ -13,11 +13,15 @@ public class ChangePasswordCommandHandler(
     IOptions<PasswordChangeOptions> options,
     IUserSessionStore sessions,
     TimeProvider timeProvider,
-    ILoginAuditLogger audit)
+    ILoginAuditLogger audit,
+    IOptions<DemoOptions> demo)
     : IRequestHandler<ChangePasswordCommand, Result>
 {
     public async Task<Result> Handle(ChangePasswordCommand request, CancellationToken ct)
     {
+        if (demo.Value.Enabled)
+            return Result.Forbidden(DemoOptions.RefusedMessage);
+
         var userId = currentUserService.UserId;
         var user = await uow.Users
                 .Where(x => x.Id == userId)
