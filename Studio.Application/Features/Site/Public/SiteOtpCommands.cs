@@ -10,6 +10,7 @@ namespace Studio.Application.Features.Site.Public;
 internal static class SiteOtpMessages
 {
     public const string Sent = "کد تأیید برای این شماره پیامک شد";
+    public const string DemoCode = "در نسخهٔ نمایشی پیامک ارسال نمی‌شود؛ کد روی همین صفحه است.";
     public const string InvalidMobile = "لطفا شماره موبایل معتبر وارد کنید";
     public const string InvalidCaptcha = "کد امنیتی نامعتبر یا منقضی شده است. لطفاً کد امنیتی جدید دریافت کنید.";
     public const string DailyCapReached = "ارسال کد تأیید در حال حاضر ممکن نیست. لطفاً بعداً تلاش کنید.";
@@ -21,7 +22,10 @@ internal static class SiteOtpMessages
 /// or not) and the answer is the same, so the website cannot be used to find out who is a customer. Order: captcha (one
 /// attempt each), the per-mobile send limiter shared with the other code senders, the studio's daily SMS cap.
 /// </summary>
-public record SendSiteOtpCommand(long CaptchaId, string CaptchaCode, string Mobile, string IpAddress) : IRequest<Result>;
+public record SendSiteOtpCommand(long CaptchaId, string CaptchaCode, string Mobile, string IpAddress) : IRequest<Result<SendSiteOtpDto>>;
+
+/// <param name="DemoCode">The code itself, on the public demo only (<see cref="DemoOptions"/>); otherwise null.</param>
+public sealed record SendSiteOtpDto(string DemoCode);
 
 public class SendSiteOtpCommandHandler(
     ICurrentTenantService tenantService,
@@ -30,26 +34,27 @@ public class SendSiteOtpCommandHandler(
     ISmsSender smsSender,
     ISiteSessionTokens tokens,
     IOptions<OtpDeliveryOptions> otpDelivery,
-    TimeProvider time) : IRequestHandler<SendSiteOtpCommand, Result>
+    IOptions<DemoOptions> demo,
+    TimeProvider time) : IRequestHandler<SendSiteOtpCommand, Result<SendSiteOtpDto>>
 {
-    public async Task<Result> Handle(SendSiteOtpCommand request, CancellationToken ct)
+    public async Task<Result<SendSiteOtpDto>> Handle(SendSiteOtpCommand request, CancellationToken ct)
     {
         var tenant = tenantService.CurrentTenant;
         var mobile = request.Mobile?.NormalizeMobile();
         if (mobile == null)
-            return Result.Invalid(SiteOtpMessages.InvalidMobile);
+            return Result<SendSiteOtpDto>.Invalid(SiteOtpMessages.InvalidMobile);
         if (!await SiteGate.IsOpenAsync(uow, ct))
-            return Result.NotFound(SiteGate.Closed);
+            return Result<SendSiteOtpDto>.NotFound(SiteGate.Closed);
 
         var now = DateTime.Now;
         if (!await captchaStore.TryConsumeAsync(request.CaptchaId, request.CaptchaCode, tenant.TenantId, now, ct))
-            return Result.Invalid(SiteOtpMessages.InvalidCaptcha);
+            return Result<SendSiteOtpDto>.Invalid(SiteOtpMessages.InvalidCaptcha);
 
         var (limitSave, refusal) = await OtpSendRateLimiter.ApplyAsync(uow, tenant.TenantId, mobile, request.IpAddress, now, ct);
         if (!limitSave.Success)
-            return Result.Failed(limitSave.Message);
+            return Result<SendSiteOtpDto>.Failed(limitSave.Message);
         if (refusal != null)
-            return Result.Invalid(refusal);
+            return Result<SendSiteOtpDto>.Invalid(refusal);
 
         var code = OtpPolicy.NewCode().ToString();
         var utcNow = time.GetUtcNow().UtcDateTime;
@@ -78,12 +83,15 @@ public class SendSiteOtpCommandHandler(
             return await uow.SaveChangesAsync(tct);
         }, ct);
         if (!saved.Success)
-            return Result.Failed(saved.Message);
+            return Result<SendSiteOtpDto>.Failed(saved.Message);
         if (capped)
-            return Result.Invalid(SiteOtpMessages.DailyCapReached);
+            return Result<SendSiteOtpDto>.Invalid(SiteOtpMessages.DailyCapReached);
 
+        // The demo never texts: its visitors can type anyone's number, so the code is shown on the page instead.
+        if (demo.Value.Enabled)
+            return Sent(SiteOtpMessages.DemoCode, code);
         if (otpDelivery.Value.ReturnCodeInResponse) // Development only, validated at startup
-            return Result.Ok($"کد تأیید برای حالت دیباگ : {code}");
+            return Sent($"کد تأیید برای حالت دیباگ : {code}");
 
         var text = $"کد تأیید رزرو نوبت {tenant.TenantName}:{Environment.NewLine}{code}";
         var sms = await smsSender.SendSmsOTPAsync(tenant.TenantId, mobile, text, ct);
@@ -91,10 +99,13 @@ public class SendSiteOtpCommandHandler(
         {
             otp.ConsumedUtc = utcNow; // a code nobody received must not stay valid
             await uow.SaveChangesAsync(ct);
-            return Result.Failed(sms.Message);
+            return Result<SendSiteOtpDto>.Failed(sms.Message);
         }
-        return Result.Ok(SiteOtpMessages.Sent);
+        return Sent(SiteOtpMessages.Sent);
     }
+
+    private static Result<SendSiteOtpDto> Sent(string message, string demoCode = null)
+        => new() { Message = message, Data = new SendSiteOtpDto(demoCode) };
 }
 
 public sealed record SiteSessionDto(string Token, DateTime ExpiresUtc);

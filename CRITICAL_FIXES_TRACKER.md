@@ -341,6 +341,11 @@ logging and the login report use the new columns.
   unreachable address. **Not verified:** a real Telegram or Eitaa send, the Eitaayar address against its own documentation,
   reachability from the production server, Seq correlation, stage.
 
+## Booking website code on the public demo (2026-12-22)
+- **Contract (additive):** `POST api/site/otp/send` answers `data: { demoCode }`, null unless `Demo:Enabled`. In the demo the code is
+  returned for the page to show and no SMS is sent, so any mobile can be "verified" there; captcha, limiter and daily cap stay.
+- **Verified:** 1223 unit tests; website e2e against the mock. Not verified: the demo server.
+
 ## Customer error reports, phase 2 (2026-12-17, `../ERROR_REPORTING_PLAN.md`)
 - **Added:** conversation on a report (`base.SupportTicketMessage`, migration `SupportTicketConversation`; release note
   `ReleaseNotes_20261217_ErrorReportReplies`). Staff: `SupportTicket/Mine`, `Get`, `Attachment`, `UnreadCount`, `Reply`, `MarkRead`;
