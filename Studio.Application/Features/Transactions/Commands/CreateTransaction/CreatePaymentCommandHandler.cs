@@ -2,6 +2,7 @@
 using Studio.Domain.Events;
 using Studio.Domain.Entities;
 using Studio.Application.Features.Schedules.Notifications;
+using Studio.Application.Features.Finance;
 
 namespace Studio.Application.Features.Transactions.Commands.CreatePayment;
 
@@ -28,6 +29,13 @@ public class CreatePaymentCommandHandler(
             if (!built.Success)
                 return built.Failed<long>();
             pay = built.Data;
+
+            // Finance V3: split the amount across invoices under the customer's lock (taken after the schedule lock).
+            var session = await FinanceSession.OpenAsync(uow, currentTenantService.CurrentTenant.TenantId, pay.FamilyId, tct);
+            var allocated = session.AllocateReceipt(pay, request.Allocation, strict: request.Allocation != null);
+            if (!allocated.Success)
+                return allocated.Failed<long>();
+
             var saved = await uow.SaveChangesAsync(tct);
             if (!saved.Success)
                 return saved.Failed<long>();

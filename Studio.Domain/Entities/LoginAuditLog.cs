@@ -1,7 +1,7 @@
 namespace Studio.Domain.Entities;
 
 /// <summary>
-/// Append-only record of one sign-in attempt (successful or not), kept for security and usage reports.
+/// Append-only record of one sign-in attempt (successful or not) or account security event, for security and usage reports.
 /// <para>
 /// It deliberately has no <c>CreatedById</c> / foreign keys: failed attempts by unknown or anonymous callers have no
 /// user, and an audit row must outlive (and never block the deletion of) the person it refers to.
@@ -23,6 +23,15 @@ public class LoginAuditLog : ITenantOwned
 
     public LoginMethods Method { get; set; }
     public LoginOutcomes Outcome { get; set; }
+
+    /// <summary>
+    /// <c>null</c> for a sign-in attempt. A security event has <see cref="LoginOutcomes.SecurityEvent"/> as outcome, and
+    /// <see cref="UserId"/> is the account it happened to.
+    /// </summary>
+    public SecurityEvents? EventType { get; set; }
+
+    /// <summary>Who did it, when that is a staff member other than <see cref="UserId"/>.</summary>
+    public long? ActorUserId { get; set; }
 
     /// <summary>
     /// Person id of the user (staff) or customer, when the attempt could be tied to one; <c>null</c> for unknown users.

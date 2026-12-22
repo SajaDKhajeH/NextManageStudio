@@ -21,4 +21,8 @@ public class SchedulesOfProjectViewModel
     public ItemComboBoxDto Location { get; set; }
     public ItemComboBoxDto Hall { get; set; }
     public long FamilyId { get; set; }
+    public long? ReservationPersonnelId { get; set; }
+    public string ReservationPersonnelTitle { get; set; }
+    /// <summary>Proposed responsibilities for the time this appointment becomes; only when the feature is on.</summary>
+    public List<Features.Execution.ExecutionAssignmentDto> ExecutionAssignmentSuggestions { get; set; }
 }

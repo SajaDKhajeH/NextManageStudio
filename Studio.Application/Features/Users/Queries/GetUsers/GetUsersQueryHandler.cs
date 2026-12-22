@@ -1,8 +1,10 @@
-﻿using Studio.Shared.Dtos;
+﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.PersonnelProfile;
+using Studio.Shared.Dtos;
 
 namespace Studio.Application.Features.Users.Queries.GetUsers;
 
-public class GetUsersQueryHandler(IStudioUnitOfWork uow)
+public class GetUsersQueryHandler(IStudioUnitOfWork uow, ICurrentUserService currentUser)
 : IRequestHandler<GetUsersQuery, PaginatedResultDto<UserDto>>
 {
     public async Task<PaginatedResultDto<UserDto>> Handle(GetUsersQuery request,
@@ -36,6 +38,10 @@ public class GetUsersQueryHandler(IStudioUnitOfWork uow)
                     Title = x.Role.Title
                 }).ToList()
             }).ToListAsync(cancellationToken);
+
+        foreach (var user in users)
+            user.CanViewPersonnelProfile = PersonnelProfileRules.CanViewPerson(currentUser.Role, user.Id == currentUser.UserId,
+                user.Roles.Any(r => r.RoleId == (byte)Domain.Enums.Roles.Admin));
 
         return new PaginatedResultDto<UserDto>()
         {

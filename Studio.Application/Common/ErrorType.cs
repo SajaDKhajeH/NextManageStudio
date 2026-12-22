@@ -28,5 +28,11 @@ public enum ErrorType
     Unauthorized,
 
     /// <summary>The caller is authenticated but not permitted.</summary>
-    Forbidden
+    Forbidden,
+
+    /// <summary>
+    /// An external call was made and its effect is not known (e.g. it timed out): it may have happened, so it must not be
+    /// repeated automatically.
+    /// </summary>
+    OutcomeUnknown
 }

@@ -1,4 +1,5 @@
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Finance;
 using Studio.Application.Features.Transactions.Commands.CreatePayment;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Cheques;
@@ -70,7 +71,21 @@ public static class ChequePayments
         if (original == null)
             return Result<Transaction>.Conflict("پرداخت مرتبط با این چک یافت نشد؛ برگشت پرداخت ممکن نیست");
 
-        var reversal = BuildReversal(cheque, original, DateTime.Now, reason);
+        var now = DateTime.Now;
+        var reversal = BuildReversal(cheque, original, now, reason);
+
+        // Finance V3: the money was never received, so the invoices it paid are unpaid again (a refund made from it
+        // becomes the customer's debt). Both rows are marked voided and linked, like a manual void.
+        var session = await FinanceSession.OpenAsync(uow, cheque.TenantId, original.FamilyId, ct);
+        await session.ReleasePaymentAsync(original.Id, allowRefunded: true, ct);
+        original.IsVoided = true;
+        original.VoidReason = string.IsNullOrWhiteSpace(reason) ? "برگشت چک" : reason.Trim();
+        original.VoidedTime = now;
+        reversal.IsVoided = true;
+        reversal.VoidReason = original.VoidReason;
+        reversal.VoidedTime = now;
+        reversal.VoidOf = original;
+
         uow.Transactions.Add(reversal);
         cheque.TryReversePayment(reversal);
         return Result<Transaction>.Ok(reversal);

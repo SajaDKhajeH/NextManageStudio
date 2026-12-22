@@ -6,15 +6,11 @@ using Studio.Shared.Extentions;
 namespace Studio.Application.Features.Transactions.Queries.GetPayments;
 
 public class GetPaymentsQueryHandler(IStudioUnitOfWork uow, ICurrentTenantService currentTenantService)
-    : IRequestHandler<GetPaymentsQuery, PaginatedResultDto<PayDto>>
+    : IRequestHandler<GetPaymentsQuery, PaymentListDto>
 {
-    public async Task<PaginatedResultDto<PayDto>> Handle(GetPaymentsQuery request, CancellationToken ct)
+    public async Task<PaymentListDto> Handle(GetPaymentsQuery request, CancellationToken ct)
     {
-        Domain.Enums.PayRegards[] paymentRegards =
-        [
-            Domain.Enums.PayRegards.CustomerPay,
-            Domain.Enums.PayRegards.ScheduleDeposit
-        ];
+        var paymentRegards = PaymentListRules.RegardsOf(request.Type);
         var tenantId = currentTenantService.CurrentTenant.TenantId;
         var paymentsQuery = uow.Transactions
 .Include(x => x.Family)
@@ -52,9 +48,18 @@ public class GetPaymentsQueryHandler(IStudioUnitOfWork uow, ICurrentTenantServic
 
         var totalCount = await paymentsQuery.CountAsync(ct);
 
+        // Totals cover every row matching the filters, not only the requested page.
+        var totalReceived = await paymentsQuery
+            .Where(x => x.PayRegard != Domain.Enums.PayRegards.CreditRefund)
+            .SumAsync(x => x.BesPrice - x.BedPrice, ct);
+        var totalRefunded = await paymentsQuery
+            .Where(x => x.PayRegard == Domain.Enums.PayRegards.CreditRefund)
+            .SumAsync(x => x.BedPrice - x.BesPrice, ct);
+
         var payments = await paymentsQuery
             .OrderByDescending(f => f.Date)
             .ThenByDescending(f => f.MiladiDate)
+            .ThenByDescending(f => f.Id) // stable paging when two rows share the same time
             .Skip(request.PageIndex * request.PageSize)
             .Take(request.PageSize)
             .Select(x => new
@@ -68,7 +73,12 @@ public class GetPaymentsQueryHandler(IStudioUnitOfWork uow, ICurrentTenantServic
                 x.Description,
                 x.CreatedById,
                 x.CreationTime,
-                x.MiladiDate
+                x.MiladiDate,
+                x.PayRegard,
+                x.BedPrice,
+                x.BesPrice,
+                x.IsVoided,
+                IsReversal = x.VoidOfTransactionId != null
             }).ToListAsync(ct);
 
         var userIds = payments.Select(x => x.CreatedById)
@@ -93,7 +103,12 @@ public class GetPaymentsQueryHandler(IStudioUnitOfWork uow, ICurrentTenantServic
                 Id = x.Id,
                 Family = x.FamilyTitle,
                 Price = x.Price,
-                PayType = x.PayTypeTitle,
+                // A refund has no payment method; the «online» fallback applies to receipts only.
+                PayType = x.PayRegard == Domain.Enums.PayRegards.CreditRefund ? null : x.PayTypeTitle,
+                Kind = PaymentListRules.KindOf(x.PayRegard).ToString(),
+                SignedAmount = PaymentListRules.SignedAmount(x.BedPrice, x.BesPrice),
+                IsVoided = x.IsVoided,
+                IsReversal = x.IsReversal,
                 TrackingCode = x.TrackingCode,
                 FundAndBank = x.CashBankTitle,
                 Desc = x.Description,
@@ -105,8 +120,10 @@ public class GetPaymentsQueryHandler(IStudioUnitOfWork uow, ICurrentTenantServic
             };
         }).ToList();
 
-        return new PaginatedResultDto<PayDto>
+        return new PaymentListDto
         {
+            TotalReceived = totalReceived,
+            TotalRefunded = totalRefunded,
             Items = result,
             PageIndex = request.PageIndex,
             PageSize = request.PageSize,

@@ -13,6 +13,8 @@ public class GetLoginAuditLogsQueryValidator : AbstractValidator<GetLoginAuditLo
 
         RuleFor(x => x.Method).IsInEnum();
         RuleFor(x => x.Outcome).IsInEnum();
+        RuleFor(x => x.Category).IsInEnum();
+        RuleFor(x => x.EventType).IsInEnum();
         RuleFor(x => x.PageIndex).GreaterThanOrEqualTo(0);
         RuleFor(x => x.PageSize).GreaterThan(0);
         RuleFor(x => x.SearchText).MaximumLength(100);

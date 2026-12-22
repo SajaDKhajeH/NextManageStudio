@@ -7,6 +7,7 @@ using Studio.Application.Features.Products.Queries.GetSetting;
 using Studio.Application.Features.Settings.Commands.SetSetting;
 using Studio.Application.Features.Settings.Queries.GetWorkingHours;
 using Studio.Application.Features.Settings.StudioSettings;
+using Studio.Application.Features.TenantFeatures;
 using Studio.Shared.Constants;
 
 namespace Studio.Api.Controllers;
@@ -33,6 +34,12 @@ public class SettingController(ICurrentTenantService tenantService) : BaseContro
     {
         return await Mediator.Send(new GetSettingQuery(SettingKeys.CustomerFastRegisterPriority), ct);
     }
+
+    /// <summary>Optional modules the platform made available to the tenant; any staff role (drives the menu).</summary>
+    [HttpGet]
+    [Authorize]
+    public async Task<ActionResult<List<string>>> Features(CancellationToken ct)
+        => await Mediator.Send(new GetEnabledTenantFeaturesQuery(), ct);
 
     /// <summary>Loyalty club on/off for the tenant; any staff role (drives the menu and the family form).</summary>
     [HttpGet]

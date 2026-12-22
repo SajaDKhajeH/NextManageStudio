@@ -1,1 +1,117 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>در حال به‌روزرسانی سیستم</title>
+<script>try{if(localStorage.getItem('studio-theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
+<style>
+/* Self-contained on purpose: while app_offline.htm is served, every request (css/js/fonts too) can be answered with this
+   same page, so nothing here may depend on another file. Same look as assets/css/studio-v3/studio-maintenance.css
+   (drawn like «امنیت حساب» on PersonnelProfile.aspx). Light by default; dark when the staff theme switch says so. */
+*{box-sizing:border-box;margin:0}
+:root{--bg:#f5f7fb;--surface:#fff;--border:#e1e8f2;--line:#e8edf5;--ink:#192943;--muted:#6c7d94;--pri:#2864df;--pri-hover:#2157c4;--on-pri:#fff;--soft:#eaf1ff;
+  --ok:#168264;--ok-soft:#e8f7ef;--warn:#8a5a07;--warn-soft:#fdf3e1;--shadow:0 4px 16px #223a6410}
+html[data-theme="dark"]{color-scheme:dark;--bg:#11141d;--surface:#202532;--border:#2c3542;--line:#2a323f;--ink:#d2d7df;--muted:#afb8c5;--pri:#7399e7;--pri-hover:#8aabec;--on-pri:#11141d;--soft:#0d182d;
+  --ok:#4fd6a8;--ok-soft:#12241c;--warn:#e8b04f;--warn-soft:#2a2112;--shadow:0 4px 16px rgba(0,0,0,.18)}
+html,body{height:100%}
+body{display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
+  font-family:ISW,IRANSans,Vazirmatn,"Segoe UI",Tahoma,Arial,sans-serif;font-size:13px;line-height:1.85;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+.card{position:relative;width:100%;max-width:420px;padding:28px 22px 18px;text-align:center;background:var(--surface);border:1px solid var(--border);border-top:4px solid var(--pri);border-radius:15px;box-shadow:var(--shadow)}
+.art{position:relative;display:grid;place-items:center;width:104px;height:104px;margin:0 auto 14px;color:var(--pri)}
+.icon{position:relative;display:grid;place-items:center;width:62px;height:62px;border-radius:18px;background:var(--soft)}
+.icon svg{width:30px;height:30px}
+.wave{position:absolute;inset:0;border-radius:50%;border:2px solid var(--pri);opacity:0;animation:wave 2.8s .6s ease-out infinite}
+.wave+.wave{animation-delay:2s}
+h1{font-size:17px;font-weight:800}
+.sub{margin:6px auto 0;max-width:36ch;font-size:12px;color:var(--muted)}
+.bar{position:relative;height:4px;margin-top:20px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;right:0;width:35%;border-radius:99px;background:var(--pri);animation:slide 1.6s ease-in-out infinite}
+.note{margin-top:10px;padding:6px 10px;border-radius:9px;background:var(--warn-soft);color:var(--warn);font-size:12px}
+.note:empty{display:none}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.foot b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+button{min-height:40px;padding:8px 13px;border:1px solid var(--pri);border-radius:9px;background:var(--pri);color:var(--on-pri);font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:background-color .15s}
+button:hover{background:var(--pri-hover)}
+button:focus-visible{outline:3px solid #87b0ff;outline-offset:2px}
+.card>:not(.ok){animation:rise .45s ease-out both}
+.card>:nth-child(2){animation-delay:.08s}.card>:nth-child(3){animation-delay:.16s}.card>:nth-child(4){animation-delay:.24s}.card>:nth-child(5){animation-delay:.32s}.card>:nth-child(6){animation-delay:.4s}
+.ok{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border-radius:15px;background:var(--surface);font-size:15px;font-weight:800;opacity:0;visibility:hidden;transition:opacity .3s ease-out,visibility .3s ease-out}
+.badge{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:var(--ok-soft);color:var(--ok)}
+.badge svg{width:38px;height:38px}
+.badge path{stroke-dasharray:1;stroke-dashoffset:1}
+.done .ok{opacity:1;visibility:visible}
+.done .badge{animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
+.done .badge path{animation:draw .6s .35s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes wave{0%{opacity:.45;transform:scale(.7)}100%{opacity:0;transform:scale(1.4)}}
+@keyframes slide{from{transform:translateX(100%)}to{transform:translateX(-290%)}}
+@keyframes pop{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(max-width:420px){.card{padding:22px 14px 14px}.foot{justify-content:center}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.bar i{right:32%}.badge path{stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<main class="card" id="card" role="status" aria-live="polite">
+  <div class="art" aria-hidden="true"><span class="wave"></span><span class="wave"></span><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3.9M4 4v3.5h3.5M4 13a8 8 0 0 0 14.9 3.9M20 20v-3.5h-3.5"/></svg></span></div>
+  <h1>در حال به‌روزرسانی سیستم هستیم</h1>
+  <p class="sub">نسخه‌ی تازه در حال نصب است. تا چند لحظه‌ی دیگر خودکار به صفحه‌ی شما برمی‌گردیم؛ نیازی به رفرش نیست.</p>
+  <div class="bar" aria-hidden="true"><i></i></div>
+  <div class="foot">
+    <span>مدت انتظار <b id="elapsed">۰۰:۰۰</b></span>
+    <button type="button" id="retry">بررسی دوباره</button>
+  </div>
+  <p class="note" id="note"></p>
+  <div class="ok" aria-hidden="true">
+    <span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    <span>آماده شد! در حال بازگشت…</span>
+  </div>
+</main>
 
+<noscript><style>.ok{display:none}</style></noscript>
+<script>
+(function () {
+  'use strict';
+  var card = document.getElementById('card'), elapsedEl = document.getElementById('elapsed'),
+      noteEl = document.getElementById('note'), btn = document.getElementById('retry');
+  var started = Date.now(), delay = 4000, timer = null, busy = false, finished = false;
+
+  function fa(n) { return String(n).replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[d]; }); }
+  function tick() {
+    var s = Math.floor((Date.now() - started) / 1000), m = Math.floor(s / 60);
+    elapsedEl.textContent = fa((m < 10 ? '0' : '') + m + ':' + (s % 60 < 10 ? '0' : '') + (s % 60));
+    if (s > 300 && !finished && !noteEl.textContent) noteEl.textContent = 'این بار بیشتر از معمول طول کشیده است. اگر ادامه پیدا کرد با پشتیبانی تماس بگیرید.';
+  }
+  setInterval(tick, 1000);
+
+  // The page is served with HTTP 503 for the original URL. Once that URL stops answering 503 the update is over.
+  function check() {
+    if (busy || finished) return;
+    busy = true;
+    var ctl = window.AbortController ? new AbortController() : null;
+    var to = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    fetch(location.href, { cache: 'no-store', credentials: 'same-origin', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (r.status !== 503 && r.status < 500) ready(); })
+      .catch(function () { /* still down: keep waiting */ })
+      .then(function () { clearTimeout(to); busy = false; schedule(); });
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (finished) return;
+    timer = setTimeout(check, delay);
+    delay = Math.min(Math.round(delay * 1.25), 12000);   // gentle back-off: 4s → 12s
+  }
+  function ready() {
+    finished = true; clearTimeout(timer);
+    card.classList.add('done');
+    setTimeout(function () { location.reload(); }, 1500);
+  }
+  btn.addEventListener('click', function () { delay = 4000; check(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  schedule();
+})();
+</script>
+</body>
+</html>

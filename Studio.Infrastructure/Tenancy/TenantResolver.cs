@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
 namespace Studio.Infrastructure.Tenancy;
@@ -6,6 +6,12 @@ namespace Studio.Infrastructure.Tenancy;
 public static class TenantResolver
 {
     public const string ApiKeyHeaderName = "x-api-key";
+
+    /// <summary>Canonical host of the <c>Origin</c> header for the booking website API, or <c>null</c> when absent or unusable.</summary>
+    public static string? ResolveSiteHost(HttpContext httpContext)
+        => httpContext.Request.Headers.TryGetValue("Origin", out var origins)
+            ? Studio.Shared.Tenancy.WebsiteHost.Normalize(origins.FirstOrDefault())
+            : null;
 
     public static TenantResolutionResult? ResolveTenant(HttpContext httpContext, ILogger logger)
     {

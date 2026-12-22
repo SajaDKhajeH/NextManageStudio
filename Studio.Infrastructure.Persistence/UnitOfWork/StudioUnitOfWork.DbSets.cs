@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Permissions;
@@ -29,6 +29,14 @@ public partial class StudioUnitOfWork
     public DbSet<Page> Pages => _context.Set<Page>();
     public DbSet<Setting> Settings => _context.Set<Setting>();
     public DbSet<Holiday> Holidays => _context.Set<Holiday>();
+    public DbSet<Domain.Entities.Contracts.ContractTemplate> ContractTemplates => _context.Set<Domain.Entities.Contracts.ContractTemplate>();
+    public DbSet<Domain.Entities.Contracts.ContractTemplateProjectType> ContractTemplateProjectTypes => _context.Set<Domain.Entities.Contracts.ContractTemplateProjectType>();
+    public DbSet<Domain.Entities.Contracts.ContractTemplateVersion> ContractTemplateVersions => _context.Set<Domain.Entities.Contracts.ContractTemplateVersion>();
+    public DbSet<Domain.Entities.Contracts.ContractTemplateField> ContractTemplateFields => _context.Set<Domain.Entities.Contracts.ContractTemplateField>();
+    public DbSet<Domain.Entities.Contracts.ContractManualValue> ContractManualValues => _context.Set<Domain.Entities.Contracts.ContractManualValue>();
+    public DbSet<Domain.Entities.Contracts.ContractPrintLog> ContractPrintLogs => _context.Set<Domain.Entities.Contracts.ContractPrintLog>();
+    public DbSet<Domain.Entities.Contracts.ContractAnalysisSession> ContractAnalysisSessions => _context.Set<Domain.Entities.Contracts.ContractAnalysisSession>();
+    public DbSet<Domain.Entities.Invoices.InvoiceTemplate> InvoiceTemplates => _context.Set<Domain.Entities.Invoices.InvoiceTemplate>();
     public DbSet<Notification> Notifications => _context.Set<Notification>();
     public DbSet<NotificationSchedule> NotificationSchedules => _context.Set<NotificationSchedule>();
     public DbSet<NotificationTemplate> NotificationTemplates => _context.Set<NotificationTemplate>();
@@ -38,6 +46,9 @@ public partial class StudioUnitOfWork
     public DbSet<Domain.Entities.Cheques.Cheque> Cheques => _context.Set<Domain.Entities.Cheques.Cheque>();
     public DbSet<Domain.Entities.Cheques.ChequeHistory> ChequeHistories => _context.Set<Domain.Entities.Cheques.ChequeHistory>();
     public DbSet<OnlinePayment> OnlinePayments => _context.Set<OnlinePayment>();
+    public DbSet<PaymentAllocation> PaymentAllocations => _context.Set<PaymentAllocation>();
+    public DbSet<FinancialAuditLog> FinancialAuditLogs => _context.Set<FinancialAuditLog>();
+    public DbSet<CustomerBalanceOperation> CustomerBalanceOperations => _context.Set<CustomerBalanceOperation>();
     public DbSet<ShortUrl> ShortUrls => _context.Set<ShortUrl>();
     public DbSet<Schedule> Schedules => _context.Set<Schedule>();
     public DbSet<Domain.Entities.File> Files => _context.Set<Domain.Entities.File>();
@@ -57,7 +68,24 @@ public partial class StudioUnitOfWork
     public DbSet<SurveyTemplate> SurveyTemplates => _context.Set<SurveyTemplate>();
     public DbSet<SurveyTemplateVersion> SurveyTemplateVersions => _context.Set<SurveyTemplateVersion>();
     public DbSet<SurveyRule> SurveyRules => _context.Set<SurveyRule>();
+    public DbSet<SurveyRuleProjectType> SurveyRuleProjectTypes => _context.Set<SurveyRuleProjectType>();
+    public DbSet<SurveyInvitation> SurveyInvitations => _context.Set<SurveyInvitation>();
+    public DbSet<SurveyAnswer> SurveyAnswers => _context.Set<SurveyAnswer>();
+    public DbSet<SurveyFollowup> SurveyFollowups => _context.Set<SurveyFollowup>();
     public DbSet<SurveySetting> SurveySettings => _context.Set<SurveySetting>();
+    public DbSet<Studio.Domain.Entities.HallTopic> HallTopics => _context.Set<Studio.Domain.Entities.HallTopic>();
+    public DbSet<Studio.Domain.Entities.LocationProfile> LocationProfiles => _context.Set<Studio.Domain.Entities.LocationProfile>();
+    public DbSet<Studio.Domain.Entities.BankAccountProfile> BankAccountProfiles => _context.Set<Studio.Domain.Entities.BankAccountProfile>();
+    public DbSet<Studio.Domain.Entities.BankAccountChange> BankAccountChanges => _context.Set<Studio.Domain.Entities.BankAccountChange>();
+    public DbSet<Studio.Domain.Entities.SiteTopic> SiteTopics => _context.Set<Studio.Domain.Entities.SiteTopic>();
+    public DbSet<Studio.Domain.Entities.SiteMedia> SiteMedias => _context.Set<Studio.Domain.Entities.SiteMedia>();
+    public DbSet<Studio.Domain.Entities.BookingPattern> BookingPatterns => _context.Set<Studio.Domain.Entities.BookingPattern>();
+    public DbSet<Studio.Domain.Entities.BookingRequest> BookingRequests => _context.Set<Studio.Domain.Entities.BookingRequest>();
+    public DbSet<Studio.Domain.Entities.BookingReceipt> BookingReceipts => _context.Set<Studio.Domain.Entities.BookingReceipt>();
+    public DbSet<Studio.Domain.Entities.SiteSmsOutbox> SiteSmsOutbox => _context.Set<Studio.Domain.Entities.SiteSmsOutbox>();
+    public DbSet<Studio.Domain.Entities.BookingOtp> BookingOtps => _context.Set<Studio.Domain.Entities.BookingOtp>();
+    public DbSet<Studio.Domain.Entities.SiteProfile> SiteProfiles => _context.Set<Studio.Domain.Entities.SiteProfile>();
+    public DbSet<Studio.Domain.Entities.TenantFeature> TenantFeatures => _context.Set<Studio.Domain.Entities.TenantFeature>();
     public DbSet<Tag> Tags => _context.Set<Tag>();
     public DbSet<FamilyTag> FamilyTags => _context.Set<FamilyTag>();
     public DbSet<ProjectTag> ProjectTags => _context.Set<ProjectTag>();
@@ -66,6 +94,13 @@ public partial class StudioUnitOfWork
     public DbSet<LoginAuditLog> LoginAuditLogs => _context.Set<LoginAuditLog>();
     public DbSet<StudioWorkDay> StudioWorkDays => _context.Set<StudioWorkDay>();
     public DbSet<Track> Tracks => _context.Set<Track>();
+    public DbSet<Domain.Entities.Execution.ExecutionRole> ExecutionRoles => _context.Set<Domain.Entities.Execution.ExecutionRole>();
+    public DbSet<Domain.Entities.Execution.ExecutionRoleEligibility> ExecutionRoleEligibilities => _context.Set<Domain.Entities.Execution.ExecutionRoleEligibility>();
+    public DbSet<Domain.Entities.Execution.ExecutionAssignment> ExecutionAssignments => _context.Set<Domain.Entities.Execution.ExecutionAssignment>();
+    public DbSet<Domain.Entities.Execution.ExecutionActivity> ExecutionActivities => _context.Set<Domain.Entities.Execution.ExecutionActivity>();
+    public DbSet<Domain.Entities.Execution.ExecutionActivityPerformer> ExecutionActivityPerformers => _context.Set<Domain.Entities.Execution.ExecutionActivityPerformer>();
+    public DbSet<Domain.Entities.Execution.ExecutionActivityEvent> ExecutionActivityEvents => _context.Set<Domain.Entities.Execution.ExecutionActivityEvent>();
+    public DbSet<Domain.Entities.Execution.ExecutionStatusMapping> ExecutionStatusMappings => _context.Set<Domain.Entities.Execution.ExecutionStatusMapping>();
     public DbSet<TrackDetail> TrackDetails => _context.Set<TrackDetail>();
     public DbSet<CustomerFileReaction> CustomerFileReactions => _context.Set<CustomerFileReaction>();
     public DbSet<Domain.Entities.Loyalty.LoyaltyAccount> LoyaltyAccounts => _context.Set<Domain.Entities.Loyalty.LoyaltyAccount>();
@@ -75,4 +110,7 @@ public partial class StudioUnitOfWork
     public DbSet<Domain.Entities.Loyalty.LoyaltySettings> LoyaltySettings => _context.Set<Domain.Entities.Loyalty.LoyaltySettings>();
     public DbSet<Domain.Entities.ReleaseNotes.ReleaseNote> ReleaseNotes => _context.Set<Domain.Entities.ReleaseNotes.ReleaseNote>();
     public DbSet<Domain.Entities.ReleaseNotes.ReleaseNoteItem> ReleaseNoteItems => _context.Set<Domain.Entities.ReleaseNotes.ReleaseNoteItem>();
+    public DbSet<Domain.Entities.Help.HelpPage> HelpPages => _context.Set<Domain.Entities.Help.HelpPage>();
+    public DbSet<Domain.Entities.Help.HelpPageVersion> HelpPageVersions => _context.Set<Domain.Entities.Help.HelpPageVersion>();
+    public DbSet<Domain.Entities.Help.HelpImage> HelpImages => _context.Set<Domain.Entities.Help.HelpImage>();
 }

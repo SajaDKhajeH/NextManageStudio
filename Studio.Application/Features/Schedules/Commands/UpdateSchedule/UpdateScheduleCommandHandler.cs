@@ -1,4 +1,6 @@
-﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Projects.Commands.Shared;
+using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Execution;
 using Studio.Application.Features.Schedules.Notifications;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.ValueObjects;
@@ -37,6 +39,13 @@ internal sealed class UpdateScheduleCommandHandler(
             && !await ScheduleBookingMethod.IsSelectableAsync(uow, bookingMethodId, ct))
         {
             return Result<long>.Invalid(ScheduleBookingMethod.InvalidMessage);
+        }
+
+        // An unchanged performer is not re-checked (eligibility changes affect new choices only).
+        if (request.ReservationPersonnelId is { } reservationId && reservationId != schedule.ReservationPersonnelId
+            && !await ExecutionAssignments.IsSelectableReservationAsync(uow, reservationId, ct))
+        {
+            return Result<long>.Invalid(ExecutionAssignments.InvalidReservationMessage);
         }
 
         // Calculate LocationId from HallId (hall's parent item is the location).
@@ -84,7 +93,8 @@ internal sealed class UpdateScheduleCommandHandler(
             var requestEnd = requestStart.Add(TimeSpan.FromMinutes(request.Duration));
 
             var isReserved = await uow.Schedules.IsSlotTakenAsync(
-                persianDate.Date, requestStart, requestEnd, schedule.HallId, ct, excludeScheduleId: request.Id);
+                persianDate.Date, requestStart, requestEnd, schedule.HallId, ct, excludeScheduleId: request.Id)
+                || await uow.IsSlotHeldAsync(persianDate.Date, requestStart, requestEnd, schedule.HallId, ct);
             if (isReserved)
             {
                 return Result<long>.Conflict("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
@@ -122,7 +132,16 @@ internal sealed class UpdateScheduleCommandHandler(
             schedule.BookingMethodId = request.BookingMethodId;
         if (request.MinimumPhotoCountSpecified)
             schedule.MinimumPhotoCount = request.MinimumPhotoCount;
+        if (request.ReservationPersonnelSpecified)
+            schedule.ReservationPersonnelId = request.ReservationPersonnelId;
         schedule.Time = time;
+        // Lock rule: moving the appointment to another project (or out of its project) would orphan its linked time.
+        if (schedule.ProjectId != request.ProjectId && !schedule.IsCanceled
+            && await ScheduleLinkedTimeLock.IsEnabledAsync(uow, currentTenantService.CurrentTenant.TenantId, ct)
+            && await uow.ProjectTimes.AnyAsync(x => x.ScheduleId == schedule.Id && x.ProjectId != request.ProjectId, ct))
+        {
+            return Result<long>.Conflict("این نوبت به تایمی در پروژه متصل است و طبق تنظیمات مجموعه، تغییر پروژه‌ی آن امکان‌پذیر نیست.");
+        }
         schedule.ProjectId = request.ProjectId;
 
         // Sync ProjectTime if ProjectId is provided
@@ -139,8 +158,12 @@ internal sealed class UpdateScheduleCommandHandler(
                 existingProjectTime.Time = schedule.Time;
                 existingProjectTime.LocationId = schedule.LocationId ?? 0;
                 existingProjectTime.HallId = schedule.HallId ?? 0;
-                // a value typed on the project page wins; only an empty duration is taken from the schedule
-                existingProjectTime.Duration ??= schedule.Duration > 0 ? schedule.Duration : null;
+                // With the lock on the project page cannot edit the duration, so the appointment drives it;
+                // otherwise a value typed on the project page wins and only an empty duration is taken from the schedule.
+                if (await ScheduleLinkedTimeLock.IsEnabledAsync(uow, currentTenantService.CurrentTenant.TenantId, ct))
+                    existingProjectTime.Duration = schedule.Duration > 0 ? schedule.Duration : null;
+                else
+                    existingProjectTime.Duration ??= schedule.Duration > 0 ? schedule.Duration : null;
 
                 // Re-sync staff if HallId/Time changed
                 if (schedule.HallId.HasValue && schedule.Time.HasValue && schedule.MiladiDate != default)
@@ -252,6 +275,9 @@ internal sealed class UpdateScheduleCommandHandler(
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)
             return result.Failed<long>();
+
+        await ExecutionAssignments.RefreshReservationAsync(uow, currentTenantService.CurrentTenant.TenantId,
+            schedule.Id, schedule.ReservationPersonnelId, ct);
 
         var after = await appointmentNotifications.CaptureSchedulesAsync([schedule.Id], ct);
         await appointmentNotifications.StageAsync(before, after, operationId, ct);

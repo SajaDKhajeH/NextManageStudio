@@ -167,6 +167,20 @@ public class CreatePaymentNotificationHandler(
             }
         }
 
+        // Finance V3: the same excess rule as Pay/Create, checked when the link is sent (the confirm never refuses).
+        if (request.Allocation != null && !isScheduleDeposit)
+        {
+            var ledger = await Finance.Ledger.FamilyLedgerReader.LoadAsync(uow, familyId, ct);
+            long? linkProject = projectId > 0 ? projectId : null;
+            if (linkProject != null && !ledger.HasProject(linkProject.Value))
+                return Result.Invalid("پروژه متعلق به این مشتری نیست");
+            if (request.InvoiceId is > 0 && ledger.Invoice(request.InvoiceId.Value) == null)
+                return Result.Invalid("فاکتور متعلق به این مشتری نیست");
+            var plan = ledger.PlanReceipt(request.Price, PayRegards.CustomerPay, linkProject, request.InvoiceId, request.Allocation, strict: true);
+            if (plan.Failed)
+                return Result.Invalid(plan.Error);
+        }
+
         bool isToman = (await uow.Settings
             .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.IsToman)
             .Select(x => x.Value)
@@ -255,7 +269,8 @@ public class CreatePaymentNotificationHandler(
                 ProjectId = projectId <= 0 ? null : projectId,
                 AcceptRulesBeforePay = request.AcceptRulesBeforePay,
                 ShortUrlPaymentType = request.ShortUrlPaymentType,
-                ScheduleId = scheduleId <= 0 ? null : scheduleId
+                ScheduleId = scheduleId <= 0 ? null : scheduleId,
+                Allocation = isScheduleDeposit ? null : request.Allocation
             };
             string text = isScheduleDeposit && string.IsNullOrWhiteSpace(request.Text)
                 ? depositLinkTemplate.TemplateText

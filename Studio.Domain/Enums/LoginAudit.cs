@@ -30,5 +30,39 @@ public enum LoginOutcomes : byte
     /// <summary>The requested SelectedRole is not a role name.</summary>
     InvalidRole = 7,
     /// <summary>OTP sign-in: the code is wrong, expired, already used, or the attempts are exhausted.</summary>
-    InvalidOtp = 8
+    InvalidOtp = 8,
+    /// <summary>Refused before the password was checked: a captcha was missing or wrong, or the name is paused.</summary>
+    Throttled = 9,
+    /// <summary>The password was right; a second factor is asked for.</summary>
+    SecondFactorRequired = 10,
+    /// <summary>The password was right but the second-factor code was wrong, used or refused.</summary>
+    WrongSecondFactor = 11,
+    /// <summary>The password was right but has to be replaced before the sign-in can finish.</summary>
+    PasswordChangeRequired = 12,
+    /// <summary>Not a sign-in attempt: the row records a <see cref="SecurityEvents"/> (AUTH 5).</summary>
+    SecurityEvent = 13
+}
+
+/// <summary>
+/// Account events kept in the same log (AUTH 5). They are never counted as sign-ins or failed attempts. Stored as
+/// numbers: never renumber.
+/// </summary>
+public enum SecurityEvents : byte
+{
+    PasswordChanged = 1,
+    PasswordResetBySms = 2,
+    PasswordSetByAdmin = 3,
+    PasswordSetByPlatform = 4,
+    TwoFactorEnabled = 5,
+    TwoFactorDisabled = 6,
+    TwoFactorResetByAdmin = 7,
+    TwoFactorResetByPlatform = 8,
+    RecoveryCodesRegenerated = 9,
+    SessionRevoked = 10,
+    SessionRevokedByAdmin = 11,
+    SignedOutEverywhere = 12,
+    SignedOutEverywhereByAdmin = 13,
+    RefreshTokenReused = 14,
+    /// <summary>The password or second-factor guessing limit paused the account.</summary>
+    AccountPaused = 15
 }

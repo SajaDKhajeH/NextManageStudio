@@ -24,7 +24,7 @@ public class DeleteChequeCommandValidator : AbstractValidator<DeleteChequeComman
 }
 
 public class DeleteChequeCommandHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService,
-    IScheduleNotifications appointmentNotifications)
+    IScheduleNotifications appointmentNotifications, ICurrentUserService currentUser)
     : IRequestHandler<DeleteChequeCommand, Result>
 {
     public async Task<Result> Handle(DeleteChequeCommand request, CancellationToken ct)
@@ -54,7 +54,12 @@ public class DeleteChequeCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSer
             if (reversed.Data != null)
                 changes.Add(new ChequeChangeDto { Field = "payment", OldValue = null, NewValue = "برگشت داده شد" });
             uow.ChequeHistories.Add(ChequeRules.History(cheque, ChequeHistoryActions.Delete, request.Reason, changes));
-            uow.Cheques.Remove(cheque); // soft delete (interceptor) — history and both ledger rows stay
+            // Soft delete by hand, not Cheques.Remove: Remove makes EF sever the history row added above (required FK,
+            // Restrict) and throw before the soft-delete interceptor runs. History and both ledger rows stay.
+            cheque.Deleted = true;
+            cheque.DeletedTime = DateTime.Now;
+            if (currentUser.UserId > 0)
+                cheque.DeletedById = currentUser.UserId;
             return Result.Ok("چک حذف شد");
         }, txCt);
         if (!result.Success)

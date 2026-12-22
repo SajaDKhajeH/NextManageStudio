@@ -10,6 +10,7 @@ public class SurveyVersionDto
     public long Id { get; set; }
     public int Number { get; set; }
     public string Name { get; set; }
+    public long? ProjectStatusId { get; set; }
     public DateTime CreationTime { get; set; }
     public bool IsPublished { get; set; }
     public List<SurveyQuestionDto> Questions { get; set; } = [];
@@ -20,6 +21,7 @@ public class SurveyTemplateDto
     public long Id { get; set; }
     public string Name { get; set; }
     public SurveyTemplateType Type { get; set; }
+    public long? ProjectStatusId { get; set; }
     public bool IsActive { get; set; }
     public List<SurveyQuestionDto> DraftQuestions { get; set; } = [];
     public SurveyVersionDto PublishedVersion { get; set; }
@@ -44,6 +46,8 @@ public class GetSurveyTemplatesQueryHandler(IStudioUnitOfWork uow)
                 x.Id,
                 x.Name,
                 x.Type,
+                x.ProjectStatusId,
+                PublishedStatusId = (long?)x.PublishedVersion.ProjectStatusId,
                 x.IsActive,
                 x.DraftQuestionsJson,
                 PublishedId = (long?)x.PublishedVersion.Id,
@@ -62,6 +66,7 @@ public class GetSurveyTemplatesQueryHandler(IStudioUnitOfWork uow)
                 Id = x.Id,
                 Name = x.Name,
                 Type = x.Type,
+                ProjectStatusId = x.ProjectStatusId,
                 IsActive = x.IsActive,
                 DraftQuestions = draft,
                 VersionCount = x.VersionCount
@@ -73,6 +78,7 @@ public class GetSurveyTemplatesQueryHandler(IStudioUnitOfWork uow)
                     Id = id,
                     Number = x.PublishedNumber ?? 0,
                     Name = x.PublishedName,
+                    ProjectStatusId = x.PublishedStatusId ?? x.ProjectStatusId,
                     CreationTime = x.PublishedTime ?? default,
                     IsPublished = true,
                     Questions = SurveyQuestionSerializer.Deserialize(x.PublishedQuestions)
@@ -103,7 +109,7 @@ public class GetSurveyTemplateVersionsQueryHandler(IStudioUnitOfWork uow)
         var versions = await uow.SurveyTemplateVersions.AsNoTracking()
             .Where(x => x.TemplateId == request.TemplateId)
             .OrderByDescending(x => x.Number)
-            .Select(x => new { x.Id, x.Number, x.Name, x.CreationTime, x.QuestionsJson })
+            .Select(x => new { x.Id, x.Number, x.Name, x.ProjectStatusId, x.CreationTime, x.QuestionsJson })
             .ToListAsync(ct);
 
         return Result<List<SurveyVersionDto>>.Ok(versions.Select(v => new SurveyVersionDto
@@ -111,6 +117,7 @@ public class GetSurveyTemplateVersionsQueryHandler(IStudioUnitOfWork uow)
             Id = v.Id,
             Number = v.Number,
             Name = v.Name,
+            ProjectStatusId = v.ProjectStatusId,
             CreationTime = v.CreationTime,
             IsPublished = v.Id == template.PublishedVersionId,
             Questions = SurveyQuestionSerializer.Deserialize(v.QuestionsJson)
@@ -123,9 +130,13 @@ public class GetSurveyTemplateVersionsQueryHandler(IStudioUnitOfWork uow)
 public class SaveSurveyTemplateDraftCommand : IRequest<Result<long>>
 {
     /// <summary>Null/0 creates a new template.</summary>
+    [System.Text.Json.Serialization.JsonNumberHandling(System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString)]
     public long? Id { get; set; }
     public string Name { get; set; }
     public SurveyTemplateType Type { get; set; }
+    /// <summary>The UI posts select values as strings.</summary>
+    [System.Text.Json.Serialization.JsonNumberHandling(System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString)]
+    public long? ProjectStatusId { get; set; }
 
     private List<SurveyQuestionDto> _questions = [];
 
@@ -143,7 +154,9 @@ public class SaveSurveyTemplateDraftCommandValidator : AbstractValidator<SaveSur
     {
         RuleFor(x => x.Name).NotEmpty().WithMessage("عنوان پرسشنامه الزامی است")
             .MaximumLength(100).WithMessage("عنوان پرسشنامه نباید بیشتر از 100 کاراکتر باشد");
-        RuleFor(x => x.Type).IsInEnum();
+        // V6 clients send no stage type any more (the project status replaced it); 0 = unspecified is accepted.
+        RuleFor(x => x.Type).Must(x => x == 0 || Enum.IsDefined(x));
+        RuleFor(x => x.ProjectStatusId).NotNull().GreaterThan(0).WithMessage("وضعیت پروژه الزامی است");
         RuleFor(x => x.Questions).MustBeValidQuestionnaire();
     }
 }
@@ -156,12 +169,20 @@ public class SaveSurveyTemplateDraftCommandHandler(IStudioUnitOfWork uow)
         var name = request.Name.Trim();
         var json = SurveyQuestionSerializer.Serialize(request.Questions);
 
+        var statusOk = await uow.ProjectStatuses.AsNoTracking()
+            .AnyAsync(s => s.Id == request.ProjectStatusId && s.Active && s.StepKey != Studio.Domain.Enums.ProjectStatuses.FailedFinished, ct);
+        if (!statusOk)
+            return Result<long>.Invalid("وضعیت پروژه معتبر نیست");
+
         SurveyTemplate template;
         if (request.Id is long id and > 0)
         {
             template = await uow.SurveyTemplates.FirstOrDefaultAsync(x => x.Id == id, ct);
             if (template is null)
                 return Result<long>.NotFound("پرسشنامه یافت نشد");
+            // A published template keeps its status (create another template instead).
+            if (template.PublishedVersionId is not null && template.ProjectStatusId != request.ProjectStatusId)
+                return Result<long>.Invalid("وضعیت پرسشنامهٔ منتشرشده قابل تغییر نیست؛ پرسشنامهٔ جدید بسازید");
         }
         else
         {
@@ -170,7 +191,8 @@ public class SaveSurveyTemplateDraftCommandHandler(IStudioUnitOfWork uow)
         }
 
         template.Name = name;
-        template.Type = request.Type;
+        template.Type = request.Type == 0 ? (template.Type == 0 ? SurveyTemplateType.Shoot : template.Type) : request.Type;
+        template.ProjectStatusId = request.ProjectStatusId;
         template.DraftQuestionsJson = json;
 
         var res = await uow.SaveChangesAsync(ct);
@@ -195,6 +217,9 @@ public class PublishSurveyTemplateCommandHandler(IStudioUnitOfWork uow)
             var template = await uow.SurveyTemplates.FirstOrDefaultAsync(x => x.Id == request.Id, token);
             if (template is null)
                 return Result<int>.NotFound("پرسشنامه یافت نشد");
+
+            if (template.ProjectStatusId is null)
+                return Result<int>.Invalid("ابتدا وضعیت پروژه پرسشنامه را مشخص کنید");
 
             var questions = SurveyQuestionSerializer.Deserialize(template.DraftQuestionsJson);
             var invalid = new SurveyQuestionDtoValidator();
@@ -225,6 +250,7 @@ public class PublishSurveyTemplateCommandHandler(IStudioUnitOfWork uow)
                 TemplateId = template.Id,
                 Number = lastNumber + 1,
                 Name = template.Name,
+                ProjectStatusId = template.ProjectStatusId,
                 QuestionsJson = template.DraftQuestionsJson
             };
             uow.SurveyTemplateVersions.Add(version);

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
@@ -50,12 +50,47 @@ public static class ConfigureServices
                 (o, env) => !o.ReturnCodeInResponse || env.IsDevelopment(),
                 "Authentication:Otp:ReturnCodeInResponse may only be enabled in the Development environment.")
             .ValidateOnStart();
+        services.AddOptions<Studio.Application.Features.Authentication.PasswordChangeOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.PasswordChangeOptions.SectionName)
+            .ValidateOnStart();
+        services.AddOptions<Studio.Application.Features.Authentication.AuthSessionOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.AuthSessionOptions.SectionName)
+            .ValidateDataAnnotations()
+            .Validate(o => o.IdleMinutes > o.AccessTokenMinutes,
+                "Authentication:Sessions:IdleMinutes must be greater than AccessTokenMinutes.")
+            .ValidateOnStart();
+        services.AddOptions<Studio.Application.Features.Authentication.TwoFactorOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.TwoFactorOptions.SectionName)
+            .ValidateDataAnnotations()
+            .Validate<IOptions<Studio.Application.Features.Authentication.AuthSessionOptions>>(
+                (o, sessions) => !o.Enabled || sessions.Value.Enabled,
+                "Authentication:TwoFactor:Enabled needs Authentication:Sessions:Enabled.")
+            .ValidateOnStart();
+        services.AddOptions<Studio.Application.Features.Authentication.ImpersonationOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.ImpersonationOptions.SectionName)
+            .ValidateDataAnnotations()
+            .Validate<IOptions<Studio.Application.Features.Authentication.AuthSessionOptions>>(
+                (o, sessions) => !o.Enabled || sessions.Value.Enabled,
+                "Authentication:Impersonation:Enabled needs Authentication:Sessions:Enabled.")
+            .ValidateOnStart();
+        services.AddOptions<Studio.Application.Features.Authentication.LoginThrottleOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.LoginThrottleOptions.SectionName)
+            .ValidateDataAnnotations()
+            .Validate(o => o.BlockAfter > o.CaptchaAfter,
+                "Authentication:LoginThrottle:BlockAfter must be greater than CaptchaAfter.")
+            .ValidateOnStart();
+        services.AddOptions<Studio.Application.Features.Authentication.AccountUiOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.AccountUiOptions.SectionName)
+            .ValidateOnStart();
         return services;
     }
 
     /// <summary>The people who run the platform; see <c>PlatformOptions</c>.</summary>
     private static void AddPlatformAccounts(IServiceCollection services)
     {
+        services.AddOptions<Studio.Application.Features.Authentication.SecurityAuditOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.SecurityAuditOptions.SectionName)
+            .ValidateOnStart();
         services.AddOptions<Studio.Application.Features.Authentication.PlatformOptions>()
             .BindConfiguration(Studio.Application.Features.Authentication.PlatformOptions.SectionName);
     }
@@ -84,6 +119,15 @@ public static class ConfigureServices
             .BindConfiguration(JwtOptions.SectionName)
             .ValidateDataAnnotations()
             .ValidateOnStart();
+
+        // Survey token key: explicit Survey:TokenKey when configured, else derived from the JWT signing key (always present),
+        // so no extra server configuration is needed to turn the feature on.
+        services.AddOptions<Studio.Application.Features.Surveys.Runtime.SurveyOptions>()
+            .Configure<IOptions<JwtOptions>>((survey, jwt) =>
+            {
+                if (string.IsNullOrWhiteSpace(survey.TokenKey))
+                    survey.TokenKey = "survey:" + jwt.Value.Secret;
+            });
 
         services.AddAuthentication(options =>
             {
@@ -114,6 +158,8 @@ public static class ConfigureServices
         services.AddAuthorization(StudioPolicies.Configure);
 
         services.AddSingleton<JwtTokenHelper>();
+        services.AddScoped<Studio.Application.Common.Interfaces.ISiteSessionContext, Studio.Api.Filter.SiteSessionContext>();
+        services.AddSingleton<Studio.Application.Common.Interfaces.ISiteSessionTokens, Studio.Api.Helpers.SiteSessionTokens>();
         services.AddSingleton<Studio.Application.Common.Interfaces.ITokenIssuer>(sp => sp.GetRequiredService<JwtTokenHelper>()); // API-01
     }
 }

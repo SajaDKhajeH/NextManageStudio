@@ -12,8 +12,9 @@ public static class LoginAuditRules
     public const int TopSourcesCount = 10;
 
     /// <summary>
-    /// Attempts that were refused. <see cref="LoginOutcomes.RoleSelectionRequired"/> is neither a success (no token yet)
-    /// nor a failure (the credentials were right), so it is in neither list.
+    /// Attempts that were refused. <see cref="LoginOutcomes.RoleSelectionRequired"/>,
+    /// <see cref="LoginOutcomes.SecondFactorRequired"/> and <see cref="LoginOutcomes.PasswordChangeRequired"/> are neither
+    /// a success (no token yet) nor a failure (the credentials were right), so they are in neither list.
     /// </summary>
     public static readonly LoginOutcomes[] FailedOutcomes =
     [
@@ -22,7 +23,9 @@ public static class LoginAuditRules
         LoginOutcomes.AccountInactive,
         LoginOutcomes.NoActiveRole,
         LoginOutcomes.InvalidRole,
-        LoginOutcomes.InvalidOtp
+        LoginOutcomes.InvalidOtp,
+        LoginOutcomes.Throttled,
+        LoginOutcomes.WrongSecondFactor
     ];
 
     public static bool IsFailure(LoginOutcomes outcome) => FailedOutcomes.Contains(outcome);

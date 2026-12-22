@@ -1,4 +1,7 @@
 using FluentValidation;
+using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Surveys.Common;
+using Studio.Application.Features.TenantFeatures;
 using Studio.Domain.Entities.Surveys;
 using Studio.Domain.Enums;
 
@@ -10,6 +13,8 @@ public class SurveySettingsDto
     public SurveyDeliveryPolicy DeliveryPolicy { get; set; }
     public int LowThreshold { get; set; }
     public bool AutoFollowup { get; set; }
+    [System.Text.Json.Serialization.JsonNumberHandling(System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString)]
+    public long? TrackingTypeId { get; set; }
     public long? FollowupAssigneeUserId { get; set; }
     public int FollowupWithinHours { get; set; }
     public bool Reminder { get; set; }
@@ -34,6 +39,7 @@ public class SurveySettingsDto
         DeliveryPolicy = s.DeliveryPolicy,
         LowThreshold = s.LowThreshold,
         AutoFollowup = s.AutoFollowup,
+        TrackingTypeId = s.TrackingTypeId,
         FollowupAssigneeUserId = s.FollowupAssigneeUserId,
         FollowupWithinHours = s.FollowupWithinHours,
         Reminder = s.Reminder,
@@ -75,10 +81,19 @@ public class SaveSurveySettingsCommandValidator : AbstractValidator<SaveSurveySe
     }
 }
 
-public class SaveSurveySettingsCommandHandler(IStudioUnitOfWork uow)
+public class SaveSurveySettingsCommandHandler(IStudioUnitOfWork uow, ICurrentTenantService tenantService)
     : IRequestHandler<SaveSurveySettingsCommand, Result>
 {
-    public async Task<Result> Handle(SaveSurveySettingsCommand request, CancellationToken ct)
+    // Same lock as Setting/StudioSettings: the shared switch changes atomically with that page's version check, and a
+    // stale general-settings form (its version covers the switch) gets a conflict instead of silently reverting it.
+    public Task<Result> Handle(SaveSurveySettingsCommand request, CancellationToken ct)
+        => uow.ExecuteInTransactionAsync(async tct =>
+        {
+            await uow.AcquireExclusiveLockAsync($"studio-settings:{tenantService.CurrentTenant.TenantId}", tct);
+            return await SaveAsync(request, tct);
+        }, ct);
+
+    private async Task<Result> SaveAsync(SaveSurveySettingsCommand request, CancellationToken ct)
     {
         if (request.FollowupAssigneeUserId is long userId
             && !await uow.Users.AnyAsync(u => u.Id == userId, ct))
@@ -86,17 +101,23 @@ public class SaveSurveySettingsCommandHandler(IStudioUnitOfWork uow)
             return Result.NotFound("کاربر انتخاب‌شده برای رسیدگی یافت نشد");
         }
 
-        var row = await uow.SurveySettings.FirstOrDefaultAsync(ct);
-        if (row is null)
+        if (request.TrackingTypeId is long typeId
+            && !await uow.Items.AnyAsync(i => i.Id == typeId && i.Active && i.CategoryId == (short)Categories.TrackType, ct))
         {
-            row = new SurveySetting();
-            uow.SurveySettings.Add(row);
+            return Result.NotFound("نوع پیگیری انتخاب‌شده یافت نشد");
         }
 
-        row.Enabled = request.Enabled;
+        if (request.Enabled && !await TenantFeatureStore.IsEnabledAsync(uow, Studio.Shared.Constants.TenantFeatureKeys.Survey, ct))
+            return Result.Forbidden(TenantFeatureStore.UnavailableMessage);
+
+        var row = await SurveyEnabledStore.GetOrCreateRowAsync(uow, ct);
+
+        // The one shared switch: going off cancels unsent invitations, going on starts the no-backlog window.
+        await SurveyEnabledStore.SetEnabledAsync(uow, request.Enabled, ct);
         row.DeliveryPolicy = request.DeliveryPolicy;
         row.LowThreshold = request.LowThreshold;
         row.AutoFollowup = request.AutoFollowup;
+        row.TrackingTypeId = request.TrackingTypeId;
         row.FollowupAssigneeUserId = request.FollowupAssigneeUserId;
         row.FollowupWithinHours = request.FollowupWithinHours;
         row.Reminder = request.Reminder;

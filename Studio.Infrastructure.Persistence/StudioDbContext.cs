@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Studio.Application.Common.Interfaces;
 using Studio.Domain.Common;
 using Studio.Domain.Entities;
@@ -10,9 +11,16 @@ namespace Studio.Infrastructure.Persistence;
 
 public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
     ICurrentUserService currentUserService,
-    ICurrentTenantService tenantService)
-    : DbContext(options)
+    ICurrentTenantService tenantService,
+    Application.Features.Alerts.IAlertEvaluationSignal alertSignal = null)
+    : DbContext(options), IDataProtectionKeyContext
 {
+    /// <summary>
+    /// The ASP.NET Data Protection key ring (platform-wide, not tenant data). Never purge it: the stored two-factor
+    /// secrets can only be read with these keys.
+    /// </summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys { get; set; }
+
     private static readonly TenantIntegrityInterceptor TenantIntegrity = new();
 
     /// <summary>Tenant scope of this unit of work, used by query filters and write integrity checks. 0 = system scope.</summary>
@@ -33,6 +41,9 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
     {
         // Tenant integrity first: it must see the original Added/Modified/Deleted states.
         optionsBuilder.AddInterceptors(TenantIntegrity);
+        optionsBuilder.AddInterceptors(new ProductionTransitionInterceptor(currentUserService));
+        if (alertSignal != null)
+            optionsBuilder.AddInterceptors(new AlertDirtyInterceptor(alertSignal));
         optionsBuilder.AddInterceptors(new SoftDeleteInterceptor(currentUserService));
         optionsBuilder.AddInterceptors(new CreationInfoInterceptor(currentUserService));
         optionsBuilder.AddInterceptors(new ModifyInfoInterceptor(currentUserService));

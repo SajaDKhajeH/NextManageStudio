@@ -17,4 +17,9 @@ public class CreatePaymentCommand : IRequest<Result<long>>
     public string Time { get; set; }
     public long? ScheduleId { get; set; }
     public ShortUrlPaymentTypes ShortUrlPaymentType { get; set; } = ShortUrlPaymentTypes.ProjectDebit;
+    /// <summary>
+    /// Finance V3 «بابت»: how the amount is split across invoices. <c>null</c> = callers that do not send it (server
+    /// default: deposits stay deposits, other payments settle the customer's debts oldest first).
+    /// </summary>
+    public Studio.Application.Features.Finance.Ledger.PaymentAllocationRequest Allocation { get; set; }
 }

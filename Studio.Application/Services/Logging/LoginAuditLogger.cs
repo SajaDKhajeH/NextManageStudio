@@ -1,8 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
+using Studio.Application.Features.Authentication;
 using Studio.Domain.Entities;
+using Studio.Domain.Enums;
 
 namespace Studio.Application.Services.Logging;
 
@@ -15,9 +18,43 @@ namespace Studio.Application.Services.Logging;
 public class LoginAuditLogger(
     IServiceScopeFactory scopeFactory,
     IClientInfoAccessor clientInfo,
-    ILogger<LoginAuditLogger> logger)
+    ILogger<LoginAuditLogger> logger,
+    IOptionsMonitor<SecurityAuditOptions> securityAudit)
     : ILoginAuditLogger
 {
+    public async Task LogEventAsync(SecurityAuditEntry entry)
+    {
+        try
+        {
+            if (!securityAudit.CurrentValue.Enabled)
+                return;
+
+            await using var scope = scopeFactory.CreateAsyncScope();
+            var uow = scope.ServiceProvider.GetRequiredService<IStudioUnitOfWork>();
+            if (entry.TenantId is { } tenantId)
+                uow.UseTenant(tenantId);
+
+            var identifier = entry.Identifier;
+            if (identifier == null && entry.UserId is { } userId)
+                identifier = await uow.Users.AsNoTracking().Where(x => x.Id == userId)
+                    .Select(x => x.UserName).FirstOrDefaultAsync(CancellationToken.None);
+
+            var row = Build(new LoginAuditEntry(LoginMethods.Password, LoginOutcomes.SecurityEvent, identifier, entry.UserId),
+                clientInfo.IpAddress, clientInfo.UserAgent, DateTime.UtcNow);
+            row.EventType = entry.Event;
+            row.ActorUserId = entry.ActorUserId;
+            uow.LoginAuditLogs.Add(row);
+
+            var saved = await uow.SaveChangesAsync(CancellationToken.None);
+            if (!saved.Success)
+                logger.LogWarning("Could not write the security event {Event}: {Error}", entry.Event, saved.Message);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not write the security event {Event}", entry.Event);
+        }
+    }
+
     public async Task LogAsync(LoginAuditEntry entry, CancellationToken ct = default)
     {
         try

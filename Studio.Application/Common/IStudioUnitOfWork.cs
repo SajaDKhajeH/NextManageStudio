@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.EntityFrameworkCore.Storage;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Permissions;
@@ -33,7 +33,22 @@ public interface IUnitOfWork : IDisposable, IAsyncDisposable
 public interface IStudioUnitOfWork : IUnitOfWork
 {
     public void UseTenant(int tenantId);
+    /// <summary>Forgets every tracked, unsaved change (after a failed save in a batch worker).</summary>
+    public void DiscardPendingChanges();
     public DbSet<Tenant> Tenants { get; }
+    public DbSet<TenantFeature> TenantFeatures { get; }
+    public DbSet<SiteProfile> SiteProfiles { get; }
+    public DbSet<BookingOtp> BookingOtps { get; }
+    public DbSet<BookingReceipt> BookingReceipts { get; }
+    public DbSet<SiteSmsOutbox> SiteSmsOutbox { get; }
+    public DbSet<BookingRequest> BookingRequests { get; }
+    public DbSet<BookingPattern> BookingPatterns { get; }
+    public DbSet<SiteTopic> SiteTopics { get; }
+    public DbSet<BankAccountProfile> BankAccountProfiles { get; }
+    public DbSet<BankAccountChange> BankAccountChanges { get; }
+    public DbSet<LocationProfile> LocationProfiles { get; }
+    public DbSet<HallTopic> HallTopics { get; }
+    public DbSet<SiteMedia> SiteMedias { get; }
     public DbSet<User> Users { get; }
     public DbSet<Item> Items { get; }
     public DbSet<Category> Categories { get; }
@@ -51,6 +66,14 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Page> Pages { get; }
     public DbSet<Setting> Settings { get; }
     public DbSet<Holiday> Holidays { get; }
+    public DbSet<Studio.Domain.Entities.Contracts.ContractTemplate> ContractTemplates { get; }
+    public DbSet<Studio.Domain.Entities.Contracts.ContractTemplateProjectType> ContractTemplateProjectTypes { get; }
+    public DbSet<Studio.Domain.Entities.Contracts.ContractTemplateVersion> ContractTemplateVersions { get; }
+    public DbSet<Studio.Domain.Entities.Contracts.ContractTemplateField> ContractTemplateFields { get; }
+    public DbSet<Studio.Domain.Entities.Contracts.ContractManualValue> ContractManualValues { get; }
+    public DbSet<Studio.Domain.Entities.Contracts.ContractPrintLog> ContractPrintLogs { get; }
+    public DbSet<Studio.Domain.Entities.Contracts.ContractAnalysisSession> ContractAnalysisSessions { get; }
+    public DbSet<Studio.Domain.Entities.Invoices.InvoiceTemplate> InvoiceTemplates { get; }
     public DbSet<Notification> Notifications { get; }
     public DbSet<NotificationSchedule> NotificationSchedules { get; }
     public DbSet<NotificationTemplate> NotificationTemplates { get; }
@@ -60,6 +83,10 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Domain.Entities.Cheques.Cheque> Cheques { get; }
     public DbSet<Domain.Entities.Cheques.ChequeHistory> ChequeHistories { get; }
     public DbSet<OnlinePayment> OnlinePayments { get; }
+    /// <summary>Finance V3: which invoice (or refund) each payment pays for.</summary>
+    public DbSet<PaymentAllocation> PaymentAllocations { get; }
+    public DbSet<FinancialAuditLog> FinancialAuditLogs { get; }
+    public DbSet<CustomerBalanceOperation> CustomerBalanceOperations { get; }
     public DbSet<ShortUrl> ShortUrls { get; }
     public DbSet<Schedule> Schedules { get; }
     public DbSet<Domain.Entities.File> Files { get; }
@@ -81,7 +108,18 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<SurveyTemplate> SurveyTemplates { get; }
     public DbSet<SurveyTemplateVersion> SurveyTemplateVersions { get; }
     public DbSet<SurveyRule> SurveyRules { get; }
+    public DbSet<SurveyRuleProjectType> SurveyRuleProjectTypes { get; }
+    public DbSet<SurveyInvitation> SurveyInvitations { get; }
+    public DbSet<SurveyAnswer> SurveyAnswers { get; }
+    public DbSet<SurveyFollowup> SurveyFollowups { get; }
     public DbSet<SurveySetting> SurveySettings { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionRole> ExecutionRoles { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionRoleEligibility> ExecutionRoleEligibilities { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionAssignment> ExecutionAssignments { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionActivity> ExecutionActivities { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionActivityPerformer> ExecutionActivityPerformers { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionActivityEvent> ExecutionActivityEvents { get; }
+    public DbSet<Domain.Entities.Execution.ExecutionStatusMapping> ExecutionStatusMappings { get; }
     public DbSet<Tag> Tags { get; }
     public DbSet<FamilyTag> FamilyTags { get; }
     public DbSet<ProjectTag> ProjectTags { get; }
@@ -99,6 +137,9 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Domain.Entities.Loyalty.LoyaltySettings> LoyaltySettings { get; }
     public DbSet<Domain.Entities.ReleaseNotes.ReleaseNote> ReleaseNotes { get; }
     public DbSet<Domain.Entities.ReleaseNotes.ReleaseNoteItem> ReleaseNoteItems { get; }
+    public DbSet<Domain.Entities.Help.HelpPage> HelpPages { get; }
+    public DbSet<Domain.Entities.Help.HelpPageVersion> HelpPageVersions { get; }
+    public DbSet<Domain.Entities.Help.HelpImage> HelpImages { get; }
 
 
 

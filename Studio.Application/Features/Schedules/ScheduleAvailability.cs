@@ -37,6 +37,27 @@ internal static class ScheduleAvailability
         return query.AnyAsync(ct);
     }
 
+    /// <summary>
+    /// Is the time kept by a live hold of the booking website (a customer choosing it right now)? Staff booking, rescheduling and
+    /// the website all treat it as taken; a hold past its expiry takes nothing. Run under the same <see cref="ScheduleBookingLock"/>.
+    /// </summary>
+    public static Task<bool> IsSlotHeldAsync(
+        this IStudioUnitOfWork uow, string date, TimeSpan start, TimeSpan end, long? hallId, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        // By real date, not by text: staff may type 1405/9/3 where the hold stored 1405/09/03.
+        var day = new Studio.Domain.ValueObjects.PersianDate(date);
+        if (!day.IsValidDate)
+            return Task.FromResult(false);
+        var miladi = day.MiladiDate.Value.Date;
+        var query = uow.BookingRequests.AsNoTracking()
+            .Where(x => x.Status == BookingRequestStatus.Held && x.ExpiresUtc > now)
+            .Where(x => x.MiladiDate == miladi && x.Time < end && x.EndTime > start);
+        if (hallId.HasValue)
+            query = query.Where(x => x.HallId == hallId);
+        return query.AnyAsync(ct);
+    }
+
     /// <summary>Does the family already have another booking overlapping this slot?</summary>
     public static Task<bool> FamilyHasOverlapAsync(
         this IQueryable<Schedule> schedules, string date, TimeSpan start, TimeSpan end, long familyId,

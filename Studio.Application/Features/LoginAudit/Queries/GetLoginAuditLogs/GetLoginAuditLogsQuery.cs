@@ -24,4 +24,15 @@ public sealed class GetLoginAuditLogsQuery : PaginatedRequestBase, IRequest<Resu
     public long? UserId { get; set; }
     /// <summary>Exact IP address.</summary>
     public string IpAddress { get; set; }
+    /// <summary>Default: sign-in attempts only, so a client that does not know security events never gets one.</summary>
+    public LoginAuditCategory Category { get; set; }
+    /// <summary>One security event; <see cref="Category"/> is then ignored.</summary>
+    public SecurityEvents? EventType { get; set; }
+}
+
+public enum LoginAuditCategory
+{
+    SignIns = 0,
+    Security = 1,
+    All = 2
 }

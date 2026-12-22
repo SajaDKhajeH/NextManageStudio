@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Studio.Application.Common;
 using Studio.Domain.Entities;
 using Studio.Domain.Models;
@@ -8,7 +9,7 @@ using System.Text.Json;
 
 namespace Studio.Infrastructure.Persistence.Repositories;
 
-public class SettingRepo(IStudioUnitOfWork uow) : ISettingRepo
+public class SettingRepo(IStudioUnitOfWork uow, IOptionsMonitor<SmsOptions> smsOptions) : ISettingRepo
 {
     public async Task<string?> GetSettingAsync(string key, CancellationToken ct)
     {
@@ -49,6 +50,9 @@ public class SettingRepo(IStudioUnitOfWork uow) : ISettingRepo
 
     public async Task<bool> HasSmsConfigAsync(int tenantId, CancellationToken ct)
     {
+        if (smsOptions.CurrentValue.RedirectToSupportChannel)
+            return true; // SMS go to the support chat: the studio needs no Kavenegar account
+
         string[] settingKeys =
           [
                 SettingKeys.KavenegarApiKey,

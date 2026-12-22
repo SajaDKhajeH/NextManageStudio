@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
@@ -37,7 +37,7 @@ public class ZarinpalPaymentGateway : IPaymentGateway
     {
         try
         {
-            int tenantId = _tenantService.CurrentTenant.TenantId;
+            int tenantId = request.TenantId ?? _tenantService.CurrentTenant.TenantId;
 
             // MerchantId از DB خوانده می‌شود
             var merchantId = await _configService.GetZarinpalMerchantIdAsync(tenantId, ct);
@@ -93,7 +93,7 @@ public class ZarinpalPaymentGateway : IPaymentGateway
     {
         try
         {
-            int tenantId = _tenantService.CurrentTenant.TenantId;
+            int tenantId = request.TenantId ?? _tenantService.CurrentTenant.TenantId;
 
             var merchantId = await _configService.GetZarinpalMerchantIdAsync(tenantId, ct);
 

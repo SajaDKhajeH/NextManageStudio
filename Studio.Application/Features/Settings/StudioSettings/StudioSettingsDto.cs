@@ -11,6 +11,8 @@ public class StudioSettingsDto
     public CustomerRegistrationSettingsDto CustomerRegistration { get; set; } = new();
     /// <summary>Loyalty club on/off (Settings.aspx). Always sent on read; <c>null</c> on save = leave unchanged.</summary>
     public bool? LoyaltyClubEnabled { get; set; }
+    /// <summary>Survey module switch — alias of <c>SurveySetting.Enabled</c>. Always sent on read; <c>null</c> on save = leave unchanged.</summary>
+    public bool? SurveyEnabled { get; set; }
     /// <summary>Always sent on read; <c>null</c> on save = leave unchanged.</summary>
     public ProjectRegistrationSettingsDto ProjectRegistration { get; set; }
 }
@@ -21,6 +23,12 @@ public class ProjectRegistrationSettingsDto
     public List<long> TeamRoleOrder { get; set; }
     /// <summary>Which sections a project time shows. <c>null</c> on save = leave unchanged.</summary>
     public VisibleTimeSectionsDto VisibleTimeSections { get; set; }
+    /// <summary>Lock date/time/location/hall/duration of appointment-linked project times. Always sent on read; <c>null</c> on save = leave unchanged.</summary>
+    public bool? LockScheduleLinkedTimeFields { get; set; }
+    /// <summary>Execution responsibilities on/off. Always sent on read; <c>null</c> on save = leave unchanged.</summary>
+    public bool? ExecutionTeamEnabled { get; set; }
+    /// <summary>Typed keys <c>legacy:{roleId}</c> / <c>execution:{id}</c>. Empty = default; <c>null</c> on save = leave unchanged.</summary>
+    public List<string> ExecutionTeamOrder { get; set; }
 }
 
 /// <summary>Display preference only: a hidden section keeps its data and its active switch.</summary>
@@ -46,6 +54,19 @@ public class FinancialSettingsDto
     public PaymentDefaultsDto DepositPaymentDefaults { get; set; }
     /// <summary>Payment modal opened for a debt / invoice. <c>null</c> on save = leave unchanged.</summary>
     public PaymentDefaultsDto DebtPaymentDefaults { get; set; }
+    /// <summary>Reminder / auto-cancel of deposit payment links. <c>null</c> on save = leave unchanged.</summary>
+    public DepositReminderDefaultsDto DepositReminderDefaults { get; set; }
+}
+
+/// <summary>What the payment modal suggests for a deposit link; staff can change it for each link.</summary>
+public class DepositReminderDefaultsDto
+{
+    public const int DefaultCancelHours = 12;
+    public const int MaxHours = 720;
+
+    public bool ReminderEnabled { get; set; }
+    public int ReminderHoursBefore { get; set; }
+    public int CancelHoursBefore { get; set; }
 }
 
 /// <summary>What one kind of payment modal preselects. The ids are <c>Item</c> ids; <c>null</c> = choose manually.</summary>
@@ -90,6 +111,10 @@ public class StudioSettingsEnvelope
     public string Version { get; set; }
     /// <summary>Active booking methods, the choices of <see cref="AppointmentSettingsDto.DefaultBookingMethodId"/>.</summary>
     public List<ItemComboBoxDto> BookingMethods { get; set; }
+    /// <summary>Every column <see cref="ProjectRegistrationSettingsDto.ExecutionTeamOrder"/> can hold, inactive roles included.</summary>
+    public List<Execution.ExecutionOrderItem> ExecutionTeamOrderItems { get; set; }
+    /// <summary>Keys of the optional modules the platform made available to this tenant.</summary>
+    public List<string> Features { get; set; }
 }
 
 /// <summary>What the staff modals (payment / appointment) need when they open — readable by every staff role.</summary>
@@ -106,4 +131,8 @@ public class FormDefaultsDto
     public bool ShowMinimumPhotoCount { get; set; }
     public List<long> TeamRoleOrder { get; set; }
     public VisibleTimeSectionsDto VisibleTimeSections { get; set; }
+    /// <summary>Explicit boolean for the project form; the server enforces the lock independently of the client.</summary>
+    public bool LockScheduleLinkedTimeFields { get; set; }
+    /// <summary>Execution responsibilities capability of the current user.</summary>
+    public Execution.ExecutionCapability ExecutionTeamV1 { get; set; }
 }

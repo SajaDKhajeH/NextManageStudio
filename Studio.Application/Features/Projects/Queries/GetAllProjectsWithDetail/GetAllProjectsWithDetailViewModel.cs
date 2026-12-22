@@ -10,6 +10,7 @@ public class GetAllProjectsWithDetailVM
 }
 public class GetAllProjectsWithDetailItem : GetAllProjectsWithDetailForWorkerVM
 {
+    public bool CanViewCustomerProfile { get; set; }
     public string Designer { get; set; }
     public string DesignerStep { get; set; }
     public string Editor { get; set; }
@@ -17,6 +18,10 @@ public class GetAllProjectsWithDetailItem : GetAllProjectsWithDetailForWorkerVM
     public string AlbumDesigner { get; set; }
     public decimal SumPayments { get; set; }
     public decimal SumInvoices { get; set; }
+    /// <summary>Finance V3: this project only (&gt; 0 remaining, &lt; 0 prepayment). The card shows it when present.</summary>
+    public decimal? ProjectBalance { get; set; }
+    /// <summary>Finance V3: the customer's total debt (all projects).</summary>
+    public decimal? CustomerDebt { get; set; }
     public GetAllProjectsWithDetailProjectTimeModel LastTime { get; set; }
 }
 public class GetAllProjectsWithDetailProjectTimeModel

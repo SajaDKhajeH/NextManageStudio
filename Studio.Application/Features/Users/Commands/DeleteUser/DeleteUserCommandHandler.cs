@@ -32,6 +32,13 @@ public class DeleteUserCommandHandler(IStudioUnitOfWork uow, StaffManagement.ISt
             return Result.Failed("نوبت هایی وجود دارد که برای پرسنل شما هست اجازه حذف ندارید");
         }
 
+        // A deleted person disappears from names; execution history must keep naming who did the work.
+        if (await uow.ExecutionActivityPerformers.AnyAsync(x => x.UserId == request.Id, cancellationToken)
+            || await uow.ExecutionAssignments.AnyAsync(x => x.UserId == request.Id, cancellationToken))
+        {
+            return Result.Failed("برای این پرسنل مسئولیت اجرایی ثبت شده است؛ به‌جای حذف، او را غیرفعال کنید");
+        }
+
         uow.Users.Remove(user);
         return await uow.SaveChangesAsync(cancellationToken);
     }

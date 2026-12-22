@@ -1,4 +1,4 @@
-﻿using Studio.Domain.Enums;
+using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Families.Queries.GetFamily;
 
@@ -16,5 +16,5 @@ public class GetFamilyDto
     public bool RequireSettlementForMediaApproval { get; set; }
     public List<ChildForFamilyDto> Children { get; set; }
 }
-public record ChildForFamilyDto(long Id, string Name, string BirthDate, Gender Gender, long? HospitalId);
+public record ChildForFamilyDto(long Id, string Name, string BirthDate, Gender Gender, long? HospitalId, string LastName = null);
 public record PersonForFamilyDto(long Id, string FirstName, string LastName, string Mobile, string BirthDate);

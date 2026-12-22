@@ -1,4 +1,5 @@
-﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Execution;
 using Studio.Application.Features.Schedules.Notifications;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Projects;
@@ -46,7 +47,8 @@ public class CreateScheduleCommandHandler(
             {
                 return Result<long>.Invalid("امکان ثبت نوبتی که پایان آن در روز جاری نباشد، وجود ندارد");
             }
-            var isReserved = await uow.Schedules.IsSlotTakenAsync(persianDate.Date, requestStart, requestEnd, request.HallId, ct);
+            var isReserved = await uow.Schedules.IsSlotTakenAsync(persianDate.Date, requestStart, requestEnd, request.HallId, ct)
+                || await uow.IsSlotHeldAsync(persianDate.Date, requestStart, requestEnd, request.HallId, ct);
             if (isReserved)
             {
                 return Result<long>.Conflict("این تاریخ و ساعت برای خانواده دیگری رزرو شده است");
@@ -77,6 +79,12 @@ public class CreateScheduleCommandHandler(
             return Result<long>.Invalid(ScheduleBookingMethod.InvalidMessage);
         }
 
+        if (request.ReservationPersonnelId is { } reservationId
+            && !await ExecutionAssignments.IsSelectableReservationAsync(uow, reservationId, ct))
+        {
+            return Result<long>.Invalid(ExecutionAssignments.InvalidReservationMessage);
+        }
+
         long? locationId = null;
         if (request.HallId.HasValue)
         {
@@ -98,6 +106,7 @@ public class CreateScheduleCommandHandler(
             PhotoTopicId = request.PhotoTopicId.Value,
             BookingMethodId = request.BookingMethodId,
             MinimumPhotoCount = request.MinimumPhotoCount,
+            ReservationPersonnelId = request.ReservationPersonnelId,
             Time = time,
             ProjectId = request.ProjectId,
             // Settings.aspx "deposit required to book": enforced here, the modal checkbox is only UX.
@@ -166,6 +175,10 @@ public class CreateScheduleCommandHandler(
         {
             return result.Failed<long>();
         }
+
+        if (schedule.ProjectId.HasValue)
+            await ExecutionAssignments.RefreshReservationAsync(uow, currentTenantService.CurrentTenant.TenantId,
+                schedule.Id, schedule.ReservationPersonnelId, ct);
 
         var after = await appointmentNotifications.CaptureSchedulesAsync([schedule.Id], ct);
         await appointmentNotifications.StageAsync(before, after, operationId, ct);

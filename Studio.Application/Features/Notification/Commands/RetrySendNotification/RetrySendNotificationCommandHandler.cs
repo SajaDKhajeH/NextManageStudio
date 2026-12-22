@@ -13,8 +13,9 @@ public class RetrySendNotificationCommandHandler(ISmsSender smsSender, IStudioUn
 {
     public async Task<Result<List<Result>>> Handle(RetrySendNotificationCommand request, CancellationToken ct)
     {
+        // An OTP is never re-sent (SEC-N05): it has usually expired, and staff do not see those rows.
         var notifications = await uow.Notifications.Where(x => x.FailedTime != null && x.SentTime == null
-            && !x.Canceled && request.Ids.Contains(x.Id)).ToListAsync(ct);
+            && !x.Canceled && x.OTPCode == null && request.Ids.Contains(x.Id)).ToListAsync(ct);
         List<Result> results = [];
         foreach (var notification in notifications)
         {

@@ -6,7 +6,7 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
 
-public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
+public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow, CustomerProfile.ICustomerProfileAccess profileAccess)
     : IRequestHandler<GetAllProjectsWithDetailQuery, Result<GetAllProjectsWithDetailVM>>
 {
     public async Task<Result<GetAllProjectsWithDetailVM>> Handle(
@@ -30,6 +30,8 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
         // of those rows only.
         var pageIds = await GetPageIdsAsync(baseQuery, request, ct);
         var projects = pageIds.Count == 0 ? [] : await LoadItemsAsync(pageIds, ct);
+        var canViewProfile = await profileAccess.CanViewAsync(ct);
+        projects.ForEach(x => x.CanViewCustomerProfile = canViewProfile);
 
         return Result<GetAllProjectsWithDetailVM>.Ok(new GetAllProjectsWithDetailVM
         {
@@ -252,6 +254,9 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
         var editors = NamesByProject(videos.Select(x => (x.ProjectTimeId, x.WorkerId, x.Name)), projectOfTime);
         var albumDesigners = NamesByProject(albums.Select(x => (x.ProjectTimeId, x.WorkerId, x.Name)), projectOfTime);
 
+        // Finance V3: per-project balance and customer debt of the whole page in four queries (no per-row query).
+        var ledgers = await Finance.Ledger.FamilyLedgerReader.LoadManyAsync(uow, rows.Select(x => x.FamilyId).ToList(), ct);
+
         var byId = rows.ToDictionary(x => x.Id);
         return pageIds.Where(byId.ContainsKey).Select(id =>
         {
@@ -294,7 +299,9 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow)
                     Staffs = staffs[last.Id].ToList()
                 },
                 SumPayments = x.SumPayments,
-                SumInvoices = x.SumInvoices
+                SumInvoices = x.SumInvoices,
+                ProjectBalance = ledgers.TryGetValue(x.FamilyId, out var ledger) ? ledger.ProjectBalance(x.Id) : null,
+                CustomerDebt = ledger?.ProjectsDebt
             };
         }).ToList();
     }

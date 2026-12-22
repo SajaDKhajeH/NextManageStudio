@@ -8,7 +8,8 @@ namespace Studio.Application.Features.Tracks.Queries.GetTrackManageGrid;
 /// ManageTracking list: filters, count and paging run in SQL on a no-tracking projection; the "last follow-up" is the
 /// case's newest detail (one correlated subquery, no per-row queries).
 /// </summary>
-public class GetTrackManageGridQueryHandler(IStudioUnitOfWork uow, ICurrentUserService currentUser)
+public class GetTrackManageGridQueryHandler(IStudioUnitOfWork uow, ICurrentUserService currentUser,
+    CustomerProfile.ICustomerProfileAccess profileAccess)
     : IRequestHandler<GetTrackManageGridQuery, Result<PaginatedResultDto<TrackManageRowDto>>>
 {
     public async Task<Result<PaginatedResultDto<TrackManageRowDto>>> Handle(GetTrackManageGridQuery request, CancellationToken ct)
@@ -82,6 +83,7 @@ public class GetTrackManageGridQueryHandler(IStudioUnitOfWork uow, ICurrentUserS
             .ToListAsync(ct);
 
         var canDelete = currentUser.IsStaffTeam;
+        var canViewProfile = await profileAccess.CanViewAsync(ct);
 
         return Result<PaginatedResultDto<TrackManageRowDto>>.Ok(new PaginatedResultDto<TrackManageRowDto>
         {
@@ -90,6 +92,7 @@ public class GetTrackManageGridQueryHandler(IStudioUnitOfWork uow, ICurrentUserS
                 TrackId = x.Id,
                 FamilyId = x.FamilyId,
                 FamilyTitle = x.FamilyTitle ?? "",
+                CanViewCustomerProfile = canViewProfile,
                 TypeId = x.TypeId,
                 TypeTitle = x.TypeTitle ?? "",
                 IsCaseClosed = x.IsCaseClosed,

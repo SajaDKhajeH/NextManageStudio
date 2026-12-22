@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Contracts;
 using Studio.Application.Common.Interfaces.Config;
 using Studio.Infrastructure.BackgroundServices.Notifications;
 using Studio.Infrastructure.Services;
@@ -34,6 +35,9 @@ public static class ConfigureServices
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IClientInfoAccessor, ClientInfoAccessor>();
         services.AddScoped<IExportService, ExcelExportService>();
+        services.AddScoped<IExecutionPerformanceExporter, ExecutionPerformanceExporter>();
+
+        services.AddSingleton<IContractDocumentEngine, Studio.Infrastructure.Services.Contracts.OpenXmlContractEngine>();
 
         services.AddScoped<IFileUploader, FtpUploader>();
 
@@ -57,8 +61,12 @@ public static class ConfigureServices
                 c.Timeout = TimeSpan.FromSeconds(15);
             })
             .RemoveAllLoggers();
-        services.AddScoped<ISmsSender, KavenegarSmsSender>();
+        services.AddOptions<Studio.Application.Common.SmsOptions>()
+            .BindConfiguration(Studio.Application.Common.SmsOptions.SectionName);
+        services.AddScoped<KavenegarSmsSender>();
+        services.AddScoped<ISmsSender, SupportChannelSmsSender>(); // Kavenegar, or the error-report chat on stage
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.AddSingleton<ITwoFactorCrypto, TwoFactorCrypto>(); // AUTH 2
         // SEC-A06: GDI+ renderer is Windows-only (System.Drawing.Common); a cross-platform renderer is BUILD-02.
         if (OperatingSystem.IsWindows())
             services.AddSingleton<ICaptchaImageRenderer, Services.Captcha.GdiCaptchaImageRenderer>();
@@ -66,15 +74,45 @@ public static class ConfigureServices
 
 
 
-        // Release notes («تازه‌ها»): production copies them from stage; both are inactive until the ReleaseNotes section is configured.
+        // Release notes («به‌روزرسانی‌ها»): production copies them from stage; both are inactive until the ReleaseNotes section is configured.
         services.AddOptions<Studio.Application.Features.ReleaseNotes.Sync.ReleaseNoteSyncOptions>()
             .BindConfiguration(Studio.Application.Features.ReleaseNotes.Sync.ReleaseNoteSyncOptions.SectionName);
         services.AddHttpClient(Studio.Infrastructure.ReleaseNotes.HttpReleaseNoteSource.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15))
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false }); // the key must not follow a redirect
         services.AddScoped<Studio.Application.Features.ReleaseNotes.Sync.IReleaseNoteSource, Studio.Infrastructure.ReleaseNotes.HttpReleaseNoteSource>();
         services.AddHostedService<Studio.Infrastructure.ReleaseNotes.ReleaseNoteSyncWorker>();
+        // Alert Center V2: evaluation worker + the hint box the DbContext's save interceptor writes to.
+        services.AddOptions<Studio.Application.Features.Alerts.AlertEvaluationOptions>()
+            .BindConfiguration(Studio.Application.Features.Alerts.AlertEvaluationOptions.SectionName)
+            .ValidateDataAnnotations().ValidateOnStart();
+        services.AddSingleton<Studio.Infrastructure.BackgroundServices.Alerts.AlertEvaluationSignal>();
+        services.AddSingleton<Studio.Application.Features.Alerts.IAlertEvaluationSignal>(
+            sp => sp.GetRequiredService<Studio.Infrastructure.BackgroundServices.Alerts.AlertEvaluationSignal>());
+        services.AddHostedService<Studio.Infrastructure.BackgroundServices.Alerts.AlertEvaluationWorker>();
+        services.AddOptions<Studio.Application.Features.Surveys.Runtime.SurveyOptions>()
+            .BindConfiguration(Studio.Application.Features.Surveys.Runtime.SurveyOptions.SectionName);
+        services.AddSingleton<Studio.Application.Features.Surveys.Runtime.ISurveyTokenService, Studio.Infrastructure.Services.Surveys.SurveyTokenService>();
+        services.AddHostedService<Studio.Infrastructure.BackgroundServices.Surveys.SurveyWorker>();
+        // AUTH 5: deletes expired sessions, tickets, devices, throttle counters and old sign-in log rows; off by default.
+        services.AddOptions<Studio.Application.Features.Authentication.AuthCleanupOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.AuthCleanupOptions.SectionName)
+            .ValidateDataAnnotations().ValidateOnStart();
+        services.AddHostedService<Studio.Infrastructure.BackgroundServices.AuthCleanupWorker>();
+        services.AddHostedService<Studio.Infrastructure.BackgroundServices.SiteUnpaidBookingWorker>();
+        services.AddHostedService<Studio.Infrastructure.BackgroundServices.SiteSmsWorker>();
         services.AddHostedService<BirthdaySmsSenderWorker>();
         services.AddHostedService<MinutelySmsSenderWorker>();
+
+        // Customer error reports. Tokens are part of the request address, so this client does not log requests.
+        services.AddOptions<Studio.Application.Features.SupportTickets.SupportTicketOptions>()
+            .BindConfiguration(Studio.Application.Features.SupportTickets.SupportTicketOptions.SectionName);
+        services.AddHttpClient(Studio.Infrastructure.Services.Support.SupportBotNotifier.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+            .RemoveAllLoggers();
+        services.AddSingleton<ISupportNotifier, Studio.Infrastructure.Services.Support.TelegramSupportNotifier>();
+        services.AddSingleton<ISupportNotifier, Studio.Infrastructure.Services.Support.EitaaSupportNotifier>();
+        services.AddScoped<Studio.Application.Features.SupportTickets.SupportNoticeDispatcher>();
+        services.AddHostedService<Studio.Infrastructure.BackgroundServices.SupportNoticeWorker>();
 
         return services;
     }

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Studio.Domain.Entities;
+using Studio.Domain.Entities.Alerts;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Permissions;
 using Studio.Domain.Entities.Projects;
@@ -34,6 +35,9 @@ public partial class StudioDbContext
         modelBuilder.Entity<Transaction>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Domain.Entities.Cheques.Cheque>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Domain.Entities.Cheques.ChequeHistory>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // append-only audit
+        modelBuilder.Entity<PaymentAllocation>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false); // Finance V3
+        modelBuilder.Entity<FinancialAuditLog>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // Finance V3, append-only audit
+        modelBuilder.Entity<CustomerBalanceOperation>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Schedule>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Domain.Entities.File>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
 
@@ -53,6 +57,23 @@ public partial class StudioDbContext
         modelBuilder.Entity<ProjectVideo>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<ProjectEquipment>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
 
+        // Execution responsibilities (no soft delete: roles are deactivated, activities are history).
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionRole>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionRoleEligibility>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionAssignment>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionActivity>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionActivityPerformer>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionActivityEvent>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Execution.ExecutionStatusMapping>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+
+        modelBuilder.Entity<Domain.Entities.Contracts.ContractTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Domain.Entities.Contracts.ContractTemplateProjectType>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Contracts.ContractTemplateVersion>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Contracts.ContractTemplateField>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Contracts.ContractManualValue>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Contracts.ContractPrintLog>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Contracts.ContractAnalysisSession>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Invoices.InvoiceTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Holiday>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Setting>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
 
@@ -62,6 +83,17 @@ public partial class StudioDbContext
         // DOM-01: remaining tenant-owned types (no soft delete on any of them).
         modelBuilder.Entity<AuthKey>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<OTPRateLimit>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<LoginThrottle>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<UserSession>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // AUTH 1
+        modelBuilder.Entity<ImpersonationGrant>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Support.SupportTicket>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Support.SupportTicketAttachment>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Support.SupportTicketOutbox>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Support.SupportTicketMessage>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<LoginTicket>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<UserTwoFactor>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // AUTH 2
+        modelBuilder.Entity<UserRecoveryCode>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<TrustedDevice>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<LoginAuditLog>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // append-only audit
         modelBuilder.Entity<Setting>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<ShortUrl>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
@@ -75,12 +107,38 @@ public partial class StudioDbContext
         modelBuilder.Entity<ProjectTypeNotificationTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<NotificationSchedule>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<ViewFamily>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        // Alert Center V2 (tenant-owned, no soft delete; history is append-only).
+        modelBuilder.Entity<AlertSettings>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AlertRule>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AlertRuleScope>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Alert>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AlertUserState>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AlertEvent>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AlertOutbox>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<ProductionTransition>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
 
         modelBuilder.Entity<TagGroup>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Domain.Entities.Surveys.SurveyTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Domain.Entities.Surveys.SurveyTemplateVersion>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Domain.Entities.Surveys.SurveyRule>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Domain.Entities.Surveys.SurveyInvitation>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Surveys.SurveyAnswer>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Surveys.SurveyFollowup>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Surveys.SurveyRuleProjectType>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Domain.Entities.Surveys.SurveySetting>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Domain.Entities.HallTopic>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.LocationProfile>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.BankAccountProfile>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.BankAccountChange>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.SiteTopic>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.SiteMedia>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.BookingPattern>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.SiteProfile>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.BookingRequest>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.BookingReceipt>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.SiteSmsOutbox>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.BookingOtp>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.TenantFeature>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Tag>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<FamilyTag>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<ProjectTag>().HasQueryFilter(x => x.TenantId == CurrentTenantId);

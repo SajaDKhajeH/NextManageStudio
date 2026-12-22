@@ -1,7 +1,9 @@
 using Dapper;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Tenants;
 using Studio.Infrastructure.Persistence.Options;
 using Studio.Shared.Tenancy;
 using System.Data.Common;
@@ -16,7 +18,8 @@ internal sealed class TenantDirectory(
     ISqlConnectionFactory connectionFactory,
     IMemoryCache cache,
     IOptions<TenancyCacheOptions> cacheOptions,
-    IOptions<TenantUrlOptions> urlOptions) : ITenantDirectory
+    IOptions<TenantUrlOptions> urlOptions,
+    ILogger<TenantDirectory> logger) : ITenantDirectory
 {
     private const string OriginHostsCacheKey = "tenant:origin-hosts";
 
@@ -35,6 +38,10 @@ internal sealed class TenantDirectory(
 
     private const string SettingSql = "SELECT [Value] FROM base.setting WHERE [TenantId] = @TenantId AND [key] = @Key";
 
+    private const string SiteMapCacheKey = "tenant:site-map";
+
+    private const string WebsitesSql = "SELECT Id AS TenantId, BusinessName AS TenantName, DomainName AS Domain, WebsiteUrl FROM base.Tenant WHERE Active = 1";
+
     private const string OriginsSql = "SELECT DomainName, WebsiteUrl FROM base.Tenant WHERE Active = 1";
 
     public Task<TenantContext?> FindActiveByApiKeyAsync(string apiKey, CancellationToken cancellationToken)
@@ -42,6 +49,66 @@ internal sealed class TenantDirectory(
 
     public Task<TenantContext?> FindActiveByDomainAsync(string domain, CancellationToken cancellationToken)
         => FindCachedAsync($"tenant:domain:{domain}", ByDomainSql, domain, cancellationToken);
+
+    public async Task<TenantContext?> FindActiveByWebsiteAsync(string host, CancellationToken cancellationToken)
+    {
+        var key = WebsiteHost.Normalize(host);
+        if (key is null)
+            return null;
+
+        var map = await GetSiteMapAsync(cancellationToken);
+        return map.GetValueOrDefault(key);
+    }
+
+    /// <summary>
+    /// Canonical website host → tenant, built once and cached whole (so unknown origins cannot grow the cache). An address
+    /// that two active tenants share maps to <c>null</c>: nobody is served rather than the wrong studio.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<string, TenantContext?>> GetSiteMapAsync(CancellationToken cancellationToken)
+    {
+        if (cache.TryGetValue(SiteMapCacheKey, out IReadOnlyDictionary<string, TenantContext?>? cached) && cached is not null)
+            return cached;
+
+        await using var connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        var rows = (await connection.QueryAsync<SiteRow>(new CommandDefinition(WebsitesSql, cancellationToken: cancellationToken))).ToList();
+
+        var owners = TenantAddressRules.WebsiteOwners(rows.Select(r => new TenantAddressRules.Row(r.TenantId, r.Domain ?? string.Empty, r.WebsiteUrl ?? string.Empty)));
+        foreach (var (host, owner) in owners.Where(o => o.Value is null))
+            logger.LogWarning("Website address {Host} is shared by several active tenants; the booking site is unavailable for it", host);
+
+        // One query for the two settings of every owning studio (not two per studio).
+        var ownerIds = owners.Values.OfType<int>().ToList();
+        var settings = ownerIds.Count == 0
+            ? []
+            : (await connection.QueryAsync<(int TenantId, string Key, string Value)>(new CommandDefinition(
+                "SELECT [TenantId], [key] AS [Key], [Value] FROM base.setting WHERE [TenantId] IN @Ids AND [key] IN ('EnamadId', 'EnamadCode')",
+                new { Ids = ownerIds }, cancellationToken: cancellationToken))).ToList();
+
+        var map = new Dictionary<string, TenantContext?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (host, owner) in owners)
+        {
+            if (owner is not { } id)
+            {
+                map[host] = null;
+                continue;
+            }
+
+            var row = rows.First(r => r.TenantId == id);
+            map[host] = new TenantContext
+            {
+                TenantId = id,
+                TenantName = row.TenantName ?? string.Empty,
+                EnamadId = settings.FirstOrDefault(s => s.TenantId == id && s.Key == "EnamadId").Value,
+                EnamadCode = settings.FirstOrDefault(s => s.TenantId == id && s.Key == "EnamadCode").Value,
+                Domain = TenantOrigin.Normalize(row.Domain, urlOptions.Value.DefaultScheme) ?? string.Empty
+            };
+        }
+
+        cache.Set(SiteMapCacheKey, (IReadOnlyDictionary<string, TenantContext?>)map, cacheOptions.Value.Duration);
+        return map;
+    }
+
+    private sealed record SiteRow(int TenantId, string? TenantName, string? Domain, string? WebsiteUrl);
 
     public async Task<IReadOnlySet<string>> GetActiveOriginHostsAsync(CancellationToken cancellationToken)
     {
@@ -64,6 +131,7 @@ internal sealed class TenantDirectory(
     public void Evict(string apiKey, params string[] domainNames)
     {
         cache.Remove(OriginHostsCacheKey);
+        cache.Remove(SiteMapCacheKey);
         cache.Remove($"tenant:key:{apiKey}");
         foreach (var host in domainNames.Select(OriginHost.Normalize).OfType<string>())
             cache.Remove($"tenant:domain:{host}");

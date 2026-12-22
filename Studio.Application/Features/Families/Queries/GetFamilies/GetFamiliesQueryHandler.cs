@@ -4,7 +4,7 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Families.Queries.GetFamilies;
 
-public class GetFamiliesQueryHandler(IStudioUnitOfWork uow)
+public class GetFamiliesQueryHandler(IStudioUnitOfWork uow, CustomerProfile.ICustomerProfileAccess profileAccess)
 : IRequestHandler<GetFamiliesQuery, PaginatedResultDto<FamilyDto>>
 {
     public async Task<PaginatedResultDto<FamilyDto>> Handle(GetFamiliesQuery request,
@@ -76,6 +76,9 @@ public class GetFamiliesQueryHandler(IStudioUnitOfWork uow)
                 FatherFullName = x.FatherFullName,
                 MotherFullName = x.MotherFullName
             }).ToListAsync(ct);
+
+        var canViewProfile = await profileAccess.CanViewAsync(ct);
+        families.ForEach(x => x.CanViewCustomerProfile = canViewProfile);
 
         return new PaginatedResultDto<FamilyDto>()
         {

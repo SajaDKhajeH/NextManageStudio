@@ -16,6 +16,7 @@ public class LoginAuditLogConfig : IEntityTypeConfiguration<LoginAuditLog>
         entity.Property(x => x.Method).HasConversion<byte>().HasColumnType("tinyint").IsRequired();
         entity.Property(x => x.Outcome).HasConversion<byte>().HasColumnType("tinyint").IsRequired();
         entity.Property(x => x.Role).HasConversion<byte?>().HasColumnType("tinyint");
+        entity.Property(x => x.EventType).HasConversion<byte?>().HasColumnType("tinyint");
 
         entity.Property(x => x.AttemptedIdentifier).HasMaxLength(LoginAuditLog.IdentifierMaxLength);
         entity.Property(x => x.IpAddress).HasMaxLength(LoginAuditLog.IpAddressMaxLength).IsUnicode(false);

@@ -15,6 +15,9 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.33" />
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="5.2.2" />
     <PackageVersion Include="Dapper" Version="2.1.66" />
+    <PackageVersion Include="Otp.NET" Version="1.4.1" />
+    <PackageVersion Include="QRCoder" Version="1.6.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="8.0.33" />
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="8.0.0" />
   </ItemGroup>
 
@@ -36,12 +39,13 @@
 
   <ItemGroup Label="Infrastructure libraries">
     <PackageVersion Include="EPPlus" Version="8.3.1" />
+    <PackageVersion Include="DocumentFormat.OpenXml" Version="3.3.0" />
     <PackageVersion Include="FluentFTP" Version="53.0.1" />
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageVersion Include="Polly" Version="8.2.0" />
   </ItemGroup>
 
-  <ItemGroup Label="Security pins for transitive dependencies (EPPlus) — GHSA-846f-f764-76mx, GHSA-37gx-xxp4-5rgx">
+  <ItemGroup Label="Security pins for transitive dependencies (EPPlus, DataProtection) — GHSA-846f-f764-76mx, GHSA-37gx-xxp4-5rgx">
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="8.0.2" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="8.0.5" />
   </ItemGroup>

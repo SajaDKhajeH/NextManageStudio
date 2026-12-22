@@ -13,4 +13,9 @@ public class ShortUrlPaymentInfo
     public bool IsToman { get; set; }
     public ShortUrlPaymentTypes ShortUrlPaymentType { get; set; }
     public bool AcceptRulesBeforePay { get; set; }
+    /// <summary>
+    /// Finance V3 «بابت» chosen when the link was sent; applied when the gateway confirms (against the balances of that
+    /// moment, never refused). Keep it the LAST property: <c>ProjectSpecifications</c> matches <c>"ProjectId":N,</c> in the JSON.
+    /// </summary>
+    public Studio.Application.Features.Finance.Ledger.PaymentAllocationRequest Allocation { get; set; }
 }

@@ -53,6 +53,18 @@ public class ProjectUpsertValidator<T> : BaseAbstractValidator<T> where T : IPro
                 .When(x => x.Hall != null)
                 .WithMessage("سالن معتبر نیست");
 
+            projectTime.RuleForEach(x => x.Videos).ChildRules(video =>
+            {
+                video.RuleFor(x => x.Editor)
+                    .NotNull()
+                    .WithMessage("تدوینگر باید مشخص شود");
+
+                video.RuleFor(x => x.Editor.Id)
+                    .GreaterThan(0)
+                    .When(x => x.Editor != null)
+                    .WithMessage("تدوینگر معتبر نیست");
+            });
+
         });
 
     }

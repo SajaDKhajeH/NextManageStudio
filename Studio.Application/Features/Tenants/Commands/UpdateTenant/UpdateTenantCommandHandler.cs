@@ -1,4 +1,5 @@
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Tenants;
 using Studio.Shared.Tenancy;
 
 namespace Studio.Application.Features.Tenants.Commands.UpdateTenant;
@@ -12,7 +13,7 @@ public class UpdateTenantCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSer
         if (host == null)
             return Result<int>.Invalid("دامنه وارد شده معتبر نیست");
 
-        string apiKey = null, previousDomain = null;
+        string apiKey = null, previousDomain = null, previousWebsite = null;
 
         var result = await uow.ExecuteInTransactionAsync(async ct =>
         {
@@ -32,7 +33,25 @@ public class UpdateTenantCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSer
             if (otherDomains.Any(d => OriginHost.Normalize(d) == host))
                 return Result<int>.Conflict("این دامنه قبلاً برای مستأجر دیگری ثبت شده است");
 
+            // Website address and domain are checked only when they change: a legacy duplicate must not lock the other fields.
+            var all = (await uow.Tenants.Select(x => new { x.Id, x.DomainName, x.WebsiteUrl }).ToListAsync(ct))
+                .Select(x => new TenantAddressRules.Row(x.Id, x.DomainName, x.WebsiteUrl)).ToList();
+            var newWebsite = request.WebsiteUrl?.Trim() ?? "";
+            if (newWebsite != (tenant.WebsiteUrl?.Trim() ?? ""))
+            {
+                var refused = TenantAddressRules.CheckWebsite(newWebsite, tenant.Id, all, request.DomainName);
+                if (refused is not null)
+                    return refused.Failed<int>();
+            }
+            if (OriginHost.Normalize(tenant.DomainName) != host)
+            {
+                var refused = TenantAddressRules.CheckDomain(request.DomainName, all);
+                if (refused is not null)
+                    return refused.Failed<int>();
+            }
+
             apiKey = tenant.ApiKey;
+            previousWebsite = tenant.WebsiteUrl;
             previousDomain = tenant.DomainName;
 
             tenant.FullName = request.FullName.Trim();
@@ -55,7 +74,8 @@ public class UpdateTenantCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSer
 
         // After the commit: tenant resolution and CORS must see the new domain / active state at once.
         if (result.Success)
-            directory.Evict(apiKey, previousDomain, request.DomainName);
+            directory.Evict(apiKey, new[] { previousDomain, request.DomainName, previousWebsite, request.WebsiteUrl }
+                .Where(x => !WebsiteHost.IsNone(x)).ToArray());
 
         return result;
     }

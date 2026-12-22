@@ -1,5 +1,7 @@
 using FluentValidation;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.TenantFeatures;
+using Studio.Shared.Constants;
 
 namespace Studio.Application.Features.Settings.StudioSettings;
 
@@ -40,6 +42,11 @@ public class SaveStudioSettingsCommandValidator : AbstractValidator<SaveStudioSe
                 RuleFor(x => x.Settings.Financial.DebtPaymentDefaults)
                     .Must(IsValidProfile)
                     .WithMessage("پیش‌فرض پرداخت بدهی معتبر نیست");
+                RuleFor(x => x.Settings.Financial.DepositReminderDefaults)
+                    .Must(r => r == null
+                               || r.CancelHoursBefore >= 1 && r.ReminderHoursBefore <= DepositReminderDefaultsDto.MaxHours
+                               && r.ReminderHoursBefore > r.CancelHoursBefore)
+                    .WithMessage($"ساعت یادآوری و لغو باید بین ۱ تا {DepositReminderDefaultsDto.MaxHours} باشد و یادآوری پیش از لغو انجام شود");
             });
 
             When(x => x.Settings.Appointment != null, () =>
@@ -56,6 +63,11 @@ public class SaveStudioSettingsCommandValidator : AbstractValidator<SaveStudioSe
                 .Must(o => o.Count <= 20 && o.All(id => id > 0) && o.Distinct().Count() == o.Count)
                 .When(x => x.Settings.ProjectRegistration?.TeamRoleOrder != null)
                 .WithMessage("ترتیب نقش‌های تیم اجرایی معتبر نیست");
+
+            RuleFor(x => x.Settings.ProjectRegistration.ExecutionTeamOrder)
+                .Must(Execution.ExecutionOrder.IsValid)
+                .When(x => x.Settings.ProjectRegistration?.ExecutionTeamOrder != null)
+                .WithMessage("ترتیب نقش‌های اجرایی معتبر نیست");
 
             When(x => x.Settings.CustomerRegistration != null, () =>
             {
@@ -98,6 +110,9 @@ public class SaveStudioSettingsCommandHandler(IStudioUnitOfWork uow, ICurrentTen
             }
             if (!await StudioSettingsStore.NewItemsAreValidAsync(uow, tenantId, current, request.Settings, tct))
                 return Result.Invalid("طریقه پرداخت، صندوق / بانک یا طریقه نوبت‌گیری انتخاب‌شده معتبر یا فعال نیست؛ صفحه را مجدداً بارگذاری کنید");
+            var features = await TenantFeatureStore.EnabledKeysAsync(uow, tct);
+            if (!KeepUnavailableSwitches(features, current, request.Settings))
+                return Result.Forbidden(TenantFeatureStore.UnavailableMessage);
             await StudioSettingsStore.ApplyAsync(uow, tenantId, request.Settings, tct);
             return await uow.SaveChangesAsync(tct);
         }, ct);
@@ -112,9 +127,34 @@ public class SaveStudioSettingsCommandHandler(IStudioUnitOfWork uow, ICurrentTen
         {
             Settings = StudioSettingsStore.Map(raw),
             Version = StudioSettingsStore.Version(raw),
-            BookingMethods = await StudioSettingsStore.BookingMethodsAsync(uow, tenantId, ct)
+            BookingMethods = await StudioSettingsStore.BookingMethodsAsync(uow, tenantId, ct),
+            ExecutionTeamOrderItems = await Execution.ExecutionOrder.ItemsAsync(uow, ct),
+            Features = await TenantFeatureStore.EnabledKeysAsync(uow, ct)
         });
         result.Message = "تنظیمات ذخیره شد";
         return result;
+    }
+
+    /// <summary>
+    /// The switch of a module the tenant does not have is left as stored (the page sends it back unchanged).
+    /// False when the save tries to switch such a module on.
+    /// </summary>
+    internal static bool KeepUnavailableSwitches(IReadOnlyCollection<string> features,
+        IReadOnlyDictionary<string, string> stored, StudioSettingsDto settings)
+    {
+        var current = StudioSettingsStore.Map(stored);
+        if (!features.Contains(TenantFeatureKeys.Survey))
+        {
+            if (settings.SurveyEnabled == true && current.SurveyEnabled != true)
+                return false;
+            settings.SurveyEnabled = null;
+        }
+        if (!features.Contains(TenantFeatureKeys.Loyalty))
+        {
+            if (settings.LoyaltyClubEnabled == true && current.LoyaltyClubEnabled != true)
+                return false;
+            settings.LoyaltyClubEnabled = null;
+        }
+        return true;
     }
 }

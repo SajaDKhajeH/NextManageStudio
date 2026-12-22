@@ -9,4 +9,16 @@ public static class StudioClaimTypes
 
     /// <summary>Tenant the token was issued for; requests resolved to another tenant are rejected.</summary>
     public const string TenantId = "TenantId";
+
+    /// <summary>Server-side session of a staff token; a revoked session ends the token.</summary>
+    public const string SessionId = "sid";
+
+    /// <summary>Support session: user name of the platform admin acting as the token's user.</summary>
+    public const string ImpersonatedBy = "imp_by";
+
+    /// <summary>Support session: present when changes are allowed, not only reading.</summary>
+    public const string ImpersonationWrite = "imp_write";
+
+    /// <summary>Platform token whose sign-in included a second factor.</summary>
+    public const string PlatformMfa = "platform_mfa";
 }

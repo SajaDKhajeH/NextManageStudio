@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -38,6 +38,9 @@ public static class DatabaseMigrationExtensions
             }
 
             logger.LogInformation("Applying {Count} pending migrations: {Migrations}", pending.Count, pending);
+            // Data migrations (e.g. FinanceV3_BackfillAllocations) can exceed the 30 s default on a large ledger.
+            // Scoped context of this start-up step only; request contexts keep the default.
+            dbContext.Database.SetCommandTimeout(TimeSpan.FromMinutes(10));
             await dbContext.Database.MigrateAsync(cancellationToken);
             logger.LogInformation("Migrations applied successfully.");
         }

@@ -6,6 +6,7 @@ using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.Authentication.Commands.VerifyOTP;
+using Studio.Application.Features.Authentication;
 using Studio.Application.Features.Authentication.Queries.Login;
 using Studio.Application.Features.LoginAudit.Queries.GetLoginAuditLogs;
 using Studio.Application.Features.LoginAudit.Queries.GetLoginAuditSummary;
@@ -69,6 +70,8 @@ public class LoginAuditIntegrationTests
     private sealed class FakeTokens : ITokenIssuer
     {
         public string IssueToken(LoginUserDto user, LoginUserRoleDto role) => "token-for-" + user.UserName;
+        public string IssueSessionToken(LoginUserDto user, LoginUserRoleDto role, Guid sid, DateTime expiresUtc)
+            => throw new NotSupportedException();
     }
 
     /// <summary>Services as the API wires them: the audit logger resolves its own tenant-scoped unit of work per call.</summary>
@@ -111,7 +114,7 @@ public class LoginAuditIntegrationTests
                 var tenant = new MutableTenant { TenantId = tenantId };
                 await using var provider = Services(tenant, new FakeClient(ip, "UA/1.0"));
                 var writer = new LoginAuditLogger(provider.GetRequiredService<IServiceScopeFactory>(), provider.GetRequiredService<IClientInfoAccessor>(),
-                    writerLog);
+                    writerLog, new Studio.UnitTests.Security.SessionDoubles.Monitor<Studio.Application.Features.Authentication.SecurityAuditOptions>(new()));
                 foreach (var entry in entries)
                     await writer.LogAsync(entry);
             }
@@ -133,7 +136,7 @@ public class LoginAuditIntegrationTests
             var (dbA, uowA) = OpenFor(tenantA);
             await using var _ = dbA;
             var logs = new GetLoginAuditLogsQueryHandler(uowA);
-            var summary = new GetLoginAuditSummaryQueryHandler(uowA);
+            var summary = new GetLoginAuditSummaryQueryHandler(uowA, new Studio.UnitTests.Security.SessionDoubles.Monitor<Studio.Application.Features.Authentication.SecurityAuditOptions>(new()));
 
             // tenant isolation + stamping
             var all = (await logs.Handle(new GetLoginAuditLogsQuery { PageSize = 100 }, default)).Data;
@@ -195,7 +198,7 @@ public class LoginAuditIntegrationTests
         var tenant = new MutableTenant();
         await using var provider = Services(tenant, new FakeClient("203.0.113.7", "Mozilla/5.0 (test)"));
         var audit = new LoginAuditLogger(provider.GetRequiredService<IServiceScopeFactory>(), provider.GetRequiredService<IClientInfoAccessor>(),
-            NullLogger<LoginAuditLogger>.Instance);
+            NullLogger<LoginAuditLogger>.Instance, new Studio.UnitTests.Security.SessionDoubles.Monitor<Studio.Application.Features.Authentication.SecurityAuditOptions>(new()));
 
         await using var db = new StudioDbContext(Options(), TestStudioDbContext.NoUserService, TestStudioDbContext.NoTenantService);
         var uow = new StudioUnitOfWork(db, NullLogger<StudioUnitOfWork>.Instance);
@@ -213,7 +216,11 @@ public class LoginAuditIntegrationTests
             uow.UseTenant(tenantId);
             tenant.TenantId = tenantId; // the audit writer's own scope resolves the same request tenant
 
-            var login = new AuthenticationQueryHandler(uow, hasher, new FakeTokens(), audit, NullLogger<AuthenticationQueryHandler>.Instance, new NoPlatformAccounts());
+            var login = new AuthenticationQueryHandler(uow, hasher, new FakeTokens(), audit, NullLogger<AuthenticationQueryHandler>.Instance, new NoPlatformAccounts(),
+                null!, null!, null!, Microsoft.Extensions.Options.Options.Create(new LoginThrottleOptions()), TimeProvider.System,
+                Studio.UnitTests.Security.SessionDoubles.Issuer(),
+                Studio.UnitTests.Security.SessionDoubles.TwoFactorOff(), null!,
+                Microsoft.Extensions.Options.Options.Create(new PasswordChangeOptions()), null!);
             var adminName = created.Data.AdminUserName;
 
             var ok = await login.Handle(new LoginQuery(adminName, created.Data.AdminPassword, ""), default);

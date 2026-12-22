@@ -1,3 +1,5 @@
+using Studio.Application.Features.Notification.Queries.GetNotifications;
+
 namespace Studio.Application.Features.Notification.Commands.DeleteNotification;
 
 public sealed class DeleteNotificationCommandHandler(IStudioUnitOfWork uow)
@@ -23,6 +25,8 @@ public sealed class DeleteNotificationCommandHandler(IStudioUnitOfWork uow)
         return saved.Success ? Result.Ok() : Result.Failed(saved.Message);
     }
 
+    // One rule with the list (GetNotificationsDto.StatusOf): the page offers delete only for these statuses.
     internal static bool IsDeletable(Studio.Domain.Entities.Notification n, DateTime now)
-        => n.SentTime == null && !n.Canceled && (n.FailedTime != null || n.SendAt < now);
+        => GetNotificationsDto.IsDeletableStatus(
+            GetNotificationsDto.StatusOf(n.SentTime, n.Canceled, n.FailedTime, n.SendAt, now));
 }

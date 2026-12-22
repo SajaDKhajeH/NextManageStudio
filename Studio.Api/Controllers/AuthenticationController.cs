@@ -9,6 +9,8 @@ using Studio.Application.Features.Authentication.Commands.SendCustomerOTP;
 using Studio.Application.Features.Authentication.Commands.SendResetPasswordOTP;
 using Studio.Application.Features.Authentication.Commands.ValidateCaptcha;
 using Studio.Application.Features.Authentication.Commands.VerifyOTP;
+using Studio.Application.Features.Authentication.Sessions;
+using Studio.Application.Features.Authentication.TwoFactor;
 using Studio.Application.Features.Authentication.Queries.Login;
 
 namespace Studio.Api.Controllers;
@@ -26,6 +28,32 @@ public class AuthenticationController : BaseController
     [AllowAnonymous]
     public async Task<ActionResult<Result>> Login([FromBody] LoginQuery loginQuery, CancellationToken ct)
         => await Mediator.Send(loginQuery, ct); // API-01: the handler issues the token
+
+    /// <summary>Multi-role sign-in, step 2: the role, proven by the ticket <c>Login</c> returned.</summary>
+    [HttpPost]
+    [AllowAnonymous]
+    public async Task<ActionResult<Result<LoginUserDto>>> SelectRole([FromBody] SelectRoleCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+
+    /// <summary>Two-factor sign-in: the code, with the ticket <c>Login</c> returned.</summary>
+    [HttpPost]
+    [AllowAnonymous]
+    public async Task<ActionResult<Result<LoginUserDto>>> VerifyTwoFactor([FromBody] VerifyTwoFactorCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+
+    /// <summary>Forced setup during sign-in, step 1.</summary>
+    [HttpPost]
+    [AllowAnonymous]
+    public async Task<ActionResult<Result<TwoFactorSetupDto>>> SetupTwoFactorByTicket(
+        [FromBody] SetupTwoFactorByTicketCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+
+    /// <summary>Forced setup during sign-in, step 2.</summary>
+    [HttpPost]
+    [AllowAnonymous]
+    public async Task<ActionResult<Result<LoginUserDto>>> ConfirmTwoFactorByTicket(
+        [FromBody] ConfirmTwoFactorByTicketCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
 
     [HttpPost]
     [AllowAnonymous]
@@ -57,7 +85,7 @@ public class AuthenticationController : BaseController
     public async Task<ActionResult<Result>> SendResetPasswordOTP([FromBody] SendResetPasswordOTPCommand command, CancellationToken ct)
         => await Mediator.Send(command with { IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown" }, ct);
 
-    /// <summary>Staff password recovery, step 2: redeem the code; a temporary password is sent by SMS.</summary>
+    /// <summary>Staff password recovery, step 2: redeem the code and set the new password (or SMS a temporary one).</summary>
     [HttpPost]
     [AllowAnonymous]
     public async Task<ActionResult<Result>> ResetPasswordByOTP([FromBody] ResetPasswordByOTPCommand command, CancellationToken ct)

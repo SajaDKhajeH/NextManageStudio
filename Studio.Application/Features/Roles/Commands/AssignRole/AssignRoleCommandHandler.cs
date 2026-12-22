@@ -32,13 +32,31 @@ public class AssignRoleCommandHandler(IStudioUnitOfWork uow, Users.StaffManageme
             var role = user.UserRoles.SingleOrDefault(x => (byte)Enum.Parse(typeof(Domain.Enums.Roles), requestRole) == x.RoleId);
             if (role == null)
             {
-                user.UserRoles.Add(new UserRole
+                var added = new UserRole
                 {
                     RoleId = (byte)Enum.Parse(typeof(Domain.Enums.Roles), requestRole),
                     UserId = request.UserId,
                     Active = true,
                     TenantId = user.TenantId
-                });
+                };
+                user.UserRoles.Add(added);
+
+                // A new secretary gets the customer profile by default; it can be revoked like any page grant.
+                if (added.RoleId == (byte)Domain.Enums.Roles.Secretary)
+                    uow.Permissions.Add(new Domain.Entities.Permissions.Permission
+                    {
+                        UserRole = added,
+                        PageId = (short)Domain.Enums.Pages.CustomerProfile,
+                        TenantId = user.TenantId
+                    });
+                // ... and the booking-website requests inbox (it only shows when the studio has the website feature).
+                if (added.RoleId == (byte)Domain.Enums.Roles.Secretary)
+                    uow.Permissions.Add(new Domain.Entities.Permissions.Permission
+                    {
+                        UserRole = added,
+                        PageId = (short)Domain.Enums.Pages.SiteRequests,
+                        TenantId = user.TenantId
+                    });
             }
             else
             {

@@ -1,4 +1,4 @@
-# TaskList — `Studio.sln` Architectural & Code-Quality Audit
+﻿# TaskList — `Studio.sln` Architectural & Code-Quality Audit
 
 Audit date: 2026-11-11 · Branch `stage` @ `6bb4adf` · Standard: `CLAUDE.md` (architectural constitution) + enterprise .NET 8 / Clean Architecture / DDD practice.
 Prior work: items marked Resolved/Done in `CRITICAL_FIXES_TRACKER.md` were not re-reported unless the code shows a regression; open tracker items (MAJ-01, MAJ-02, MAJ-08, MIN-01/02/08, OPS-NEW-03) are referenced where concrete instances were found.
@@ -1010,6 +1010,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 ### Security
 
 - [ ] **[SEC-A08]**: `ChangePassword` does not ask for the current password and has no password policy
+  - **Status**: 🟡 **Mostly done 2026-12-14** (AUTH plan 0-2). `PasswordPolicy` (8–64, common passwords, user name) on ChangePassword, CreateUser, UpdateUser and SetTenantUserPassword; `ChangePasswordCommand.CurrentPassword` is verified when sent. **Open:** (1) set `Authentication:Passwords:RequireCurrentPassword=true` once the frontend is deployed; (2) the same switch makes `User/Update` refuse a password for your own account; (3) old sessions are revoked in AUTH plan phase 1.
   - **Priority & Layer**: MEDIUM — Application (Authentication)
   - **Files & Lines**: `Features/Authentication/Commands/ChangePassword/ChangePasswordCommand.cs`, `ChangePasswordCommandHandler.cs`, `ChangePasswordCommandValidator.cs`; the same policy is missing in `Features/Users/Commands/CreateUser/CreateUserCommandValidator.cs` and `UpdateUser/UpdateUserCommandValidator.cs` (no `Password`/`UserName` rules).
   - **Problem Analysis**: Anyone holding a valid token (stolen token, XSS on a Web Forms page, shared workstation) can set a new password without knowing the old one, which makes the takeover permanent. The only rule is `NotEmpty`, so `"1"` is accepted. Other sessions stay valid after the change, because `ValidateUserSessionQuery` checks only `Active`.
@@ -1096,7 +1097,8 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     4. After the secret is rotated, reject tokens that lack `TenantId`.
   - **Web Forms Frontend Impact**: None (Internal refactor)
 
-- [ ] **[SEC-N05]**: The notification log returns OTP SMS texts to staff
+- [x] **[SEC-N05]**: The notification log returns OTP SMS texts to staff
+  - **Status**: ✅ **Resolved 2026-12-14** (AUTH plan 0-1). `GetNotifications` excludes `OTPCode != null` rows before every filter, so neither the list, the search, nor the total count reveals them; `RetrySendNotification` skips them. The recovery temporary-password SMS was never stored as a row, and `Tenant/ExportData` has no notification sheet. Tests: `Security/OtpLogExposureTests`. Not done: hashing the stored code (step 2 of the plan below). No API contract change.
   - **Priority & Layer**: MEDIUM — Application (Notification)
   - **Files & Lines**: `Features/Notification/Queries/GetNotifications/GetNotificationsQueryHandler.cs:18-102` (projects `Text` for every row, including `OTPCode != null`)
   - **Problem Analysis**: OTP notifications (written by `SendCustomerOTP` and read by `VerifyOTPCommandHandler`) appear in `SentSms.aspx` with their full text. A Secretary can read a live code within its 120-second window and log in to the customer panel as that customer. This breaks CLAUDE.md "never log passwords/tokens/OTPs" in spirit, because the OTP is persisted in clear and displayed.
@@ -1127,13 +1129,14 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
     5. Use `ErrorType`-based results with neutral messages.
   - **Web Forms Frontend Impact**: None (`Panels/Customer/ProjectRules.aspx` posts a RulesAcceptance token). Status codes change only if `MapFailuresToHttpStatusCodes` is on.
 
-- [ ] **[SEC-S02]**: Public API rate limiter can be bypassed by rotating the `x-api-key` header
+- [x] **[SEC-S02]**: Public API rate limiter can be bypassed by rotating the `x-api-key` header
   - **Priority & Layer**: MEDIUM — Api
   - **Files & Lines**: `Studio.Api/Extentions/RateLimitingExtensions.cs` L20-35 (`PublicApiKeyPolicy`); used by `Controllers/Public/PublicBaseController.cs`
   - **Problem Analysis**: The limiter partitions by the raw, unvalidated `x-api-key` value and runs before tenant resolution. Each random key gets a fresh 60/min bucket, so an attacker can flood `GET/POST appointments` (DB lock contention via `sp_getapplock`, tenant-lookup queries) without limit. Rate limiting on public/booking endpoints is required by CLAUDE.md.
   - **Exact Refactoring Plan**: 1. Partition by client IP (`RemoteIpAddress`, behind `ForwardedHeaders`) with a global IP cap, and add a second per-tenant partition after the key is validated. 2. Tighter policy for `POST appointments` (e.g. 5/min per IP). 3. Return ProblemDetails on 429.
   - **Web Forms Frontend Impact**: None (Internal refactor).
   - **Related**: SEC-A02
+  - **Status**: ✅ **Resolved 2026-12-19** (branch `feature/booking-website`, phase 0 of `../BOOKING_WEBSITE_PLAN.md`). Two stages: (1) the middleware policy `PublicApi` counts per connection address (`ClientAddress`, IPv6 per /64), never the key text: 240/min; (2) `PublicTenantRateLimitAttribute` on `PublicBaseController` runs after tenant resolution and counts per studio: 60/min in total, 20/min for bookings. Calls identified only by `Origin` have their own studio budget, so they cannot use up the one of the website that holds the key. Configurable: `RateLimiting:PublicApi`. Both answer the same 429 ProblemDetails. **Deviation from the plan above:** bookings are limited per studio, not 5/min per address, because the caller is a website server that carries all its visitors. **Not done:** `ForwardedHeaders` (no proxy in front of the API today; behind one all clients would share a budget). Counters are per process. Tests: `Security/PublicRateLimitTests` (real HTTP, real tenant middleware).
 
 ### Domain & Shared
 
@@ -1531,6 +1534,7 @@ Verified by build and the suite (247 green). The opt-in integration DB was not u
 ### Application — Notifications, Templates, ShortUrl, Tags, Tracks, BasicInfo, Dashboard
 
 - [ ] **[APP-404]**: `RetrySendNotification` can send duplicates (no concurrency guard, sends before the state change is saved, no validator) and also resends stale OTPs
+  - **Status**: 🟡 **Partly 2026-12-14**: OTP rows are no longer re-sent (SEC-N05). The duplicate-send claim, the validator and the error text are still open.
   - **Priority & Layer**: MEDIUM — Application (Notification)
   - **Files & Lines**: `Features/Notification/Commands/RetrySendNotification/RetrySendNotificationCommandHandler.cs:15-49`
   - **Problem Analysis**: Two clicks or two staff members retrying the same ids each load `FailedTime != null` rows and each send. Nothing claims the row first (no rowversion, no lock). The SMS goes out before the save. There is no validator, so `Ids` can be null (EF throws, 500) or unbounded. OTP notifications (`OTPCode != null`) are retried as well, which delivers an expired code. The error text contains the mobile number under the label "خانواده".
@@ -2271,7 +2275,20 @@ Scope agreed with the owner: **phased delivery**. Decisions: project events hook
 - [x] **[SVY-05]** Menu: `PageSeed` pages 30–36 (`SurveyDashboard/Templates/Rules/Responses/Reports/Settings/Guide.aspx`, priorities 120–126), migration `AddSurveyPages`. **Ops note:** admins must grant these pages to roles via the permissions screen before they appear in the menu.
 - [x] Tests: `tests/Studio.UnitTests/Surveys/SurveyValidatorTests.cs`; `dotnet build` 0 errors, 361/361 tests pass.
 
-### Phase 2 — runtime (NOT STARTED, needs the pieces below)
+### V6 handoff (2026-12-11, `new-feature/Mahya_Survey_V6_Claude_EN.md`) — trigger = real project status
+
+- [x] **[SVY-V6-01]** Templates/versions/rules reference `ProjectStatusId` (migration `SurveyV6_StatusTrigger`); rules take `ProjectTypeIds` (`SurveyRuleProjectType`, empty = all); event 6 only; overlapping active rules per status/type rejected under a per-tenant lock; published template's status immutable; `FailedFinished` not selectable; legacy rules set inactive. New studios: survey off, policy per-rule.
+- [x] **[SVY-V6-02]** One switch: `surveyEnabled` in `/Setting/StudioSettings` = `SurveySetting.Enabled` (in the settings version; both saves share lock `studio-settings:{tenant}`). Off cancels unsent invitations and suppresses reminders; on records `EnabledAtUtc` (no backlog).
+- [x] **[SVY-V6-03]** Runtime tables (migration `SurveyV6_Runtime`): `SurveyInvitation` (unique `(TenantId, ProjectId, ProjectStatusId)`, frozen snapshot, token hash/protected columns), `SurveyAnswer` (unique per invitation), `SurveyFollowup` (unique per answer). Cursor `SurveySetting.LastTransitionId`, backfilled to the current max so nothing is replayed.
+- [x] **[SVY-V6-04]** Trigger source = `ProductionTransition` (written by `ProductionTransitionInterceptor` in the same save as the status change, so every path — handlers, fail/reopen, bulk, workers — is covered and rollbacks leave nothing). `SurveyInvitationBuilder` (`SurveyWorker`, every 30 s, instance lock) creates invitations; creation of a project is not a transition; failed projects, rule conflicts (>1 match) and statuses reached while off are skipped and logged.
+- [x] **[SVY-V6-05]** `GET /SurveyWorkspace/Get?page=dashboard|responses|reports` (Admin+Secretary): capped at 1000 newest invitations with `hasMore`; dates epoch ms; statuses mapped to the UI strings.
+- [x] **[SVY-V6-06]** `SurveyDispatchService` (in `SurveyWorker`): due `Scheduled` invitations are re-validated (project not failed, chosen parent's number valid, opt-out `Person.SurveyOptOut`, no fallback to the other parent), claimed with `RowVersion`, then sent through the existing `ISmsSender`; accepted → `Sent` (expiry starts), definite refusal → 5/30-min retries then `Failed`, unknown outcome (exception / lost claim) → never resent. One reminder with the same link (token kept as AES-GCM ciphertext, key from `Survey:TokenKey` or derived from the JWT secret; lookup by SHA-256). Link origin = `Survey:PublicBaseUrl` or `https://{Tenant.DomainName}`, https only; no key/origin = deferred with a warning, never a crash. `POST /SurveyInvitation/Approve?id=` (idempotent, validates the number) and `GET /SurveyInvitation/GetLink?id=` (sent + unexpired only). Migration `SurveyV6_Dispatch` (`Person.SurveyOptOut`, `SurveySetting.TrackingTypeId`).
+- [x] **[SVY-V6-07]** `POST /SurveyPublic/Get|Submit` (anonymous, IP rate limit `SurveyPublicPolicy`, size limits, no-store): GET never consumes; only `Sent` + unexpired exposes the questionnaire (queued/unknown/failed look invalid); Submit validates every question server-side, one answer per invitation (unique index + per-token lock), same payload again = 200, different = 409, expired/cancelled = 410. Low overall score (designated question, else average of rated ones; none = no score) vs the threshold at submission is stored; a low answer writes a `SurveyFollowup` in the same transaction and `SurveyFollowupService` opens the real `Track` + `TrackDetail` (idempotent by answer, bounded retries) — answers are recorded even when the survey switch is off.
+- [x] **[SVY-V6-T1]** Stage run 2026-12-11 (real API + stage DB, fake SMS token so nothing was sent): shared switch both directions + stale-version conflict; template/rule save with the UI's exact payloads (found + fixed: V6 drafts carry no `type`; Approve body `recipient` optional); overlapping rules rejected; creation ≠ transition; same status twice / status re-entered → one invitation; dispatch → provider refusal → `Scheduled` with retry and no token, never `Sent`; seeded `Sent` tokens: valid/invalid/expired/cancelled/answered, GET does not consume, bad rating/missing/unknown key = 400, same payload twice = 200, different = 409, 5 concurrent submits = 1 answer + 1 follow-up, low score opened real `Track` 4 with the assignee. Found + fixed: `SurveySetting/Save` bypassed the shared enabled helper (disable did not cancel unsent invitations).
+- [ ] **[SVY-V6-T2]** Not tested yet: real SMS delivery (needs a live provider token), reminders, opt-out UI (`Person.SurveyOptOut` has no screen), browser run of the Web Forms pages, export.
+- [ ] **[SVY-V6-08]** Reports/export; workspace `photographer`/`location` are placeholders (`—` / first time's location) until then.
+
+### Phase 2 — original plan (superseded by the V6 items above)
 
 - [ ] **[SVY-P2-01]** `SurveyInvitation` (random, expiring token; `TemplateVersionId` + frozen question snapshot; status queued/manual/sent/answered/expired), `SurveyAnswer`, `SurveyFollowup`; unique `(ProjectId, RuleId)` to prevent duplicate invitations.
 - [ ] **[SVY-P2-02]** Event hook on `ProjectStatus` changes → matching active rules → invitations (delay, auto/manual-approval, `Combined|Separate|PerRule` delivery policy). **Needs owner input:** which `ProjectStatus` values mean «شروع/پایان عکاسی» and «تحویل کامل» per tenant, and where photo/film/album delivery state lives (the UI assumes per-item flags that `Project` does not have today).
@@ -2296,7 +2313,7 @@ Scope agreed with the owner: **backend only, GET endpoints only** (no UI, no POS
 - [x] **[LAL-03]** Hooks: `AuthenticationQueryHandler` (every exit: invalid role, unknown user, wrong password, inactive account, no role, role-selection step, token issued) and `VerifyOTPCommandHandler` (unknown number, any invalid/expired/exhausted code, success). Client-visible messages and HTTP behaviour are **unchanged** (SEC-A05 generic OTP answer and the equal-time password check are preserved — the precise reason lives only in the log). `RoleSelectionRequired` is a separate outcome so a multi-role user's two calls are not counted as two sign-ins.
 - [x] **[LAL-04]** `LoginAuditController` (`[Authorize(Roles = CoreStaffs)]`, GET only): `GET /LoginAudit/Logs` — paged (0-based `pageIndex`, `pageSize` ≤ 100), newest first, filters `from`/`to` (ISO with offset; from inclusive, to exclusive), `method`, `outcome`, `succeeded` (true = token issued, false = refused), `userId`, `ipAddress`, `searchText` (typed identifier / IP); display name resolved for the page only. `GET /LoginAudit/Summary?from&to&method` — totals (succeeded / failed / role-selection), unique users, by-outcome, by-method, gap-free **UTC** daily series, top-10 failing IPs and identifiers; defaults to the last 30 days, max 366. Use cases under `Features/LoginAudit/Queries`, FluentValidation validators (inverted/oversized period, unknown enum values), `Result<T>` DTOs (`LoginAuditLogDto`, `LoginAuditSummaryDto`). **API contract addition (non-breaking); `Authentication/*` contracts unchanged.**
 - [x] Tests: `tests/Studio.UnitTests/LoginAudit/LoginAuditTests.cs` (row mapping/truncation, failure isolation, cancellation, tenant filter, outcome classification, summary folding, period defaults, validators) and opt-in `Integration/LoginAuditIntegrationTests.cs` (real SQL Server: writer + tenant isolation, every filter, paging, summary; **real handlers** with a freshly created tenant/admin → success, wrong password, unknown user, invalid role and unknown-customer OTP each leave the right row with IP/User-Agent). Ran 30× against a freshly migrated scratch database: 0 failures, rows cleaned up. `dotnet build` 0 errors, 378/378 tests pass (existing `ControllerAuthorizationInventoryTests` unchanged and green).
-- [ ] **[LAL-05] Deferred / decisions for the owner:** retention (the table only grows — add a purge job or partitioning once volume is known); the attempted user name is stored as typed, so a user who types their password into the user-name box leaves it in the log (truncated to 100 chars) — consider masking identifiers that do not look like a user name / mobile; day buckets are UTC (Iran is UTC+3:30, so the UI may want a tz parameter); brute-force alerting/lockout is out of scope (the log only supplies the data); behind a reverse proxy `RemoteIpAddress` is the proxy unless forwarded-headers middleware is configured (same limitation as the OTP rate limit).
+- [ ] **[LAL-05] Deferred / decisions for the owner:** ~~retention~~ (done 2026-12-15, AUTH 5: `Authentication:Cleanup`, off by default); the attempted user name is stored as typed, so a user who types their password into the user-name box leaves it in the log (truncated to 100 chars) — consider masking identifiers that do not look like a user name / mobile; day buckets are UTC (Iran is UTC+3:30, so the UI may want a tz parameter); brute-force alerting/lockout is out of scope (the log only supplies the data); behind a reverse proxy `RemoteIpAddress` is the proxy unless forwarded-headers middleware is configured (same limitation as the OTP rate limit).
 
 ## [FEATURE] Management Reports API — data for `ManagementReports.aspx` (2026-11-21)
 
@@ -2338,3 +2355,145 @@ Scope agreed with the owner: **read-only GET API for the 7 «گزارش‌های
 ## [PERF] Photo / video / album preparation boards (2026-12-09)
 
 - [x] **[PERF-BRD-01]** Per-step server paging for the three worker board queries (see `CRITICAL_FIXES_TRACKER.md`). Output compared with the previous query on seeded data for all three boards, admin and non-staff: identical apart from the deleted-creator project. Test: `Integration/WorkerBoardIntegrationTests` (opt-in, passed on LocalDB).
+
+## [FEATURE] Finance V3 — per invoice / project / customer status (2026-12-09)
+
+- [x] **[FIN-V3-01]** Contract of `finan-dev-doc/BACKEND-API-FOR-CLAUDE-CODE.md` (frontend `studio-finance-v3.js` unchanged).
+  - **Model** (migration `FinanceV3_PaymentAllocations`, additive only): `base.PaymentAllocation` (payment → invoice or refund, `Kind`, check constraints), `base.FinancialAuditLog`, and on `base.Transaction`: `RemainderToCredit`, `IsVoided`, `VoidReason`, `VoidedById`, `VoidedTime`, `VoidOfTransactionId` (unique, self FK). `PayRegards.CreditRefund = 4` (Bed row: the money left the studio).
+  - **Rule:** the customer total Σ(BedPrice − BesPrice) is unchanged everywhere (the 20+ debt queries were not touched). Invoice balance = price − discount − allocations; a payment's unallocated part is that project's prepayment (payment with a project and `RemainderToCredit = 0`), otherwise free credit; free credit is the residual, so `ProjectsDebt − PrepaymentAndCredit == Net` always. Logic: `Features/Finance/Ledger/FamilyLedger.cs` (pure), all writes through `FinanceSession` under the per-customer lock `finance:{tenant}:{family}` (taken last).
+  - **New routes:** `GET /Finance/{PaymentContext, InvoiceStatus, AvailableCredit, ProjectSummary, CustomerStatement}`, `POST /Finance/ApplyCredit` (CoreStaffs), `POST /Finance/RefundCredit` and `POST /Pay/Void` (Admin only, checked in the handler).
+  - **Changed paths:** `allocation` on Pay/Create (strict excess rule), CreateChequeBatch (checked on the batch total), Notification/Create (stored in the link JSON, applied without refusal when the gateway confirms); cheque reversal = voided pair and releases the payment's allocations, re-present re-allocates; Pay/Delete and DeleteSchedule (deposits) release allocations; Invoice/Create `applyCredits`; Invoice/Update in one transaction, releases the surplus (project's oldest unpaid invoices → free credit) and refuses a family change once paid; Invoice/Delete in a transaction, releases like a zero amount; PaymentBuilder checks the project/invoice/appointment belong to the customer. Read additions: kanban `projectBalance` / `customerDebt` (one batched load per page), InvoicesOfProject `paidAmount` / `balance`, PaymentsOfProject `allocations` / `isVoided` / `voidReason` (same rows as before, counter-entries of a void hidden).
+  - **Data:** migration `FinanceV3_BackfillAllocations` (SQL only, set-based, idempotent, `Down` reverses): marks cheque payment/reversal pairs and other matching negative receipts as voided pairs, then allocates in three passes decided with the product owner — invoice of the payment → invoices of its project → the customer's remaining invoices, oldest first (`Kind = 3`). Invoice order everywhere = Jalali `Date` then id (`DateMiladi` is not maintained).
+  - **Breaking:** none in routes or existing fields; Invoice/Update now returns Conflict for a family change of a paid invoice.
+  - Gateway confirm: if the customer lock is busy the payment is still credited, unallocated (logged warning); staff can use ApplyCredit. Startup migrations now run with a 10-minute command timeout (`DatabaseMigrationExtensions`) for the backfill.
+  - Tests: `Payments/FamilyLedgerTests` (18). Release note: `ReleaseNotes_20261209_FinanceV3`.
+  - **Not done:** the backfill has not run on any database (no DB was used); run it on a copy of stage first and check with the query below (every result must be empty). No integration test, no browser check against Studio.Api.
+
+```sql
+-- 1. Payment allocated more than it received / invoice allocated more than its payable
+SELECT a.PaymentId, SUM(a.Amount) s, MAX(t.BesPrice) bes FROM base.PaymentAllocation a JOIN base.[Transaction] t ON t.Id = a.PaymentId
+WHERE a.Deleted = 0 GROUP BY a.PaymentId HAVING SUM(a.Amount) > MAX(t.BesPrice);
+SELECT a.InvoiceId, SUM(a.Amount) s, MAX(p.Payable) payable FROM base.PaymentAllocation a
+JOIN (SELECT InvoiceId, SUM(BedPrice - BesPrice) Payable FROM base.[Transaction] WHERE Deleted = 0 AND PayRegard IN (1, 2) GROUP BY InvoiceId) p ON p.InvoiceId = a.InvoiceId
+WHERE a.Deleted = 0 GROUP BY a.InvoiceId HAVING SUM(a.Amount) > MAX(p.Payable);
+-- 2. Allocation across customers or tenants
+SELECT a.Id FROM base.PaymentAllocation a JOIN base.[Transaction] t ON t.Id = a.PaymentId JOIN base.Invoice i ON i.Id = a.InvoiceId
+WHERE a.Deleted = 0 AND (t.FamilyId <> i.FamilyId OR t.TenantId <> i.TenantId OR a.TenantId <> t.TenantId);
+-- 3. Voided pairs that do not net to zero
+SELECT o.Id FROM base.[Transaction] r JOIN base.[Transaction] o ON o.Id = r.VoidOfTransactionId
+WHERE r.Deleted = 0 AND (o.BesPrice + r.BesPrice <> 0 OR o.BedPrice + r.BedPrice <> 0 OR o.IsVoided = 0);
+-- 4. Customer totals unchanged: compare this result before and after the migration
+SELECT TenantId, FamilyId, SUM(BedPrice - BesPrice) Net FROM base.[Transaction] WHERE Deleted = 0 GROUP BY TenantId, FamilyId;
+```
+
+## [FEATURE] Customer debtors and creditors — `CustomerBalances.aspx` (2026-12-11)
+
+- **Status:** backend done; verified against a real SQL Server (LocalDB) by `Integration/CustomerBalanceIntegrationTests` (opt-in via `STUDIO_INTEGRATION_DB`). **Not done:** browser check of the page against Studio.Api on Stage, real payment/SMS provider run, query plan on a large tenant.
+- **Semantics:** one row per family with `Σ(BedPrice − BesPrice) ≠ 0` (`FamilyLedger.Net`): > 0 debtor, < 0 creditor. `refundableAmount` = `FamilyLedger.UsableFreeCredit` (capped by the credit), `0` for debtors. Last payment = latest receipt (`CustomerPay`/`ScheduleDeposit`, not voided) by `MiladiDate`, then id; amount and date come from that same row. Last appointment = latest non-cancelled `Schedule.Date` ≤ today. Last project = latest `ProjectTime.Date` ≤ today.
+- **New routes** (`CustomerBalanceController`, CoreStaffs): `POST /CustomerBalance/{Search, Select, Refund, PreviewDebtSms, SendDebtSms}`, `GET /CustomerBalance/{Get, Customers}`. Refund is open to everyone with the page (product decision; `/Finance/RefundCredit` stays Admin only).
+- **Refund:** `RefundCustomerBalanceCommand` = canonical `FinanceSession.Refund` + request key (`CustomerBalanceOperation`, unique per tenant/kind/key, actor-scoped) + `balanceVersion` (hash of the ledger state) checked under the customer lock. Definitive rejections set `noSideEffects:true` (new optional property on `Result`).
+- **Debt SMS:** preview pins recipients/texts/amounts (`DebtSmsSnapshot`, token valid 15 min, actor-bound); send re-plans and rejects the whole preview if anything changed; replay by token returns the stored batch. Delivery path = existing bulk SMS (`Notification` row + `ISmsSender`), failures keep the row failed so `/Notification/RetrySend` applies. A single ticked parent falls back to the other parent (`ParentRecipientResolver`); a number shared by several families, a missing token value or no valid number leaves the debtor out and is listed in the preview (`issues`) for staff to fix.
+- **Data:** migration `CustomerBalances` (table `base.CustomerBalanceOperation`, page 37 `CustomerBalances.aspx` in `PageSeed`), release note `ReleaseNotes_20261211_CustomerBalances`. Page permission rows are granted per role in the permission screen as for any page.
+- **Breaking:** none. `Result` gained the optional `noSideEffects` property (omitted unless true).
+- **Open:** SMS credit/entitlement and opt-out are not checked (the system has no opt-out concept); expired preview rows are not purged.
+
+---
+
+## PP-V1 — Personnel profile, read-only (2026-12-13)
+
+Spec `../new-feature/Mahya_PersonnelProfile_V1_Claude_EN.md`; decisions `..._Questions.md` (all proposals approved).
+
+**Implemented**
+- `GET PersonnelProfile/Get` and `/Section` (`Features/PersonnelProfile`). personnelId = user id; role ids `legacy_<UserRoleId>`.
+  Access: self always; Admin anyone; Secretary anyone except active Admins; other roles only themselves.
+- Sections: overview, tasks, shifts, projects, production, followups (tracking roles), alerts (Alert Center access), personal, timeline.
+- Hidden because no data source exists: completed, performance (actual performer / completion not recorded), finance (the
+  `ExecutionRole` / `Commission` backend the frontend calls is **not in this repo**), feedback, attendance. No branches.
+- **Contract change (additive):** `User/GetUsers` items now carry `personnelId` and `canViewPersonnelProfile`.
+- Frontend: name links in `Personnel.aspx`; «میز کار من» menu entry for every staff role (client-side, no `Page`/`Permission` rows);
+  Secretary/Videographer/Helishot/Crane now land on it after login; release note migration `ReleaseNotes_20261213_PersonnelProfile`.
+
+**Verified:** build 0 errors; unit tests; integration test on SQL Server (LocalDB); `aspnet_compiler`; headless Edge walk of the
+admin view and a photographer's own view (every tab, date picker, detail dialog, forbidden id, 390px width).
+
+**Not verified:** secretary / videographer login redirect in a browser; real tenant data and volume (query plans); alerts with rows.
+
+**Also fixed:** roles outside `AllStaffs` got «عدم دسترسی» toasts from the shared shell; `MasPage.Master` and
+`tracking-modals.js` no longer ask for menus, follow-ups or staff lookups on their behalf.
+
+**Known limit:** shifts, projects and production load the person's full history on each request.
+
+**Rollout:** deploy backend first (only schema-free release-note migration), then frontend. Rollback: revert both; the release-note
+draft row stays unpublished and can be archived from the admin panel.
+
+## [FEATURE] Execution team V2, phase 1 (2026-12-13, TEAM-ROLES-V2)
+
+- [x] **[TR-V2-01]** Dynamic execution roles per project time, personnel eligibility, status mapping, reservation performer on appointments,
+  performer confirmation on status change, performance report / correction / Excel export. Notes:
+  `../new-feature/Mahya_TeamRoles_V2_ClaudeCode_Notes.md`; assumptions awaiting review: `../new-feature/Mahya_TeamRoles_V2_Questions.md`.
+- [ ] **[TR-V2-02]** Phase 2: commission rules, calculation, approval, settlement (needs the financial policy). The endpoints answer closed
+  workspaces today.
+- [ ] **[TR-V2-03]** Alert center `personnel` category.
+- [ ] **[TR-V2-04]** Browser check (desktop, phone) and migration on a copy of real data before release.
+
+API changes are additive: `executionTeamV1` in `Setting/FormDefaults`, two fields in `StudioSettings`, `executionAssignments` per project
+time, `reservationPersonnelId` on schedules, optional `transitionToken`/`activityConfirmations` on `Project/ChangeStatus`. With the feature
+on, a status that requires confirmation refuses a change without them.
+
+## قالب قرارداد مشتری و چاپ خودکار – 2026-12-15
+- [x] فرانت (کامیت `5f293e4` در ریپوی frontend): Settings.aspx، ContractTemplateEditor.aspx، دکمه «چاپ قرارداد» در ManageProject و AddEditProject
+- [x] بک‌اند: `ContractTemplate/*` و `Contract/*` (Studio.Api)، Features/Contracts (Application)، OpenXmlContractEngine + LibreOfficePdfConverter (Infrastructure)، ۷ جدول + صفحه ۴۵ در PageSeed (migration `ContractTemplates`)، یادداشت انتشار، تست‌های واحد (`Contracts/ContractEngineTests`)
+- [x] استقرار LibreOffice دیگر لازم نیست (خروجی PDF در ۲۰۲۶-۱۲-۱۷ حذف شد). قلم‌ها روی سیستمی لازم‌اند که فایل Word در آن باز می‌شود.
+- [ ] تست با ۳ قالب واقعی آتلیه‌ها و بررسی فایل Word در Word؛ تست روی IIS و API واقعی
+- حدس‌ها و تصمیم‌های پیاده‌سازی: `قالب قرارداد/GUESSES.md`
+
+## فاکتورهای پروژه در قرارداد – 2026-12-16
+- [x] بک‌اند بخش 2b: تشخیص جدول خدمات (`table:{n}`)، ذخیره نگاشت ستون‌ها و `invoicePlacement`، چاپ یک جدول برای هر فاکتور (یا جدول ساده قبل از امضاها). migration `ContractInvoiceTables` (سه ستون افزایشی) + یادداشت انتشار. تست: `Contracts/ContractInvoiceTableTests` و `Integration/ContractInvoiceIntegrationTests` (روی LocalDB پاس شد).
+- تغییر API (افزایشی): `ContractTemplate/Analyze` و `Get` جای `kind=table` با `columns` و `tableSlotId` برمی‌گردانند؛ `Get` در `analysis.invoicePlacement`؛ `Save` فیلدهای `invoicePlacement` و در نگاشت `kind/columns/showTotals` و `mode=invoices`.
+- [ ] آزمایش با مرورگر و یک قرارداد واقعی (خروجی Word)
+- [ ] تصمیم مدیر محصول درباره حدس‌ها: `../اضافه شدن فاکتور به قرارداد/GUESSES.md` (به‌ویژه پیش‌فرض قالب‌های قبلی)
+- استقرار: بک‌اند و فرانت با هم؛ فرانتِ `b45c7cd` بدون این بک‌اند، ذخیره قالبِ دارای جدول خدمات را رد می‌کند.
+
+
+## عودت وجه در مدیریت پرداختی‌ها – 2026-12-17
+- [x] `GET /Pay/GetPayments`: پارامتر اختیاری `type` = `All|Received|Refund` (بدون آن، مثل قبل فقط دریافت‌ها). ردیف‌ها: `kind`، `signedAmount` (ورودی مثبت، خروجی منفی)، `isVoided`، `isReversal`. پاسخ: `totalReceived`، `totalRefunded`، `totalNet` روی همه نتایج فیلترشده (نه فقط صفحه). تغییر افزایشی؛ `price` بدون تغییر. مرتب‌سازی با `Id` پایدار شد.
+- [x] `GET /Pay/GetPaymentBreakdown` ردیف عودت وجه را هم می‌پذیرد (`isRefund`، `sources`). حذف و ابطال و مجوزها بدون تغییر.
+- [x] بدون تغییر schema. تنها migration: یادداشت انتشار `ReleaseNotes_20261217_RefundsInPayments` (فقط INSERT). `ReleaseNoteDrafts.AddKeyed` حالا هر item را با `IF NOT EXISTS` روی `Key` درج می‌کند؛ بلوک SQL آن دو بار پشت سر هم روی LocalDB اجرا شد و همان یک ردیف ماند.
+- جمع‌ها: ردیف باطل‌شده و سند برگشت آن یکدیگر را صفر می‌کنند (مثل گزارش پرداخت‌ها).
+- آزمایش: `dotnet build` بدون خطا؛ `dotnet test` بدون دیتابیس 895 پاس؛ `PaymentListIntegrationTests` روی LocalDB (ثبت عودت، فیلترها، جمع‌ها، صفحه‌بندی، جزئیات، ابطال، حذف) پاس؛ migration روی دیتابیس موقت اعمال شد و `ReleaseNotes*`/`ReportsIntegration` پاس شدند.
+- [ ] `CustomerPanelPaymentIntegrationTests` (۴ تست) اجرا نشد: دیتابیسی با خانواده و درگاه پرداخت لازم دارد.
+- استقرار: اول بک‌اند، بعد فرانت. migration هنگام اجرای برنامه اعمال می‌شود.
+
+## خروجی قرارداد فقط Word – 2026-12-17
+- [x] **[CTR-DOCX-01]** `POST /Contract/Render` فقط `docx` می‌سازد (پیش‌فرض). **تغییر API (ناسازگار):** `format=pdf` دیگر پذیرفته نمی‌شود و پیام «صفحه را دوباره بارگذاری کنید» برمی‌گردد. مسیرها و دسترسی‌ها بدون تغییر؛ `GET /Contract/File` فایل‌های PDF قدیمی را همچنان می‌دهد.
+- [x] `IContractPdfConverter`، `LibreOfficePdfConverter` و تنظیم `ContractPdf` حذف شدند.
+- [x] نام فایل: `قرارداد_{شماره قرارداد یا کد پروژه}_{نام مشتری}_{تاریخ}.docx`، بدون نویسه‌های غیرمجاز ویندوز (`ContractFileName`).
+- [x] خطای ساخت فایل (یا خروجی خالی) پیام فارسی می‌دهد و چیزی ذخیره نمی‌شود.
+- [x] فایل خروجی قفل ویرایش قالب (Document protection، Mark as Final، کنترل‌های قفل) را ندارد.
+- [x] تاریخ‌هایی که سامانه می‌نویسد در Word وارونه (روز اول) دیده می‌شدند؛ حالا در run جدا با `w:cs` به‌جای `w:rtl` نوشته می‌شوند. متن خود قالب دست نمی‌خورد.
+- [x] یادداشت انتشار: migration `ReleaseNotes_20261217_ContractWord` (فقط داده؛ تکرارپذیر).
+- تست: `dotnet build` بدون خطا؛ `dotnet test` ۹۰۴ مورد پاس؛ `ContractInvoiceIntegrationTests` و تست‌های ReleaseNote روی LocalDB موقت پاس شد؛ دو خروجی نمونه در Microsoft Word بدون پیام تعمیر باز شدند و جدول‌ها و راست‌به‌چپ بررسی شد.
+- [ ] تست با قالب‌های واقعی آتلیه‌ها و API واقعی (استقرار stage).
+
+## قالب فاکتور از روی تصویر (یک قالب برای هر آتلیه) – 2026-12-17
+- [x] **[INV-TPL-01]** جدول `base.InvoiceTemplates` (ایندکس یکتا روی `TenantId`، فیلتر tenant) و صفحه `InvoiceTemplateEditor.aspx` (`Page` شماره ۴۶، خارج از منو). migrationها: `InvoiceTemplates` و `ReleaseNotes_20261217_InvoiceTemplate` (فقط افزودنی).
+- [x] API: `GET /InvoiceTemplate/Get`، `GET /InvoiceTemplate/Image`، `GET /InvoiceTemplate/PrintData?invoiceId=` (Admin و Secretary، مثل فاکتور)؛ `GET /InvoiceTemplate/Fields` و `POST /InvoiceTemplate/Save` فقط Admin. تصویر فقط JPG/PNG (تشخیص از محتوای فایل)، حداکثر ۸ مگابایت.
+- [x] `DELETE /InvoiceTemplate/Delete` (فقط Admin): حذف نرم قالب؛ چاپ به حالت معمول برمی‌گردد. ذخیره بعدی همان سطر را زنده می‌کند (ایندکس یکتا). یادداشت انتشار: `ReleaseNotes_20261217_InvoiceTemplateRemove`. تست Integration و ۹۲۲ تست پاس.
+- [x] **تغییر API (سازگار):** `GET /Invoice/InvoicesOfProject` فیلد `guid` هم دارد (برای چاپ پیش‌فرض از صفحه پروژه).
+- [x] «نوع فاکتور» در فهرست فیلدها نیست: موجودیت `Invoice` چنین فیلدی ندارد.
+- تست: `dotnet build` بدون خطا؛ `dotnet test` بدون دیتابیس ۹۲۲ پاس؛ `InvoiceTemplateIntegrationTests` روی LocalDB موقت پاس. با همان دیتابیس خالی ۷ تست Integration دیگر به‌خاطر نبود داده نمونه رد شدند.
+- استقرار: اول بک‌اند، بعد فرانت (بدون API جدید، دکمه چاپ فاکتور خطا نشان می‌دهد).
+
+
+## [FEATURE] In-app help system — tutorial storage and admin API (planned 2026-12-19)
+
+Counterpart of the frontend `[FEATURE] In-app help system` section. Plan and open questions: `../frontend/docs/help/HELP-INVENTORY.md` (sections 4.1 and 7). Nothing below is started.
+
+- [x] **[BE-HELP-01]** Decide editor scope (Q3): platform `SystemAdmin` (platform-wide content, like `ReleaseNote`, no tenant filter) or tenant `Admin` (`Pages` enum value + `PageSeed.cs` row, tenant-owned content). — DECIDED: platform SystemAdmin only, content shared by all studios; audience Staff/Platform/Customer.
+- [x] **[BE-HELP-02]** Additive EF migration (CreateTable only; unique PageKey; no UPDATE/DELETE/DROP/TRUNCATE) for `HelpPage`, `HelpPageVersion` (append-only, Draft/Published), `HelpTourStep`, `HelpImage`; also commit the generated idempotent SQL script. Check the model snapshot diff. — DONE: migrations Help_20261219_Tutorials + Help_20261219_Audience; idempotent script docs/help/Help_20261219_Tutorials.idempotent.sql.
+- [x] **[BE-HELP-03]** Features/Help: read queries (TOC, page by key, search) for staff roles — published only; admin commands (save draft, publish, restore = new version, reorder, upload image JPG/PNG with content sniffing and size cap, export, import with validation). Thin `HelpController`. — DONE: HelpController (readers + PlatformAdmin writes), versioning, restore, import/export.
+- [x] **[BE-HELP-04]** HTML sanitizer allow-list on save (client sanitizes again on render); import rejects scripts/inline handlers/foreign URLs. — DONE: HelpSanitizer allow-list + tests.
+- [x] **[BE-HELP-05]** Seed the initial tutorials from the frontend seed JSON (insert-if-not-exists only). **Done 2026-12-19:** seeding is done by importing `assets/help/_seed-import.json` through HelpAdmin (import, insert-if-not-exists semantics, publish option); no seed migration. `HelpSanitizer` also accepts `Guide/<name>.html` links.
+- [x] **[BE-HELP-06]** Unit tests (sanitizer, versioning/restore, import) and a release-note migration `ReleaseNotes_<date>_Help`. — DONE: tests (988+ pass) and migration ReleaseNotes_20261219_HelpDrawer.
+
+- [ ] **[BE-DEAD-REFUND]** Review/remove legacy `Finance/RefundCredit` (and its command/handler/tests) — owner says unused; do not document in tutorials; delete only after a separate review.

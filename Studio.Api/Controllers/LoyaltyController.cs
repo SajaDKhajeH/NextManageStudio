@@ -1,3 +1,5 @@
+using Studio.Api.Filter;
+using Studio.Shared.Constants;
 using Microsoft.AspNetCore.Mvc;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
@@ -23,6 +25,7 @@ namespace Studio.Api.Controllers;
 /// or balances: Admin only. Writes also require the club to be switched on for the tenant (Settings.aspx).
 /// </summary>
 [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
+[RequireTenantFeature(TenantFeatureKeys.Loyalty)]
 public class LoyaltyController : BaseController
 {
     [HttpGet]

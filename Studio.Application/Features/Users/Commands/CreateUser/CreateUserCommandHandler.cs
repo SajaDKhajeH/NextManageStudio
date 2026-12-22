@@ -1,4 +1,5 @@
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Authentication;
 using Studio.Domain.Entities;
 
 namespace Studio.Application.Features.Users.Commands.CreateUser;
@@ -8,6 +9,10 @@ public class CreateUserCommandHandler(IStudioUnitOfWork uow, IPasswordHasher pas
 {
     public async Task<Result<long>> Handle(CreateUserCommand request, CancellationToken ct)
     {
+        if (!string.IsNullOrEmpty(request.Password)
+            && PasswordPolicy.Check(request.Password, request.UserName) is { } rejected)
+            return Result<long>.Invalid(rejected);
+
         await using var transaction = await uow.BeginTransactionAsync(ct);
         try
         {
@@ -46,6 +51,7 @@ public class CreateUserCommandHandler(IStudioUnitOfWork uow, IPasswordHasher pas
                 UserName = request.UserName,
                 // Hashed; a user created without a password gets an unguessable one (cannot log in until it is set).
                 Password = passwordHasher.Hash(string.IsNullOrEmpty(request.Password) ? Guid.NewGuid().ToString("N") : request.Password),
+                MustChangePassword = !string.IsNullOrEmpty(request.Password),
                 Active = request.Active,
                 Address = request.Address,
                 Description = request.Desc,

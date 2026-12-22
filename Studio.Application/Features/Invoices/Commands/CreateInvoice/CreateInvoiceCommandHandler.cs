@@ -160,11 +160,26 @@ public class CreateInvoiceCommandHandler(
             payment.PriceUnit = priceUnit;
         }
 
+        // Finance V3: the project must be the customer's own (money of this customer is allocated to it).
+        if (request.ProjectId is > 0 && !await uow.Projects.AnyAsync(x => x.Id == request.ProjectId && x.FamilyId == request.FamilyId, ct))
+            return Result<long>.Invalid("پروژه این فاکتور متعلق به این مشتری نیست");
+
         // PERSIST-02: number + insert in one transaction under the per-tenant numbering lock.
         var result = await uow.ExecuteInTransactionAsync(async txCt =>
         {
             await InvoiceNumbering.AssignAsync(uow, invoice, tenantService.CurrentTenant.TenantId, txCt);
             uow.Invoices.Add(invoice);
+
+            // Finance V3: credits picked in «اعتبار قابل استفاده», under the customer's lock (after the numbering lock).
+            var picks = (request.ApplyCredits ?? []).Where(x => x != null).Select(x => (x.PaymentId, x.Amount)).ToList();
+            if (picks.Count > 0)
+            {
+                var session = await Finance.FinanceSession.OpenAsync(uow, tenantService.CurrentTenant.TenantId, invoice.FamilyId, txCt);
+                var payable = decimal.Truncate(invoice.SumPriceWithTax) - decimal.Truncate(invoice.SumDiscount);
+                var applied = session.ApplyCreditsToNewInvoice(invoice, payable, picks);
+                if (!applied.Success)
+                    return (Result)applied;
+            }
             return await uow.SaveChangesAsync(txCt);
         }, ct);
 

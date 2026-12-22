@@ -58,6 +58,7 @@ public static class ReleaseNoteDrafts
         {
             var (category, area, title, description) = items[i];
             sql += $"""
+                IF NOT EXISTS (SELECT 1 FROM base.ReleaseNoteItem WHERE [Key] = '{KeyFor(date, title)}')
                 INSERT INTO base.ReleaseNoteItem ([Key], ReleaseNoteId, Category, Area, Title, Description, Status, SortOrder)
                 VALUES ('{KeyFor(date, title)}', @note, {(int)category}, {Text(area, ReleaseNoteItem.AreaMaxLength)}, {Text(title, ReleaseNoteItem.TitleMaxLength)}, {Text(description, ReleaseNoteItem.DescriptionMaxLength)}, {(int)ReleaseNoteStatus.Draft}, @order + {i + 1});
 

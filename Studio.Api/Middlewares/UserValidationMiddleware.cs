@@ -4,6 +4,9 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Serilog;
+using Studio.Api.Authorization;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Authentication.Queries.ValidateSession;
 using Studio.Shared.Constants;
@@ -67,17 +70,88 @@ public sealed class UserValidationMiddleware(RequestDelegate next, ILogger<UserV
             return;
         }
 
+        var impersonator = context.User.FindFirst(StudioClaimTypes.ImpersonatedBy)?.Value;
+        if (impersonator is not null && !IsImpersonationLive(context, impersonator))
+        {
+            logger.LogWarning("Rejected support token of {ImpersonatedBy}: switched off or no longer a platform account.",
+                impersonator);
+            await WriteUnauthorizedAsync(context, problemDetailsService);
+            return;
+        }
+
         long.TryParse(userIdClaim, out var userId);
         long.TryParse(userRoleIdClaim, out var userRoleId);
 
-        if (!await sender.Send(new ValidateUserSessionQuery(userId, userRoleId), context.RequestAborted))
+        // AUTH 1: once sessions are on, a staff token needs one. A token that names one is checked against it either
+        // way, so signing out keeps working if the switch is turned back off.
+        var sidClaim = context.User.FindFirst(StudioClaimTypes.SessionId)?.Value;
+        Guid? sid = null;
+        if (sidClaim is not null)
+            sid = Guid.TryParse(sidClaim, out var parsed) ? parsed : Guid.Empty;
+        else if (context.RequestServices.GetRequiredService<IOptionsMonitor<AuthSessionOptions>>().CurrentValue.Enabled)
+        {
+            await WriteUnauthorizedAsync(context, problemDetailsService);
+            return;
+        }
+
+        if (!await sender.Send(new ValidateUserSessionQuery(userId, userRoleId, sid), context.RequestAborted))
         {
             logger.LogWarning("Rejected token for inactive/unknown user {UserId} (user-role {UserRoleId}).", userId, userRoleId);
             await WriteUnauthorizedAsync(context, problemDetailsService);
             return;
         }
 
+        if (impersonator is not null)
+        {
+            await InvokeImpersonatedAsync(context, impersonator, userId, problemDetailsService);
+            return;
+        }
+
         await next(context);
+    }
+
+    private static bool IsImpersonationLive(HttpContext context, string impersonator)
+        => context.RequestServices.GetRequiredService<IOptionsMonitor<ImpersonationOptions>>().CurrentValue.Enabled
+           && context.RequestServices.GetRequiredService<IOptionsMonitor<PlatformOptions>>().CurrentValue.Find(impersonator) is not null
+           && context.User.HasClaim(c => c.Type == StudioClaimTypes.SessionId);
+
+    /// <summary>Limits a support session to what <see cref="ImpersonationAccess"/> lists, and names it in the log.</summary>
+    private async Task InvokeImpersonatedAsync(
+        HttpContext context, string impersonator, long userId, IProblemDetailsService problemDetailsService)
+    {
+        var action = context.GetEndpoint()?.Metadata.GetMetadata<ControllerActionDescriptor>();
+        var name = action is null ? null : $"{action.ControllerName}.{action.ActionName}";
+        var allowWrite = context.User.HasClaim(c => c.Type == StudioClaimTypes.ImpersonationWrite);
+
+        if (name is not null && !ImpersonationAccess.IsAllowed(name, allowWrite, HttpMethods.IsGet(context.Request.Method)))
+        {
+            logger.LogWarning("Refused {Action} to support session of {ImpersonatedBy} as user {UserId}.",
+                name, impersonator, userId);
+            var message = ImpersonationAccess.Write.Contains(name)
+                ? "این نشست پشتیبانی فقط برای مشاهده است"
+                : "این کار در نشست پشتیبانی مجاز نیست";
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            await problemDetailsService.WriteAsync(new ProblemDetailsContext
+            {
+                HttpContext = context,
+                ProblemDetails = new ProblemDetails
+                {
+                    Status = StatusCodes.Status403Forbidden,
+                    Title = message,
+                    Detail = message
+                }
+            });
+            return;
+        }
+
+        if (name is not null && !HttpMethods.IsGet(context.Request.Method) && ImpersonationAccess.Write.Contains(name))
+            logger.LogWarning("Support change {Action} by {ImpersonatedBy} as user {UserId}.", name, impersonator, userId);
+
+        context.RequestServices.GetService<IDiagnosticContext>()?.Set("ImpersonatedBy", impersonator);
+        using (logger.BeginScope(new Dictionary<string, object> { ["ImpersonatedBy"] = impersonator }))
+        {
+            await next(context);
+        }
     }
 
     private static async Task WriteUnauthorizedAsync(HttpContext context, IProblemDetailsService problemDetailsService)

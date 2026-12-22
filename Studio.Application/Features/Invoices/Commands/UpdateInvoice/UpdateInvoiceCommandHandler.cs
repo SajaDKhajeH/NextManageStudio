@@ -74,6 +74,11 @@ public class UpdateInvoiceCommandHandler(
 
         // APP-304: the ledger rows move with the invoice (refused when real payments are linked). The project of an
         // invoice is fixed at creation; request.ProjectId is ignored on update.
+        // Finance V3: money allocated to the invoice belongs to its customer — it never moves to another family.
+        if (request.FamilyId != invoice.FamilyId && await uow.PaymentAllocations.AnyAsync(x => x.InvoiceId == invoice.Id, ct))
+        {
+            return Result<long>.Conflict("برای این فاکتور پرداخت ثبت شده است؛ تغییر خانواده امکان‌پذیر نیست");
+        }
         var familyChange = invoice.ChangeFamily(request.FamilyId);
         if (familyChange != null)
         {
@@ -198,7 +203,15 @@ public class UpdateInvoiceCommandHandler(
             SumPrice = invoice.SumPrice.ToFinanPrice()
         });
 
-        var result = await uow.SaveChangesAsync(ct);
+        // Finance V3: if the new payable is below what was paid on the invoice, the surplus moves to the project's oldest
+        // unpaid invoices, else to the payer's free credit — in one transaction under the customer's lock.
+        var result = await uow.ExecuteInTransactionAsync(async tct =>
+        {
+            var session = await Finance.FinanceSession.OpenAsync(uow, tenantId, invoice.FamilyId, tct);
+            var newPayable = decimal.Truncate(invoice.SumPriceWithTax) - decimal.Truncate(invoice.SumDiscount);
+            await session.ReleaseInvoiceSurplusAsync(invoice.Id, newPayable, "ویرایش فاکتور", tct);
+            return await uow.SaveChangesAsync(tct);
+        }, ct);
 
         if (!result.Success)
         {

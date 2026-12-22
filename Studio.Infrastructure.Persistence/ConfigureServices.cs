@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -65,6 +66,22 @@ public static class ConfigureServices
         services.AddScoped<ISettingRepo, SettingRepo>();
         services.AddScoped<IOtpChallengeStore, OtpChallengeStore>();
         services.AddScoped<ICaptchaStore, CaptchaStore>();
+        services.AddScoped<ILoginThrottleStore, LoginThrottleStore>();
+        services.AddScoped<IUserSessionStore, UserSessionStore>();
+        services.AddScoped<IImpersonationStore, ImpersonationStore>();
+        services.AddScoped<ISupportTicketStore, SupportTicketStore>();
+        services.AddScoped<IAuthDataCleanupStore, AuthDataCleanupStore>(); // AUTH 5
+        services.AddScoped<ITwoFactorStore, TwoFactorStore>();
+        // Keys live in the database: a file key ring under IIS can be lost on a recycle or redeploy. The fixed
+        // application name keeps them readable when the site moves to another folder.
+        services.AddDataProtection()
+            .SetApplicationName("Studio.Api")
+            .PersistKeysToDbContext<StudioDbContext>();
+        services.AddScoped<Studio.Application.Features.Alerts.IAlertStore, AlertStore>(); // Alert Center V2
+        services.AddScoped<Studio.Application.Features.CustomerProfile.ICustomerProfileReader, Studio.Infrastructure.Persistence.Repositories.CustomerProfileReader>();
+        services.AddScoped<Studio.Application.Features.PersonnelProfile.IPersonnelProfileReader, Studio.Infrastructure.Persistence.Repositories.PersonnelProfileReader>();
+        services.AddScoped<Studio.Application.Features.Alerts.IAlertSourceReader, AlertSourceReader>();
+        services.AddScoped<Studio.Application.Features.Surveys.Runtime.ISurveyTransitionReader, SurveyTransitionReader>();
         services.AddScoped<IEntityUsageChecker, EntityUsageChecker>(); // APP-403
         services.AddScoped<IFamilyEventsReader, FamilyEventsReader>();
         services.AddSingleton<IUserDisplayNameReader, UserDisplayNameReader>();

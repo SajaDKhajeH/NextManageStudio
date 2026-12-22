@@ -1,3 +1,4 @@
+using Studio.Application.Features.TenantFeatures;
 using Studio.Domain.Entities.Loyalty;
 using Studio.Domain.Enums;
 using Studio.Shared.Constants;
@@ -128,9 +129,12 @@ public static class LoyaltyRules
     public const decimal DefaultMinAmount = 1_000_000;
     public const decimal DefaultPointValue = 10_000;
 
-    /// <summary>Whether the tenant switched the club on (Settings.aspx). Off when the setting was never saved.</summary>
+    /// <summary>
+    /// Whether the club works for the tenant: made available by the platform and switched on in Settings.aspx. Off when
+    /// either was never saved. <paramref name="tenantId"/> must be the unit of work's current tenant.
+    /// </summary>
     public static async Task<bool> IsEnabledAsync(IStudioUnitOfWork uow, int tenantId, CancellationToken ct)
-        => await uow.Settings
+        => await TenantFeatureStore.IsEnabledAsync(uow, TenantFeatureKeys.Loyalty, ct) && await uow.Settings
             .AsNoTracking()
             .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.LoyaltyClubEnabled)
             .Select(x => x.Value)

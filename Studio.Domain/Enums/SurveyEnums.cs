@@ -14,7 +14,9 @@ public enum SurveyEvent : byte
     DeliveryCompleted = 2,
     PhotoDelivered = 3,
     FilmDelivered = 4,
-    AlbumDelivered = 5
+    AlbumDelivered = 5,
+    /// <summary>Actual configured project status reached (V6). Only value new rules use.</summary>
+    ProjectStatusChanged = 6
 }
 
 /// <summary>Who receives the survey SMS.</summary>
@@ -39,4 +41,28 @@ public enum SurveyDeliveryPolicy : byte
     Combined = 1,
     Separate = 2,
     PerRule = 3
+}
+
+/// <summary>Invitation lifecycle. Persisted as tinyint — never renumber.</summary>
+public enum SurveyInvitationStatus : byte
+{
+    /// <summary>Waits for staff approval (manual mode or manual receiver).</summary>
+    Manual = 1,
+    /// <summary>Approved/automatic; waits for its due time.</summary>
+    Scheduled = 2,
+    /// <summary>Claimed by the dispatcher; the provider outcome is not known yet.</summary>
+    Queued = 3,
+    /// <summary>The provider accepted the initial SMS. Expiry starts here.</summary>
+    Sent = 4,
+    Answered = 5,
+    Expired = 6,
+    Cancelled = 7,
+    Failed = 8
+}
+
+public enum SurveyFollowupStatus : byte
+{
+    Open = 1,
+    InProgress = 2,
+    Resolved = 3
 }

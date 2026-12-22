@@ -74,6 +74,7 @@ MAJ-05 (projection N+1), MAJ-06 (builder zero IDs), MAJ-08 (`DateTime.Now`→UTC
 | APP-303 | UpdateInvoice/UpdateCost validators targeted the Create type (update unvalidated, create validated twice); client-controlled SumPrice | ✅ Fixed 2026-11-13 | Validators target the exact type via `Include(create)` plus Id; manual registration removed; SumPrice is always computed from the items, and an empty item list is Invalid. Breaking change (minor): invalid Invoice/Update payloads now fail validation. |
 | APP-302 | Toman tenants: Zarinpal verify amount ≠ begin amount; IsToman never saved | ✅ Fixed 2026-11-13 | `OnlinePayment.IsToman` set in the constructor; `GatewayAmountRial()` used for begin and verify. **Deploy:** data migration `BackfillOnlinePaymentIsToman` (IsToman from PriceUnit). Zarinpal Toman payments stuck unverified before this fix may need manual reconciliation. |
 | APP-206 | UpdateFamilyWithDetails could overwrite or delete any Person by id; crashed on null parents/children | ✅ Fixed 2026-11-13 | The family is loaded first (NotFound); parent ids must be the family's own (Invalid); one SaveChanges; null-safe children and validator. Behaviour change: clearing a parent unlinks it instead of deleting the Person. |
+| SEC-S02 | Public API rate limit could be bypassed by rotating `x-api-key` | ✅ Fixed 2026-12-19 | Address budget before tenant resolution, studio budget after it (`PublicTenantRateLimitAttribute`); options `RateLimiting:PublicApi`; tests over real HTTP |
 | APP-205 | Duplicate-mobile protection broken on family update, racy on create, online booking crashed on duplicates | ✅ Fixed 2026-11-13 | Canonical mobiles (Persian digits, +98, 0098); a per-mobile app lock and the "used by another family" check on create, update and online booking; deterministic lookup. No unique index, because persons outlive deleted families. Behaviour change: `IsValidMobile` is strict, so SMS skips non-canonical stored numbers. |
 | APP-203 | Zero/negative durations and unparseable times skipped the overlap check | ✅ Fixed 2026-11-13 | `ScheduleTimeRules` with strict time parsing and fits-in-day; validators for Create, the new Update, and CreateApointment (past date, durations); the handlers reject an unparseable time; CreateApointment applies the tenant work hours. Behaviour change: malformed bookings are refused. |
 | APP-200 | Restoring a cancelled schedule bypassed the booking lock and sent a cancel SMS | ✅ Fixed 2026-11-13 | Restore runs under `ScheduleBookingLock` with the slot and family overlap checks (`Conflict`), clears the cancel fields, and re-creates the reminder without an SMS. The cancel event fires only on a real cancel. Behaviour change: a restore into a rebooked slot is refused. |
@@ -193,3 +194,159 @@ Added the same day for `Dashboard.aspx` (additive, no migration): `Project/GetAp
 query first, details load with flat queries; no migration. Also fixed: search by project code returned nothing, and projects whose
 creator was deleted were not listed. LocalDB, 4000 projects: 349 ms / 1.9 MB before, 36 ms / 47 KB with `takePerStep=50`. Showing all 2000
 rows of one step with the plans cached by the paged load: 304 ms.
+
+## Customer profile, phase 1 (2026-12-13)
+Additive API: `GET CustomerProfile/Get?familyId=` and `GET CustomerProfile/Section?familyId&section&pageIndex&pageSize&q&type&from&to`
+(read-only; Admin always, Secretary with page 40, others 403), and a new field `canViewCustomerProfile` on the rows of
+`Family/GetFamilies`, `Project/GetAllProjectsWithDetail`, `Invoice/GetInvoices` and `Track/ManageGrid`.
+Migrations `CustomerProfilePage` (page 40; grants it to existing secretaries) and its release note. Assigning a new Secretary role
+also grants the page. No branch restriction (there is no branch entity). Integration test: `CustomerProfileIntegrationTests`.
+
+## Execution team V2, phase 1 (2026-12-13)
+
+TEAM-ROLES-V2 — see `TaskList.md` (TR-V2-*). Additive schema (`ExecutionTeamV1`) and release note. `ChangeProjectStatus` now runs in a
+transaction under a per-project lock. Verified: build 0 errors, unit tests, end-to-end integration test on a throw-away LocalDB.
+Not verified: browser, real data.
+
+## Staff password rules (2026-12-14, SEC-A08)
+**Contract change.** `Authentication/ChangePassword` accepts `currentPassword`; it becomes mandatory when `Authentication:Passwords:RequireCurrentPassword=true` (default `false`), and `User/Update` then refuses a password for the caller's own account. Rollout: deploy backend and frontend in any order, then turn the switch on. `User/Create`, `User/Update`, `Tenant/SetUserPassword` and `ChangePassword` now refuse new passwords under 8 characters, common ones and the user name (`success:false` with a message); existing passwords still sign in.
+
+## Staff login guessing protection (2026-12-14, AUTH 0-3)
+**Contract change (additive).** `Authentication/Login` accepts `captchaId` and `captchaCode`; a refused login can carry `data.captchaRequired=true`. New audit outcome `Throttled`. Counter per (tenant, user name), existing or not (`base.LoginThrottle`, migration `LoginThrottle`): captcha after 5 failures, 15-minute pause after 10, forgotten after 24 h. Settings `Authentication:LoginThrottle` with `Enforce=false` by default: **turn it on only after the new `Login.aspx` is deployed, after `base.LoginThrottle` exists (without the table every login fails); restart the API after changing either switch.** Platform admin accounts are counted too (no studio audit row).
+
+## Staff sessions (2026-12-14, AUTH 1)
+Behind `Authentication:Sessions:Enabled` (default **false**). On: 15-minute access token with claim `sid`, rotating refresh token
+(only hashes stored), idle limit 8 h, end after 12 h or 7 days with "remember me", staff tokens without `sid` refused. Migration
+`UserSessions` (`base.UserSession`, `base.LoginTicket`) and release note `ReleaseNotes_20261214_StaffSessions`. Customer and platform
+tokens are unchanged. A `sid` token is checked against its session whether the flag is on or off.
+
+**Contract changes (all additive).** `Authentication/Login` accepts `rememberMe`; its `data` carries `refreshToken`,
+`refreshExpiresInSeconds`, `loginTicket` (null while off). New: `Authentication/SelectRole`; `Session/{Options,Refresh,Logout}`
+(anonymous) and `Session/{SwitchRole,List,Revoke,RevokeAll}`. `ChangePassword` is unchanged; it now ends the user's **other**
+sessions. A password set by `User/Update`, `Tenant` user-password or SMS recovery, and deactivation, end the sessions too.
+While the flag is off none of this touches the session tables (`StageRevokeAllAsync` does nothing), so password changes do not
+depend on the migration; sessions left from an earlier "on" period are not revoked by a change made while off.
+Deploy order: backend with the flag off, then frontend, then turn the flag on (every staff member signs in once more). A multi-role
+second `Login` with password + `selectedRole` still works.
+Not done: cleanup of old session / ticket rows (phase 5); UI for the session list and role switch (phase 4).
+Verified: build 0 errors, 808 tests, store integration tests on a throw-away LocalDB, HTTP run with the flag on and off.
+
+## Two-factor staff sign-in (2026-12-14, AUTH 2)
+Behind `Authentication:TwoFactor:Enabled` (default **false**; startup fails if on without `Authentication:Sessions:Enabled`).
+TOTP (`Otp.NET`), 10 single-use backup codes, mandatory for Admin after 14 days (setup is then forced during sign-in),
+optional for others, "remember this device" 30 days (off by default, ends with a password change, reset or "sign out
+everywhere"). 5 codes per login ticket and a per-user pause after 10, independent of `LoginThrottle:Enforce`.
+- Migration `TwoFactorAuth`: `UserTwoFactor`, `UserRecoveryCode`, `TrustedDevice`, `DataProtectionKeys`, two columns on
+  `LoginTicket`. **Never purge `base.DataProtectionKeys`** (AUTH 5 cleanup): the TOTP secrets become unreadable.
+  The keys sit in the same database as the secrets, unencrypted at rest, so a database copy exposes the secrets.
+- New packages: `Otp.NET`, `QRCoder`, `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore`.
+- API contract (additive): `Login` accepts `twoFactor`, `deviceToken` and may answer `twoFactorRequired`,
+  `twoFactorSetupRequired`, `loginTicket`, `twoFactorGraceDaysLeft`; `Session/Options` adds `twoFactor`.
+  New: `Authentication/VerifyTwoFactor|SetupTwoFactorByTicket|ConfirmTwoFactorByTicket` (anonymous, ticket),
+  `TwoFactor/Status|Setup|Confirm|Disable|RegenerateRecoveryCodes|Reset`, `Tenant/ResetUserTwoFactor` (platform).
+  A page that does not send `twoFactor: true` is told to reload when a code is needed; it never gets a token-less success.
+- New login audit outcomes: `SecondFactorRequired` (neutral), `WrongSecondFactor` (failure).
+- Rollout: backend → frontend → flag. Sessions already open when the flag is turned on stay until they end.
+- Not covered: platform admin and customer sign-in; audit rows for enable / disable / reset (AUTH 5).
+
+## Password recovery and lifecycle (2026-12-15, AUTH 3)
+Behind `Authentication:Passwords:LifecycleEnabled` (default **false**; not added to `appsettings.json`). Migrations
+`PasswordLifecycle` (`base.Person.MustChangePassword`, database default 0; clear-text passwords are marked) and release note
+`ReleaseNotes_20261215_PasswordRecovery`. The mark is **recorded** with the flag off (password given by `User/Create`,
+`User/Update` of another user, `Tenant/SetUserPassword`, new tenant's Admin, temporary recovery password) and cleared when the
+person chooses a password; the flag only enforces it.
+- Recovery, flag on: `Authentication/ResetPasswordByOTP` takes `newPassword`, saves it, ends all sessions, clears the login pause
+  and sends nothing. A refused password does not burn the code. Flag off: unchanged (temporary password by SMS).
+- Sign-in, flag on: a marked password gets no token or ticket until `Login` is sent again with `newPassword`; the second factor
+  is asked for after the change.
+- **Contract changes (all additive).** `Login` accepts `passwordChange`, `newPassword` and may answer `passwordChangeRequired`;
+  `ResetPasswordByOTP` accepts `newPassword`; `Session/Options` adds `passwordRecovery`; new platform endpoint
+  `Tenant/GetLegacyPasswords`; new login audit outcome `PasswordChangeRequired` (neutral).
+- Rollout: backend → frontend → flag. With the flag on, a cached old `Login.aspx` is told to reload, only for a marked user's
+  sign-in and for recovery. Sessions already open when the flag is turned on stay until they end.
+- **Remaining:** the clear-text path of `Pbkdf2PasswordHasher` is still there; removing it would lock out anyone who has not
+  signed in since hashing. Remove it once `Tenant/GetLegacyPasswords` is empty on every server.
+- **Remaining:** the temporary-password branch of `ResetPasswordByOTP` (and `TemporaryPassword`) goes once the flag is on
+  everywhere.
+- **Known limitation:** the forced change comes before the second factor. Someone who knows the marked password of an enrolled
+  user can replace it (ending that user's sessions and trusted devices) without a code. They still get no token; the user gets
+  back in through SMS recovery. Closing it means moving the change behind `VerifyTwoFactor`.
+- Publish the two release notes only after the flag is on. `Tenant/GetLegacyPasswords` has not run against SQL Server.
+- Verified: build 0 errors, 846 unit tests, 35 of 42 integration tests on a throw-away LocalDB (the other 7 need business data the
+  empty database lacks), headless Edge with the flag on and off. Not verified: real SMS, real data.
+
+## Account UI (2026-12-15, AUTH 4)
+Behind `Authentication:AccountUi:Enabled` (default **false**; not added to `appsettings.json`). No schema change; release note
+migration `ReleaseNotes_20261215_AccountSecurity`.
+- **Contract changes (all additive).** `Session/Options` adds `accountUi` and `idleMinutes`. New staff-only endpoints
+  `GET Session/Roles` (the caller's active roles; needs sessions) and `GET Session/RecentSignIns` (the caller's own last 10
+  password sign-ins and refused attempts). Both answer `success:false` while the flag is off.
+- `Login`, `SelectRole` and `ChangePassword` are unchanged, so either deploy order works. Rollout: backend, frontend, flag.
+  Publish the release note only after the flag is on.
+  **Superseded 2026-12-15:** the change-password popup was removed from the master page, so the security tab is now the only way
+  staff change their own password. Ship that frontend only where `AccountUi:Enabled` is already on, and publish
+  `ReleaseNotes_20261215_SecurityMenu` only then.
+- Verified: build 0 errors, 851 unit tests, headless Edge against a local API on a throw-away LocalDB, flag on and off.
+
+## Security events and cleanup (2026-12-15, AUTH 5)
+Two switches, both default **false** and not added to `appsettings.json`: `Authentication:SecurityAudit:Enabled` and
+`Authentication:Cleanup:Enabled`. Migrations `SecurityAuditEvents` (`base.LoginAuditLog.EventType`, `ActorUserId`, both
+nullable) and release note `ReleaseNotes_20261215_SecurityEvents`. **The migration is needed with both flags off**: sign-in
+logging and the login report use the new columns.
+- Events are rows of `LoginAuditLog` with `Outcome = SecurityEvent` and `EventType` set: password changed (self), reset by SMS,
+  set by Admin / platform; 2FA enabled / disabled / reset (Admin, platform) / backup codes regenerated; one session or all
+  signed out (self, Admin); refresh token reuse; account paused (password or second-factor limit). One event per action: the
+  sessions a password change ends are not listed again. Written after the action is saved, in an own scope; a failure is
+  logged and never fails the action.
+- Not recorded: ordinary sign-out, role switch, deactivation of an account, new user's first password, platform sign-in.
+- The summary, charts and `Session/RecentSignIns` count `EventType IS NULL` only.
+- **Contract changes (all additive).** `LoginAudit/Logs` takes `category` (`SignIns` default, `Security`, `All`) and
+  `eventType`, returns `eventType` and `actorName`; `LoginAudit/Summary` returns `securityEventsAvailable`. `Login` and
+  `ChangePassword` are unchanged, so either deploy order works.
+- Cleanup (`AuthCleanupWorker`, 2 minutes after start, then every `IntervalHours` = 24): per tenant under an application lock,
+  `DELETE TOP (BatchSize)`. Sessions 30 days after they ended, login tickets and trusted devices 30 days after expiry, throttle
+  counters 30 days after the last attempt (never while paused), login audit rows (staff and customer) after 365 days. Periods:
+  `Authentication:Cleanup:{SessionDays,LoginTicketDays,TrustedDeviceDays,LoginThrottleDays,AuditDays}`. Never touches
+  `DataProtectionKeys`, `UserTwoFactor` or backup codes.
+- Verified: build 0 errors; 859 of 866 tests with a throw-away LocalDB (the other 7 need business data the empty database
+  lacks), incl. the cleanup SQL (two workers, held lock, batch size 1) and the event queries; HTTP and headless Edge against a
+  local API with the flags on and off. Not verified: real data volume, a second server, stage / production.
+- **Open:** the deployed `appsettings.json` already sets `Passwords:RequireCurrentPassword`, `LoginThrottle:Enforce`,
+  `Sessions:Enabled` and `TwoFactor:Enabled` to `true` (`deploy.yml` uploads that file), so those switch on with the backend
+  itself unless the server overrides them.
+- **Known limitation:** with SecurityAudit on, the attempt that pauses an existing account does one extra database write that an
+  unknown name does not: a small timing difference, once per pause, after captchas.
+- **Open:** SMS on sign-in from a new device — proposal waiting for the owner's decision.
+
+## Support impersonation (2026-12-17, `../IMPERSONATION_PLAN.md`)
+- **Added:** `POST Tenant/StartImpersonation`, `POST Session/ExchangeImpersonation` (anonymous, single-use code),
+  `POST Session/EndImpersonation`; migration `ImpersonationSupport`; flag `Authentication:Impersonation:Enabled` (default off);
+  platform 2FA via `Platform:Admins[]:TotpSecret`. Every new controller action must be listed in
+  `Api/Authorization/ImpersonationAccess.cs` (a unit test enforces it).
+- **Contract (additive):** `Tenant/GetUsers` returns `userRoles`; `Authentication/Login` takes `platformCode` and may answer
+  `platformCodeRequired`; `Session/Options` returns `impersonation`. A platform account with a `TotpSecret` cannot sign in from
+  a `Login.aspx` without the code field: deploy the frontend before setting it.
+- **Verified:** 935 unit tests, HTTP and headless browser against a temporary LocalDB. Not verified: real domains, a real
+  authenticator app, stage.
+
+## Customer error reports, phase 1 (2026-12-17, `../ERROR_REPORTING_PLAN.md`)
+- **Added:** `SupportTicket/*` (`Config`, `Create` multipart; platform: `Manage`, `ManageGet`, `ManageAttachment`, `SetStatus`,
+  `NotificationSetting`, `SaveNotificationSetting`, `TestNotification`); migrations `SupportTickets` and
+  `ReleaseNotes_20261217_ErrorReports`; `SupportNoticeWorker` (Telegram or Eitaa, chosen on the admin page).
+- **Config:** `SupportTickets:Enabled` (default off), `SupportTickets:Telegram:Token`, `SupportTickets:Eitaa:Token`
+  (optional `:BaseUrl`, `SupportTickets:EnvironmentLabel`). Never commit real tokens.
+- **Contract (additive):** every response carries `X-Trace-Id` (= `HttpContext.TraceIdentifier`), exposed by CORS. It is not the
+  same value as the `traceId` inside ProblemDetails (that one is the W3C activity id).
+- **Verified:** 960 unit tests; HTTP and headless Chrome against a temporary local database, with fake tokens and an
+  unreachable address. **Not verified:** a real Telegram or Eitaa send, the Eitaayar address against its own documentation,
+  reachability from the production server, Seq correlation, stage.
+
+## Customer error reports, phase 2 (2026-12-17, `../ERROR_REPORTING_PLAN.md`)
+- **Added:** conversation on a report (`base.SupportTicketMessage`, migration `SupportTicketConversation`; release note
+  `ReleaseNotes_20261217_ErrorReportReplies`). Staff: `SupportTicket/Mine`, `Get`, `Attachment`, `UnreadCount`, `Reply`, `MarkRead`;
+  studio Admin: `StaffReports`, `StaffGet`; platform: `ManageReply` (public or internal note). Internal notes and platform account
+  names never reach studio users. Support sessions can read, not reply or mark read.
+- **Contract (additive):** `ManageGet` returns `messages`; `Manage` rows carry `awaitingSupport`. The status note is now shown to the
+  studio, including notes written in phase 1. Optional `SupportTickets:RepliesPerUserPer10Minutes` (default 20).
+- **Verified:** 961 unit tests; `SupportConversationIntegrationTests` on LocalDB; HTTP and headless Chrome against a temporary
+  database. Not verified: stage, real domains, a real phone.

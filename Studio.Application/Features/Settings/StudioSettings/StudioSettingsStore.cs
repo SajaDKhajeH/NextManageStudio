@@ -17,6 +17,9 @@ namespace Studio.Application.Features.Settings.StudioSettings;
 /// </summary>
 public static class StudioSettingsStore
 {
+    /// <summary>Pseudo key (never stored in <c>Setting</c>) that carries the survey module switch.</summary>
+    public const string SurveyEnabledKey = "survey.enabled";
+
     public const string PaymentTabOnline = "online";
     public const string PaymentTabInPerson = "inPerson";
 
@@ -66,10 +69,16 @@ public static class StudioSettingsStore
         SettingKeys.DebtDefaultPaymentTab,
         SettingKeys.DebtDefaultPayTypeId,
         SettingKeys.DebtDefaultCashBankId,
+        SettingKeys.DepositReminderEnabled,
+        SettingKeys.DepositReminderHoursBefore,
+        SettingKeys.DepositCancelHoursBefore,
         SettingKeys.DefaultBookingMethodId,
         SettingKeys.ShowMinimumPhotoCount,
         SettingKeys.ProjectTeamRoleOrder,
-        SettingKeys.ProjectHiddenTimeSections
+        SettingKeys.ProjectHiddenTimeSections,
+        SettingKeys.LockScheduleLinkedTimeFields,
+        SettingKeys.ExecutionTeamEnabled,
+        SettingKeys.ExecutionTeamOrder
     ];
 
     private static readonly JsonSerializerOptions ReadJson = new() { PropertyNameCaseInsensitive = true };
@@ -85,10 +94,15 @@ public static class StudioSettingsStore
             .ToListAsync(ct);
 
         // Duplicate keys (no unique index guaranteed): the first row wins, as in GetSettingQuery.
-        return rows
+        var raw = rows
             .OrderBy(x => x.Id)
             .GroupBy(x => x.Key)
             .ToDictionary(g => g.Key, g => g.First().Value);
+
+        // The survey switch is not a Setting row: it is the survey module's own persisted flag (one source of truth),
+        // surfaced here as a pseudo key so the page model and its version fingerprint both cover it.
+        raw[SurveyEnabledKey] = await Surveys.Common.SurveyEnabledStore.IsEnabledAsync(uow, ct) ? "1" : "0";
+        return raw;
     }
 
     public static Task<List<ItemComboBoxDto>> BookingMethodsAsync(IStudioUnitOfWork uow, int tenantId, CancellationToken ct)
@@ -103,7 +117,7 @@ public static class StudioSettingsStore
     /// <summary>Opaque fingerprint of the stored values; changes whenever any managed row changes.</summary>
     public static string Version(IReadOnlyDictionary<string, string> raw)
     {
-        var canonical = string.Join("\n", ManagedKeys.Select(k => k + "=" + (raw.TryGetValue(k, out var v) ? v : "\0")));
+        var canonical = string.Join("\n", ManagedKeys.Append(SurveyEnabledKey).Select(k => k + "=" + (raw.TryGetValue(k, out var v) ? v : "\0")));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)))[..16];
     }
 
@@ -121,7 +135,8 @@ public static class StudioSettingsStore
                 InvoiceTaxRatePercent = taxPercent is > 0 ? taxPercent.Value : (taxEnabled ? 0 : SuggestedTaxPercent),
                 DefaultPaymentTab = PaymentTab(raw),
                 DepositPaymentDefaults = Profile(raw, DepositKeys),
-                DebtPaymentDefaults = Profile(raw, DebtKeys)
+                DebtPaymentDefaults = Profile(raw, DebtKeys),
+                DepositReminderDefaults = DepositReminder(raw)
             },
             Appointment = new AppointmentSettingsDto
             {
@@ -133,13 +148,17 @@ public static class StudioSettingsStore
             ProjectRegistration = new ProjectRegistrationSettingsDto
             {
                 TeamRoleOrder = TeamRoleOrder(raw),
-                VisibleTimeSections = VisibleTimeSections(raw)
+                VisibleTimeSections = VisibleTimeSections(raw),
+                LockScheduleLinkedTimeFields = LockEnabled(raw),
+                ExecutionTeamEnabled = Get(raw, SettingKeys.ExecutionTeamEnabled) == "1",
+                ExecutionTeamOrder = Execution.ExecutionOrder.Read(Get(raw, SettingKeys.ExecutionTeamOrder))
             },
             CustomerRegistration = new CustomerRegistrationSettingsDto
             {
                 SectionOrder = SectionOrder(Get(raw, SettingKeys.CustomerFastRegisterPriority))
             },
-            LoyaltyClubEnabled = Get(raw, SettingKeys.LoyaltyClubEnabled) == "1"
+            LoyaltyClubEnabled = Get(raw, SettingKeys.LoyaltyClubEnabled) == "1",
+            SurveyEnabled = Get(raw, SurveyEnabledKey) == "1"
         };
     }
 
@@ -154,8 +173,21 @@ public static class StudioSettingsStore
         DefaultBookingMethodId = ItemId(raw, SettingKeys.DefaultBookingMethodId),
         ShowMinimumPhotoCount = Get(raw, SettingKeys.ShowMinimumPhotoCount) == "1",
         TeamRoleOrder = TeamRoleOrder(raw),
-        VisibleTimeSections = VisibleTimeSections(raw)
+        VisibleTimeSections = VisibleTimeSections(raw),
+        LockScheduleLinkedTimeFields = LockEnabled(raw)
     };
+
+    private static bool LockEnabled(IReadOnlyDictionary<string, string> raw)
+        => Get(raw, SettingKeys.LockScheduleLinkedTimeFields) == "1";
+
+    /// <summary>Current tenant's lock preference, read inside the caller's transaction by project write paths.</summary>
+    public static async Task<bool> LockScheduleLinkedTimeFieldsAsync(IStudioUnitOfWork uow, int tenantId, CancellationToken ct)
+        => await uow.Settings
+            .AsNoTracking()
+            .Where(x => x.TenantId == tenantId && x.Key == SettingKeys.LockScheduleLinkedTimeFields)
+            .OrderBy(x => x.Id)
+            .Select(x => x.Value)
+            .FirstOrDefaultAsync(ct) == "1";
 
     /// <summary>
     /// Writes <paramref name="settings"/> into tracked rows (the caller saves). An unset deposit removes its row, so
@@ -198,6 +230,12 @@ public static class StudioSettingsStore
         var a = settings.Appointment;
         SetProfile(DepositKeys, f.DepositPaymentDefaults);
         SetProfile(DebtKeys, f.DebtPaymentDefaults);
+        if (f.DepositReminderDefaults is { } reminder)
+        {
+            Set(SettingKeys.DepositReminderEnabled, reminder.ReminderEnabled ? "1" : "0");
+            Set(SettingKeys.DepositReminderHoursBefore, reminder.ReminderHoursBefore.ToString(CultureInfo.InvariantCulture));
+            Set(SettingKeys.DepositCancelHoursBefore, reminder.CancelHoursBefore.ToString(CultureInfo.InvariantCulture));
+        }
         Set(SettingKeys.DefaultDepositAmount, f.DepositWhenNoDebtAmount?.ToString(CultureInfo.InvariantCulture));
         Set(SettingKeys.InvoiceTaxEnabled, f.InvoiceTaxEnabled ? "1" : "0");
         Set(SettingKeys.TaxPercent, ((byte)f.InvoiceTaxRatePercent).ToString(CultureInfo.InvariantCulture));
@@ -205,6 +243,8 @@ public static class StudioSettingsStore
         Set(SettingKeys.DefaultScheduleDurationMinutes, a.DefaultDurationMinutes.ToString(CultureInfo.InvariantCulture));
         Set(SettingKeys.RequireDepositToBook, a.RequireDepositToBook ? "1" : "0");
         // null = an older client that does not know the switch: leave the stored value alone.
+        if (settings.SurveyEnabled.HasValue)
+            await Surveys.Common.SurveyEnabledStore.SetEnabledAsync(uow, settings.SurveyEnabled.Value, ct);
         if (settings.LoyaltyClubEnabled.HasValue)
             Set(SettingKeys.LoyaltyClubEnabled, settings.LoyaltyClubEnabled.Value ? "1" : "0");
 
@@ -219,6 +259,14 @@ public static class StudioSettingsStore
             var hidden = TimeSections.Where(x => !x.IsVisible(visible)).Select(x => x.Name).ToList();
             Set(SettingKeys.ProjectHiddenTimeSections, hidden.Count == 0 ? null : string.Join(",", hidden));
         }
+
+        if (settings.ProjectRegistration?.LockScheduleLinkedTimeFields is { } lockFields)
+            Set(SettingKeys.LockScheduleLinkedTimeFields, lockFields ? "1" : "0");
+
+        if (settings.ProjectRegistration?.ExecutionTeamEnabled is { } executionEnabled)
+            Set(SettingKeys.ExecutionTeamEnabled, executionEnabled ? "1" : "0");
+        if (settings.ProjectRegistration?.ExecutionTeamOrder is { } executionOrder)
+            Set(SettingKeys.ExecutionTeamOrder, Execution.ExecutionOrder.Write(executionOrder));
 
         var existingJson = rows.FirstOrDefault(x => x.Key == SettingKeys.CustomerFastRegisterPriority)?.Value;
         Set(SettingKeys.CustomerFastRegisterPriority, SectionOrderJson(existingJson, settings.CustomerRegistration.SectionOrder));
@@ -277,6 +325,30 @@ public static class StudioSettingsStore
             .OrderBy(x => x.Id)
             .Select(x => x.Value)
             .FirstOrDefaultAsync(ct) == "1";
+
+    /// <summary>The current tenant's deposit-link reminder defaults.</summary>
+    public static async Task<DepositReminderDefaultsDto> DepositReminderDefaultsAsync(IStudioUnitOfWork uow, int tenantId, CancellationToken ct)
+        => DepositReminder(await LoadRawAsync(uow, tenantId, ct));
+
+    /// <summary>Unset = switched off, 24 h / 12 h. Stored hours that make no sense fall back to those.</summary>
+    private static DepositReminderDefaultsDto DepositReminder(IReadOnlyDictionary<string, string> raw)
+    {
+        static int? Hours(string value)
+            => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var h)
+               && h is > 0 and <= DepositReminderDefaultsDto.MaxHours ? h : null;
+
+        var remind = Hours(Get(raw, SettingKeys.DepositReminderHoursBefore)) ?? Schedules.Notifications.ScheduleMessageCatalog.DefaultReminderHours;
+        var cancel = Hours(Get(raw, SettingKeys.DepositCancelHoursBefore)) ?? DepositReminderDefaultsDto.DefaultCancelHours;
+        if (cancel >= remind)
+            (remind, cancel) = (Schedules.Notifications.ScheduleMessageCatalog.DefaultReminderHours, DepositReminderDefaultsDto.DefaultCancelHours);
+
+        return new DepositReminderDefaultsDto
+        {
+            ReminderEnabled = Get(raw, SettingKeys.DepositReminderEnabled) == "1",
+            ReminderHoursBefore = remind,
+            CancelHoursBefore = cancel
+        };
+    }
 
     private static string Get(IReadOnlyDictionary<string, string> raw, string key)
         => raw.TryGetValue(key, out var value) ? value?.Trim() : null;

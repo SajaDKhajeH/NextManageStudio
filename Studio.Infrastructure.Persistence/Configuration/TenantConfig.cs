@@ -30,6 +30,9 @@ public class TenantConfig : IEntityTypeConfiguration<Tenant>
             .HasMaxLength(59)
             .IsRequired();
 
+        entity.Property(x => x.Instagram)
+            .HasMaxLength(59);
+
         entity.Property(x => x.ApiKey)
             .HasMaxLength(255)
             .IsRequired();

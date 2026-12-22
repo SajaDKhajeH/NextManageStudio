@@ -68,6 +68,8 @@ public class PlatformAccessTests
     private sealed class Tokens : ITokenIssuer
     {
         public string IssueToken(LoginUserDto user, LoginUserRoleDto role) => $"{user.UserName}:{role.Name}";
+        public string IssueSessionToken(LoginUserDto user, LoginUserRoleDto role, Guid sid, DateTime expiresUtc)
+            => throw new NotSupportedException();
     }
 
     private sealed class Monitor(PlatformOptions value) : IOptionsMonitor<PlatformOptions>
@@ -87,7 +89,9 @@ public class PlatformAccessTests
         var options = new PlatformOptions { Admins = { new() { UserName = "owner", PasswordHash = configured } } };
         // No unit of work or login audit: a platform login must not read or write the studio's database.
         var handler = new AuthenticationQueryHandler(null!, new Hasher(), new Tokens(), null!,
-            NullLogger<AuthenticationQueryHandler>.Instance, new Monitor(options));
+            NullLogger<AuthenticationQueryHandler>.Instance, new Monitor(options), null!, null!, null!,
+            Microsoft.Extensions.Options.Options.Create(new LoginThrottleOptions()), null!, SessionDoubles.Issuer(), null!, null!,
+            Microsoft.Extensions.Options.Options.Create(new PasswordChangeOptions()), null!);
 
         var result = await handler.Handle(new LoginQuery("OWNER", provided, ""), default);
 
@@ -107,6 +111,7 @@ public class PlatformAccessTests
         public Task<TenantContext?> FindActiveByApiKeyAsync(string apiKey, CancellationToken ct) => throw new NotSupportedException();
         public Task<TenantContext?> FindActiveByDomainAsync(string domain, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlySet<string>> GetActiveOriginHostsAsync(CancellationToken ct) => throw new NotSupportedException();
+        public Task<TenantContext?> FindActiveByWebsiteAsync(string host, CancellationToken ct) => throw new NotSupportedException();
         public void Evict(string apiKey, params string[] domainNames) => Evicted.AddRange(domainNames);
     }
 
@@ -150,5 +155,72 @@ public class PlatformAccessTests
 
         Assert.Equal(expected, result.ErrorType);
         Assert.Empty(directory.Evicted);
+    }
+
+    private static async Task<(Result<int> Result, Tenant Tenant, Directory Directory)> UpdateWebsite(string website1, string website2, int id, string domain, string website)
+    {
+        var (uow, _) = ScheduleNotificationDoubles.Create();
+        var one = Row(1, "own.test"); one.WebsiteUrl = website1;
+        var two = Row(2, "two.test"); two.WebsiteUrl = website2;
+        uow.Tenants.Add(one);
+        uow.Tenants.Add(two);
+        var directory = new Directory();
+        var command = new UpdateTenantCommand(id, "نام", "09121111111", domain, "آتلیه", website, "021", "تهران", null!, null!, null!, true);
+        var result = await new UpdateTenantCommandHandler(uow, new CurrentTenant(1), directory).Handle(command, default);
+        return (result, uow.Tenants.First(x => x.Id == id), directory);
+    }
+
+    [Theory]
+    [InlineData("site.test", "SITE.test", ErrorType.Conflict)]       // another studio's website, written differently
+    [InlineData("-", "two.test", ErrorType.Conflict)]                // another studio's panel domain
+    [InlineData("-", "https://www.own.test/", ErrorType.Conflict)]   // its own panel domain
+    [InlineData("-", "http://", ErrorType.Validation)]               // not an address
+    public async Task A_website_address_that_would_confuse_two_studios_is_refused(string website2, string website, ErrorType expected)
+    {
+        var (result, tenant, directory) = await UpdateWebsite("-", website2, 1, "own.test", website);
+
+        Assert.Equal(expected, result.ErrorType);
+        Assert.Equal("-", tenant.WebsiteUrl);
+        Assert.Empty(directory.Evicted);
+    }
+
+    [Fact]
+    public async Task A_new_website_is_saved_and_both_old_and_new_addresses_are_dropped_from_the_cache()
+    {
+        var (result, tenant, directory) = await UpdateWebsite("old.test", "-", 1, "own.test", "https://New.test");
+
+        Assert.True(result.Success);
+        Assert.Equal("https://New.test", tenant.WebsiteUrl);
+        Assert.Equal(["own.test", "own.test", "old.test", "https://New.test"], directory.Evicted);
+    }
+
+    [Fact]
+    public async Task A_legacy_duplicate_does_not_block_editing_other_fields_but_cannot_be_repeated_elsewhere()
+    {
+        // Both studios already carry the same address on the server: editing one of them without touching it still works.
+        var (result, _, _) = await UpdateWebsite("dup.test", "dup.test", 1, "own.test", "dup.test");
+        Assert.True(result.Success);
+
+        var (renamed, _, _) = await UpdateWebsite("dup.test", "dup.test", 1, "own.test", "DUP.test");
+        Assert.Equal(ErrorType.Conflict, renamed.ErrorType);
+    }
+
+    [Fact]
+    public async Task A_panel_domain_cannot_be_moved_onto_a_studios_website()
+    {
+        // Studio 2 changes its panel domain to the address studio 1 uses for its website.
+        var (result, _, _) = await UpdateWebsite("www.site.test", "-", 2, "SITE.test", "-");
+
+        Assert.Equal(ErrorType.Conflict, result.ErrorType);
+    }
+
+    [Fact]
+    public async Task One_request_cannot_set_the_website_and_the_new_panel_domain_to_the_same_address()
+    {
+        // Studio 2 (not the one we came through) changes both fields at once; neither exists in the database yet.
+        var (result, tenant, _) = await UpdateWebsite("-", "-", 2, "new.test", "https://www.New.test/");
+
+        Assert.Equal(ErrorType.Conflict, result.ErrorType);
+        Assert.Equal("two.test", tenant.DomainName);
     }
 }

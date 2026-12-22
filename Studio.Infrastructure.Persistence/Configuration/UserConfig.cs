@@ -35,6 +35,11 @@ public class UserConfig : IEntityTypeConfiguration<User>
             .HasMaxLength(256) // PBKDF2 (Identity v3) hash = 84 chars; headroom for future algorithms
             .IsRequired();
 
+        // Person and User share one table: without a database default, rows written without this column stay NULL,
+        // which cannot be read into a bool.
+        entity.Property(x => x.MustChangePassword)
+            .HasDefaultValue(false);
+
         entity.Property(p => p.Phone)
             .HasMaxLength(59);
 

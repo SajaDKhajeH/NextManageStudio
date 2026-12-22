@@ -21,7 +21,27 @@ public sealed class JwtTokenHelper(IOptions<JwtOptions> options, TimeProvider ti
 
     public string IssueToken(LoginUserDto user, LoginUserRoleDto role) => GenerateToken(user, role);
 
+    public string IssueSessionToken(LoginUserDto user, LoginUserRoleDto role, Guid sid, DateTime expiresUtc)
+        => Write(user, role, expiresUtc, new Claim(StudioClaimTypes.SessionId, sid.ToString("N")));
+
+    public string IssueImpersonationToken(LoginUserDto user, LoginUserRoleDto role, Guid sid, DateTime expiresUtc,
+        string platformUserName, bool allowWrite)
+    {
+        List<Claim> claims =
+        [
+            new(StudioClaimTypes.SessionId, sid.ToString("N")),
+            new(StudioClaimTypes.ImpersonatedBy, platformUserName)
+        ];
+        if (allowWrite)
+            claims.Add(new Claim(StudioClaimTypes.ImpersonationWrite, "1"));
+        return Write(user, role, expiresUtc, [.. claims]);
+    }
+
     public string GenerateToken(LoginUserDto user, LoginUserRoleDto role)
+        => Write(user, role, timeProvider.GetUtcNow().UtcDateTime.AddMinutes(_options.ExpiryMinutes),
+            user.PlatformMfa ? [new Claim(StudioClaimTypes.PlatformMfa, "1")] : []);
+
+    private string Write(LoginUserDto user, LoginUserRoleDto role, DateTime expiresUtc, params Claim[] extra)
     {
         var claims = new List<Claim>
         {
@@ -32,6 +52,7 @@ public sealed class JwtTokenHelper(IOptions<JwtOptions> options, TimeProvider ti
             new(JwtRegisteredClaimNames.NameId, user.UserName),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
         };
+        claims.AddRange(extra);
 
         // Bind the token to the tenant it was issued for (MAJ-10): enforced by UserValidationMiddleware.
         if (tenantService.CurrentTenant is { TenantId: > 0 } tenant)
@@ -44,7 +65,7 @@ public sealed class JwtTokenHelper(IOptions<JwtOptions> options, TimeProvider ti
             audience: _options.Audience,
             claims: claims,
             notBefore: now,
-            expires: now.AddMinutes(_options.ExpiryMinutes),
+            expires: expiresUtc,
             signingCredentials: _signingCredentials);
 
         return new JwtSecurityTokenHandler().WriteToken(token);

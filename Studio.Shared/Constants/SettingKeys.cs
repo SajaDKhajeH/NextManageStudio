@@ -42,6 +42,12 @@ public static class SettingKeys
     public const string DebtDefaultPaymentTab = "DebtDefaultPaymentTab";
     public const string DebtDefaultPayTypeId = "DebtDefaultPayTypeId";
     public const string DebtDefaultCashBankId = "DebtDefaultCashBankId";
+    /// <summary>"1": the payment modal's deposit link opens with its reminder switched on.</summary>
+    public const string DepositReminderEnabled = "DepositReminderEnabled";
+    /// <summary>Hours before the appointment suggested for the deposit reminder SMS.</summary>
+    public const string DepositReminderHoursBefore = "DepositReminderHoursBefore";
+    /// <summary>Hours before the appointment suggested as the payment deadline (auto-cancel).</summary>
+    public const string DepositCancelHoursBefore = "DepositCancelHoursBefore";
     /// <summary>Minutes preselected in the new-appointment modal; "0" = none.</summary>
     public const string DefaultScheduleDurationMinutes = "DefaultScheduleDurationMinutes";
     /// <summary>"1": every appointment booked by staff requires a deposit (enforced by CreateSchedule).</summary>
@@ -56,6 +62,13 @@ public static class SettingKeys
     public const string ProjectTeamRoleOrder = "ProjectTeamRoleOrder";
     /// <summary>Comma separated section names hidden in project times. Missing = all shown.</summary>
     public const string ProjectHiddenTimeSections = "ProjectHiddenTimeSections";
+    /// <summary>"1": date, time, location, hall and duration of a project time linked to an appointment cannot be edited. Missing = off.</summary>
+    public const string LockScheduleLinkedTimeFields = "LockScheduleLinkedTimeFields";
+
+    /// <summary>"1": execution responsibilities (reservation, reception, …) are on. Missing = off.</summary>
+    public const string ExecutionTeamEnabled = "ExecutionTeamEnabled";
+    /// <summary>Column order of the combined team: <c>l7,e101</c> (l = staff role id, e = execution role id).</summary>
+    public const string ExecutionTeamOrder = "ExecutionTeamOrder";
 
     public class JsonKeys
     {

@@ -69,7 +69,7 @@ public class LoginAuditTests
     [Fact]
     public async Task A_failing_write_never_breaks_signing_in()
     {
-        var logger = new LoginAuditLogger(new ThrowingScopeFactory(), new NoClient(), NullLogger<LoginAuditLogger>.Instance);
+        var logger = new LoginAuditLogger(new ThrowingScopeFactory(), new NoClient(), NullLogger<LoginAuditLogger>.Instance, new Studio.UnitTests.Security.SessionDoubles.Monitor<Studio.Application.Features.Authentication.SecurityAuditOptions>(new()));
 
         await logger.LogAsync(new LoginAuditEntry(LoginMethods.Password, LoginOutcomes.Succeeded, "admin")); // must not throw
     }
@@ -79,7 +79,7 @@ public class LoginAuditTests
     {
         using var cts = new CancellationTokenSource();
         cts.Cancel();
-        var logger = new LoginAuditLogger(new CancellingScopeFactory(cts.Token), new NoClient(), NullLogger<LoginAuditLogger>.Instance);
+        var logger = new LoginAuditLogger(new CancellingScopeFactory(cts.Token), new NoClient(), NullLogger<LoginAuditLogger>.Instance, new Studio.UnitTests.Security.SessionDoubles.Monitor<Studio.Application.Features.Authentication.SecurityAuditOptions>(new()));
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => logger.LogAsync(new LoginAuditEntry(LoginMethods.Password, LoginOutcomes.Succeeded, "admin"), cts.Token));
@@ -99,12 +99,14 @@ public class LoginAuditTests
     }
 
     [Fact]
-    public void Failed_outcomes_exclude_success_and_the_role_selection_step()
+    public void Failed_outcomes_exclude_success_and_the_steps_still_to_be_finished()
     {
         Assert.DoesNotContain(LoginOutcomes.Succeeded, LoginAuditRules.FailedOutcomes);
         Assert.DoesNotContain(LoginOutcomes.RoleSelectionRequired, LoginAuditRules.FailedOutcomes);
         // every other outcome is a failure — a newly added outcome must be classified deliberately
-        var others = Enum.GetValues<LoginOutcomes>().Except([LoginOutcomes.Succeeded, LoginOutcomes.RoleSelectionRequired]);
+        var others = Enum.GetValues<LoginOutcomes>().Except(
+            [LoginOutcomes.Succeeded, LoginOutcomes.RoleSelectionRequired, LoginOutcomes.SecondFactorRequired,
+                LoginOutcomes.PasswordChangeRequired, LoginOutcomes.SecurityEvent]);
         Assert.Equal(others.Order(), LoginAuditRules.FailedOutcomes.Order());
     }
 
