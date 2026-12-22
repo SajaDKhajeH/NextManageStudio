@@ -20,7 +20,7 @@ public class SiteOtpController : SiteBaseController
     public sealed record SendOtpBody(long CaptchaId, string CaptchaCode, string Mobile);
 
     [HttpPost("otp/send")]
-    public async Task<ActionResult<Result>> Send([FromBody] SendOtpBody body, CancellationToken ct)
+    public async Task<ActionResult<Result<SendSiteOtpDto>>> Send([FromBody] SendOtpBody body, CancellationToken ct)
         // The address recorded for throttling is the connection's, never a value from the body.
         => await Mediator.Send(new SendSiteOtpCommand(body.CaptchaId, body.CaptchaCode, body.Mobile, ClientIp), ct);
 
