@@ -1,4 +1,4 @@
-﻿using Studio.Application.Features.Projects.Commands.Shared;
+using Studio.Application.Features.Projects.Commands.Shared;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Execution;
 using Studio.Application.Features.Schedules.Notifications;
@@ -93,7 +93,8 @@ internal sealed class UpdateScheduleCommandHandler(
             var requestEnd = requestStart.Add(TimeSpan.FromMinutes(request.Duration));
 
             var isReserved = await uow.Schedules.IsSlotTakenAsync(
-                persianDate.Date, requestStart, requestEnd, schedule.HallId, ct, excludeScheduleId: request.Id);
+                persianDate.Date, requestStart, requestEnd, schedule.HallId, ct, excludeScheduleId: request.Id)
+                || await uow.IsSlotHeldAsync(persianDate.Date, requestStart, requestEnd, schedule.HallId, ct);
             if (isReserved)
             {
                 return Result<long>.Conflict("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");

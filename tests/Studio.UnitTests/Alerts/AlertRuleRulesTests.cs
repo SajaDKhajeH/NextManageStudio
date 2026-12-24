@@ -134,7 +134,8 @@ public class AlertRuleRulesTests
     {
         var keys = AlertCatalog.Conditions.Select(x => x.Key).ToList();
         Assert.Equal(keys.Count, keys.Distinct().Count());
-        Assert.Equal(33, keys.Count);
+        Assert.Equal(34, keys.Count); // 33 + site_request_unreviewed (W5-04)
+        Assert.Contains("site_request_unreviewed", keys);
         Assert.All(AlertCatalog.Conditions.Where(c => c.Category is AlertCategory.Photo or AlertCategory.Video or AlertCategory.Album),
             c => Assert.True(c.StageFilter));
     }

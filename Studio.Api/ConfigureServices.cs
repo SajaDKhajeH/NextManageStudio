@@ -82,6 +82,9 @@ public static class ConfigureServices
         services.AddOptions<Studio.Application.Features.Authentication.AccountUiOptions>()
             .BindConfiguration(Studio.Application.Features.Authentication.AccountUiOptions.SectionName)
             .ValidateOnStart();
+        services.AddOptions<Studio.Application.Features.Authentication.DemoOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.DemoOptions.SectionName)
+            .ValidateOnStart();
         return services;
     }
 
@@ -158,6 +161,8 @@ public static class ConfigureServices
         services.AddAuthorization(StudioPolicies.Configure);
 
         services.AddSingleton<JwtTokenHelper>();
+        services.AddScoped<Studio.Application.Common.Interfaces.ISiteSessionContext, Studio.Api.Filter.SiteSessionContext>();
+        services.AddSingleton<Studio.Application.Common.Interfaces.ISiteSessionTokens, Studio.Api.Helpers.SiteSessionTokens>();
         services.AddSingleton<Studio.Application.Common.Interfaces.ITokenIssuer>(sp => sp.GetRequiredService<JwtTokenHelper>()); // API-01
     }
 }

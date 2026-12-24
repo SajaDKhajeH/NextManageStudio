@@ -74,6 +74,7 @@ MAJ-05 (projection N+1), MAJ-06 (builder zero IDs), MAJ-08 (`DateTime.Now`→UTC
 | APP-303 | UpdateInvoice/UpdateCost validators targeted the Create type (update unvalidated, create validated twice); client-controlled SumPrice | ✅ Fixed 2026-11-13 | Validators target the exact type via `Include(create)` plus Id; manual registration removed; SumPrice is always computed from the items, and an empty item list is Invalid. Breaking change (minor): invalid Invoice/Update payloads now fail validation. |
 | APP-302 | Toman tenants: Zarinpal verify amount ≠ begin amount; IsToman never saved | ✅ Fixed 2026-11-13 | `OnlinePayment.IsToman` set in the constructor; `GatewayAmountRial()` used for begin and verify. **Deploy:** data migration `BackfillOnlinePaymentIsToman` (IsToman from PriceUnit). Zarinpal Toman payments stuck unverified before this fix may need manual reconciliation. |
 | APP-206 | UpdateFamilyWithDetails could overwrite or delete any Person by id; crashed on null parents/children | ✅ Fixed 2026-11-13 | The family is loaded first (NotFound); parent ids must be the family's own (Invalid); one SaveChanges; null-safe children and validator. Behaviour change: clearing a parent unlinks it instead of deleting the Person. |
+| SEC-S02 | Public API rate limit could be bypassed by rotating `x-api-key` | ✅ Fixed 2026-12-19 | Address budget before tenant resolution, studio budget after it (`PublicTenantRateLimitAttribute`); options `RateLimiting:PublicApi`; tests over real HTTP |
 | APP-205 | Duplicate-mobile protection broken on family update, racy on create, online booking crashed on duplicates | ✅ Fixed 2026-11-13 | Canonical mobiles (Persian digits, +98, 0098); a per-mobile app lock and the "used by another family" check on create, update and online booking; deterministic lookup. No unique index, because persons outlive deleted families. Behaviour change: `IsValidMobile` is strict, so SMS skips non-canonical stored numbers. |
 | APP-203 | Zero/negative durations and unparseable times skipped the overlap check | ✅ Fixed 2026-11-13 | `ScheduleTimeRules` with strict time parsing and fits-in-day; validators for Create, the new Update, and CreateApointment (past date, durations); the handlers reject an unparseable time; CreateApointment applies the tenant work hours. Behaviour change: malformed bookings are refused. |
 | APP-200 | Restoring a cancelled schedule bypassed the booking lock and sent a cancel SMS | ✅ Fixed 2026-11-13 | Restore runs under `ScheduleBookingLock` with the slot and family overlap checks (`Conflict`), clears the cancel fields, and re-creates the reminder without an SMS. The cancel event fires only on a real cancel. Behaviour change: a restore into a rebooked slot is refused. |
@@ -339,6 +340,11 @@ logging and the login report use the new columns.
 - **Verified:** 960 unit tests; HTTP and headless Chrome against a temporary local database, with fake tokens and an
   unreachable address. **Not verified:** a real Telegram or Eitaa send, the Eitaayar address against its own documentation,
   reachability from the production server, Seq correlation, stage.
+
+## Booking website code on the public demo (2026-12-22)
+- **Contract (additive):** `POST api/site/otp/send` answers `data: { demoCode }`, null unless `Demo:Enabled`. In the demo the code is
+  returned for the page to show and no SMS is sent, so any mobile can be "verified" there; captcha, limiter and daily cap stay.
+- **Verified:** 1223 unit tests; website e2e against the mock. Not verified: the demo server.
 
 ## Customer error reports, phase 2 (2026-12-17, `../ERROR_REPORTING_PLAN.md`)
 - **Added:** conversation on a report (`base.SupportTicketMessage`, migration `SupportTicketConversation`; release note

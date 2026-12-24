@@ -176,7 +176,7 @@ public class ExecutionTeamIntegrationTests
             var project = await create.Handle(Command(Reception()), ct);
             Assert.True(project.Success, project.Message);
 
-            var get = new GetProjectQueryHandler(uow, new SettingRepo(uow), user);
+            var get = new GetProjectQueryHandler(uow, new SettingRepo(uow, null!), user);
             db.ChangeTracker.Clear();
             var loaded = (await get.Handle(new(project.Data), ct)).Data;
             var time = Assert.Single(loaded.ProjectTimes);

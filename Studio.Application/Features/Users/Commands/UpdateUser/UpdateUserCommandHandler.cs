@@ -15,7 +15,8 @@ public class UpdateUserCommandHandler(
     IOptions<PasswordChangeOptions> passwordOptions,
     IUserSessionStore sessions,
     TimeProvider timeProvider,
-    ILoginAuditLogger audit)
+    ILoginAuditLogger audit,
+    IOptions<DemoOptions> demo)
 : IRequestHandler<UpdateUserCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
@@ -24,6 +25,10 @@ public class UpdateUserCommandHandler(
         var allowed = await guard.CanManageUserAsync(request.Id, allowSelf: true, cancellationToken);
         if (!allowed.Success)
             return allowed.Failed<long>();
+
+        // The demo's visitors share its accounts: nobody may lock the others out.
+        if (demo.Value.Enabled && !string.IsNullOrEmpty(request.Password))
+            return Result<long>.Forbidden(DemoOptions.RefusedMessage);
 
         // A support session never sets credentials: they would outlive it.
         if (currentUserService.ImpersonatorUserName != null && !string.IsNullOrEmpty(request.Password))

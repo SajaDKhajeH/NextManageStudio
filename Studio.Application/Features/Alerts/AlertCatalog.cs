@@ -63,6 +63,8 @@ public static class AlertCatalog
         new("schedule_due", AlertCategory.Schedule, true, PositiveThreshold: true),
         new("schedule_no_project", AlertCategory.Schedule, true, UnsupportedReason: NoCompletion),
         new("schedule_no_deposit", AlertCategory.Schedule, true),
+        // Booking-website requests waiting for a person (receipt not reviewed, or paid for a time that is gone).
+        new("site_request_unreviewed", AlertCategory.Schedule, true),
     ];
 
     private static IEnumerable<AlertConditionInfo> StageConditions(AlertCategory category, string prefix) =>

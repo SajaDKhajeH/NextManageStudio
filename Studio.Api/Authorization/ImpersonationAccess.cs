@@ -11,6 +11,8 @@ public static class ImpersonationAccess
     public static readonly IReadOnlySet<string> Read = Set("""
     Alert.Lookups Alert.Summary Alert.Workspace
     SurveyInvitation.GetLink SurveyPublic.Get
+    SiteStatus.Get
+    SiteCatalog.Bootstrap SiteCatalog.Brand SiteCatalog.Calendar SiteCatalog.Halls SiteCatalog.Media SiteCatalog.Slots
     BasicData.AlbumSizes BasicData.AlbumTypes BasicData.ClipTypes BasicData.DiscoveryMethods
     BasicData.ExpenseTypes BasicData.FailedProjectReasons BasicData.FundAndBanks BasicData.Get
     BasicData.GetAlbumSteps BasicData.GetCancelScheduleReasons BasicData.GetCategories BasicData.GetDesignerSteps
@@ -58,10 +60,12 @@ public static class ImpersonationAccess
     ProjectWorker.GetAllWorkerDesc ProjectWorker.GetDesignerStepsWithDetail
     ProjectWorker.GetEditorStepsWithDetail
     ReleaseNote.Mode ReleaseNote.Published
+    Help.Image Help.Page Help.Search Help.Toc
     Report.Appointments Report.Cheques Report.Expenses Report.Invoices Report.Lookups Report.Payments
     Report.Production Report.Tracking
     Role.GetAllRoles
     Schedule.GetAllSchedules Schedule.GetScheduleDepositState
+    SiteRequests.Count SiteRequests.Get SiteRequests.List SiteRequests.Sample SiteAdmin.Media
     Schedule.SchedulesOfProject
     Session.EndImpersonation Session.List Session.Logout Session.Options Session.RecentSignIns Session.Roles
     Setting.CustomerFastRegisterPriority Setting.DefaultDepositAmount Setting.Enamad Setting.Features
@@ -151,8 +155,14 @@ public static class ImpersonationAccess
     DataPermission.AssignProjectStatus DataPermission.AssignProjectTypes
     PaymentGateway.Create PaymentGateway.CreateCustomerPayment PaymentGateway.Result
     Permission.CreatePermission
+    Help.AdminList Help.Editor Help.Export Help.Import Help.Publish Help.Reorder Help.Restore Help.SaveDraft Help.UploadImage
     ReleaseNote.Create ReleaseNote.Export ReleaseNote.Item ReleaseNote.Manage ReleaseNote.SetStatus
     ReleaseNote.Sync
+    SiteBooking.Hold SiteBooking.ReleaseHold SiteBooking.Submit SitePayment.PaymentResult SitePayment.Start SiteOtp.Captcha SiteOtp.Send SiteOtp.Verify
+    SiteAdmin.BankAccount SiteAdmin.BankAccountChanges SiteAdmin.BankAccounts SiteAdmin.PaymentSettings SiteAdmin.SaveBankAccount
+    SiteAdmin.SavePaymentMode SiteAdmin.SaveSettings SiteAdmin.Settings SiteAdmin.SetEnabled SiteAdmin.SmsSettings SiteAdmin.SaveSmsSettings
+    SiteAdmin.Catalog SiteAdmin.DeleteMedia SiteAdmin.SaveHallTopic SiteAdmin.SaveLocation SiteAdmin.SavePattern SiteAdmin.SaveTopic SiteAdmin.UploadMedia
+    SiteRequests.Approve SiteRequests.Reject SiteRequests.Resolve SiteRequests.Receipt
     Role.Assign
     SupportTicket.Create SupportTicket.Manage SupportTicket.ManageAttachment SupportTicket.ManageGet
     SupportTicket.NotificationSetting SupportTicket.SaveNotificationSetting SupportTicket.SetStatus

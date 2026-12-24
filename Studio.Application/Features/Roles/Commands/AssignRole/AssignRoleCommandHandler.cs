@@ -49,6 +49,14 @@ public class AssignRoleCommandHandler(IStudioUnitOfWork uow, Users.StaffManageme
                         PageId = (short)Domain.Enums.Pages.CustomerProfile,
                         TenantId = user.TenantId
                     });
+                // ... and the booking-website requests inbox (it only shows when the studio has the website feature).
+                if (added.RoleId == (byte)Domain.Enums.Roles.Secretary)
+                    uow.Permissions.Add(new Domain.Entities.Permissions.Permission
+                    {
+                        UserRole = added,
+                        PageId = (short)Domain.Enums.Pages.SiteRequests,
+                        TenantId = user.TenantId
+                    });
             }
             else
             {

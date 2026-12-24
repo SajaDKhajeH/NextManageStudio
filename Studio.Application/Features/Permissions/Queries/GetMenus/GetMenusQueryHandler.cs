@@ -27,6 +27,9 @@ namespace Studio.Application.Features.Permissions.Queries.GetMenus
 
                 }
             }
+            // The website pages exist for every studio but are only shown to those the platform gave the website.
+            if (!await TenantFeatures.TenantFeatureStore.IsEnabledAsync(uow, Studio.Shared.Constants.TenantFeatureKeys.BookingWebsite, ct))
+                pages = pages.Where(x => x.Id != (short)Pages.SiteRequests && x.Id != (short)Pages.SiteSettings).ToList();
             return pages.Select(x => new MenusDto
             {
                 Name = x.Name,

@@ -135,7 +135,8 @@ public class CreateApointmentHandler(
                 var requestStart = request.Time.Value;
                 var requestEnd = requestStart.Add(TimeSpan.FromMinutes(request.Duration));
 
-                var isReserved = await uow.Schedules.IsSlotTakenAsync(persianDate.Date, requestStart, requestEnd, hallId: null, ct);
+                var isReserved = await uow.Schedules.IsSlotTakenAsync(persianDate.Date, requestStart, requestEnd, hallId: null, ct)
+                    || await uow.IsSlotHeldAsync(persianDate.Date, requestStart, requestEnd, hallId: null, ct);
                 if (isReserved)
                 {
                     await transaction.RollbackAsync(ct);

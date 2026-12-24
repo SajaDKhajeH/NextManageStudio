@@ -121,7 +121,8 @@ public class CancelScheduleCommandHandler(
             {
                 var slotTaken = await uow.Schedules.IsSlotTakenAsync(
                     schedule.Date, schedule.Time.Value, schedule.EndTime.Value, schedule.HallId, txCt,
-                    excludeScheduleId: schedule.Id);
+                    excludeScheduleId: schedule.Id)
+                    || await uow.IsSlotHeldAsync(schedule.Date, schedule.Time.Value, schedule.EndTime.Value, schedule.HallId, txCt);
                 if (slotTaken)
                     return Result<long>.Conflict("این تاریخ و ساعت برای خانواده ای دیگری رزرو شده است");
 

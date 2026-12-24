@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.EntityFrameworkCore.Storage;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Permissions;
@@ -37,6 +37,18 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public void DiscardPendingChanges();
     public DbSet<Tenant> Tenants { get; }
     public DbSet<TenantFeature> TenantFeatures { get; }
+    public DbSet<SiteProfile> SiteProfiles { get; }
+    public DbSet<BookingOtp> BookingOtps { get; }
+    public DbSet<BookingReceipt> BookingReceipts { get; }
+    public DbSet<SiteSmsOutbox> SiteSmsOutbox { get; }
+    public DbSet<BookingRequest> BookingRequests { get; }
+    public DbSet<BookingPattern> BookingPatterns { get; }
+    public DbSet<SiteTopic> SiteTopics { get; }
+    public DbSet<BankAccountProfile> BankAccountProfiles { get; }
+    public DbSet<BankAccountChange> BankAccountChanges { get; }
+    public DbSet<LocationProfile> LocationProfiles { get; }
+    public DbSet<HallTopic> HallTopics { get; }
+    public DbSet<SiteMedia> SiteMedias { get; }
     public DbSet<User> Users { get; }
     public DbSet<Item> Items { get; }
     public DbSet<Category> Categories { get; }
@@ -125,6 +137,9 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Domain.Entities.Loyalty.LoyaltySettings> LoyaltySettings { get; }
     public DbSet<Domain.Entities.ReleaseNotes.ReleaseNote> ReleaseNotes { get; }
     public DbSet<Domain.Entities.ReleaseNotes.ReleaseNoteItem> ReleaseNoteItems { get; }
+    public DbSet<Domain.Entities.Help.HelpPage> HelpPages { get; }
+    public DbSet<Domain.Entities.Help.HelpPageVersion> HelpPageVersions { get; }
+    public DbSet<Domain.Entities.Help.HelpImage> HelpImages { get; }
 
 
 

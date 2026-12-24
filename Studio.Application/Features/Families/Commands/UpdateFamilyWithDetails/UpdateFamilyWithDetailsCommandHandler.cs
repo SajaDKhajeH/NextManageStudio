@@ -1,4 +1,5 @@
-﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Families.Commands.Shared;
+using Studio.Application.Common.Interfaces;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Tags;
 using Studio.Domain.ValueObjects;
@@ -107,6 +108,9 @@ public class UpdateFamilyWithDetailsCommandHandler(IStudioUnitOfWork uow, ICurre
             }
 
             child.FirstName = childDto.FirstName;
+            // null = the client does not know the field (older forms): keep what is stored; "" clears it.
+            if (childDto.LastName is not null)
+                child.LastName = ChildNames.Clean(childDto.LastName);
             child.Gender = childDto.Gender;
             var childBirthDate = new PersianDate(childDto.BirthDate);
             child.BirthDate = childBirthDate.Date;

@@ -17,4 +17,6 @@ public class Tenant
     public DateTime? LastExportDate { get; set; }
     public bool Active { get; set; }
     public string Address { get; set; }
+    /// <summary>Instagram page shown on the booking website: a handle, <c>@handle</c> or a profile link. Optional.</summary>
+    public string Instagram { get; set; }
 }

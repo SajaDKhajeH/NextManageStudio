@@ -1,4 +1,4 @@
-﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Execution;
 using Studio.Application.Features.Schedules.Notifications;
 using Studio.Domain.Entities;
@@ -47,7 +47,8 @@ public class CreateScheduleCommandHandler(
             {
                 return Result<long>.Invalid("امکان ثبت نوبتی که پایان آن در روز جاری نباشد، وجود ندارد");
             }
-            var isReserved = await uow.Schedules.IsSlotTakenAsync(persianDate.Date, requestStart, requestEnd, request.HallId, ct);
+            var isReserved = await uow.Schedules.IsSlotTakenAsync(persianDate.Date, requestStart, requestEnd, request.HallId, ct)
+                || await uow.IsSlotHeldAsync(persianDate.Date, requestStart, requestEnd, request.HallId, ct);
             if (isReserved)
             {
                 return Result<long>.Conflict("این تاریخ و ساعت برای خانواده دیگری رزرو شده است");

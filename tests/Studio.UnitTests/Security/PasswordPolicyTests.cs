@@ -41,7 +41,8 @@ public class PasswordPolicyTests
         uow.Users.Add(user);
         var sessions = new FakeSessionStore();
         var handler = new ChangePasswordCommandHandler(uow, new CurrentUser(), new Hasher(),
-            Options.Create(new PasswordChangeOptions { RequireCurrentPassword = required }), sessions, TimeProvider.System, new RecordingAudit());
+            Options.Create(new PasswordChangeOptions { RequireCurrentPassword = required }), sessions, TimeProvider.System, new RecordingAudit(),
+            Options.Create(new DemoOptions()));
 
         var result = await handler.Handle(new ChangePasswordCommand(next, current), default);
 
@@ -51,12 +52,51 @@ public class PasswordPolicyTests
         Assert.Equal(changed ? 1 : 0, sessions.RevokedAll.Count);
     }
 
+    /// <summary>The demo's visitors share its accounts: one of them must not lock the others out.</summary>
+    [Fact]
+    public async Task The_demo_refuses_a_password_change()
+    {
+        var (uow, state) = ScheduleNotificationDoubles.Create();
+        var user = new User { Id = 10, UserName = "staff", Active = true, Password = "hash:old-secret" };
+        uow.Users.Add(user);
+        var sessions = new FakeSessionStore();
+        var handler = new ChangePasswordCommandHandler(uow, new CurrentUser(), new Hasher(),
+            Options.Create(new PasswordChangeOptions { RequireCurrentPassword = true }), sessions, TimeProvider.System, new RecordingAudit(),
+            Options.Create(new DemoOptions { Enabled = true }));
+
+        var result = await handler.Handle(new ChangePasswordCommand("n3w-secret", "old-secret"), default);
+
+        Assert.False(result.Success);
+        Assert.Equal(ErrorType.Forbidden, result.ErrorType);
+        Assert.Equal(DemoOptions.RefusedMessage, result.Message);
+        Assert.Equal("hash:old-secret", user.Password);
+        Assert.Equal(0, state.Saves);
+        Assert.Empty(sessions.RevokedAll);
+    }
+
+    /// <summary>Not someone else's either (Personnel.aspx); without a password the edit goes on as usual.</summary>
+    [Fact]
+    public async Task The_demo_refuses_a_password_through_user_update()
+    {
+        var handler = new UpdateUserCommandHandler(null!, new Hasher(), new AllowAll(), new CurrentUser(),
+            Options.Create(new PasswordChangeOptions()), new FakeSessionStore(), TimeProvider.System, new RecordingAudit(),
+            Options.Create(new DemoOptions { Enabled = true }));
+
+        var result = await handler.Handle(new UpdateUserCommand(11, "a", "b", true, default, "", "", "other",
+            "n3w-secret", null, "", ""), default);
+
+        Assert.False(result.Success);
+        Assert.Equal(ErrorType.Forbidden, result.ErrorType);
+        Assert.Equal(DemoOptions.RefusedMessage, result.Message);
+    }
+
     /// <summary><c>User/Update</c> must not be a way around the current-password check.</summary>
     [Fact]
     public async Task Own_password_cannot_be_set_through_user_update_once_required()
     {
         var handler = new UpdateUserCommandHandler(null!, new Hasher(), new AllowAll(), new CurrentUser(),
-            Options.Create(new PasswordChangeOptions { RequireCurrentPassword = true }), new FakeSessionStore(), TimeProvider.System, new RecordingAudit());
+            Options.Create(new PasswordChangeOptions { RequireCurrentPassword = true }), new FakeSessionStore(), TimeProvider.System, new RecordingAudit(),
+            Options.Create(new DemoOptions()));
 
         var result = await handler.Handle(new UpdateUserCommand(10, "a", "b", true, default, "", "", "staff",
             "n3w-secret", null, "", ""), default);

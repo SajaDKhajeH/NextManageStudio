@@ -8,4 +8,5 @@ public static class TenantFeatureKeys
 {
     public const string Survey = "survey";
     public const string Loyalty = "loyalty";
+    public const string BookingWebsite = "booking-website";
 }

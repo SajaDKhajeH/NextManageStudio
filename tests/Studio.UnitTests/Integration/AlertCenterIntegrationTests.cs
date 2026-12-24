@@ -91,6 +91,8 @@ public class AlertCenterIntegrationTests
                 var stalled = await Save(Rule("project_stalled", "project", hours: 120, statuses: [seeded.StatusId]));
                 await Save(Rule("track_overdue", "track", hours: 0));
                 await Save(Rule("schedule_no_deposit", "schedule", hours: 24));
+                // W5-04: read from the real tables (no website request exists here, so it yields nothing but must be readable).
+                await Save(Rule("site_request_unreviewed", "schedule", hours: 2));
                 Assert.False(string.IsNullOrEmpty(debt.Version));
 
                 // overlap of the same rank is refused; a stale version is refused (no lost update)
@@ -160,7 +162,7 @@ public class AlertCenterIntegrationTests
                 var report = await new GetAlertWorkspaceQueryHandler(c.Store, c.Access).Handle(new GetAlertWorkspaceQuery { Tab = "reports" }, default);
                 Assert.Equal(6, report.Data.Report.Groups.Sum(g => g.ActiveCount));
                 var rules = await new GetAlertWorkspaceQueryHandler(c.Store, c.Access).Handle(new GetAlertWorkspaceQuery { Tab = "rules" }, default);
-                Assert.Equal(5, rules.Data.Rules.Count);
+                Assert.Equal(6, rules.Data.Rules.Count); // + site_request_unreviewed
             }
 
             // ---- a secretary without the page permission sees nothing
