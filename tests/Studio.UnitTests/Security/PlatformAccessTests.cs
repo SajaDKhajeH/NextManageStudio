@@ -157,68 +157,90 @@ public class PlatformAccessTests
         Assert.Empty(directory.Evicted);
     }
 
-    private static async Task<(Result<int> Result, Tenant Tenant, Directory Directory)> UpdateWebsite(string website1, string website2, int id, string domain, string website)
+    private static async Task<(Result<int> Result, Tenant Tenant, Directory Directory)> UpdateBooking(string booking1, string booking2, int id, string domain, string? booking, string website = "")
     {
         var (uow, _) = ScheduleNotificationDoubles.Create();
-        var one = Row(1, "own.test"); one.WebsiteUrl = website1;
-        var two = Row(2, "two.test"); two.WebsiteUrl = website2;
+        var one = Row(1, "own.test"); one.BookingUrl = booking1;
+        var two = Row(2, "two.test"); two.BookingUrl = booking2;
         uow.Tenants.Add(one);
         uow.Tenants.Add(two);
         var directory = new Directory();
-        var command = new UpdateTenantCommand(id, "نام", "09121111111", domain, "آتلیه", website, "021", "تهران", null!, null!, null!, true);
+        var command = new UpdateTenantCommand(id, "نام", "09121111111", domain, "آتلیه", website, "021", "تهران", null!, null!, null!, true, booking);
         var result = await new UpdateTenantCommandHandler(uow, new CurrentTenant(1), directory).Handle(command, default);
         return (result, uow.Tenants.First(x => x.Id == id), directory);
     }
 
     [Theory]
-    [InlineData("site.test", "SITE.test", ErrorType.Conflict)]       // another studio's website, written differently
+    [InlineData("site.test", "SITE.test", ErrorType.Conflict)]       // another studio's booking website, written differently
     [InlineData("-", "two.test", ErrorType.Conflict)]                // another studio's panel domain
     [InlineData("-", "https://www.own.test/", ErrorType.Conflict)]   // its own panel domain
     [InlineData("-", "http://", ErrorType.Validation)]               // not an address
-    public async Task A_website_address_that_would_confuse_two_studios_is_refused(string website2, string website, ErrorType expected)
+    public async Task A_booking_address_that_would_confuse_two_studios_is_refused(string booking2, string booking, ErrorType expected)
     {
-        var (result, tenant, directory) = await UpdateWebsite("-", website2, 1, "own.test", website);
+        var (result, tenant, directory) = await UpdateBooking("-", booking2, 1, "own.test", booking);
 
         Assert.Equal(expected, result.ErrorType);
-        Assert.Equal("-", tenant.WebsiteUrl);
+        Assert.Equal("-", tenant.BookingUrl);
         Assert.Empty(directory.Evicted);
     }
 
     [Fact]
-    public async Task A_new_website_is_saved_and_both_old_and_new_addresses_are_dropped_from_the_cache()
+    public async Task A_new_booking_website_is_saved_and_both_old_and_new_addresses_are_dropped_from_the_cache()
     {
-        var (result, tenant, directory) = await UpdateWebsite("old.test", "-", 1, "own.test", "https://New.test");
+        var (result, tenant, directory) = await UpdateBooking("old.test", "-", 1, "own.test", "https://New.test");
 
         Assert.True(result.Success);
-        Assert.Equal("https://New.test", tenant.WebsiteUrl);
+        Assert.Equal("https://New.test", tenant.BookingUrl);
         Assert.Equal(["own.test", "own.test", "old.test", "https://New.test"], directory.Evicted);
+    }
+
+    /// <summary>The form as it was before the field existed sends none: booking must go on.</summary>
+    [Fact]
+    public async Task A_form_that_does_not_know_the_booking_address_leaves_it_and_an_empty_one_removes_it()
+    {
+        var (_, kept, _) = await UpdateBooking("book.test", "-", 1, "own.test", null, "https://studio.test");
+        Assert.Equal(("book.test", "https://studio.test"), (kept.BookingUrl, kept.WebsiteUrl));
+
+        var (_, removed, directory) = await UpdateBooking("book.test", "-", 1, "own.test", " ");
+        Assert.Equal("", removed.BookingUrl);
+        Assert.Contains("book.test", directory.Evicted);
+    }
+
+    [Fact]
+    public async Task The_studios_own_website_is_not_compared_with_other_studios_but_has_to_be_an_address()
+    {
+        var (shared, _, _) = await UpdateBooking("-", "two-book.test", 1, "own.test", null, "https://two-book.test");
+        Assert.True(shared.Success);
+
+        var (unusable, _, _) = await UpdateBooking("-", "-", 1, "own.test", null, "http://");
+        Assert.Equal(ErrorType.Validation, unusable.ErrorType);
     }
 
     [Fact]
     public async Task A_legacy_duplicate_does_not_block_editing_other_fields_but_cannot_be_repeated_elsewhere()
     {
         // Both studios already carry the same address on the server: editing one of them without touching it still works.
-        var (result, _, _) = await UpdateWebsite("dup.test", "dup.test", 1, "own.test", "dup.test");
+        var (result, _, _) = await UpdateBooking("dup.test", "dup.test", 1, "own.test", "dup.test");
         Assert.True(result.Success);
 
-        var (renamed, _, _) = await UpdateWebsite("dup.test", "dup.test", 1, "own.test", "DUP.test");
+        var (renamed, _, _) = await UpdateBooking("dup.test", "dup.test", 1, "own.test", "DUP.test");
         Assert.Equal(ErrorType.Conflict, renamed.ErrorType);
     }
 
     [Fact]
-    public async Task A_panel_domain_cannot_be_moved_onto_a_studios_website()
+    public async Task A_panel_domain_cannot_be_moved_onto_a_studios_booking_website()
     {
-        // Studio 2 changes its panel domain to the address studio 1 uses for its website.
-        var (result, _, _) = await UpdateWebsite("www.site.test", "-", 2, "SITE.test", "-");
+        // Studio 2 changes its panel domain to the address studio 1 uses for its booking website.
+        var (result, _, _) = await UpdateBooking("www.site.test", "-", 2, "SITE.test", "-");
 
         Assert.Equal(ErrorType.Conflict, result.ErrorType);
     }
 
     [Fact]
-    public async Task One_request_cannot_set_the_website_and_the_new_panel_domain_to_the_same_address()
+    public async Task One_request_cannot_set_the_booking_website_and_the_new_panel_domain_to_the_same_address()
     {
         // Studio 2 (not the one we came through) changes both fields at once; neither exists in the database yet.
-        var (result, tenant, _) = await UpdateWebsite("-", "-", 2, "new.test", "https://www.New.test/");
+        var (result, tenant, _) = await UpdateBooking("-", "-", 2, "new.test", "https://www.New.test/");
 
         Assert.Equal(ErrorType.Conflict, result.ErrorType);
         Assert.Equal("two.test", tenant.DomainName);

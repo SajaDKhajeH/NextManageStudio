@@ -40,26 +40,35 @@ public class WebsiteHostTests
     [InlineData("two.ir", 2, null)]                                       // free
     [InlineData("-", 2, null)]                                            // none
     [InlineData("https://www.AFTAB.ir/", 1, null)]                        // own address, unchanged
-    [InlineData("https://www.AFTAB.ir/", 2, ErrorType.Conflict)]          // another studio's website
+    [InlineData("https://www.AFTAB.ir/", 2, ErrorType.Conflict)]          // another studio's booking website
     [InlineData("panel.three.ir", 2, ErrorType.Conflict)]                 // any studio's panel domain
     [InlineData("panel.two.ir", 2, ErrorType.Conflict)]                   // own panel domain
     [InlineData("http://", 2, ErrorType.Validation)]                      // unusable
-    public void Website_rules(string website, int selfId, ErrorType? expected)
-        => Assert.Equal(expected, TenantAddressRules.CheckWebsite(website, selfId, Studios)?.ErrorType);
+    public void Booking_rules(string booking, int selfId, ErrorType? expected)
+        => Assert.Equal(expected, TenantAddressRules.CheckBooking(booking, selfId, Studios)?.ErrorType);
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("-", true)]
+    [InlineData("https://aftab.ir/about", true)] // may be anybody's: it identifies nothing
+    [InlineData("panel.two.ir", true)]
+    [InlineData("http://", false)]
+    public void A_studios_own_website_only_has_to_be_an_address(string? website, bool isFine)
+        => Assert.Equal(isFine, TenantAddressRules.CheckWebsite(website) is null);
 
     [Theory]
     [InlineData("new.ir", null)]
-    [InlineData("WWW.aftab.ir", ErrorType.Conflict)] // a studio's website cannot become a panel domain
+    [InlineData("WWW.aftab.ir", ErrorType.Conflict)] // a studio's booking website cannot become a panel domain
     public void Domain_rules(string domain, ErrorType? expected)
         => Assert.Equal(expected, TenantAddressRules.CheckDomain(domain, Studios)?.ErrorType);
 }
 
-public class WebsiteOwnersTests
+public class BookingOwnersTests
 {
     [Fact]
     public void A_shared_address_serves_nobody_and_missing_websites_are_not_listed()
     {
-        var owners = TenantAddressRules.WebsiteOwners(
+        var owners = TenantAddressRules.BookingOwners(
         [
             new(1, "p1.ir", "dup.ir"),
             new(2, "p2.ir", "https://www.DUP.ir/"),      // same address, written differently

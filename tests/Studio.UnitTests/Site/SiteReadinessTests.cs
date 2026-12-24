@@ -29,7 +29,7 @@ public class SiteReadinessTests
     {
         var f = key switch
         {
-            "address" => Ready(x => x with { HasWebsiteUrl = false }),
+            "address" => Ready(x => x with { HasBookingUrl = false }),
             "topics" => Ready(x => x with { OfferedTopics = 0 }),
             "payment" => Ready(x => x with { UsableAccounts = 0 }),
             _ => Ready(x => x with { Deposit = 0 })

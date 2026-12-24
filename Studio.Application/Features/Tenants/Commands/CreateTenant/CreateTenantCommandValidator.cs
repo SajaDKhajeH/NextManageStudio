@@ -10,6 +10,7 @@ public class CreateTenantCommandValidator : AbstractValidator<CreateTenantComman
         RuleFor(p => p.Mobile).Length(11);
         RuleFor(p => p.DomainName).NotEmpty().MaximumLength(59);
         RuleFor(p => p.WebsiteUrl).MaximumLength(59);
+        RuleFor(p => p.BookingUrl).MaximumLength(59);
         RuleFor(p => p.BusinessName).NotEmpty().MaximumLength(110);
         RuleFor(p => p.Tel).MaximumLength(32);
         RuleFor(p => p.Address).MaximumLength(4000);

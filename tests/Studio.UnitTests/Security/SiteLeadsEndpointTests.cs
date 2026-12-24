@@ -10,6 +10,7 @@ using Studio.Api.Extensions;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Site.Leads;
+using Studio.Application.Features.Site.Public;
 using Studio.Infrastructure.Middlewares;
 using Studio.Infrastructure.Tenancy;
 using Studio.Shared.Tenancy;
@@ -19,7 +20,10 @@ using System.Text;
 
 namespace Studio.UnitTests.Security;
 
-/// <summary><c>POST api/site/leads</c> over real HTTP: only the studio's random key opens it, and only success answers 2xx.</summary>
+/// <summary>
+/// <c>POST api/site/leads</c> and <c>GET api/site/booking-address</c> over real HTTP: only the studio's random key opens them, and
+/// only success answers 2xx.
+/// </summary>
 public class SiteLeadsEndpointTests
 {
     private const string Key = "6f1c0b2d9e8a47535d2f6a1b0c9d8e7f6f1c0b2d9e8a47535d2f6a1b0c9d8e7f";
@@ -97,7 +101,44 @@ public class SiteLeadsEndpointTests
         Assert.Null(sender.Received);
     }
 
-    private sealed class Sender(Result<SiteLeadDto> answer) : ISender
+    [Theory]
+    [InlineData(Key, null, HttpStatusCode.OK)]
+    [InlineData(null, null, HttpStatusCode.Forbidden)]
+    [InlineData(null, "https://one.ir", HttpStatusCode.Forbidden)]
+    [InlineData(OldKey, null, HttpStatusCode.Forbidden)]
+    public async Task The_booking_address_is_read_with_the_same_key(string? key, string? origin, HttpStatusCode expected)
+    {
+        var sender = new Sender(Result<BookingAddressDto>.Ok(new BookingAddressDto("https://book.one.ir")));
+        await using var host = await Host.StartAsync(sender);
+
+        using var response = await host.GetBookingAddress(key, origin);
+
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Equal(expected, response.StatusCode);
+        Assert.Equal(expected == HttpStatusCode.OK, body.Contains("book.one.ir", StringComparison.Ordinal));
+        if (expected != HttpStatusCode.OK)
+            return;
+        using var json = System.Text.Json.JsonDocument.Parse(body);
+        Assert.Equal("https://book.one.ir", json.RootElement.GetProperty("data").GetProperty("url").GetString());
+        Assert.Equal(1, sender.TenantId);
+    }
+
+    /// <summary>The website takes "no address" off its pages, so it has to be told apart from a failure.</summary>
+    [Fact]
+    public async Task No_booking_address_is_an_answer_and_not_a_failure()
+    {
+        await using var none = await Host.StartAsync(new Sender(Result<BookingAddressDto>.Ok(new BookingAddressDto(null!))));
+        using var response = await none.GetBookingAddress(Key);
+        using var json = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, json.RootElement.GetProperty("data").GetProperty("url").ValueKind);
+
+        await using var broken = await Host.StartAsync(new Sender(Result<BookingAddressDto>.Failed("no")));
+        using var failed = await broken.GetBookingAddress(Key);
+        Assert.True((int)failed.StatusCode >= 400, failed.StatusCode.ToString());
+    }
+
+    private sealed class Sender(Result answer) : ISender
     {
         public ReceiveSiteLeadCommand? Received { get; private set; }
         public int? TenantId { get; private set; }
@@ -105,7 +146,7 @@ public class SiteLeadsEndpointTests
 
         public Task<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken ct = default)
         {
-            Received = (ReceiveSiteLeadCommand)(object)request;
+            Received = request as ReceiveSiteLeadCommand;
             TenantId = CurrentTenant();
             return Task.FromResult((TResponse)(object)answer);
         }
@@ -125,12 +166,13 @@ public class SiteLeadsEndpointTests
         public void Evict(string apiKey, params string[] domainNames) { }
     }
 
-    private sealed class OnlyLeads : IApplicationFeatureProvider<ControllerFeature>
+    private sealed class OnlyThese : IApplicationFeatureProvider<ControllerFeature>
     {
         public void PopulateFeature(IEnumerable<ApplicationPart> parts, ControllerFeature feature)
         {
             feature.Controllers.Clear();
             feature.Controllers.Add(typeof(SiteLeadsController).GetTypeInfo());
+            feature.Controllers.Add(typeof(SiteBookingAddressController).GetTypeInfo());
         }
     }
 
@@ -145,7 +187,7 @@ public class SiteLeadsEndpointTests
             builder.Services.AddSingleton<ITenantDirectory, Directory>().AddSingleton<ICurrentTenantService, TenantService>();
             builder.Services.AddSingleton<ISender>(sender);
             builder.Services.AddAuthorization();
-            builder.Services.AddControllers().ConfigureApplicationPartManager(m => m.FeatureProviders.Add(new OnlyLeads()));
+            builder.Services.AddControllers().ConfigureApplicationPartManager(m => m.FeatureProviders.Add(new OnlyThese()));
 
             var app = builder.Build();
             // The order of Program.cs: limiter, then tenant resolution.
@@ -159,9 +201,15 @@ public class SiteLeadsEndpointTests
             return new Host(app, new HttpClient { BaseAddress = new Uri(app.Urls.Single()) });
         }
 
-        public async Task<HttpResponseMessage> Post(string body, string? key, string? origin = null)
+        public Task<HttpResponseMessage> Post(string body, string? key, string? origin = null)
+            => Send(new(HttpMethod.Post, "/api/site/leads") { Content = new StringContent(body, Encoding.UTF8, "application/json") }, key, origin);
+
+        public Task<HttpResponseMessage> GetBookingAddress(string? key, string? origin = null)
+            => Send(new(HttpMethod.Get, "/api/site/booking-address"), key, origin);
+
+        private async Task<HttpResponseMessage> Send(HttpRequestMessage message, string? key, string? origin)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/site/leads") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+            using var request = message;
             if (key != null) request.Headers.Add("x-api-key", key);
             if (origin != null) request.Headers.Add("Origin", origin);
             return await client.SendAsync(request);

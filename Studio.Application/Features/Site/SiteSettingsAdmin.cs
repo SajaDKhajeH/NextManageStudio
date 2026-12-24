@@ -3,6 +3,7 @@ using Studio.Application.Features.Site.Public;
 using Studio.Domain.Entities;
 using Studio.Domain.Enums;
 using Studio.Shared.Constants;
+using Studio.Shared.Tenancy;
 
 namespace Studio.Application.Features.Site;
 
@@ -18,7 +19,7 @@ public static class SiteReadiness
     public const int MinHold = 5, MaxHold = 120, MaxLead = 7 * 24 * 60;
 
     public sealed record Facts(
-        bool HasWebsiteUrl, int OfferedTopics, SitePaymentMode Mode, decimal Deposit, bool GatewayReady, int UsableAccounts,
+        bool HasBookingUrl, int OfferedTopics, SitePaymentMode Mode, decimal Deposit, bool GatewayReady, int UsableAccounts,
         int OfferedHalls, IReadOnlyList<string> HallsWithoutShifts, bool HasContact, IReadOnlyList<string> TopicsWithoutFinalizedSms = null);
 
     public static List<SiteChecklistItem> Build(Facts f)
@@ -27,8 +28,8 @@ public static class SiteReadiness
         var paySetup = SitePaymentRules.Check(f.Mode, f.GatewayReady, f.UsableAccounts).Success;
         var list = new List<SiteChecklistItem>
         {
-            new("address", "نشانی وب‌سایت آتلیه", f.HasWebsiteUrl, true,
-                "نشانی سایت را مدیر پلتفرم در «مدیریت آتلیه‌ها» ثبت می‌کند؛ بدون آن سایت آتلیه را نمی‌شناسد.", "support"),
+            new("address", "نشانی سایت نوبت‌دهی آتلیه", f.HasBookingUrl, true,
+                "نشانی سایت را مدیر پلتفرم در «مدیریت آتلیه‌ها»، خانه «آدرس سایت نوبت‌دهی» ثبت می‌کند؛ بدون آن سایت آتلیه را نمی‌شناسد.", "support"),
             new("topics", "حداقل یک نوع عکاسی قابل رزرو", f.OfferedTopics > 0, true,
                 "یک نوع عکاسی را نمایش بدهید، الگوی فرم آن را انتخاب کنید و یک سالن فعال زیر شعبه‌ای با شهر و آدرس برایش بگذارید.", "services"),
             new("payment", "روش پرداخت کامل است", paySetup, true,
@@ -116,8 +117,8 @@ internal static class SiteSettingsLoader
         var withoutFinalized = offeredTopicItems.Where(id => !finalizedOn.Contains(id)).Select(id => topicItems[id].Title).ToList();
 
         var contact = await uow.Tenants.AsNoTracking().Where(x => x.Id == tenant.CurrentTenant.TenantId)
-            .Select(x => new { x.WebsiteUrl, x.Tel, x.Mobile }).SingleOrDefaultAsync(ct);
-        var facts = new SiteReadiness.Facts(!string.IsNullOrWhiteSpace(contact?.WebsiteUrl), offeredTopics, mode, profile?.DepositAmount ?? 0,
+            .Select(x => new { x.BookingUrl, x.Tel, x.Mobile }).SingleOrDefaultAsync(ct);
+        var facts = new SiteReadiness.Facts(WebsiteHost.Normalize(contact?.BookingUrl) is not null, offeredTopics, mode, profile?.DepositAmount ?? 0,
             gatewayReady, accounts, offeredHallIds.Count, without, SiteCatalog.ContactPhone(contact?.Tel, contact?.Mobile) is { Length: > 0 }, withoutFinalized);
         return (profile, SiteReadiness.Build(facts));
     }

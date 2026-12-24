@@ -158,15 +158,17 @@ public class PublicRateLimitTests
         => Assert.All(typeof(SiteBaseController).Assembly.GetTypes()
                 .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(ControllerBase).IsAssignableFrom(t))
                 .Where(t => t.GetCustomAttributes<RouteAttribute>(true).Any(r => r.Template.StartsWith("api/site", StringComparison.OrdinalIgnoreCase)))
-                .Where(t => t != typeof(SiteLeadsController)),
+                .Where(t => t != typeof(SiteLeadsController) && t != typeof(SiteBookingAddressController)),
             t => Assert.True(typeof(SiteBaseController).IsAssignableFrom(t), t.Name));
 
-    /// <summary>The one exception under <c>api/site</c>: called by the studio's website server, so by key instead of by origin.</summary>
-    [Fact]
-    public void Requests_of_the_studio_website_need_its_key_and_have_the_public_limits()
+    /// <summary>The exceptions under <c>api/site</c>: called by the studio's website server, so by key instead of by origin.</summary>
+    [Theory]
+    [InlineData(typeof(SiteLeadsController))]
+    [InlineData(typeof(SiteBookingAddressController))]
+    public void What_the_studio_website_calls_needs_its_key_and_has_the_public_limits(Type controller)
     {
-        Assert.NotNull(typeof(SiteLeadsController).GetCustomAttribute<RequireApiKeyAttribute>());
-        Assert.True(typeof(PublicBaseController).IsAssignableFrom(typeof(SiteLeadsController)));
+        Assert.NotNull(controller.GetCustomAttribute<RequireApiKeyAttribute>());
+        Assert.True(typeof(PublicBaseController).IsAssignableFrom(controller));
     }
 
     [Theory]

@@ -257,7 +257,7 @@ public class SubmitSiteRequestCommandHandler(
                     ShortUrlPaymentType = ShortUrlPaymentTypes.ScheduleDeposit
                 };
                 var origin = Shared.Tenancy.TenantOrigin.Normalize(
-                    await uow.Tenants.AsNoTracking().Where(x => x.Id == tenantId).Select(x => x.WebsiteUrl).FirstAsync(tct), "https");
+                    await uow.Tenants.AsNoTracking().Where(x => x.Id == tenantId).Select(x => x.BookingUrl).FirstAsync(tct), "https");
                 var token = Guid.NewGuid().ToString();
                 uow.ShortUrls.Add(new Domain.Entities.ShortUrl(token, $"{origin}/pay/{token}", JsonSerializer.Serialize(info),
                     DateTime.Now.AddDays(1), tenantId, ShortUrlTypes.ScheduleDeposit, schedule.Id));

@@ -369,3 +369,15 @@ logging and the login report use the new columns.
   against the running API. Not verified: stage, real data.
 - **Seen, not changed:** `CreateApointmentHandler` saves a new customer's `Person` without `FirstName`/`LastName`, which are NOT NULL, so the
   old public booking looks unable to take a new mobile.
+
+## Address of the booking website: `Tenant.BookingUrl` (2026-12-24)
+- **Changed meaning:** `Tenant.WebsiteUrl` is the studio's own website now (any address, need not be unique). The booking website has its own
+  field, `Tenant.BookingUrl`. What read `WebsiteUrl` for bookings reads `BookingUrl`: the studio of an `api/site` request, CORS, the return
+  address of the deposit gateway, the activation checklist, the rule that no two studios share an address.
+- **Contract:** `Tenant/Create` and `Tenant/Update` take `bookingUrl` (in `Update` null = unchanged, `-` or empty = none); `GetById` and the
+  list return it. New `GET api/site/booking-address` with the studio's `x-api-key`: `{ success, data: { url } }`, `url` null when the module
+  is off, the studio closed its booking website or no address is set. 403 = key, 429 = limit.
+- **Migration `TenantBookingUrl`:** new nullable column; copies `WebsiteUrl` for studios with a `booking-website` row in `TenantFeature` (on or
+  off). `WebsiteUrl` is not cleared, the platform admin corrects it by hand. A studio that gets the module later needs `BookingUrl` filled.
+- **Frontend:** `NewTenant.aspx` and `ManageTenants.aspx`, branch of the same name. An old page sends no `bookingUrl` and changes nothing.
+- **Verified:** unit tests; the migration, lookup, gateway return and endpoint on SQL Server 2022. Not verified: stage, real data.
