@@ -355,3 +355,17 @@ logging and the login report use the new columns.
   studio, including notes written in phase 1. Optional `SupportTickets:RepliesPerUserPer10Minutes` (default 20).
 - **Verified:** 961 unit tests; `SupportConversationIntegrationTests` on LocalDB; HTTP and headless Chrome against a temporary
   database. Not verified: stage, real domains, a real phone.
+
+## Requests of the studio's own website (2026-12-24)
+- **Added (contract, new endpoint):** `POST api/site/leads`, called by the server of the studio's website with the studio's `x-api-key`.
+  It answers `{ success, message, data: { id } }`; `id` is the follow-up case. Body: `id` (Guid), `fullName` and `mobile` required;
+  `referenceCode`, `kind`, `source`, `service`, `eventDate`, `city`, `message`, `createdAt` optional. 400 = bad data, 403 = key, 409 = no active
+  staff member, 429 = limit.
+- A request becomes a family (or uses the one with that mobile, unchanged) and a `Track` due today. Migration `SiteLeads` (one new table);
+  release note `ReleaseNotes_20261224_WebsiteLeads`. «پیگیری‌های من» falls back to the mother's mobile.
+- **Before use (SEC-NEW-01):** the studio needs a random key; the old `0_{domain}_0` keys are refused here (403, with a warning in the log).
+- **Frontend:** `Follow.aspx` escapes what it shows (branch of the same name). Merge both together.
+- **Verified:** 1263 unit tests; `SiteLeadIntegrationTests` on SQL Server 2022; all migrations on an empty database; the website's own sender
+  against the running API. Not verified: stage, real data.
+- **Seen, not changed:** `CreateApointmentHandler` saves a new customer's `Person` without `FirstName`/`LastName`, which are NOT NULL, so the
+  old public booking looks unable to take a new mobile.

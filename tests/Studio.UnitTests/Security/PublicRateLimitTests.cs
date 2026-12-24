@@ -11,6 +11,7 @@ using Microsoft.Extensions.Options;
 using Studio.Api.Controllers.Public;
 using Studio.Api.Controllers.Site;
 using Studio.Api.Extensions;
+using Studio.Api.Filter;
 using Studio.Api.Options;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
@@ -156,8 +157,17 @@ public class PublicRateLimitTests
     public void Every_api_site_controller_uses_the_guarded_base()
         => Assert.All(typeof(SiteBaseController).Assembly.GetTypes()
                 .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(ControllerBase).IsAssignableFrom(t))
-                .Where(t => t.GetCustomAttributes<RouteAttribute>(true).Any(r => r.Template.StartsWith("api/site", StringComparison.OrdinalIgnoreCase))),
+                .Where(t => t.GetCustomAttributes<RouteAttribute>(true).Any(r => r.Template.StartsWith("api/site", StringComparison.OrdinalIgnoreCase)))
+                .Where(t => t != typeof(SiteLeadsController)),
             t => Assert.True(typeof(SiteBaseController).IsAssignableFrom(t), t.Name));
+
+    /// <summary>The one exception under <c>api/site</c>: called by the studio's website server, so by key instead of by origin.</summary>
+    [Fact]
+    public void Requests_of_the_studio_website_need_its_key_and_have_the_public_limits()
+    {
+        Assert.NotNull(typeof(SiteLeadsController).GetCustomAttribute<RequireApiKeyAttribute>());
+        Assert.True(typeof(PublicBaseController).IsAssignableFrom(typeof(SiteLeadsController)));
+    }
 
     [Theory]
     [InlineData("10.0.0.1", "10.0.0.1")]
