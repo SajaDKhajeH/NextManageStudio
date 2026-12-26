@@ -381,3 +381,9 @@ logging and the login report use the new columns.
   off). `WebsiteUrl` is not cleared, the platform admin corrects it by hand. A studio that gets the module later needs `BookingUrl` filled.
 - **Frontend:** `NewTenant.aspx` and `ManageTenants.aspx`, branch of the same name. An old page sends no `bookingUrl` and changes nothing.
 - **Verified:** unit tests; the migration, lookup, gateway return and endpoint on SQL Server 2022. Not verified: stage, real data.
+
+## Birth date of a studio's owner (2026-12-26)
+- `Tenant.BirthDate` (`date`, nullable, migration `TenantBirthDate`). API additions only: `birthDate` (Jalali `yyyy/MM/dd` or `null`) on
+  `Tenant/Create`, `Tenant/Update`, `Tenant/GetById` and `Tenant/GetTenants`, all `PlatformAdmin`. On `Update`, `null` keeps it and an
+  empty text removes it. Parsing and validation live in `TenantBirthDate`.
+- No release note: only platform admins see it, not studio staff.
