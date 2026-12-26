@@ -11,6 +11,7 @@ using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Authentication;
 using Studio.Application.Features.Authentication.Queries.Login;
+using Studio.Application.Features.Tenants;
 using Studio.Application.Features.Tenants.Commands.UpdateTenant;
 using Studio.Domain.Entities;
 using Studio.Shared.Constants;
@@ -204,6 +205,23 @@ public class PlatformAccessTests
         var (_, removed, directory) = await UpdateBooking("book.test", "-", 1, "own.test", " ");
         Assert.Equal("", removed.BookingUrl);
         Assert.Contains("book.test", directory.Evicted);
+    }
+
+    [Theory]
+    [InlineData(null, "1365/04/21")]          // a form that does not know the field
+    [InlineData("", null)]                    // cleared
+    [InlineData("1370/01/02", "1370/01/02")]
+    public async Task The_owners_birth_date_is_kept_removed_or_replaced(string? sent, string? expected)
+    {
+        var (uow, _) = ScheduleNotificationDoubles.Create();
+        var row = Row(1, "own.test"); row.BirthDate = TenantBirthDate.Parse("1365/04/21");
+        uow.Tenants.Add(row);
+
+        var result = await new UpdateTenantCommandHandler(uow, new CurrentTenant(1), new Directory())
+            .Handle(Edit(1, "own.test") with { BirthDate = sent! }, default);
+
+        Assert.True(result.Success);
+        Assert.Equal(expected, TenantBirthDate.Format(uow.Tenants.First(x => x.Id == 1).BirthDate));
     }
 
     [Fact]

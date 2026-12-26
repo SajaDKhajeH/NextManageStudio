@@ -25,4 +25,6 @@ public class Tenant
     public string Address { get; set; }
     /// <summary>Instagram page shown on the booking website: a handle, <c>@handle</c> or a profile link. Optional.</summary>
     public string Instagram { get; set; }
+    /// <summary>Birth date of the owner (<see cref="FullName"/>). Private: only the platform admin panel reads it. Optional.</summary>
+    public DateOnly? BirthDate { get; set; }
 }

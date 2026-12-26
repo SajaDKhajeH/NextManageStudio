@@ -74,6 +74,8 @@ public class UpdateTenantCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSer
             tenant.State = request.State;
             tenant.City = request.City;
             tenant.Active = request.IsActive;
+            if (request.BirthDate is not null)
+                tenant.BirthDate = TenantBirthDate.Parse(request.BirthDate);
 
             var saved = await uow.SaveChangesAsync(ct);
             return saved.Success

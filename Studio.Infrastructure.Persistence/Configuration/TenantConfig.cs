@@ -36,6 +36,9 @@ public class TenantConfig : IEntityTypeConfiguration<Tenant>
         entity.Property(x => x.Instagram)
             .HasMaxLength(59);
 
+        entity.Property(x => x.BirthDate)
+            .HasColumnType("date");
+
         entity.Property(x => x.ApiKey)
             .HasMaxLength(255)
             .IsRequired();

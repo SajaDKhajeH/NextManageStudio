@@ -17,6 +17,7 @@ public class CreateTenantCommandValidator : AbstractValidator<CreateTenantComman
         RuleFor(p => p.PostalCode).MaximumLength(32);
         RuleFor(p => p.State).MaximumLength(32);
         RuleFor(p => p.City).MaximumLength(32);
+        RuleFor(p => p.BirthDate).Must(TenantBirthDate.IsValid).WithMessage(TenantBirthDate.InvalidMessage);
 
     }
 }

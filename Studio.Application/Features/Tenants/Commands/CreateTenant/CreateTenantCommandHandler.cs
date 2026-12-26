@@ -55,7 +55,8 @@ public class CreateTenantCommandHandler(IStudioUnitOfWork uow, IPasswordHasher p
                 Address = request.Address,
                 PostalCode = request.PostalCode,
                 State = request.State,
-                City = request.City
+                City = request.City,
+                BirthDate = TenantBirthDate.Parse(request.BirthDate)
             };
             uow.Tenants.Add(tenant);
             var saved = await uow.SaveChangesAsync(ct);

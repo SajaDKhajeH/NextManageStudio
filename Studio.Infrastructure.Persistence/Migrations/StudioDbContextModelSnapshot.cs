@@ -7783,6 +7783,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<DateOnly?>("BirthDate")
+                        .HasColumnType("date");
+
                     b.Property<string>("BookingUrl")
                         .HasMaxLength(59)
                         .HasColumnType("nvarchar(59)");
