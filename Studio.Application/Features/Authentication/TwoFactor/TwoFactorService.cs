@@ -10,8 +10,8 @@ namespace Studio.Application.Features.Authentication.TwoFactor;
 using Roles = Studio.Domain.Enums.Roles; // Features.Roles (namespace) would shadow the enum
 
 /// <param name="Required">A code (or the forced setup) stands between this sign-in and its session.</param>
-/// <param name="SetupRequired">An Admin past the grace period without a second factor.</param>
-/// <param name="GraceDaysLeft">Set for an Admin who still has to set it up.</param>
+/// <param name="SetupRequired">Mandatory, and the grace period passed without a second factor.</param>
+/// <param name="GraceDaysLeft">Set while it is mandatory and still has to be set up.</param>
 public readonly record struct SecondFactorDemand(bool Required, bool SetupRequired = false, int? GraceDaysLeft = null);
 
 public class TwoFactorSetupDto
@@ -50,6 +50,10 @@ public sealed class TwoFactorService(
 
     private int TenantId => tenantService.CurrentTenant.TenantId;
 
+    /// <summary>The user must have a second factor: an Admin, while the studio's server demands it of Admins.</summary>
+    public async Task<bool> IsMandatoryAsync(long userId, CancellationToken ct)
+        => options.CurrentValue.MandatoryForAdmin && await store.HoldsActiveRoleAsync(userId, (byte)Roles.Admin, ct);
+
     /// <summary>What a right password still needs. May track the start of an Admin's grace period; the caller saves.</summary>
     public async Task<SecondFactorDemand> EvaluateAsync(long userId, string passwordHash, string deviceToken,
         CancellationToken ct)
@@ -66,7 +70,7 @@ public sealed class TwoFactorService(
             return new SecondFactorDemand(!trusted);
         }
 
-        if (!await store.HoldsActiveRoleAsync(userId, (byte)Roles.Admin, ct))
+        if (!await IsMandatoryAsync(userId, ct))
             return default;
 
         if (row == null)
