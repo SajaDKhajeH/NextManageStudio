@@ -55,11 +55,16 @@ public class TwoFactorTests
         }
 
         public World(bool enabled, bool sessionsOn, bool demo, params Roles[] roles)
+            : this(enabled, sessionsOn, demo, mandatoryForAdmin: false, roles)
+        {
+        }
+
+        public World(bool enabled, bool sessionsOn, bool demo, bool mandatoryForAdmin, params Roles[] roles)
         {
             if (roles.Length == 0)
                 roles = [Roles.Designer];
             _sessionsOn = sessionsOn;
-            _options = new(new TwoFactorOptions { Enabled = enabled });
+            _options = new(new TwoFactorOptions { Enabled = enabled, MandatoryForAdmin = mandatoryForAdmin });
             _issuer = SessionDoubles.Issuer(sessionsOn, Sessions, time: Clock);
             _twoFactor = new TwoFactorService(this, _crypto, this, this, _issuer, _options, Clock,
                 Options.Create(new DemoOptions { Enabled = demo }));
@@ -374,7 +379,7 @@ public class TwoFactorTests
     [Fact]
     public async Task The_demo_never_asks_an_admin_for_two_factor_nor_lets_anyone_set_it_up()
     {
-        var world = new World(enabled: true, sessionsOn: true, demo: true, Roles.Admin);
+        var world = new World(enabled: true, sessionsOn: true, demo: true, mandatoryForAdmin: true, Roles.Admin);
         var first = await world.Login();
         Assert.NotNull(first.Data.Token);
         Assert.Null(first.Data.TwoFactorGraceDaysLeft);
@@ -389,9 +394,29 @@ public class TwoFactorTests
     }
 
     [Fact]
-    public async Task An_admin_has_fourteen_days_and_then_must_set_it_up_to_get_in()
+    public async Task By_default_an_admin_is_never_reminded_nor_made_to_set_it_up()
     {
+        Assert.False(new TwoFactorOptions().MandatoryForAdmin);
         var world = new World(roles: Roles.Admin);
+        // Left from when it was mandatory: the grace period is long over.
+        world.Rows.Add(new UserTwoFactor { Id = 1, UserId = 10, GraceStartedUtc = world.Clock.Now.UtcDateTime.AddDays(-60) });
+
+        var result = await world.Login();
+        var status = await world.Manage.Handle(new GetTwoFactorStatusQuery(), default);
+
+        Assert.NotNull(result.Data.Token);
+        Assert.False(result.Data.TwoFactorRequired);
+        Assert.Null(result.Data.TwoFactorGraceDaysLeft);
+        Assert.True(status.Data.Available);
+        Assert.False(status.Data.Mandatory);
+        Assert.Null(status.Data.GraceDaysLeft);
+        Assert.True((await world.Manage.Handle(new SetupTwoFactorCommand(Password), default)).Success);
+    }
+
+    [Fact]
+    public async Task Where_mandatory_an_admin_has_fourteen_days_and_then_must_set_it_up_to_get_in()
+    {
+        var world = new World(enabled: true, sessionsOn: true, demo: false, mandatoryForAdmin: true, Roles.Admin);
         var first = await world.Login();
         Assert.NotNull(first.Data.Token);
         Assert.Equal(14, first.Data.TwoFactorGraceDaysLeft);
@@ -480,11 +505,12 @@ public class TwoFactorTests
     }
 
     [Theory]
-    [InlineData(Roles.Admin, false)]
-    [InlineData(Roles.Designer, true)]
-    public async Task Only_those_for_whom_it_is_optional_can_turn_it_off(Roles role, bool allowed)
+    [InlineData(Roles.Admin, true, false)]
+    [InlineData(Roles.Admin, false, true)]
+    [InlineData(Roles.Designer, true, true)]
+    public async Task Only_those_for_whom_it_is_optional_can_turn_it_off(Roles role, bool mandatoryForAdmin, bool allowed)
     {
-        var world = new World(roles: role);
+        var world = new World(enabled: true, sessionsOn: true, demo: false, mandatoryForAdmin, role);
         var secret = world.Enroll();
 
         var result = await world.Manage.Handle(new DisableTwoFactorCommand(Password, world.Code(secret)), default);

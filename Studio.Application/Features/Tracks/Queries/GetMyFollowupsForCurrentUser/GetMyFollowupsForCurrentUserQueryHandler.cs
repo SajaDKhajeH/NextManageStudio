@@ -28,6 +28,7 @@ public class GetMyFollowupsForCurrentUserQueryHandler(IStudioUnitOfWork uow, ICu
                 FamilyTitle = t.Family.Title,
                 TypeTitle = t.Type.Title,
                 FatherPhone = t.Family.Father.Mobile,
+                MotherPhone = t.Family.Mother.Mobile,
                 Last = t.Details
                     .OrderByDescending(d => d.Id)
                     .Select(d => new
@@ -63,7 +64,8 @@ public class GetMyFollowupsForCurrentUserQueryHandler(IStudioUnitOfWork uow, ICu
             NextTrackByName = x.Last.NextTrackByFirstName == null && x.Last.NextTrackByLastName == null
                 ? ""
                 : $"{x.Last.NextTrackByFirstName} {x.Last.NextTrackByLastName}",
-            FatherPhone = x.FatherPhone ?? "",
+            // The one number the card shows: a family entered with the mother only has none for the father.
+            FatherPhone = !string.IsNullOrEmpty(x.FatherPhone) ? x.FatherPhone : x.MotherPhone ?? "",
             Desc = x.Last.Desc,
             LastTrackBy = x.Last.CreatedById,
             IsToday = x.Last.NextMiladiDate.Value.Date == today,

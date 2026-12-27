@@ -59,7 +59,7 @@ public sealed class TenantValidationMiddleware(RequestDelegate next, ILogger<Ten
     }
 
     /// <summary>
-    /// Booking website: the studio is the one whose <c>WebsiteUrl</c> is the request's <c>Origin</c>. The API key is not
+    /// Booking website: the studio is the one whose <c>BookingUrl</c> is the request's <c>Origin</c>. The API key is not
     /// consulted, and a panel domain is not a website, so neither opens these endpoints.
     /// </summary>
     private async Task ResolveSiteTenantAsync(HttpContext context, ITenantDirectory tenantDirectory, IProblemDetailsService problemDetailsService)

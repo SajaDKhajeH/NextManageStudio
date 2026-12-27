@@ -40,9 +40,9 @@ internal sealed class TenantDirectory(
 
     private const string SiteMapCacheKey = "tenant:site-map";
 
-    private const string WebsitesSql = "SELECT Id AS TenantId, BusinessName AS TenantName, DomainName AS Domain, WebsiteUrl FROM base.Tenant WHERE Active = 1";
+    private const string WebsitesSql = "SELECT Id AS TenantId, BusinessName AS TenantName, DomainName AS Domain, BookingUrl FROM base.Tenant WHERE Active = 1";
 
-    private const string OriginsSql = "SELECT DomainName, WebsiteUrl FROM base.Tenant WHERE Active = 1";
+    private const string OriginsSql = "SELECT DomainName, WebsiteUrl, BookingUrl FROM base.Tenant WHERE Active = 1";
 
     public Task<TenantContext?> FindActiveByApiKeyAsync(string apiKey, CancellationToken cancellationToken)
         => FindCachedAsync($"tenant:key:{apiKey}", ByApiKeySql, apiKey, cancellationToken);
@@ -72,7 +72,7 @@ internal sealed class TenantDirectory(
         await using var connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
         var rows = (await connection.QueryAsync<SiteRow>(new CommandDefinition(WebsitesSql, cancellationToken: cancellationToken))).ToList();
 
-        var owners = TenantAddressRules.WebsiteOwners(rows.Select(r => new TenantAddressRules.Row(r.TenantId, r.Domain ?? string.Empty, r.WebsiteUrl ?? string.Empty)));
+        var owners = TenantAddressRules.BookingOwners(rows.Select(r => new TenantAddressRules.Row(r.TenantId, r.Domain ?? string.Empty, r.BookingUrl ?? string.Empty)));
         foreach (var (host, owner) in owners.Where(o => o.Value is null))
             logger.LogWarning("Website address {Host} is shared by several active tenants; the booking site is unavailable for it", host);
 
@@ -108,7 +108,7 @@ internal sealed class TenantDirectory(
         return map;
     }
 
-    private sealed record SiteRow(int TenantId, string? TenantName, string? Domain, string? WebsiteUrl);
+    private sealed record SiteRow(int TenantId, string? TenantName, string? Domain, string? BookingUrl);
 
     public async Task<IReadOnlySet<string>> GetActiveOriginHostsAsync(CancellationToken cancellationToken)
     {
@@ -116,11 +116,11 @@ internal sealed class TenantDirectory(
             return cached;
 
         await using var connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-        var rows = await connection.QueryAsync<(string? DomainName, string? WebsiteUrl)>(
+        var rows = await connection.QueryAsync<(string? DomainName, string? WebsiteUrl, string? BookingUrl)>(
             new CommandDefinition(OriginsSql, cancellationToken: cancellationToken));
 
         var hosts = rows
-            .SelectMany(r => new[] { OriginHost.Normalize(r.DomainName), OriginHost.Normalize(r.WebsiteUrl) })
+            .SelectMany(r => new[] { OriginHost.Normalize(r.DomainName), WebsiteHost.Normalize(r.WebsiteUrl), WebsiteHost.Normalize(r.BookingUrl) })
             .OfType<string>()
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 

@@ -1,6 +1,8 @@
 namespace Studio.Application.Features.Tenants.Commands.UpdateTenant;
 
 /// <summary>Edits a tenant's profile and active state. The API key is never changed here.</summary>
+/// <param name="BookingUrl"><c>null</c> leaves it as it is (a form that does not know the field yet); empty or <c>-</c> removes it.</param>
+/// <param name="BirthDate">Jalali <c>yyyy/MM/dd</c>. <c>null</c> leaves it as it is; empty removes it.</param>
 public record UpdateTenantCommand(
     int Id,
     string FullName,
@@ -13,5 +15,7 @@ public record UpdateTenantCommand(
     string PostalCode,
     string State,
     string City,
-    bool IsActive
+    bool IsActive,
+    string BookingUrl = null,
+    string BirthDate = null
     ) : IRequest<Result<int>>;

@@ -13,7 +13,17 @@ public sealed class TwoFactorOptions
     /// </summary>
     public bool Enabled { get; init; }
 
-    /// <summary>Days an Admin may keep signing in without a second factor, from the first sign-in that counts.</summary>
+    /// <summary>
+    /// Makes it mandatory for Admins: reminded at sign-in, forced after <see cref="AdminGraceDays"/>, and not to be
+    /// turned off. Off by default: optional for everybody. An Admin whose grace period started before this was turned
+    /// off gets no new one when it is turned on again.
+    /// </summary>
+    public bool MandatoryForAdmin { get; init; }
+
+    /// <summary>
+    /// With <see cref="MandatoryForAdmin"/>: days an Admin may keep signing in without a second factor, from the first
+    /// sign-in that counts.
+    /// </summary>
     [Range(0, 90)]
     public int AdminGraceDays { get; init; } = 14;
 

@@ -70,6 +70,12 @@ public static class SettingKeys
     /// <summary>Column order of the combined team: <c>l7,e101</c> (l = staff role id, e = execution role id).</summary>
     public const string ExecutionTeamOrder = "ExecutionTeamOrder";
 
+    // Requests from the studio's website (POST api/site/leads).
+    /// <summary>Tracking case type they get. Written at the first request, by id because staff may rename the type.</summary>
+    public const string WebsiteLeadTrackTypeId = "WebsiteLeadTrackTypeId";
+    /// <summary>Staff member in charge of them. Missing = the first active secretary, otherwise the first active admin.</summary>
+    public const string WebsiteLeadAssigneeUserId = "WebsiteLeadAssigneeUserId";
+
     public class JsonKeys
     {
         public class FastRegister

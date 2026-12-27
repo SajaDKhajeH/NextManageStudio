@@ -13,7 +13,7 @@ public class UpdateTenantCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSer
         if (host == null)
             return Result<int>.Invalid("دامنه وارد شده معتبر نیست");
 
-        string apiKey = null, previousDomain = null, previousWebsite = null;
+        string apiKey = null, previousDomain = null, previousWebsite = null, previousBooking = null;
 
         var result = await uow.ExecuteInTransactionAsync(async ct =>
         {
@@ -33,13 +33,20 @@ public class UpdateTenantCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSer
             if (otherDomains.Any(d => OriginHost.Normalize(d) == host))
                 return Result<int>.Conflict("این دامنه قبلاً برای مستأجر دیگری ثبت شده است");
 
-            // Website address and domain are checked only when they change: a legacy duplicate must not lock the other fields.
-            var all = (await uow.Tenants.Select(x => new { x.Id, x.DomainName, x.WebsiteUrl }).ToListAsync(ct))
-                .Select(x => new TenantAddressRules.Row(x.Id, x.DomainName, x.WebsiteUrl)).ToList();
+            // Addresses are checked only when they change: a legacy duplicate must not lock the other fields.
+            var all = (await uow.Tenants.Select(x => new { x.Id, x.DomainName, x.BookingUrl }).ToListAsync(ct))
+                .Select(x => new TenantAddressRules.Row(x.Id, x.DomainName, x.BookingUrl)).ToList();
             var newWebsite = request.WebsiteUrl?.Trim() ?? "";
             if (newWebsite != (tenant.WebsiteUrl?.Trim() ?? ""))
             {
-                var refused = TenantAddressRules.CheckWebsite(newWebsite, tenant.Id, all, request.DomainName);
+                var refused = TenantAddressRules.CheckWebsite(newWebsite);
+                if (refused is not null)
+                    return refused.Failed<int>();
+            }
+            var newBooking = request.BookingUrl?.Trim() ?? tenant.BookingUrl;
+            if ((newBooking ?? "") != (tenant.BookingUrl?.Trim() ?? ""))
+            {
+                var refused = TenantAddressRules.CheckBooking(newBooking, tenant.Id, all, request.DomainName);
                 if (refused is not null)
                     return refused.Failed<int>();
             }
@@ -52,19 +59,23 @@ public class UpdateTenantCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSer
 
             apiKey = tenant.ApiKey;
             previousWebsite = tenant.WebsiteUrl;
+            previousBooking = tenant.BookingUrl;
             previousDomain = tenant.DomainName;
 
             tenant.FullName = request.FullName.Trim();
             tenant.Mobile = request.Mobile.Trim();
             tenant.DomainName = request.DomainName.Trim();
             tenant.BusinessName = request.BusinessName.Trim();
-            tenant.WebsiteUrl = request.WebsiteUrl?.Trim() ?? "";
+            tenant.WebsiteUrl = newWebsite;
+            tenant.BookingUrl = newBooking;
             tenant.Tel = request.Tel;
             tenant.Address = request.Address;
             tenant.PostalCode = request.PostalCode;
             tenant.State = request.State;
             tenant.City = request.City;
             tenant.Active = request.IsActive;
+            if (request.BirthDate is not null)
+                tenant.BirthDate = TenantBirthDate.Parse(request.BirthDate);
 
             var saved = await uow.SaveChangesAsync(ct);
             return saved.Success
@@ -74,7 +85,7 @@ public class UpdateTenantCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSer
 
         // After the commit: tenant resolution and CORS must see the new domain / active state at once.
         if (result.Success)
-            directory.Evict(apiKey, new[] { previousDomain, request.DomainName, previousWebsite, request.WebsiteUrl }
+            directory.Evict(apiKey, new[] { previousDomain, request.DomainName, previousWebsite, request.WebsiteUrl, previousBooking, request.BookingUrl }
                 .Where(x => !WebsiteHost.IsNone(x)).ToArray());
 
         return result;

@@ -29,11 +29,12 @@ public class CreateTenantCommandHandler(IStudioUnitOfWork uow, IPasswordHasher p
             // One tenant creation at a time: the duplicate check below is then race-free.
             await uow.AcquireExclusiveLockAsync("tenant-create", ct);
 
-            var all = (await uow.Tenants.Select(x => new { x.Id, x.DomainName, x.WebsiteUrl }).ToListAsync(ct))
-                .Select(x => new TenantAddressRules.Row(x.Id, x.DomainName, x.WebsiteUrl)).ToList();
+            var all = (await uow.Tenants.Select(x => new { x.Id, x.DomainName, x.BookingUrl }).ToListAsync(ct))
+                .Select(x => new TenantAddressRules.Row(x.Id, x.DomainName, x.BookingUrl)).ToList();
             if (all.Any(r => OriginHost.Normalize(r.DomainName) == host))
                 return Result<CreateTenantResultDto>.Conflict("این دامنه قبلاً برای مستأجر دیگری ثبت شده است");
-            var refused = TenantAddressRules.CheckDomain(request.DomainName, all) ?? TenantAddressRules.CheckWebsite(request.WebsiteUrl, 0, all, request.DomainName);
+            var refused = TenantAddressRules.CheckDomain(request.DomainName, all) ?? TenantAddressRules.CheckWebsite(request.WebsiteUrl)
+                ?? TenantAddressRules.CheckBooking(request.BookingUrl, 0, all, request.DomainName);
             if (refused is not null)
                 return refused.Failed<CreateTenantResultDto>();
 
@@ -49,11 +50,13 @@ public class CreateTenantCommandHandler(IStudioUnitOfWork uow, IPasswordHasher p
                 FullName = request.FullName,
                 Mobile = request.Mobile,
                 WebsiteUrl = request.WebsiteUrl?.Trim() ?? "",
+                BookingUrl = request.BookingUrl?.Trim() ?? "",
                 Tel = request.Tel,
                 Address = request.Address,
                 PostalCode = request.PostalCode,
                 State = request.State,
-                City = request.City
+                City = request.City,
+                BirthDate = TenantBirthDate.Parse(request.BirthDate)
             };
             uow.Tenants.Add(tenant);
             var saved = await uow.SaveChangesAsync(ct);
@@ -69,9 +72,9 @@ public class CreateTenantCommandHandler(IStudioUnitOfWork uow, IPasswordHasher p
                 : seeded.Failed<CreateTenantResultDto>();
         }, cancellationToken);
 
-        // The website lookup is cached whole: a new studio's website must be found at once.
+        // The booking lookup is cached whole: a new studio's booking website must be found at once.
         if (result.Success)
-            directory?.Evict(tenant.ApiKey, new[] { request.DomainName, request.WebsiteUrl }.Where(x => !WebsiteHost.IsNone(x)).ToArray());
+            directory?.Evict(tenant.ApiKey, new[] { request.DomainName, request.WebsiteUrl, request.BookingUrl }.Where(x => !WebsiteHost.IsNone(x)).ToArray());
 
         // The first Admin's one-time password is shown once to the SystemAdmin who created the tenant; never stored in clear.
         return result;

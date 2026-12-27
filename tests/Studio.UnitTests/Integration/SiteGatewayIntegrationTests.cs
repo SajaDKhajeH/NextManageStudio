@@ -34,18 +34,18 @@ public class SiteGatewayIntegrationTests
         public IAsyncEnumerable<object?> CreateStream(object request, CancellationToken cancellationToken = default) => throw new InvalidOperationException();
     }
 
-    private sealed record Restore(string? WebsiteUrl, string? GatewayName, string? MerchantCode);
+    private sealed record Restore(string? BookingUrl, string? GatewayName, string? MerchantCode);
 
-    /// <summary>A studio whose gateway is configured and whose website has an address; returns what to put back.</summary>
+    /// <summary>A studio whose gateway is configured and whose booking website has an address; returns what to put back.</summary>
     private static async Task<Restore> ConfigureGatewayAsync(int tenantId)
     {
-        var website = await ScalarAsync<string>("SELECT WebsiteUrl FROM base.Tenant WHERE Id = @t", ("@t", tenantId));
+        var booking = await ScalarAsync<string>("SELECT BookingUrl FROM base.Tenant WHERE Id = @t", ("@t", tenantId));
         var name = await ScalarAsync<string>("SELECT [Value] FROM base.Setting WHERE TenantId = @t AND [Key] = N'PaymentGatewayName'", ("@t", tenantId));
         var code = await ScalarAsync<string>("SELECT [Value] FROM base.Setting WHERE TenantId = @t AND [Key] = N'MerchentCode'", ("@t", tenantId));
         await SetSettingAsync(tenantId, "PaymentGatewayName", "Zarinpal");
         await SetSettingAsync(tenantId, "MerchentCode", "00000000-0000-0000-0000-000000000000");
-        await ScalarAsync<int>("UPDATE base.Tenant SET WebsiteUrl = N'site-it.example.ir' WHERE Id = @t; SELECT 0", ("@t", tenantId));
-        return new Restore(website, name, code);
+        await ScalarAsync<int>("UPDATE base.Tenant SET BookingUrl = N'site-it.example.ir' WHERE Id = @t; SELECT 0", ("@t", tenantId));
+        return new Restore(booking, name, code);
     }
 
     private static Task SetSettingAsync(int tenantId, string key, string? value) => ScalarAsync<int>("""
@@ -66,10 +66,10 @@ public class SiteGatewayIntegrationTests
         await ScalarAsync<int>("""
             DELETE FROM base.Item WHERE CategoryId = @c AND Title = @title AND TenantId = @t
                 AND NOT EXISTS (SELECT 1 FROM base.Schedule WHERE CancelCauseId = base.Item.Id);
-            UPDATE base.Tenant SET WebsiteUrl = @w WHERE Id = @t;
+            UPDATE base.Tenant SET BookingUrl = @w WHERE Id = @t;
             SELECT 0
             """, ("@c", (int)Categories.ScheduleCancelationReason), ("@title", SitePaymentFinalizer.CancelCauseTitle), ("@t", tenantId),
-            ("@w", restore.WebsiteUrl ?? (object)DBNull.Value));
+            ("@w", restore.BookingUrl ?? (object)DBNull.Value));
         await SetSettingAsync(tenantId, "PaymentGatewayName", restore.GatewayName);
         await SetSettingAsync(tenantId, "MerchentCode", restore.MerchantCode);
     }

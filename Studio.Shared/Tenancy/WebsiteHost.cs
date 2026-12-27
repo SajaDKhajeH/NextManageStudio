@@ -1,7 +1,7 @@
 namespace Studio.Shared.Tenancy;
 
 /// <summary>
-/// Canonical form of <c>Tenant.WebsiteUrl</c>. Blank and <c>-</c> (the legacy "none" value) mean the studio has no website;
+/// Canonical form of <c>Tenant.BookingUrl</c>. Blank and <c>-</c> (the legacy "none" value) mean the studio has none;
 /// anything else is compared in <see cref="OriginHost"/> form.
 /// </summary>
 public static class WebsiteHost

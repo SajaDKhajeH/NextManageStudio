@@ -18,7 +18,7 @@ public class CreateNotifyPayUrlForFamilyCommandHandler(IStudioUnitOfWork uow, IC
 
         string url = uow.Tenants.
             Where(x => x.Id == tenantService.CurrentTenant.TenantId)
-            .Select(x => x.WebsiteUrl)
+            .Select(x => x.BookingUrl)
             .Single();
 
         url = $"{url}/pay?k={0}";

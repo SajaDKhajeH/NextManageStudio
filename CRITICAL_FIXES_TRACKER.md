@@ -233,6 +233,8 @@ Verified: build 0 errors, 808 tests, store integration tests on a throw-away Loc
 
 ## Two-factor staff sign-in (2026-12-14, AUTH 2)
 Behind `Authentication:TwoFactor:Enabled` (default **false**; startup fails if on without `Authentication:Sessions:Enabled`).
+**Optional for everybody since 2026-12-27** (owner's decision): the rule below for Admins, with its sign-in reminder, applies only
+where `Authentication:TwoFactor:MandatoryForAdmin` is true (default **false**). API shapes are unchanged.
 TOTP (`Otp.NET`), 10 single-use backup codes, mandatory for Admin after 14 days (setup is then forced during sign-in),
 optional for others, "remember this device" 30 days (off by default, ends with a password change, reset or "sign out
 everywhere"). 5 codes per login ticket and a per-user pause after 10, independent of `LoginThrottle:Enforce`.
@@ -355,3 +357,35 @@ logging and the login report use the new columns.
   studio, including notes written in phase 1. Optional `SupportTickets:RepliesPerUserPer10Minutes` (default 20).
 - **Verified:** 961 unit tests; `SupportConversationIntegrationTests` on LocalDB; HTTP and headless Chrome against a temporary
   database. Not verified: stage, real domains, a real phone.
+
+## Requests of the studio's own website (2026-12-24)
+- **Added (contract, new endpoint):** `POST api/site/leads`, called by the server of the studio's website with the studio's `x-api-key`.
+  It answers `{ success, message, data: { id } }`; `id` is the follow-up case. Body: `id` (Guid), `fullName` and `mobile` required;
+  `referenceCode`, `kind`, `source`, `service`, `eventDate`, `city`, `message`, `createdAt` optional. 400 = bad data, 403 = key, 409 = no active
+  staff member, 429 = limit.
+- A request becomes a family (or uses the one with that mobile, unchanged) and a `Track` due today. Migration `SiteLeads` (one new table);
+  release note `ReleaseNotes_20261224_WebsiteLeads`. «پیگیری‌های من» falls back to the mother's mobile.
+- **Before use (SEC-NEW-01):** the studio needs a random key; the old `0_{domain}_0` keys are refused here (403, with a warning in the log).
+- **Frontend:** `Follow.aspx` escapes what it shows (branch of the same name). Merge both together.
+- **Verified:** 1263 unit tests; `SiteLeadIntegrationTests` on SQL Server 2022; all migrations on an empty database; the website's own sender
+  against the running API. Not verified: stage, real data.
+- **Seen, not changed:** `CreateApointmentHandler` saves a new customer's `Person` without `FirstName`/`LastName`, which are NOT NULL, so the
+  old public booking looks unable to take a new mobile.
+
+## Address of the booking website: `Tenant.BookingUrl` (2026-12-24)
+- **Changed meaning:** `Tenant.WebsiteUrl` is the studio's own website now (any address, need not be unique). The booking website has its own
+  field, `Tenant.BookingUrl`. What read `WebsiteUrl` for bookings reads `BookingUrl`: the studio of an `api/site` request, CORS, the return
+  address of the deposit gateway, the activation checklist, the rule that no two studios share an address.
+- **Contract:** `Tenant/Create` and `Tenant/Update` take `bookingUrl` (in `Update` null = unchanged, `-` or empty = none); `GetById` and the
+  list return it. New `GET api/site/booking-address` with the studio's `x-api-key`: `{ success, data: { url } }`, `url` null when the module
+  is off, the studio closed its booking website or no address is set. 403 = key, 429 = limit.
+- **Migration `TenantBookingUrl`:** new nullable column; copies `WebsiteUrl` for studios with a `booking-website` row in `TenantFeature` (on or
+  off). `WebsiteUrl` is not cleared, the platform admin corrects it by hand. A studio that gets the module later needs `BookingUrl` filled.
+- **Frontend:** `NewTenant.aspx` and `ManageTenants.aspx`, branch of the same name. An old page sends no `bookingUrl` and changes nothing.
+- **Verified:** unit tests; the migration, lookup, gateway return and endpoint on SQL Server 2022. Not verified: stage, real data.
+
+## Birth date of a studio's owner (2026-12-26)
+- `Tenant.BirthDate` (`date`, nullable, migration `TenantBirthDate`). API additions only: `birthDate` (Jalali `yyyy/MM/dd` or `null`) on
+  `Tenant/Create`, `Tenant/Update`, `Tenant/GetById` and `Tenant/GetTenants`, all `PlatformAdmin`. On `Update`, `null` keeps it and an
+  empty text removes it. Parsing and validation live in `TenantBirthDate`.
+- No release note: only platform admins see it, not studio staff.

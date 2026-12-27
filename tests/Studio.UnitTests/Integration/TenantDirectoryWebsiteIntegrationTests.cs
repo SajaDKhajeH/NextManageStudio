@@ -42,8 +42,8 @@ public class TenantDirectoryWebsiteIntegrationTests
         async Task<int> Insert(string key, string domain, string website, bool active)
         {
             var id = await connection.ExecuteScalarAsync<int>(
-                "INSERT INTO base.Tenant (ApiKey,FullName,Mobile,WebsiteUrl,DomainName,BusinessName,Active,Address) OUTPUT inserted.Id VALUES (@k,N'x','0912',@w,@d,N'x',@a,'')",
-                new { k = key + tag, w = website, d = domain, a = active });
+                "INSERT INTO base.Tenant (ApiKey,FullName,Mobile,WebsiteUrl,BookingUrl,DomainName,BusinessName,Active,Address) OUTPUT inserted.Id VALUES (@k,N'x','0912',@o,@w,@d,N'x',@a,'')",
+                new { k = key + tag, o = $"own-{domain}", w = website, d = domain, a = active });
             ids.Add(id);
             return id;
         }
@@ -66,9 +66,15 @@ public class TenantDirectoryWebsiteIntegrationTests
             Assert.Null(await directory.FindActiveByWebsiteAsync(none, default));
             Assert.Null(await directory.FindActiveByWebsiteAsync("-", default));
             Assert.Null(await directory.FindActiveByWebsiteAsync($"p1{tag}.test", default)); // the panel domain is not a website
+            Assert.Null(await directory.FindActiveByWebsiteAsync($"own-p1{tag}.test", default)); // neither is the studio's own site
+
+            var origins = await directory.GetActiveOriginHostsAsync(default);
+            Assert.Contains(unique, origins);
+            Assert.Contains($"own-p1{tag}.test", origins); // may keep calling the public API from its pages
+            Assert.DoesNotContain("-", origins);
 
             // Editing one of the sharing studios and evicting makes the other one reachable at once.
-            await connection.ExecuteAsync("UPDATE base.Tenant SET WebsiteUrl = 'moved' + @t + '.test' WHERE ApiKey = '3' + @t", new { t = tag });
+            await connection.ExecuteAsync("UPDATE base.Tenant SET BookingUrl = 'moved' + @t + '.test' WHERE ApiKey = '3' + @t", new { t = tag });
             Assert.Null(await directory.FindActiveByWebsiteAsync(shared, default)); // still cached
             directory.Evict("3" + tag);
             Assert.NotNull(await directory.FindActiveByWebsiteAsync(shared, default));

@@ -30,7 +30,9 @@ public class GetTenantsHandler(IStudioUnitOfWork uow)
                 BusinessName = x.BusinessName,
                 DomainName = x.DomainName,
                 Tel = x.Tel,
-                WebsiteUrl = x.WebsiteUrl
+                WebsiteUrl = x.WebsiteUrl,
+                BookingUrl = x.BookingUrl,
+                BirthDate = TenantBirthDate.Format(x.BirthDate)
             }).ToListAsync(ct);
 
         return new PaginatedResultDto<TenantDto>()

@@ -2,7 +2,7 @@ namespace Studio.Domain.Entities;
 
 /// <summary>
 /// The online booking website settings of one studio (one row per studio). The website address is not stored here: it is
-/// <c>Tenant.WebsiteUrl</c>. Later phases add appearance, payment and SMS settings to this row.
+/// <c>Tenant.BookingUrl</c>. Later phases add appearance, payment and SMS settings to this row.
 /// </summary>
 public class SiteProfile : ITenantOwned
 {

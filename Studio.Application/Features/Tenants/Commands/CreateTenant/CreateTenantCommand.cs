@@ -10,5 +10,7 @@ public record CreateTenantCommand(
     string Address = null,
     string PostalCode = null,
     string State = null,
-    string City = null
+    string City = null,
+    string BookingUrl = null,
+    string BirthDate = null
     ) : IRequest<Result<CreateTenantResultDto>>;
