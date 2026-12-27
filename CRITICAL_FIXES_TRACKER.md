@@ -233,6 +233,8 @@ Verified: build 0 errors, 808 tests, store integration tests on a throw-away Loc
 
 ## Two-factor staff sign-in (2026-12-14, AUTH 2)
 Behind `Authentication:TwoFactor:Enabled` (default **false**; startup fails if on without `Authentication:Sessions:Enabled`).
+**Optional for everybody since 2026-12-27** (owner's decision): the rule below for Admins, with its sign-in reminder, applies only
+where `Authentication:TwoFactor:MandatoryForAdmin` is true (default **false**). API shapes are unchanged.
 TOTP (`Otp.NET`), 10 single-use backup codes, mandatory for Admin after 14 days (setup is then forced during sign-in),
 optional for others, "remember this device" 30 days (off by default, ends with a password change, reset or "sign out
 everywhere"). 5 codes per login ticket and a per-user pause after 10, independent of `LoginThrottle:Enforce`.

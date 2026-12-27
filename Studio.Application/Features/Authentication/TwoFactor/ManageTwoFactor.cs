@@ -65,7 +65,7 @@ public sealed class ManageTwoFactorHandler(
             return Result<TwoFactorStatusDto>.Ok(new TwoFactorStatusDto());
 
         var row = await store.FindAsync(UserId, ct);
-        var mandatory = await IsMandatoryAsync(ct);
+        var mandatory = await twoFactor.IsMandatoryAsync(UserId, ct);
         var status = new TwoFactorStatusDto { Available = true, Enabled = row?.Secret != null, Mandatory = mandatory };
         if (status.Enabled)
             status.RecoveryCodesLeft = await store.CountRecoveryCodesAsync(UserId, ct);
@@ -128,7 +128,7 @@ public sealed class ManageTwoFactorHandler(
     {
         if (!twoFactor.Enabled)
             return Result.Forbidden(Unavailable);
-        if (await IsMandatoryAsync(ct))
+        if (await twoFactor.IsMandatoryAsync(UserId, ct))
             return Result.Forbidden("ورود دومرحله‌ای برای مدیر سیستم الزامی است و غیرفعال نمی‌شود");
 
         var row = await store.FindAsync(UserId, ct);
@@ -189,9 +189,6 @@ public sealed class ManageTwoFactorHandler(
 
     private Task LogIfPausedAsync(SecondFactorGuess guess)
         => guess.Pauses ? LogAsync(SecurityEvents.AccountPaused) : Task.CompletedTask;
-
-    private Task<bool> IsMandatoryAsync(CancellationToken ct)
-        => store.HoldsActiveRoleAsync(UserId, (byte)Roles.Admin, ct);
 
     /// <summary>A stolen session must not be enough: the password (and the code, once on) is asked again.</summary>
     private async Task<(string UserName, Result Proof)> ProveAsync(
