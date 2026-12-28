@@ -35,6 +35,7 @@ public static class ConfigureServices
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IClientInfoAccessor, ClientInfoAccessor>();
         services.AddScoped<IExportService, ExcelExportService>();
+        services.AddScoped<Studio.Application.Features.StaffPay.IStaffPayExporter, StaffPayExporter>();
         services.AddScoped<IExecutionPerformanceExporter, ExecutionPerformanceExporter>();
 
         services.AddSingleton<IContractDocumentEngine, Studio.Infrastructure.Services.Contracts.OpenXmlContractEngine>();

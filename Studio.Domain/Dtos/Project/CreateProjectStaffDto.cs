@@ -6,5 +6,6 @@ public record CreateProjectStaffDto
     int TenantId,
     long ProjectTimeId,
     long StaffUserRoleId,
-    IranianMoney Fee
+    IranianMoney Fee,
+    bool NoPay = false
 );

@@ -107,6 +107,12 @@ public partial class StudioDbContext
         modelBuilder.Entity<ProjectTypeNotificationTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<NotificationSchedule>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<ViewFamily>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        // Staff pay (removed rows stay as history; the store leaves them out).
+        modelBuilder.Entity<Domain.Entities.StaffPay.StaffPaySettings>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.StaffPay.StaffPaySalaryRole>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.StaffPay.StaffPayRule>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.StaffPay.StaffPaySalary>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.StaffPay.StaffPayManualAmount>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         // Alert Center V2 (tenant-owned, no soft delete; history is append-only).
         modelBuilder.Entity<AlertSettings>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<AlertRule>().HasQueryFilter(x => x.TenantId == CurrentTenantId);

@@ -17,8 +17,9 @@ public enum Pages : short
     AlertSettings = 39,
     CustomerProfile = 40,
     PersonnelPerformance = 41,
-    CommissionRules = 42,
-    CommissionCalculation = 43,
+    StaffPayRates = 42,
+    StaffPay = 43,
+    /// <summary>Never built; the row stays because permissions may point to it.</summary>
     CommissionSettlements = 44,
     ContractTemplateEditor = 45,
     InvoiceTemplateEditor = 46,

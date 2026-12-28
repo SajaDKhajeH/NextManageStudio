@@ -29,6 +29,9 @@ public class ProjectAlbum : BaseEntity
     {
         return new ProjectAlbum
         {
+            Id = photo.Id,
+            TenantId = photo.TenantId,
+            ProjectTimeId = photo.ProjectTimeId,
             DesignerId = photo.DesignerId,
             SizeId = photo.SizeId,
             TypeId = photo.TypeId,
@@ -45,7 +48,8 @@ public class ProjectAlbum : BaseEntity
     public override bool Equals(object obj)
     {
         if (obj is not ProjectAlbum other) return false;
-        return DesignerId == other.DesignerId &&
+        return Id == other.Id &&
+               DesignerId == other.DesignerId &&
                SizeId == other.SizeId &&
                TypeId == other.TypeId &&
                PageCount == other.PageCount &&
@@ -53,6 +57,6 @@ public class ProjectAlbum : BaseEntity
                Description == other.Description &&
                DeliveryDate == other.DeliveryDate;
     }
-    public override int GetHashCode() => HashCode.Combine(DesignerId, SizeId, TypeId, PageCount);
+    public override int GetHashCode() => HashCode.Combine(Id, DesignerId, SizeId, TypeId, PageCount);
 
 }

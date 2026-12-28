@@ -18,7 +18,8 @@ public class CreateProjectCommandHandler(
     IDomainEventDispatcher domainEventDispatcher,
     ICurrentTenantService currentTenantService,
     IProjectAccessService projectAccess,
-    IProjectNotifications projectNotifications
+    IProjectNotifications projectNotifications,
+    ICurrentUserService currentUserService
 ) : IRequestHandler<CreateProjectCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(CreateProjectCommand request, CancellationToken ct)
@@ -96,12 +97,18 @@ public class CreateProjectCommandHandler(
             var teamUserRoles = teamUserIds.Length == 0
                 ? new List<UserRole>()
                 : await uow.UserRoles.Where(x => teamUserIds.Contains(x.UserId)).ToListAsync(ct);
-            project.ProjectTimes = ProjectTimeBuilder.Build(
+            var times = ProjectTimeBuilder.Build(
                 projectId: 0, // new project: EF fixes ProjectId up through the ProjectTimes navigation on save
                 tenantId: currentTenantService.CurrentTenant.TenantId,
                 request.ProjectTimes,
                 teamUserRoles,
                 isToman);
+            foreach (var (model, time) in request.ProjectTimes.Zip(times))
+            {
+                ProjectFeeAccess.Apply(currentUserService, model, stored: null, time);
+                ProjectAlbumIdentity.Match(stored: null, time);
+            }
+            project.ProjectTimes = times;
         }
 
 

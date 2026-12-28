@@ -10,6 +10,7 @@ public static class ImpersonationAccess
     /// <summary>Allowed in both modes.</summary>
     public static readonly IReadOnlySet<string> Read = Set("""
     Alert.Lookups Alert.Summary Alert.Workspace
+    StaffPay.Export StaffPay.Month StaffPay.Rates
     SurveyInvitation.GetLink SurveyPublic.Get
     SiteStatus.Get
     SiteCatalog.Bootstrap SiteCatalog.Brand SiteCatalog.Calendar SiteCatalog.Halls SiteCatalog.Media SiteCatalog.Slots
@@ -19,8 +20,6 @@ public static class ImpersonationAccess
     BasicData.GetEditorSteps BasicData.GetItems BasicData.GetSubItems BasicData.Halls BasicData.Hospitals
     BasicData.Locations BasicData.PayTypes BasicData.ProductGroups BasicData.ProjectEquipments
     BasicData.ProjectMaterials BasicData.ProjectTypes BasicData.TrackFailureReasons BasicData.TrackTypes
-    Commission.CalculationContext Commission.Payables Commission.Settlements
-    CommissionRule.GetAll
     Contract.Availability Contract.File Contract.ManualFields Contract.TemplatesForProject
     ContractTemplate.Download ContractTemplate.Fields ContractTemplate.Get ContractTemplate.List
     Cost.GetCost Cost.GetCosts
@@ -96,8 +95,6 @@ public static class ImpersonationAccess
     Alert.Action Alert.SaveRule Alert.SaveSettings
    
     BasicData.Create BasicData.CreateSubItems BasicData.Delete BasicData.Update BasicData.UpdateDesc
-    Commission.Approve Commission.Preview Commission.Settle
-    CommissionRule.Publish CommissionRule.SaveDraft
     Contract.Render
     ContractTemplate.Analyze ContractTemplate.Save ContractTemplate.SetActive
     Cost.Create Cost.Delete Cost.Update
@@ -123,6 +120,8 @@ public static class ImpersonationAccess
     ProjectWorker.AlbumDesignerSetCheckListDone ProjectWorker.ChangeAlbumStep ProjectWorker.ChangeDesignerStep
     ProjectWorker.ChangeEditorStep ProjectWorker.CreateWorkerDesc ProjectWorker.DesignerSetCheckListDone
     ProjectWorker.EditorSetCheckListDone
+    StaffPay.RemoveRule StaffPay.RemoveSalary StaffPay.SaveRule StaffPay.SaveSalary StaffPay.SaveSettings
+    StaffPay.SetAmount StaffPay.SetQuantity StaffPay.SetSalaryRole
     MyDesk.CompleteFollowup
     Schedule.Cancel Schedule.CancelScheduleDepositNotif Schedule.Create Schedule.Delete Schedule.Update
     Setting.StudioSettings Setting.WorkingHours

@@ -4,6 +4,7 @@ namespace Studio.Application.Features.Projects.Commands.Shared;
 
 public class ProjectAlbumItemModel
 {
+    public long? Id { get; set; }
     public ItemComboBoxDto Designer { get; set; }
     public ItemComboBoxDto Size { get; set; }
     public ItemComboBoxDto Type { get; set; }
