@@ -38,7 +38,7 @@ public sealed class RefreshSessionCommandHandler(
             return Ended();
 
         var user = await store.FindUserAsync(session.UserId, ct);
-        var role = user?.Roles.FirstOrDefault(x => x.UserRoleId == session.UserRoleId);
+        var role = user == null ? null : LoginRoles.Offered(user.Roles).FirstOrDefault(x => x.UserRoleId == session.UserRoleId);
         if (role == null)
             return Ended();
 

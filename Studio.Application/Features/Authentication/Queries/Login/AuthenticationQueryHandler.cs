@@ -70,7 +70,7 @@ public class AuthenticationQueryHandler(
                     x.Active,
                     x.MustChangePassword,
                     Roles = x.UserRoles
-                        .Where(y => y.Active && (selectedRole == 0 || y.RoleId == selectedRole))
+                        .Where(y => y.Active)
                         .Select(r => new LoginUserRoleDto
                         {
                             Id = r.RoleId,
@@ -110,7 +110,8 @@ public class AuthenticationQueryHandler(
             return await Audit(Result<LoginUserDto>.Forbidden("حساب کاربری شما غیرفعال شده!"),
                 LoginOutcomes.AccountInactive, request, user.Id, requestedRole, cancellationToken);
 
-        if (user.Roles.Count == 0)
+        var roles = LoginRoles.Offered(user.Roles).Where(x => selectedRole == 0 || x.Id == selectedRole).ToList();
+        if (roles.Count == 0)
             return await Audit(Result<LoginUserDto>.Forbidden("هیچ سمتی برای شما در سیستم تعریف نشده!"),
                 LoginOutcomes.NoActiveRole, request, user.Id, requestedRole, cancellationToken);
 
@@ -154,7 +155,7 @@ public class AuthenticationQueryHandler(
             Id = user.Id,
             UserName = request.Username,
             FullName = $"{user.FirstName} {user.LastName}",
-            Roles = user.Roles
+            Roles = roles
         };
 
         // API-01: a token is bound to exactly one role. With several roles the client shows a role selector and logs in

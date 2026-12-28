@@ -341,7 +341,7 @@ public class GetNotificationSchedulePreviewQueryHandler(
             var text = ProjectBeneficiaries.GenerateText(template.TemplateText, family.Title, time.Date, time.Time.ToTime(),
                 time.LocationTitle, time.HallTitle, projectType, NotificationTemplateKeyWords.PersonTitle,
                 family.FatherMobile, family.MotherMobile);
-            foreach (var s in staff.Where(x => time.StaffIds.Contains(x.Id) && x.Mobile.IsValidMobile()))
+            foreach (var s in staff.Where(x => time.StaffIds.Contains(x.Id) && x.Mobile.IsValidMobile()).DistinctBy(x => x.PersonId))
             {
                 dto.Recipients.Add(new NotificationSchedulePreviewRecipientDto
                 {

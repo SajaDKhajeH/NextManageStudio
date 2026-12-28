@@ -31,7 +31,7 @@ public sealed class SelectRoleCommandHandler(
         if (user == null || ticket.AwaitingSecondFactor)
             return Result<LoginUserDto>.Unauthorized(ExpiredMessage);
 
-        var role = user.Roles.FirstOrDefault(x => string.Equals(x.Name, request.Role, StringComparison.OrdinalIgnoreCase));
+        var role = LoginRoles.Offered(user.Roles).FirstOrDefault(x => string.Equals(x.Name, request.Role, StringComparison.OrdinalIgnoreCase));
         if (role == null)
             return Result<LoginUserDto>.Invalid("نقش انتخاب‌شده معتبر نیست!");
 

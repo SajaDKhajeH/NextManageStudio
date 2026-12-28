@@ -2497,3 +2497,11 @@ Counterpart of the frontend `[FEATURE] In-app help system` section. Plan and ope
 - [x] **[BE-HELP-06]** Unit tests (sanitizer, versioning/restore, import) and a release-note migration `ReleaseNotes_<date>_Help`. — DONE: tests (988+ pass) and migration ReleaseNotes_20261219_HelpDrawer.
 
 - [ ] **[BE-DEAD-REFUND]** Review/remove legacy `Finance/RefundCredit` (and its command/handler/tests) — owner says unused; do not document in tutorials; delete only after a separate review.
+
+## نقش‌های کاربری به‌جای نقش‌های اجرایی، مرحله ۱ – 2026-12-28 (در حال انجام)
+- [x] **تغییر API (سازگار):** `ProjectTimes[].removedTeamIds` در `Project/Update`. اگر بیاید فقط همان ردیف‌های تیم حذف می‌شوند؛ اگر نیاید (صفحه قدیمی) ردیف فرد غیرفعال، حذف‌شده یا نقشِ بدون ستون حفظ می‌شود (`ProjectTeamRetention`).
+- [x] `LoginScope` (Full/Limited/None) در کد؛ `LoginRoles.Offered` در ورود، انتخاب نقش، ورود دومرحله‌ای، refresh، تعویض نقش و `Session/Roles`. کسی که فقط نقش None دارد هنوز رد نمی‌شود (مرحله ۴).
+- [x] تغییر نقش پرسنل توسط منشی، صفحه «مدیریت پرسنل» (`Pages.Personnel`) را لازم دارد؛ بررسی در `StaffManagementGuard`.
+- [x] پیامک عوامل پروژه: یک پیام برای هر فرد در هر تایم، حتی با دو نقش.
+- تست: `dotnet test` بدون دیتابیس 1246 پاس؛ تست‌های Integration مربوط (34 مورد) روی SQL Server 2022 پاس.
+- [ ] نقش‌های جدید و فعال‌سازی، تبدیل سرپرست‌ها، بازنشستگی ExecutionRole، فیلتر دسترسی محدود، APIهای MyDesk، یادداشت انتشار
