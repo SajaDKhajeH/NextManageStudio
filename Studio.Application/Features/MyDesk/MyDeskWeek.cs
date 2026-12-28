@@ -6,8 +6,8 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.MyDesk;
 
-/// <summary>One work session of the person. Deliberately without money, phone numbers and co-workers.</summary>
-public record MyDeskTimeDto(long Id, string Date, string Start, string End, int? Duration, string FamilyTitle, string ProjectTitle, string ProjectTypes,
+/// <summary>One work session of the person. Deliberately without money, phone numbers, co-workers and the project's own (free text) title.</summary>
+public record MyDeskTimeDto(long Id, string Date, string Start, string End, int? Duration, string FamilyTitle, string ProjectTypes,
     string Location, string Hall, List<string> Roles);
 
 public record MyDeskShiftDto(long Id, string Date, string Start, string End, string Location, string Hall);
@@ -52,7 +52,7 @@ public class GetMyDeskWeekQueryHandler(IStudioUnitOfWork uow, ICurrentUserServic
             .Select(t => new
             {
                 t.Id, t.Date, t.Time, t.Duration, t.ProjectId, Location = t.Location.Title, Hall = t.Hall.Title,
-                Family = t.Project.Family.Title, Project = t.Project.Title,
+                Family = t.Project.Family.Title,
                 Roles = t.Staffs.Where(s => s.StaffUserRole.UserId == userId && DeskRoles.Contains(s.StaffUserRole.RoleId))
                     .Select(s => s.StaffUserRole.Role.Title).Distinct().ToList()
             }).ToListAsync(ct);
@@ -76,7 +76,7 @@ public class GetMyDeskWeekQueryHandler(IStudioUnitOfWork uow, ICurrentUserServic
             times.OrderBy(x => ExecutionRules.Normalize(x.Date), StringComparer.Ordinal).ThenBy(x => x.Time).ThenBy(x => x.Id)
                 .Select(x => new MyDeskTimeDto(x.Id, ExecutionRules.Normalize(x.Date), Clock(x.Time),
                     x.Time != null && x.Duration > 0 ? Clock(x.Time.Value + TimeSpan.FromMinutes(x.Duration.Value)) : null,
-                    x.Duration, x.Family, x.Project, string.Join("، ", types[x.ProjectId]), x.Location, x.Hall, x.Roles)).ToList(),
+                    x.Duration, MyDeskText.WithoutNumbers(x.Family), MyDeskText.WithoutNumbers(string.Join("، ", types[x.ProjectId])), x.Location, x.Hall, x.Roles)).ToList(),
             shifts.OrderBy(x => x.MiladiDate).ThenBy(x => x.StartTime).ThenBy(x => x.Id)
                 .Select(x => new MyDeskShiftDto(x.Id, x.MiladiDate.ToDateTime(TimeOnly.MinValue).ToShamsi(),
                     Clock(x.StartTime), Clock(x.EndTime), x.Location, x.Hall)).ToList()));

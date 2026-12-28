@@ -21,7 +21,7 @@ public class LimitedAccessTests
     private static readonly string[] Expected =
     [
         "Authentication.ChangePassword",
-        "MyDesk.CompleteFollowup", "MyDesk.Followup", "MyDesk.Followups", "MyDesk.Week",
+        "MyDesk.CompleteFollowup", "MyDesk.Followups", "MyDesk.Week",
         "Session.EndImpersonation", "Session.List", "Session.RecentSignIns", "Session.Revoke", "Session.RevokeAll", "Session.Roles", "Session.SwitchRole",
         "TwoFactor.Confirm", "TwoFactor.Disable", "TwoFactor.RegenerateRecoveryCodes", "TwoFactor.Setup", "TwoFactor.Status"
     ];

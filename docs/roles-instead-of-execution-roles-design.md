@@ -95,8 +95,7 @@ A user who has a full role is offered only full roles at login, so a secretary w
 | Endpoint | Purpose |
 |---|---|
 | `GET MyDesk/Week?from=` | The caller's project times and hall shifts for 7 days, and the studio name |
-| `GET MyDesk/Followups` | The caller's open follow-ups: overdue, today and upcoming |
-| `GET MyDesk/Followup?trackId=` | History of one of those cases, with the contact number |
+| `GET MyDesk/Followups` | The caller's open follow-ups: overdue, today and upcoming. Family name, type and due time only |
 | `POST MyDesk/CompleteFollowup` | Record the result |
 | `Authentication.ChangePassword` | Own password |
 | `Session.Roles`, `Session.SwitchRole`, `Session.List`, `Session.Revoke`, `Session.RevokeAll`, `Session.RecentSignIns` | Own sessions |
@@ -118,7 +117,7 @@ Sign-in itself is `[AllowAnonymous]` and outside the filter: `Authentication.Log
 
 ### Calendar rules
 
-- **Project times:** `ProjectStaff` rows of this user as Photographer or Videographer (both, if they hold both). Show date, time, duration, hall, location, project title and types, family title, own role. No money, no phone numbers, no other staff (decided, O3: family name yes, co-workers no). Exclude deleted and failed projects and times whose appointment is cancelled.
+- **Project times:** `ProjectStaff` rows of this user as Photographer or Videographer (both, if they hold both). Show date, time, duration, hall, location, project types, family title, own role. No money, no phone numbers, no other staff (decided, O3: family name yes, co-workers no). Exclude deleted and failed projects and times whose appointment is cancelled.
 - `ProjectTime.Date` is a Shamsi string with no Gregorian column: query the seven Shamsi dates, after verifying stored values share one format.
 - **Hall shifts:** every shift where one of this user's user-roles is listed (`StudioWorkShiftStaff`), matched by `StudioWorkDay.MiladiDate`, days off excluded. Show hall and start/end. Never call the schedule editor's endpoint, which returns everyone.
 
@@ -128,7 +127,7 @@ Sign-in itself is `[AllowAnonymous]` and outside the filter: `Authentication.Log
 - The existing "my follow-ups" query returns only due and overdue ones, so `MyDesk` needs its own.
 - The existing create and finish commands accept **any** case id. `MyDesk` commands must check inside the transaction that the latest entry still names the caller, and that the entry id the caller saw is still the latest.
 - **Complete** = add an entry with a required note, and hand the next follow-up back to whoever assigned it, dated today. The limited user cannot close the case or choose another person (decided, O4).
-- No financial information.
+- **No amounts and no family phone numbers, anywhere (decided 2026-12-28).** The office's notes and the case history are therefore not returned at all: they are free text and may hold either, also in words. The former `GET MyDesk/Followup` endpoint (history and contact number) is removed. The project's own title is free text too and is left out. Runs of four or more digits are dropped from family, project type and follow-up type titles.
 - Verify that the "next responsible" list (`User/GetAllUsers`) offers photographers and videographers; otherwise they never receive a follow-up.
 
 ### Refusal of non-login users
@@ -210,7 +209,7 @@ Edit `tools/help/author/` (`personnel.js`, `addeditproject.js`; retire or rewrit
 برای هر تایم، افراد هر نقش را در ستون خودش انتخاب کنید و مبلغ دستمزد را وارد کنید. یک نفر می‌تواند در چند ستون باشد. با ثبت فرد در تیم، پیامک اطلاع‌رسانی مطابق تنظیمات برای او فرستاده می‌شود.
 
 **My Desk (inside the page) — میز کار من**
-برنامهٔ هفتهٔ شما، شامل کارهای عکاسی و فیلمبرداری و شیفت‌های سالن، اینجاست. پیگیری‌هایی که به شما سپرده شده پایین صفحه است. پس از تماس، نتیجه را بنویسید و «انجام شد» را بزنید.
+برنامهٔ هفتهٔ شما، شامل کارهای عکاسی و فیلمبرداری و شیفت‌های سالن، اینجاست. پیگیری‌هایی که به شما سپرده شده پایین صفحه است. برای جزئیات هر پیگیری با دفتر هماهنگ کنید؛ پس از انجام، نتیجه را بنویسید و «انجام شد» را بزنید.
 
 ## 10. Release order
 

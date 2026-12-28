@@ -7,7 +7,7 @@ namespace Studio.Api.Authorization;
 /// <summary>
 /// What a role with a limited login (<see cref="LoginScope.Limited"/>: photographer, videographer) may call, whatever the
 /// action's own attributes say. Deny by default: an action that is not listed here is refused, a new one included.
-/// Names are <c>Controller.Action</c>. Nothing here may return money or another person's work.
+/// Names are <c>Controller.Action</c>. Nothing here may return money, a family's phone number, the office's free text or another person's work.
 /// </summary>
 public static class LimitedAccess
 {
@@ -16,7 +16,7 @@ public static class LimitedAccess
     public static readonly IReadOnlySet<string> Allowed = new HashSet<string>(StringComparer.Ordinal)
     {
         // Their own desk.
-        "MyDesk.Week", "MyDesk.Followups", "MyDesk.Followup", "MyDesk.CompleteFollowup",
+        "MyDesk.Week", "MyDesk.Followups", "MyDesk.CompleteFollowup",
         // Their own account: password, second factor, sign-ins and the switch to another role of theirs.
         "Authentication.ChangePassword",
         "Session.Roles", "Session.SwitchRole", "Session.List", "Session.RecentSignIns", "Session.Revoke", "Session.RevokeAll",

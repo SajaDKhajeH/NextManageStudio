@@ -42,7 +42,7 @@ public static class ImpersonationAccess
     LoginAudit.Logs LoginAudit.Summary
     Loyalty.Campaigns Loyalty.Dashboard Loyalty.EligibleReferrers Loyalty.Member Loyalty.Members
     Loyalty.Referrals Loyalty.Transactions
-    MyDesk.Followup MyDesk.Followups MyDesk.Week
+    MyDesk.Followups MyDesk.Week
     Notification.GetNotifications
     NotificationSchedule.GetNotificationSchedules NotificationSchedule.GetPreview
     NotificationTemplate.Get NotificationTemplate.GetAllForNotificationSchedule

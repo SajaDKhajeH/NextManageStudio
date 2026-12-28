@@ -20,10 +20,6 @@ public class MyDeskController : BaseController
     public async Task<ActionResult<Result<List<MyDeskFollowupDto>>>> Followups(CancellationToken ct)
         => await Mediator.Send(new GetMyDeskFollowupsQuery(), ct);
 
-    [HttpGet]
-    public async Task<ActionResult<Result<MyDeskFollowupDetailDto>>> Followup([FromQuery] long trackId, CancellationToken ct)
-        => await Mediator.Send(new GetMyDeskFollowupQuery(trackId), ct);
-
     [HttpPost]
     public async Task<ActionResult<Result>> CompleteFollowup([FromBody] CompleteMyFollowupCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);

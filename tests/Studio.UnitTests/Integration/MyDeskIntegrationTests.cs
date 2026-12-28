@@ -71,7 +71,7 @@ public class MyDeskIntegrationTests
         db.AddRange(photo, video, crane, other, location);
         await db.SaveChangesAsync();
         var hall = new Item { CategoryId = (short)Categories.Hall, Title = "A", Active = true, ParentId = location.Id };
-        var family = new Family { Title = "خانواده نمونه", Active = true, Address = "", Tel = "02112345678" };
+        var family = new Family { Title = "خانواده نمونه ۰۹۱۲ ۳۴۵ ۶۷۸۹", Active = true, Address = "", Tel = "02112345678" };
         db.AddRange(hall, family);
         await db.SaveChangesAsync();
         var typeId = await db.Set<Item>().Where(x => x.CategoryId == (short)Categories.ProjectType).Select(x => x.Id).FirstAsync();
@@ -88,7 +88,7 @@ public class MyDeskIntegrationTests
             Project = project, Date = date, Time = TimeSpan.FromHours(hour), Duration = 90, LocationId = location.Id, HallId = hall.Id, StaffsActive = true,
             Staffs = team.Select(x => new ProjectStaff { StaffUserRoleId = x.Id, Fee = new IranianMoney(900) }).ToList()
         };
-        var project = NewProject("mine");
+        var project = NewProject("mine 750000");
         var day = new PersianDate("1405/01/05");
         var canceled = Session(project, "1405/01/05", 20, photo);
         canceled.Schedule = new Schedule
@@ -120,14 +120,16 @@ public class MyDeskIntegrationTests
         Assert.Equal(("1405/01/01", "1405/01/07", 7), (week.Days[0].Date, week.Days[^1].Date, week.Days.Count));
         Assert.Equal(("1404/12/23", "1405/01/08", "استودیو تست"), (week.PreviousWeek, week.NextWeek, week.StudioName));
         Assert.Equal(["1405/01/05 10:00-11:30", "1405/01/07 09:00-10:30"], week.Times.Select(x => $"{x.Date} {x.Start}-{x.End}"));
-        Assert.Equal((2, "خانواده نمونه", "mine", "A", "شعبه"),
-            (week.Times[0].Roles.Count, week.Times[0].FamilyTitle, week.Times[0].ProjectTitle, week.Times[0].Hall, week.Times[0].Location));
+        Assert.Equal((2, "خانواده نمونه", "A", "شعبه"),
+            (week.Times[0].Roles.Count, week.Times[0].FamilyTitle, week.Times[0].Hall, week.Times[0].Location));
         Assert.Equal("1405/01/02 09:00-14:00", Assert.Single(week.Shifts.Select(x => $"{x.Date} {x.Start}-{x.End}")));
 
         // Nothing about money, phones or the co-worker leaves the server.
         var json = System.Text.Json.JsonSerializer.Serialize(week, new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
         Assert.DoesNotContain("900", json);
         Assert.DoesNotContain("02112345678", json);
+        Assert.DoesNotContain("mine", json);
+        Assert.DoesNotContain("۶۷۸۹", json);
         Assert.DoesNotContain("sara", json);
         Assert.Equal(ErrorType.Validation, (await handler.Handle(new("1405/13/01"), default)).ErrorType);
         Assert.Contains((await handler.Handle(new(), default)).Data.Days, x => x.IsToday);
@@ -150,7 +152,7 @@ public class MyDeskIntegrationTests
             var track = new Track
             {
                 FamilyId = family.Id, TypeId = typeId, IsCaseClosed = closed,
-                Details = [new() { Desc = "تماس بگیرید", Date = today.ToShamsi(), MiladiDate = today, Time = "10:00",
+                Details = [new() { Desc = "تماس با 09121112233، مانده ۵ میلیون", Date = today.ToShamsi(), MiladiDate = today, Time = "10:00",
                     NextDate = due.ToShamsi(), NextMiladiDate = due, NextTime = "11:00", NextTrackById = next.Id }]
             };
             db.Add(track);
@@ -169,9 +171,10 @@ public class MyDeskIntegrationTests
         Assert.Equal([(late.Track, true, false), (now.Track, false, true), (later.Track, false, false)],
             list.Select(x => (x.TrackId, x.IsOverdue, x.IsToday)));
 
-        var get = new GetMyDeskFollowupQueryHandler(uow, me);
-        var detail = (await get.Handle(new(now.Track), default)).Data;
-        Assert.Equal(("02112345678", now.Detail, 1), (Assert.Single(detail.Phones), detail.DetailId, detail.Entries.Count));
+        // Neither the family's number nor a word of the office's note leaves the server.
+        var json = System.Text.Json.JsonSerializer.Serialize(list, new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        foreach (var hidden in new[] { "02112345678", "09121112233", "مانده", "تماس" })
+            Assert.DoesNotContain(hidden, json);
 
         async Task<Result> Complete((long Track, long Detail) x)
         {
@@ -179,11 +182,7 @@ public class MyDeskIntegrationTests
             return await new CompleteMyFollowupCommandHandler(uow, me).Handle(new(x.Track, x.Detail, " انجام شد "), default);
         }
         foreach (var refused in new[] { others, closed, (now.Track, late.Detail), (long.MaxValue, now.Detail) })
-        {
             Assert.Equal(ErrorType.Conflict, (await Complete(refused)).ErrorType);
-            if (refused.Item1 != now.Track)
-                Assert.Equal(ErrorType.NotFound, (await get.Handle(new(refused.Item1), default)).ErrorType);
-        }
 
         Assert.True((await Complete(now)).Success);
         Assert.Equal(ErrorType.Conflict, (await Complete(now)).ErrorType); // a double tap

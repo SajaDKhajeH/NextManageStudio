@@ -6,19 +6,14 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.MyDesk;
 
-/// <summary>An open case whose latest entry names the person as next responsible.</summary>
-public record MyDeskFollowupDto(long TrackId, long DetailId, string FamilyTitle, string TypeTitle, string Description,
+/// <summary>
+/// An open case whose latest entry names the person as next responsible. Deliberately without the family's phone numbers
+/// and without the office's notes: people write numbers and amounts in them.
+/// </summary>
+public record MyDeskFollowupDto(long TrackId, long DetailId, string FamilyTitle, string TypeTitle,
     string DueDate, string DueTime, bool IsToday, bool IsOverdue);
 
-public record MyDeskFollowupEntryDto(string Date, string Time, string Description, string ByTitle, string NextDate, string NextTime);
-
-/// <param name="Phones">The numbers to call, as the office stored them.</param>
-public record MyDeskFollowupDetailDto(long TrackId, long DetailId, string FamilyTitle, string TypeTitle, List<string> Phones,
-    List<MyDeskFollowupEntryDto> Entries);
-
 public record GetMyDeskFollowupsQuery : IRequest<Result<List<MyDeskFollowupDto>>>;
-
-public record GetMyDeskFollowupQuery(long TrackId) : IRequest<Result<MyDeskFollowupDetailDto>>;
 
 /// <summary>
 /// Records the result and hands the case back, dated today, to whoever assigned it. Closing it or choosing the next
@@ -57,42 +52,16 @@ public class GetMyDeskFollowupsQueryHandler(IStudioUnitOfWork uow, ICurrentUserS
             {
                 t.Id, FamilyTitle = t.Family.Title, TypeTitle = t.Type.Title,
                 Last = t.Details.OrderByDescending(d => d.Id)
-                    .Select(d => new { d.Id, d.NextDate, d.NextTime, d.NextMiladiDate, d.NextTrackById, d.Desc }).FirstOrDefault()
+                    .Select(d => new { d.Id, d.NextDate, d.NextTime, d.NextMiladiDate, d.NextTrackById }).FirstOrDefault()
             })
             .Where(x => x.Last != null && x.Last.NextTrackById == userId && x.Last.NextMiladiDate != null)
             .OrderBy(x => x.Last.NextMiladiDate).ThenBy(x => x.Id)
             .Take(200)
             .ToListAsync(ct);
 
-        return Result<List<MyDeskFollowupDto>>.Ok(rows.Select(x => new MyDeskFollowupDto(x.Id, x.Last.Id, x.FamilyTitle, x.TypeTitle,
-            x.Last.Desc, x.Last.NextDate, x.Last.NextTime,
+        return Result<List<MyDeskFollowupDto>>.Ok(rows.Select(x => new MyDeskFollowupDto(x.Id, x.Last.Id,
+            MyDeskText.WithoutNumbers(x.FamilyTitle), MyDeskText.WithoutNumbers(x.TypeTitle), x.Last.NextDate, x.Last.NextTime,
             x.Last.NextMiladiDate!.Value.Date == today, x.Last.NextMiladiDate.Value.Date < today)).ToList());
-    }
-}
-
-public class GetMyDeskFollowupQueryHandler(IStudioUnitOfWork uow, ICurrentUserService currentUser)
-    : IRequestHandler<GetMyDeskFollowupQuery, Result<MyDeskFollowupDetailDto>>
-{
-    public async Task<Result<MyDeskFollowupDetailDto>> Handle(GetMyDeskFollowupQuery request, CancellationToken ct)
-    {
-        var current = await MyDeskFollowups.CurrentAsync(uow, request.TrackId, currentUser.UserId, ct);
-        if (current == null)
-            return Result<MyDeskFollowupDetailDto>.NotFound(MyDeskFollowups.NotYoursMessage);
-
-        var head = await uow.Tracks.AsNoTracking().Where(x => x.Id == request.TrackId)
-            .Select(x => new
-            {
-                Family = x.Family.Title, Type = x.Type.Title, x.Family.Tel,
-                Mother = x.Family.Mother.Mobile, Father = x.Family.Father.Mobile
-            }).SingleAsync(ct);
-        var entries = await uow.TrackDetails.AsNoTracking().Where(x => x.TrackId == request.TrackId).OrderByDescending(x => x.Id)
-            .Select(x => new { x.Date, x.Time, x.Desc, x.CreatedBy.FirstName, x.CreatedBy.LastName, x.NextDate, x.NextTime })
-            .ToListAsync(ct);
-
-        return Result<MyDeskFollowupDetailDto>.Ok(new MyDeskFollowupDetailDto(request.TrackId, current.Id, head.Family, head.Type,
-            new[] { head.Mother, head.Father, head.Tel }.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct().ToList(),
-            entries.Select(x => new MyDeskFollowupEntryDto(x.Date, x.Time, x.Desc, $"{x.FirstName} {x.LastName}".Trim(),
-                x.NextDate, x.NextTime)).ToList()));
     }
 }
 
