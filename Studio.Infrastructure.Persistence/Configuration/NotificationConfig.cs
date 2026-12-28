@@ -42,6 +42,14 @@ public class NotificationConfig : IEntityTypeConfiguration<Notification>
             .IsUnicode(false)
             .IsRequired(false);
 
+        entity.Property(e => e.OccasionKey)
+            .HasMaxLength(40)
+            .IsUnicode(false)
+            .IsRequired(false);
+
+        entity.HasIndex(e => new { e.TenantId, e.OccasionKey })
+            .HasFilter("[OccasionKey] IS NOT NULL");
+
         // SEC-A02: attempt counter for OTP codes (existing rows start at 0).
         entity.Property(e => e.OTPVerifyAttempts)
             .IsRequired();

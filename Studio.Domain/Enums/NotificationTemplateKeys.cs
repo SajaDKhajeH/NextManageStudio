@@ -34,6 +34,8 @@ public static class NotificationTemplateKeys
     }
     public const string FatherBirthDate = "FatherBirthDate";
     public const string MotherBirthDate = "MotherBirthDate";
+    /// <summary>Yearly, on the family's wedding date (<c>Family.MarriageDate</c>).</summary>
+    public const string WeddingAnniversary = "WeddingAnniversary";
     public const string PayUrlKey = PayUrl.SchedulePayUrlKey;
     public const string ScheduleReminder = NotifyHelper.ScheduleReminder.ScheduleReminderKey;
     public const string AfterReservSchedule = ScheduleNotify.AfterReservScheduleKey;

@@ -1,4 +1,5 @@
-﻿using Studio.Domain.Entities;
+﻿using Studio.Application.Features.Families.Occasions;
+using Studio.Domain.Entities;
 using Studio.Domain.Enums;
 using Studio.Domain.NotifyHelper;
 
@@ -141,7 +142,7 @@ internal class NotificationTemplateTenantSeed(
                 DescForUser =
                     "سالگرد تولد فرزند خانواده هر سال اطلاع رسانی می شود اگر خانواده ای چند فرزند داشته باشد برای هر کدام به صورت مجزا پیامک ارسال می شود            می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود            در غیراینصورت اطلاع رسانی انجام نمی شود            ",
                 TemplateText =
-                    "خانواده‌ی عزیز {{عنوان خانواده}}! 🎉👶 امروز یه روز خاصه، چون تولد فرشته‌ی کوچولوی شما، {{نام فرزند}} عزیزه! 🎂🎈  چقدر زود گذشت! یه سال دیگه پر از خنده‌های دلبرانه، اولین کلمات، اولین قدم‌ها و کلی خاطره قشنگ. 💕 ما هم خوشحالیم که می‌تونیم این لحظه‌های شیرین رو براتون ثبت کنیم. 📸✨  تولد این کوچولوی دوست‌داشتنی مبارک! 🥳🎁"
+                    "خانواده‌ی عزیز {{عنوان خانواده}}! 🎉👶 یه روز خاص نزدیکه، چون تولد فرشته‌ی کوچولوی شما، {{نام فرزند}} عزیزه! 🎂🎈  چقدر زود گذشت! یه سال دیگه پر از خنده‌های دلبرانه، اولین کلمات، اولین قدم‌ها و کلی خاطره قشنگ. 💕 ما هم خوشحالیم که می‌تونیم این لحظه‌های شیرین رو براتون ثبت کنیم. 📸✨  تولد این کوچولوی دوست‌داشتنی مبارک! 🥳🎁"
             },
             new NotificationTemplate
             {
@@ -162,6 +163,17 @@ internal class NotificationTemplateTenantSeed(
                     "در صورتی که تاریخ تولد خانم خانواده مشخص باشد طبق تاریخ تبریک تولد ارسال می شود.            می توانید مشخص کنید که پیامک برای آقا,خانم یا هردو آن ها ارسال شود و اگر برای خانواده شماره آقا و خانم مشخص شده باشد اطلاع رسانی انجام می شود            در غیراینصورت اطلاع رسانی انجام نمی شود            ",
                 TemplateText =
                     "خانواده‌ی عزیز {{عنوان خانواده}}! 🎉🎂  امروز روزی‌ست که آسمان مهربان‌تر شده، روز شکفتن گلی که عطر حضورش، خانه را پر از عشق کرده… {{نام بانو}} عزیز، تولدت مبارک! 💖🎁  چه افتخاریست برای دنیا که تو را دارد، برای لحظه‌ها که با لبخندت طلایی می‌شوند، و برای قلب‌هایی که با مهرت آرام می‌گیرند… ✨🌷  تو، معنای لطافت و عشق در این خانه‌ای، گرمای آرامش در روزهای سخت، و شعری که هر روز، در دل عزیزانت تکرار می‌شود…  امیدواریم امسال برایت پر از رویاهای برآورده‌شده باشد، پر از خنده‌های بی‌دلیل، لحظه‌های ناب و آغوش‌هایی که گرمایشان تا ابد در خاطرت بماند… 💫❤️  همیشه باش، همیشه بخند، همیشه بدرخش… این روز قشنگ، برای همیشه ماندگار باد! 🎊🎂✨"
+            },
+            new NotificationTemplate
+            {
+                Key = Domain.Enums.NotificationTemplateKeys.WeddingAnniversary,
+                Title = "سالگرد ازدواج",
+                Keywords =
+                    $"{NotificationTemplateKeyWords.FamilyTitle}-{NotificationTemplateKeyWords.FatherName}-{NotificationTemplateKeyWords.MotherName}",
+                DescForUser =
+                    "در صورتی که تاریخ ازدواج خانواده مشخص باشد هر سال برای سالگرد ازدواج پیامک تبریک ارسال می شود.",
+                TemplateText =
+                    "{{عنوان خانواده}} عزیز، سالگرد ازدواجتان پیشاپیش مبارک! 💍 برایتان سال‌هایی پر از عشق و لبخند آرزو داریم."
             },
             //new NotificationTemplate
             //{
@@ -378,7 +390,8 @@ internal class NotificationTemplateTenantSeed(
             var notificationTemplate = notificationTemplates[i];
             notificationTemplate.Priority = i + 1;
             notificationTemplate.Active = false;
-            notificationTemplate.SendDaysToEvent = 10;
+            // Greetings go out some days early, so that the family has time to book, until the studio changes it.
+            notificationTemplate.SendDaysToEvent = OccasionRules.AllowsLeadDays(notificationTemplate.Key) ? OccasionRules.DefaultLeadDays : 10;
             notificationTemplate.TenantId = tenantId;
             notificationTemplate.SendToMother = true;
             notificationTemplate.SendToFather = true;

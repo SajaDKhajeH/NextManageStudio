@@ -30,6 +30,8 @@ public static class ConfigureServices
         services.AddScoped<Features.Authentication.AuthDataCleanup>(); // AUTH 5
         services.AddScoped<Features.Authentication.Sessions.StaffSessionIssuer>(); // AUTH 1
         services.AddScoped<Features.Authentication.TwoFactor.TwoFactorService>(); // AUTH 2
+        services.AddScoped<Features.Families.Occasions.OccasionSmsPlanner>();
+        services.AddScoped<Features.Families.Occasions.OccasionSmsDelivery>();
         services.AddScoped<ISendNotificationService, SendNotificationService>();
         services.AddScoped<Features.Schedules.Notifications.IScheduleNotifications, Features.Schedules.Notifications.ScheduleNotifications>();
         services.AddScoped<Features.Projects.Notifications.IProjectNotifications, Features.Projects.Notifications.ProjectNotifications>();

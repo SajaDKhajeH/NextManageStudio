@@ -22,6 +22,11 @@ public class Notification : BaseEntity
     public NotificationTemplate NotificationTemplate { get; set; }
     public long? NotificationScheduleId { get; set; }
     public NotificationSchedule NotificationSchedule { get; set; }
+    /// <summary>
+    /// The greeted occasion (e.g. <c>child:12:m3</c>, <c>wedding:45:y1405</c>); a person gets one SMS per occasion, whatever
+    /// day it is sent. Null for every other message.
+    /// </summary>
+    public string OccasionKey { get; set; }
     public string Text { get; set; }
     public string Mobile { get; set; }
     public DateTime SendAt { get; set; }

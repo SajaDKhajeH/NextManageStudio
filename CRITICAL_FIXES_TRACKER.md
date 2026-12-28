@@ -399,3 +399,15 @@ logging and the login report use the new columns.
 - `CreateItemHandler` runs in `ExecuteInTransactionAsync` and no longer returns exception text.
 - **Frontend:** quick-add window, branch of the same name. Deploy this side first or together.
 - **Verified:** unit tests; `BasicDataAccessIntegrationTests` on SQL Server 2022. Not verified: stage, real data.
+
+## Greeting SMS: wedding anniversary, "days before", three fixes (2026-12-28)
+- New yearly template `WeddingAnniversary` (`Family.MarriageDate`), off by default, added to every studio by migration `WeddingAnniversarySms`.
+- `SendDaysToEvent` now moves the sending day of the child (`Mahgard_*`) and wedding messages: 0 to 10, checked in `NotificationTemplate/Update`;
+  it was seeded as 10 but never read. **Behaviour change:** set to 5 for every studio (product decision). The parents' birthdays stay on the day.
+- `Application/Features/Families/Occasions`: `OccasionRules` (Jalali dates), `OccasionSmsPlanner`, `OccasionSmsDelivery`; the worker only schedules.
+  A message is due from "lead" days before until the day itself, so nothing is skipped when the number changes or a day is missed.
+  `Notification.OccasionKey` allows one SMS per person and occasion.
+- Fixed: child, father and mother names were sent as raw placeholders; parents' birthdays were compared by Gregorian day; any child greeting in
+  the last 20 days blocked the siblings. `usp_FamilyChild_LunarCalendar` no longer feeds SMS, only `Family/GetEvents`.
+- **Contract:** `NotificationTemplate/Get` adds `maxSendDaysToEvent` (null = no limit).
+- **Verified:** unit tests; `OccasionSmsIntegrationTests` and the migration on SQL Server 2022. Not verified: stage, a real SMS.
