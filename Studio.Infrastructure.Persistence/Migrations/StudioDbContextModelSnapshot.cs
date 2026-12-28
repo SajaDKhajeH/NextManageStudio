@@ -3703,6 +3703,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<int>("OTPVerifyAttempts")
                         .HasColumnType("int");
 
+                    b.Property<string>("OccasionKey")
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
                     b.Property<long?>("PersonId")
                         .HasColumnType("bigint");
 
@@ -3750,6 +3755,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProjectId");
 
                     b.HasIndex("ScheduleId");
+
+                    b.HasIndex("TenantId", "OccasionKey")
+                        .HasFilter("[OccasionKey] IS NOT NULL");
 
                     b.ToTable("Notification", "base");
                 });

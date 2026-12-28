@@ -12,6 +12,8 @@ public class GetTemplateDto
     public int SendDaysToEvent { get; set; }
     public int SendHoursToEvent { get; set; }
     public bool CanSetSendDaysToEvent { get; set; }
+    /// <summary>Upper limit of <see cref="SendDaysToEvent"/>; null = no limit.</summary>
+    public int? MaxSendDaysToEvent { get; set; }
     public bool CanSetSendHoursToEvent { get; set; }
     public bool CanSendToParent { get; set; }
     public bool SendBeforeEvent { get; set; }
