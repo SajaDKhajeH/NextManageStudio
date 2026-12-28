@@ -8,8 +8,10 @@ using Studio.Application.Features.Tenants.Commands.CreateTenant;
 using Studio.Application.Features.Users.StaffManagement;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Permissions;
+using Studio.Domain.Entities.Projects;
 using Studio.Domain.Entities.ShiftSchedules;
 using Studio.Domain.Enums;
+using Studio.Domain.ValueObjects;
 using Studio.Infrastructure.Persistence;
 using Studio.Infrastructure.Persistence.Context;
 using StaffRolesV2 = Studio.Infrastructure.Persistence.Migrations.StaffRolesV2;
@@ -96,6 +98,21 @@ public class StaffRolesIntegrationTests
             Step(bothOld, 2, false, false), Step(bothNew, 3, true, false));
         await db.SaveChangesAsync();
 
+        // On a project time: both rows of one person, and a supervisor alone.
+        var time = new ProjectTime
+        {
+            Date = "1405/01/01", LocationId = shift.StudioWorkDay.HallId, HallId = shift.StudioWorkDay.HallId, StaffsActive = true,
+            Project = new Project
+            {
+                Title = "p", Code = "S-1", Description = "", StatusId = await db.Set<ProjectStatus>().Select(x => x.Id).FirstAsync(),
+                Family = new Family { Title = "خانواده", Active = true, Address = "" }
+            },
+            Staffs = [new() { StaffUserRoleId = bothOld.Id, Fee = new IranianMoney(300) }, new() { StaffUserRoleId = bothNew.Id, Fee = new IranianMoney(200) },
+                new() { StaffUserRoleId = plainOld.Id, Fee = new IranianMoney(50) }]
+        };
+        db.Add(time);
+        await db.SaveChangesAsync();
+
         for (var run = 0; run < 2; run++) // running it again changes nothing
         {
             await db.Database.ExecuteSqlRawAsync(StaffRolesV2.SupervisorConversion);
@@ -123,6 +140,9 @@ public class StaffRolesIntegrationTests
 
             var staff = await db.Set<StudioWorkShiftStaff>().Where(x => x.StudioWorkShiftId == shift.Id).Select(x => x.StaffUserRoleId).ToListAsync();
             Assert.Equal(new[] { bothNew.Id, plainNew.Id }.Order(), staff.Order());
+
+            var team = await db.Set<ProjectStaff>().AsNoTracking().Where(x => x.ProjectTimeId == time.Id).ToListAsync();
+            Assert.Equal(new[] { (bothNew.Id, 500m), (plainNew.Id, 50m) }.Order(), team.Select(x => (x.StaffUserRoleId, x.Fee.Amount)).Order());
         }
     });
 

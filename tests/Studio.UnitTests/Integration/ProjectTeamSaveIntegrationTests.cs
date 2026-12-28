@@ -123,7 +123,7 @@ public class ProjectTeamSaveIntegrationTests
                 StaffsActive = true, Team = [.. team], RemovedTeamIds = removed!, Equipments = [], Photos = [], Videos = [], Albums = []
             };
             db.ChangeTracker.Clear();
-            var project = await new CreateProjectCommandHandler(uow, new Toman(), new NoEvents(), tenant, access, notifications, user)
+            var project = await new CreateProjectCommandHandler(uow, new Toman(), new NoEvents(), tenant, access, notifications)
                 .Handle(new CreateProjectCommand
                 {
                     ProjectCode = "T-1", ProjectTypeIds = [typeId], FamilyId = family.Id, Description = "",

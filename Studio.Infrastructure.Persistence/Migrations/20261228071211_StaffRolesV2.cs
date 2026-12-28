@@ -33,10 +33,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
             migrationBuilder.Sql("""
                 INSERT INTO base.TenantFeature (TenantId, [Key], Enabled, UpdatedAtUtc)
-                SELECT DISTINCT ur.TenantId, 'role:' + r.Name, 1, SYSUTCDATETIME()
+                SELECT DISTINCT ur.TenantId, 'role.' + LOWER(r.Name), 1, SYSUTCDATETIME()
                 FROM base.UserRole ur JOIN base.Role r ON r.Id = ur.RoleId
-                WHERE ur.RoleId IN (6, 10, 11) AND ur.Active = 1 AND ur.Deleted = 0
-                  AND NOT EXISTS (SELECT 1 FROM base.TenantFeature f WHERE f.TenantId = ur.TenantId AND f.[Key] = 'role:' + r.Name);
+                WHERE ur.RoleId IN (6, 10, 11) -- revoked ones too: their team rows need the column
+                  AND NOT EXISTS (SELECT 1 FROM base.TenantFeature f WHERE f.TenantId = ur.TenantId AND f.[Key] = 'role.' + LOWER(r.Name));
                 """);
 
             migrationBuilder.Sql(SupervisorConversion);
@@ -100,10 +100,22 @@ namespace Studio.Infrastructure.Persistence.Migrations
                               AND x.RowId = o.RowId AND x.Deleted = 0)
             GROUP BY o.RowId, o.Category, m.NewId, o.TenantId;
 
-            -- A shift lists a person once per role; on a project time both rows stay, because each has its own fee.
+            -- A shift lists a person once per role.
             DELETE s FROM base.StudioWorkShiftStaff s JOIN @map m ON m.OldId = s.StaffUserRoleId
             WHERE EXISTS (SELECT 1 FROM base.StudioWorkShiftStaff x WHERE x.StudioWorkShiftId = s.StudioWorkShiftId AND x.StaffUserRoleId = m.NewId);
             UPDATE s SET StaffUserRoleId = m.NewId FROM base.StudioWorkShiftStaff s JOIN @map m ON m.OldId = s.StaffUserRoleId;
+
+            -- A project time does too: the supervisor row's fee moves to the plain one (only within the same currency unit).
+            DECLARE @twice TABLE (OldRow bigint PRIMARY KEY, NewRow bigint, Fee decimal(38, 4));
+            INSERT INTO @twice (OldRow, NewRow, Fee)
+            SELECT s.Id, x.Id, s.Cost_Amount
+            FROM base.ProjectStaff s JOIN @map m ON m.OldId = s.StaffUserRoleId
+            CROSS APPLY (SELECT TOP 1 p.Id FROM base.ProjectStaff p WHERE p.ProjectTimeId = s.ProjectTimeId
+                AND p.StaffUserRoleId = m.NewId AND p.Deleted = 0 AND p.Cost_IsToman = s.Cost_IsToman ORDER BY p.Id) x
+            WHERE s.Deleted = 0;
+            UPDATE p SET Cost_Amount = p.Cost_Amount + t.Fee
+            FROM base.ProjectStaff p JOIN (SELECT NewRow, SUM(Fee) AS Fee FROM @twice GROUP BY NewRow) t ON t.NewRow = p.Id WHERE t.Fee <> 0;
+            UPDATE s SET Deleted = 1, DeletedTime = GETDATE() FROM base.ProjectStaff s JOIN @twice t ON t.OldRow = s.Id;
             UPDATE s SET StaffUserRoleId = m.NewId FROM base.ProjectStaff s JOIN @map m ON m.OldId = s.StaffUserRoleId;
 
             UPDATE u SET Active = 1 FROM base.UserRole u JOIN @map m ON m.NewId = u.Id AND m.WasActive = 1 WHERE u.Active = 0;

@@ -1,4 +1,5 @@
 using Studio.Application.Features.Roles;
+using Studio.Application.Features.Roles.Commands.AssignRole;
 using Studio.Application.Features.TenantFeatures;
 using Studio.Domain.Enums;
 using Studio.Domain.Extentions;
@@ -18,10 +19,11 @@ public class StaffRoleTests
     {
         var seed = RoleSeed.Get();
         Assert.Equal(seed.Length, seed.Select(x => x.Id).Distinct().Count());
-        Assert.Equal(Enum.GetValues<Roles>().Where(x => x != Roles.Unknown).Order(),
+        Assert.Equal(Enum.GetValues<Roles>().Where(x => x != Roles.Unknown && !x.IsRetired()).Order(),
             seed.Where(x => x.Active).Select(x => (Roles)x.Id).Order());
         Assert.All(seed.Where(x => x.Active), x => Assert.Equal(((Roles)x.Id).ToString(), x.Name));
         Assert.Equal([2, 9], seed.Where(x => !x.Active).Select(x => (int)x.Id).Order());
+        Assert.False(new AssignRoleCommandValidator(null!).Validate(new AssignRoleCommand(1, [nameof(Roles.DesignSupervisor)])).IsValid);
     }
 
     [Fact]
@@ -47,8 +49,8 @@ public class StaffRoleTests
     [Theory]
     [InlineData(Roles.Secretary, true)]
     [InlineData(Roles.Unknown, false)]
-    [InlineData((Roles)2, false)] // the retired design supervisor
-    [InlineData((Roles)9, false)]
+    [InlineData(Roles.DesignSupervisor, false)]
+    [InlineData(Roles.EditorSupervisor, false)]
     public void Public_roles_need_nothing_and_retired_ones_are_never_available(Roles role, bool available)
         => Assert.Equal(available, RoleActivation.IsAvailable(role, []));
 }

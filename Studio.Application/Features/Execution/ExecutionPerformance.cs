@@ -3,6 +3,7 @@ using Studio.Application.Dtos;
 using Studio.Application.Features.Projects;
 using Studio.Domain.Entities.Execution;
 using Studio.Domain.Enums;
+using Studio.Shared.Extentions;
 using System.Globalization;
 
 namespace Studio.Application.Features.Execution;
@@ -49,13 +50,15 @@ public class GetPerformanceGridQuery : PerformanceFilter, IRequest<Result<Perfor
 
 public record GetPerformanceDetailQuery(string Id) : IRequest<Result<PerformanceDetailDto>>;
 
-public record CorrectActivityCommand(string ActivityId, int Version, List<long> PersonnelIds, string Reason) : IRequest<Result>;
-
 public class ExportPerformanceQuery : PerformanceFilter, IRequest<Result<byte[]>>;
 
 public static class PerformanceReport
 {
     public const string ForbiddenMessage = "مجوز مشاهده گزارش عملکرد را ندارید";
+
+    private static string TimeTitle(Domain.Entities.Projects.ProjectTime time, string hall)
+        => string.Join(" · ", new[] { time.Date, time.Time == null ? null : time.Time.Value.ToTime(), hall }
+            .Where(x => !string.IsNullOrWhiteSpace(x)));
 
     private sealed record Entry(long ProjectId, long TimeId, List<long> People, PerformanceRow Row);
 
@@ -125,7 +128,7 @@ public static class PerformanceReport
                 .Where(x => !string.IsNullOrWhiteSpace(x)));
             return new Entry(project.Id, timeId, people, new PerformanceRow(id,
                 string.Join("، ", people.Select(x => names.GetValueOrDefault(x))), roles.GetValueOrDefault(execRoleId), projectTitle,
-                ExecutionTransition.TimeTitle(time, halls.GetValueOrDefault(time.HallId)), completedAt, actor, state, title));
+                TimeTitle(time, halls.GetValueOrDefault(time.HallId)), completedAt, actor, state, title));
         }
 
         bool Match(Entry e)
@@ -179,6 +182,8 @@ public class GetPerformanceGridQueryHandler(IStudioUnitOfWork uow, ICurrentUserS
             .Select(x => new ItemComboBoxDto { Id = x.Id, Title = x.Title }).ToList();
         var locations = await uow.Items.AsNoTracking().Where(x => x.CategoryId == (short)Categories.Location)
             .Select(x => new ItemComboBoxDto { Id = x.Id, Title = x.Title }).ToListAsync(ct);
+        var projectTypes = await uow.Items.AsNoTracking().Where(x => x.CategoryId == (short)Categories.ProjectType && x.Active)
+            .OrderBy(x => x.Priority).Select(x => new ItemComboBoxDto { Id = x.Id, Title = x.Title }).ToListAsync(ct);
         // Inactive personnel stay selectable: their history is part of the report.
         var performerIds = await uow.ExecutionActivityPerformers.AsNoTracking().Select(x => x.UserId).Distinct().ToListAsync(ct);
         var assignedIds = await uow.ExecutionAssignments.AsNoTracking().Select(x => x.UserId).Distinct().ToListAsync(ct);
@@ -187,7 +192,7 @@ public class GetPerformanceGridQueryHandler(IStudioUnitOfWork uow, ICurrentUserS
 
         return Result<PerformanceGridDto>.Ok(new PerformanceGridDto(
             rows.Skip((page - 1) * size).Take(size).ToList(), rows.Count,
-            new PerformanceLookups(roles, people, await ExecutionCatalog.ProjectTypesAsync(uow, ct), locations),
+            new PerformanceLookups(roles, people, projectTypes, locations),
             new PerformancePermissions(true, true), summary));
     }
 }
@@ -217,72 +222,10 @@ public class GetPerformanceDetailQueryHandler(IStudioUnitOfWork uow, ICurrentUse
         var performerIds = await uow.ExecutionActivityPerformers.AsNoTracking().Where(x => x.ExecutionActivityId == activityId)
             .Select(x => x.UserId).ToListAsync(ct);
         var names = await ExecutionPeople.NamesAsync(uow, events.Select(x => x.ActorUserId).Concat(performerIds), ct);
-        var eligible = (await ExecutionPeople.EligibleByRoleAsync(uow, ct)).GetValueOrDefault(activity.ExecutionRoleId) ?? [];
-        eligible = eligible.Concat(performerIds.Where(id => eligible.All(x => x.Id != id)).ToList()
-            .Select(id => new ItemComboBoxDto { Id = id, Title = names.GetValueOrDefault(id) })).ToList();
-
         return Result<PerformanceDetailDto>.Ok(new PerformanceDetailDto(summary,
             events.Select(x => new PerformanceEventDto(ExecutionRules.Moment(x.OccurredAtUtc), names.GetValueOrDefault(x.ActorUserId),
                 x.Description)).ToList(),
-            currentUser.Role == Domain.Enums.Roles.Admin, eligible, performerIds, activity.Version));
-    }
-}
-
-public class CorrectActivityCommandHandler(IStudioUnitOfWork uow, ICurrentUserService currentUser, ICurrentTenantService tenantService)
-    : IRequestHandler<CorrectActivityCommand, Result>
-{
-    public async Task<Result> Handle(CorrectActivityCommand request, CancellationToken ct)
-    {
-        if (currentUser.Role != Domain.Enums.Roles.Admin)
-            return Result.Forbidden("اصلاح انجام‌دهنده فقط برای مدیر مجاز است");
-        var reason = request.Reason?.Trim();
-        var wanted = (request.PersonnelIds ?? []).Distinct().ToList();
-        if (string.IsNullOrEmpty(reason) || reason.Length > 500 || wanted.Count == 0)
-            return Result.Invalid("انجام‌دهنده و دلیل اصلاح الزامی است");
-        var activityId = PerformanceReport.ActivityId(request.ActivityId);
-        var tenantId = tenantService.CurrentTenant.TenantId;
-
-        return await uow.ExecuteInTransactionAsync<Result>(async txCt =>
-        {
-            await uow.AcquireExclusiveLockAsync($"execution-activity:{tenantId}:{activityId}", txCt);
-            var activity = await uow.ExecutionActivities.FirstOrDefaultAsync(x => x.Id == activityId, txCt);
-            if (activity == null)
-                return Result.NotFound("فعالیت یافت نشد");
-            if (activity.Version != request.Version)
-                return Result.Conflict(ExecutionCatalog.ConflictMessage);
-
-            var current = await uow.ExecutionActivityPerformers.Where(x => x.ExecutionActivityId == activityId).ToListAsync(txCt);
-            var added = wanted.Where(id => current.All(x => x.UserId != id)).ToList();
-            var eligible = (await ExecutionPeople.EligibleByRoleAsync(uow, txCt)).GetValueOrDefault(activity.ExecutionRoleId) ?? [];
-            if (added.Any(id => eligible.All(x => x.Id != id)))
-                return Result.Invalid("فرد انتخاب‌شده برای این نقش مجاز نیست");
-            var removed = current.Where(x => !wanted.Contains(x.UserId)).ToList();
-            if (added.Count == 0 && removed.Count == 0)
-                return Result.Invalid("تغییری در انجام‌دهنده ثبت نشده است");
-
-            var before = current.Select(x => x.UserId).ToList();
-            var names = await ExecutionPeople.NamesAsync(uow, before.Concat(wanted), txCt);
-            string Names(IEnumerable<long> ids) => string.Join("، ", ids.Select(x => names.GetValueOrDefault(x)));
-            var description = $"اصلاح انجام‌دهنده از «{Names(before)}» به «{Names(wanted)}». دلیل: {reason}";
-
-            uow.ExecutionActivityPerformers.RemoveRange(removed);
-            uow.ExecutionActivityPerformers.AddRange(added.Select(id => new ExecutionActivityPerformer
-            {
-                TenantId = tenantId,
-                ExecutionActivityId = activityId,
-                UserId = id
-            }));
-            uow.ExecutionActivityEvents.Add(new ExecutionActivityEvent
-            {
-                TenantId = tenantId,
-                ExecutionActivityId = activityId,
-                ActorUserId = currentUser.UserId,
-                OccurredAtUtc = DateTime.UtcNow,
-                Description = description
-            });
-            activity.Version++;
-            return await uow.SaveChangesAsync(txCt);
-        }, ct);
+            false, [], performerIds, activity.Version));
     }
 }
 

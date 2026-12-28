@@ -1,38 +1,40 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging.Abstractions;
+using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
-using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.Execution;
 using Studio.Application.Features.Projects;
 using Studio.Application.Features.Projects.Commands.AttachScheduleToProject;
-using Studio.Application.Features.Projects.Commands.ChangeProjectStatus;
 using Studio.Application.Features.Projects.Commands.CreateProject;
 using Studio.Application.Features.Projects.Commands.Shared;
 using Studio.Application.Features.Projects.Commands.UpdateProject;
 using Studio.Application.Features.Projects.Notifications;
-using Studio.Application.Features.Projects.Queries.GetProject;
-using Studio.Application.Features.Settings.StudioSettings;
+using Studio.Application.Features.Schedules.Commands.UpdateSchedule;
+using Studio.Application.Features.Schedules.Notifications;
 using Studio.Application.Features.Tenants.Commands.CreateTenant;
 using Studio.Domain.Entities;
+using Studio.Domain.Entities.Execution;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
 using Studio.Domain.Events;
 using Studio.Domain.ValueObjects;
 using Studio.Infrastructure.Persistence;
 using Studio.Infrastructure.Persistence.Context;
-using Studio.Infrastructure.Persistence.Repositories;
+using ExecutionRolesToStaffRoles = Studio.Infrastructure.Persistence.Migrations.ExecutionRolesToStaffRoles;
 using Studio.Infrastructure.Services.Export;
 using Studio.Infrastructure.Services.Security;
-using Studio.Shared.Constants;
 using Studio.Shared.Tenancy;
 using Studio.UnitTests.Tenancy;
+using System.Reflection;
 
 namespace Studio.UnitTests.Integration;
 
 /// <summary>
-/// Execution team end to end against a real SQL Server (opt-in: <c>STUDIO_INTEGRATION_DB</c>, all migrations applied):
-/// every query it uses must translate. Seeds a throw-away tenant and rolls everything back.
+/// The retired execution roles against a real SQL Server (opt-in: <c>STUDIO_INTEGRATION_DB</c>, all migrations applied):
+/// their data turned into staff roles, the history still readable, and the reservation performer of an appointment on the
+/// team of its time. Seeds a throw-away tenant and rolls everything back.
 /// </summary>
 public class ExecutionTeamIntegrationTests
 {
@@ -59,10 +61,33 @@ public class ExecutionTeamIntegrationTests
         public Task DispatchEventsAsync(IEnumerable<IDomainEvent> domainEvents, CancellationToken ct) => Task.CompletedTask;
     }
 
-    private sealed class NoLog : IProjectActivityLogger
+    /// <summary>The unit of work of the test, where a handler's own transaction joins the one that is rolled back.</summary>
+    public class Joined : DispatchProxy
     {
-        public Task LogAsync(long projectId, string message, LogTypes logType, bool isSuccess, CancellationToken ct = default)
-            => Task.CompletedTask;
+        private IStudioUnitOfWork _inner = null!;
+
+        public static IStudioUnitOfWork Of(IStudioUnitOfWork inner)
+        {
+            var proxy = Create<IStudioUnitOfWork, Joined>();
+            ((Joined)(object)proxy)._inner = inner;
+            return proxy;
+        }
+
+        protected override object? Invoke(MethodInfo? method, object?[]? args)
+            => method!.Name == nameof(IStudioUnitOfWork.BeginTransactionAsync)
+                ? Task.FromResult<IDbContextTransaction>(new NoTransaction())
+                : method.Invoke(_inner, args);
+    }
+
+    private sealed class NoTransaction : IDbContextTransaction
+    {
+        public Guid TransactionId => Guid.Empty;
+        public void Commit() { }
+        public Task CommitAsync(CancellationToken ct = default) => Task.CompletedTask;
+        public void Rollback() { }
+        public Task RollbackAsync(CancellationToken ct = default) => Task.CompletedTask;
+        public void Dispose() { }
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class Toman : ISender
@@ -76,7 +101,7 @@ public class ExecutionTeamIntegrationTests
     }
 
     [Fact]
-    public async Task Assign_confirm_report_and_correct()
+    public async Task Old_data_becomes_staff_roles_and_the_booking_performer_joins_the_team()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
             return; // not configured → skipped
@@ -101,45 +126,20 @@ public class ExecutionTeamIntegrationTests
             var adminId = (await db.Set<User>().IgnoreQueryFilters().SingleAsync(x => x.TenantId == tenant.Id && x.UserName == "admin")).Id;
             user.UserId = adminId;
 
-            // seeded, inactive
             var access = new ProjectAccessService(uow, user);
-            var catalog = (await new GetExecutionRolesQueryHandler(uow).Handle(new(), ct)).Data;
-            Assert.Equal(3, catalog.TotalCount);
-            Assert.All(catalog.Items, x => Assert.False(x.Active));
-            var reservation = catalog.Items[0];
-            var reception = catalog.Items[1];
-
-            uow.Settings.Add(new Setting { TenantId = tenant.Id, Key = SettingKeys.ExecutionTeamEnabled, Value = "1" });
-            Assert.True((await uow.SaveChangesAsync(ct)).Success);
-
-            var saveRole = new SaveExecutionRoleCommandHandler(uow, tenant);
-            foreach (var (role, required) in new[] { (reservation, false), (reception, true) })
-            {
-                var saved = await saveRole.Handle(new(role.Id, role.Version, role.Title, role.DisplayOrder, true, required, true,
-                    false, [], [adminId]), ct);
-                Assert.True(saved.Success, saved.Message);
-            }
-            Assert.False((await saveRole.Handle(new(reception.Id, 1, "کهنه", 2, true, true, true, false, [], []), ct)).Success);
-
-            var eligibility = (await new GetPersonnelEligibilityQueryHandler(uow).Handle(new(adminId), ct)).Data;
-            Assert.Equal(2, eligibility.RoleIds.Count);
-            var savedEligibility = await new SavePersonnelEligibilityCommandHandler(uow, tenant)
-                .Handle(new(adminId, eligibility.RoleIds, eligibility.Version), ct);
-            Assert.True(savedEligibility.Success, savedEligibility.Message);
-
-            var statuses = await db.Set<ProjectStatus>().Where(x => x.Active && x.StepKey != ProjectStatuses.FailedFinished)
-                .OrderBy(x => x.Priority).ToListAsync();
-            var target = statuses[1];
-            var mappingsBefore = (await new GetStatusMappingsQueryHandler(uow).Handle(new(target.Id), ct)).Data;
-            var mappingSaved = await new SaveStatusMappingsCommandHandler(uow, tenant)
-                .Handle(new(target.Id, mappingsBefore.Version, [new StatusMappingDto(reception.Id, true, [])]), ct);
-            Assert.True(mappingSaved.Success, mappingSaved.Message);
-            Assert.Equal(mappingSaved.Data.Version, (await new GetStatusMappingsQueryHandler(uow).Handle(new(target.Id), ct)).Data.Version);
-
-            var raw = await StudioSettingsStore.LoadRawAsync(uow, tenant.Id, ct);
-            var capability = await ExecutionCapabilities.BuildAsync(uow, raw, user, ct);
-            Assert.True(capability.Enabled && capability.CanAssign && capability.Reservation.Enabled);
-            Assert.NotEmpty(await ExecutionOrder.ItemsAsync(uow, ct));
+            ExecutionRole OldRole(string? key, string title) => new() { TenantId = tenant.Id, SystemKey = key!, Title = title, Active = true };
+            ExecutionRole reservation = OldRole(ExecutionRole.ReservationKey, "رزرواسیون"), reception = OldRole(ExecutionRole.ReceptionKey, "پذیرش"),
+                custom = OldRole(null, "چیدمان");
+            User sara = new() { FirstName = "سارا", LastName = "تست", UserName = "sara", Password = "x", Active = true },
+                omid = new() { FirstName = "امید", LastName = "تست", UserName = "omid", Password = "x", Active = true };
+            db.AddRange(reservation, reception, custom, sara, omid);
+            await db.SaveChangesAsync();
+            // Sara may do reservation and reception; Omid only did a reception once.
+            db.AddRange(new ExecutionRoleEligibility { ExecutionRoleId = reservation.Id, UserId = sara.Id },
+                new ExecutionRoleEligibility { ExecutionRoleId = reception.Id, UserId = sara.Id },
+                new ExecutionRoleEligibility { ExecutionRoleId = custom.Id, UserId = sara.Id });
+            await db.SaveChangesAsync();
+            Assert.False((await ExecutionCapabilities.BuildAsync(uow, user, ct)).Reservation.Enabled); // not activated yet
 
             Item NewItem(Categories category, string title, long? parentId = null)
                 => new() { CategoryId = (short)category, Title = title, Active = true, ParentId = parentId };
@@ -153,88 +153,77 @@ public class ExecutionTeamIntegrationTests
             var typeId = await db.Set<Item>().Where(x => x.CategoryId == (short)Categories.ProjectType).Select(x => x.Id).FirstAsync();
 
             var notifications = new ProjectNotifications(uow);
-            ProjectTimeModel Time(long? id, string hour, List<ExecutionAssignmentDto>? assignments) => new()
+            ProjectTimeModel Time(long? id, string hour) => new()
             {
                 Id = id, Date = Day, Time = hour, Location = new() { Id = location.Id }, Hall = new() { Id = hall.Id },
-                StaffsActive = true, Team = [], Equipments = [], Photos = [], Videos = [], Albums = [], ExecutionAssignments = assignments!
+                StaffsActive = true, Team = [], Equipments = [], Photos = [], Videos = [], Albums = []
             };
-            List<ExecutionAssignmentDto> Reception() => [new() { RoleId = reception.Id, PersonnelId = adminId }];
-
-            var create = new CreateProjectCommandHandler(uow, new Toman(), new NoEvents(), tenant, access, notifications, user);
-            CreateProjectCommand Command(List<ExecutionAssignmentDto> assignments) => new()
+            var create = new CreateProjectCommandHandler(uow, new Toman(), new NoEvents(), tenant, access, notifications);
+            var project = await create.Handle(new()
             {
                 ProjectCode = "E-1", ProjectTypeIds = [typeId], FamilyId = family.Id, Description = "",
-                ProjectTimes = [Time(null, "10:00", assignments)]
-            };
-            db.ChangeTracker.Clear();
-            // The handler joins the test's transaction, so the rollback it would do itself is done with a savepoint.
-            await outer.CreateSavepointAsync("missing", ct);
-            var missing = await create.Handle(Command([]), ct);
-            Assert.False(missing.Success);
-            await outer.RollbackToSavepointAsync("missing", ct);
-            db.ChangeTracker.Clear();
-            var project = await create.Handle(Command(Reception()), ct);
+                ProjectTimes = [Time(null, "10:00"), Time(null, "12:00")]
+            }, ct);
             Assert.True(project.Success, project.Message);
+            var times = await db.Set<ProjectTime>().AsNoTracking().Where(x => x.ProjectId == project.Data).OrderBy(x => x.Time).ToListAsync();
+            ExecutionAssignment Did(ExecutionRole role, User person, ProjectTime at) => new() { ProjectTimeId = at.Id, ExecutionRoleId = role.Id, UserId = person.Id };
+            db.AddRange(Did(reservation, sara, times[0]), Did(reception, omid, times[0]), Did(custom, sara, times[0]), Did(reception, sara, times[1]),
+                new ExecutionActivity
+                {
+                    ProjectId = project.Data, ProjectTimeId = times[0].Id, ExecutionRoleId = reception.Id,
+                    CompletedAtUtc = DateTime.UtcNow, CompletedDate = ExecutionRules.Day(DateTime.UtcNow), ActorUserId = adminId,
+                    Performers = [new() { UserId = omid.Id }],
+                    Events = [new() { ActorUserId = adminId, OccurredAtUtc = DateTime.UtcNow, Description = "تأیید" }]
+                });
+            await db.SaveChangesAsync();
+            var queued = await db.Set<NotificationSchedule>().CountAsync();
 
-            var get = new GetProjectQueryHandler(uow, new SettingRepo(uow, null!), user);
-            db.ChangeTracker.Clear();
-            var loaded = (await get.Handle(new(project.Data), ct)).Data;
-            var time = Assert.Single(loaded.ProjectTimes);
-            Assert.Equal((reception.Id, false), (Assert.Single(time.ExecutionAssignments).RoleId, time.ExecutionAssignments[0].Locked));
+            async Task<string> Team(long timeId) => string.Join(" ", (await db.Set<ProjectStaff>().AsNoTracking().Where(x => x.ProjectTimeId == timeId)
+                    .Select(x => new { x.StaffUserRole.User.UserName, x.StaffUserRole.RoleId, x.Fee.Amount }).ToListAsync())
+                .Select(x => $"{(Roles)x.RoleId}:{x.UserName}:{x.Amount:0}").Order(StringComparer.Ordinal));
 
-            var prepare = new PrepareStatusTransitionCommandHandler(uow, tenant, access);
-            var prepared = (await prepare.Handle(new(project.Data, target.Id), ct)).Data;
-            var slot = Assert.Single(prepared.Slots);
-            Assert.True(slot.Required);
+            for (var run = 0; run < 2; run++) // running it again adds nothing
+            {
+                await db.Database.ExecuteSqlRawAsync(ExecutionRolesToStaffRoles.Conversion);
+                db.ChangeTracker.Clear();
+                Assert.Equal("Reception:omid:0 Reservation:sara:0", await Team(times[0].Id));
+                Assert.Equal("Reception:sara:0", await Team(times[1].Id));
+                var people = await db.Set<UserRole>().AsNoTracking().Where(x => x.UserId == sara.Id || x.UserId == omid.Id)
+                    .Select(x => new { x.User.UserName, x.RoleId, x.Active }).ToListAsync();
+                Assert.Equal("omid:Reception:False sara:Reception:True sara:Reservation:True",
+                    string.Join(" ", people.Select(x => $"{x.UserName}:{(Roles)x.RoleId}:{x.Active}").Order(StringComparer.Ordinal)));
+                Assert.Equal(["role.reception", "role.reservation"],
+                    await db.Set<TenantFeature>().AsNoTracking().Where(x => x.Key.StartsWith("role.")).Select(x => x.Key).OrderBy(x => x).ToListAsync());
+            }
+            Assert.Equal(queued, await db.Set<NotificationSchedule>().CountAsync()); // no SMS
+            Assert.Equal(4, await db.Set<ExecutionAssignment>().CountAsync()); // nothing dropped
 
-            var change = new ChangeProjectStatusCommandHandler(uow, new NoLog(), access, tenant, user);
-            db.ChangeTracker.Clear();
-            Assert.False((await change.Handle(new(project.Data, target.Id), ct)).Success);
-            db.ChangeTracker.Clear();
-            var changed = await change.Handle(new(project.Data, target.Id, prepared.TransitionToken,
-                [new ActivityConfirmationDto { ProjectTimeId = slot.ProjectTimeId, RoleId = slot.RoleId, ActivityKey = slot.ActivityKey, PersonnelIds = [adminId] }]), ct);
-            Assert.True(changed.Success, changed.Message);
+            var capability = await ExecutionCapabilities.BuildAsync(uow, user, ct);
+            Assert.False(capability.Enabled);
+            Assert.Equal(sara.Id, Assert.Single(capability.Reservation.People).Id);
 
-            var grid = (await new GetPerformanceGridQueryHandler(uow, user, access).Handle(new GetPerformanceGridQuery(), ct)).Data;
+            // The history stays readable, and its time cannot be removed.
+            var grid = (await new GetPerformanceGridQueryHandler(uow, user, access).Handle(new GetPerformanceGridQuery { State = "confirmed" }, ct)).Data;
             var row = Assert.Single(grid.Items);
-            Assert.Equal(("confirmed", 1, 1), (row.State, grid.Summary.ConfirmedCount, grid.Summary.DistinctProjectCount));
             var detail = (await new GetPerformanceDetailQueryHandler(uow, user, access).Handle(new(row.Id), ct)).Data;
-            Assert.Single(detail.Events);
-            var correct = new CorrectActivityCommandHandler(uow, user, tenant);
-            Assert.False((await correct.Handle(new(row.Id, detail.Version, [adminId], "بدون تغییر"), ct)).Success);
+            Assert.True(detail.Events.Count == 1 && !detail.CanCorrect);
             var file = await new ExportPerformanceQueryHandler(uow, user, access, new ExecutionPerformanceExporter())
                 .Handle(new ExportPerformanceQuery { State = "confirmed" }, ct);
             Assert.True(file.Success && file.Data.Length > 0);
-
-            // the confirmed role is locked: clearing keeps it, and its time cannot be removed
+            db.ChangeTracker.Clear();
             var update = new UpdateProjectCommandHandler(uow, new Toman(), user, new NoEvents(), access, notifications);
-            UpdateProjectCommand Edit(params ProjectTimeModel[] times) => new()
+            Assert.False((await update.Handle(new()
             {
                 Id = project.Data, ProjectCode = "E-1", ProjectTypeIds = [typeId], FamilyId = family.Id, Description = "",
-                ProjectTimes = [.. times]
-            };
-            db.ChangeTracker.Clear();
-            var cleared = await update.Handle(Edit(Time(time.Id, "10:00", [])), ct);
-            Assert.True(cleared.Success, cleared.Message);
-            db.ChangeTracker.Clear();
-            Assert.True(Assert.Single((await get.Handle(new(project.Data), ct)).Data.ProjectTimes[0].ExecutionAssignments).Locked);
-            db.ChangeTracker.Clear();
-            Assert.False((await update.Handle(Edit(Time(null, "12:00", Reception())), ct)).Success);
+                ProjectTimes = [Time(times[1].Id, "12:00")]
+            }, ct)).Success);
 
-            // a time that only has a plan (nothing confirmed) can still be removed
-            db.ChangeTracker.Clear();
-            var two = await update.Handle(Edit(Time(time.Id, "10:00", Reception()), Time(null, "12:00", Reception())), ct);
-            Assert.True(two.Success, two.Message);
-            db.ChangeTracker.Clear();
-            var one = await update.Handle(Edit(Time(time.Id, "10:00", Reception())), ct);
-            Assert.True(one.Success, one.Message);
-
-            // the appointment's reservation performer reaches the time created for it, once
+            // The performer of an appointment reaches the time created for it, once.
             var date = new PersianDate(Day);
             var booking = new Schedule
             {
                 Date = date.Date, MiladiDate = date.MiladiDate!.Value, Time = TimeSpan.FromHours(15), Duration = 30, Description = "",
-                FamilyId = family.Id, HallId = hall.Id, PhotoTopicId = typeId, ReservationPersonnelId = adminId
+                FamilyId = family.Id, HallId = hall.Id, LocationId = location.Id, PhotoTopicId = typeId, ReservationPersonnelId = sara.Id
             };
             db.Add(booking);
             await db.SaveChangesAsync();
@@ -245,9 +234,37 @@ public class ExecutionTeamIntegrationTests
                 var attached = await attach.Handle(new(booking.Id, project.Data), ct);
                 Assert.True(attached.Success, attached.Message);
             }
-            var copied = Assert.Single(await db.Set<Studio.Domain.Entities.Execution.ExecutionAssignment>()
-                .AsNoTracking().Where(x => x.SourceScheduleId == booking.Id).ToListAsync());
-            Assert.Equal((reservation.Id, adminId), (copied.ExecutionRoleId, copied.UserId));
+            var bookedTime = await db.Set<ProjectTime>().AsNoTracking().Where(x => x.ScheduleId == booking.Id).Select(x => x.Id).SingleAsync();
+            Assert.Equal("Reservation:sara:0", await Team(bookedTime));
+
+            // Editing the appointment without moving it keeps the team and its fees; a new performer replaces the old one.
+            var nima = new UserRole { RoleId = (byte)Roles.Reservation, Active = true, User = new() { FirstName = "نیما", LastName = "تست", UserName = "nima", Password = "x", Active = true } };
+            var photographer = new UserRole { RoleId = (byte)Roles.Photographer, Active = true, UserId = omid.Id };
+            db.AddRange(nima, photographer);
+            await db.SaveChangesAsync();
+            db.Add(new ProjectStaff { ProjectTimeId = bookedTime, StaffUserRoleId = photographer.Id, Fee = new IranianMoney(700) });
+            await db.SaveChangesAsync();
+            async Task<Result<long>> Edit(long? performer, string hour = "15:00", bool sendPerformer = true)
+            {
+                db.ChangeTracker.Clear();
+                var command = new UpdateScheduleCommand
+                {
+                    Id = booking.Id, Date = Day, Time = hour, Duration = 30, FamilyId = family.Id, HallId = hall.Id, PhotoTopicId = typeId,
+                    ProjectId = project.Data, Desc = "x"
+                };
+                if (sendPerformer)
+                    command.ReservationPersonnelId = performer;
+                return await new UpdateScheduleCommandHandler(tenant, Joined.Of(uow), new ScheduleNotifications(uow)).Handle(command, ct);
+            }
+            var edited = await Edit(null, sendPerformer: false);
+            Assert.True(edited.Success, edited.Message);
+            Assert.Equal("Photographer:omid:700 Reservation:sara:0", await Team(bookedTime));
+            Assert.False((await Edit(omid.Id)).Success); // no reservation role
+            Assert.True((await Edit(nima.UserId)).Success);
+            Assert.Equal("Photographer:omid:700 Reservation:nima:0", await Team(bookedTime));
+            // Another hour is another shift, but the same person took the booking.
+            Assert.True((await Edit(nima.UserId, "16:00")).Success);
+            Assert.Equal("Reservation:nima:0", await Team(bookedTime));
         }
         finally
         {

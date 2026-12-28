@@ -1,5 +1,4 @@
 using Studio.Application.Common.Interfaces;
-using Studio.Application.Features.Execution;
 using Studio.Application.Features.Schedules.Notifications;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Projects;
@@ -80,9 +79,9 @@ public class CreateScheduleCommandHandler(
         }
 
         if (request.ReservationPersonnelId is { } reservationId
-            && !await ExecutionAssignments.IsSelectableReservationAsync(uow, reservationId, ct))
+            && !await ReservationPerformer.IsSelectableAsync(uow, reservationId, ct))
         {
-            return Result<long>.Invalid(ExecutionAssignments.InvalidReservationMessage);
+            return Result<long>.Invalid(ReservationPerformer.InvalidMessage);
         }
 
         long? locationId = null;
@@ -177,8 +176,7 @@ public class CreateScheduleCommandHandler(
         }
 
         if (schedule.ProjectId.HasValue)
-            await ExecutionAssignments.RefreshReservationAsync(uow, currentTenantService.CurrentTenant.TenantId,
-                schedule.Id, schedule.ReservationPersonnelId, ct);
+            await ReservationPerformer.ReplaceAsync(uow, schedule.Id, previousUserId: null, ct);
 
         var after = await appointmentNotifications.CaptureSchedulesAsync([schedule.Id], ct);
         await appointmentNotifications.StageAsync(before, after, operationId, ct);

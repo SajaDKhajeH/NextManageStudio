@@ -4590,7 +4590,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Icon = "<span class='menu-icon'><i class='fas fa-user-check'></i></span>",
                             Name = "PersonnelPerformance.aspx",
                             Priority = 11,
-                            ShowOnMenu = true,
+                            ShowOnMenu = false,
                             Title = "گزارش عملکرد پرسنل"
                         },
                         new

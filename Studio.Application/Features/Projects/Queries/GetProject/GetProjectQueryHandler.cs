@@ -101,13 +101,6 @@ public class GetProjectQueryHandler(
         };
 
 
-        if (await Features.Execution.ExecutionCapabilities.IsEnabledAsync(uow, p.TenantId, ct))
-        {
-            var executions = await Features.Execution.ExecutionAssignments.ReadAsync(
-                uow, project.ProjectTimes.Select(x => x.Id.Value).ToList(), ct);
-            project.ProjectTimes.ForEach(x => x.ExecutionAssignments = executions[x.Id.Value]);
-        }
-
         var lastSchedule = await uow.Schedules
             .Where(x => x.ProjectId != null && x.ProjectId == projectId)
             .OrderByDescending(x => x.MiladiDate)

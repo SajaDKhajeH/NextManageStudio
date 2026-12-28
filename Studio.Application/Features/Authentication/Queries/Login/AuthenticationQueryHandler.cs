@@ -110,7 +110,7 @@ public class AuthenticationQueryHandler(
             return await Audit(Result<LoginUserDto>.Forbidden("حساب کاربری شما غیرفعال شده!"),
                 LoginOutcomes.AccountInactive, request, user.Id, requestedRole, cancellationToken);
 
-        var roles = LoginRoles.Offered(user.Roles).Where(x => selectedRole == 0 || x.Id == selectedRole).ToList();
+        var roles = LoginRoles.Offered(user.Roles, x => x.Id == selectedRole).Where(x => selectedRole == 0 || x.Id == selectedRole).ToList();
         if (roles.Count == 0)
             return await Audit(Result<LoginUserDto>.Forbidden("هیچ سمتی برای شما در سیستم تعریف نشده!"),
                 LoginOutcomes.NoActiveRole, request, user.Id, requestedRole, cancellationToken);

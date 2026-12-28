@@ -102,6 +102,7 @@ public static class ConfigureServices
     {
         services.AddOptions<ApiResponseOptions>().BindConfiguration(ApiResponseOptions.SectionName);
         services.Configure<MvcOptions>(options => options.Filters.Add<ResultHttpStatusFilter>());
+        services.Configure<MvcOptions>(options => options.Filters.Add<LimitedAccessFilter>());
     }
 
     private static void AddTenantCors(IServiceCollection services)

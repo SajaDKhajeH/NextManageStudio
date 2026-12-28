@@ -27,8 +27,6 @@ public class ProjectTimeModel
     /// <see cref="Team"/> lacks it (a deactivated person, a hidden column). Omitted = a client from before this field.
     /// </summary>
     public List<long> RemovedTeamIds { get; set; }
-    /// <summary>Execution responsibilities. On write: omitted = keep, empty = clear the unlocked ones.</summary>
-    public List<Features.Execution.ExecutionAssignmentDto> ExecutionAssignments { get; set; }
     public bool EquipmentsActive { get; set; }
     public List<ProjectEquipmentModel> Equipments { get; set; }
     public bool PhotosActive { get; set; }

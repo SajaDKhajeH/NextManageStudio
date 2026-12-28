@@ -39,12 +39,6 @@ public class FailedProjectCommandHandler(
             if (reopenStatus == null)
                 return Result.Invalid("لطفاً ابتدا وضعیت های پروژه را تعریف کنید!");
 
-            // Reopening enters a status too: it must not be a way around a required confirmation.
-            if (await Features.Execution.ExecutionCapabilities.IsEnabledAsync(uow, project.TenantId, ct)
-                && (await Features.Execution.ExecutionTransition.BuildAsync(uow, project.TenantId, project, reopenStatus.Id, ct))
-                    .Slots.Any(x => x.Required && !x.Completed))
-                return Result.Invalid("بازگرداندن این پروژه نیاز به تأیید انجام‌دهنده دارد؛ از تغییر وضعیت پروژه استفاده کنید");
-
             var reopenError = project.ReopenFromFailed(reopenStatus);
             if (reopenError != null)
                 return Result.Invalid(reopenError);

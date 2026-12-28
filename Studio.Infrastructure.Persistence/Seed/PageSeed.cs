@@ -213,7 +213,7 @@ internal static class PageSeed
     /// </summary>
     private static Page[] ExecutionPages() =>
     [
-        new Page { Id = (short)Pages.PersonnelPerformance, Title = "گزارش عملکرد پرسنل", Name = "PersonnelPerformance.aspx", Priority = 11, ShowOnMenu = true,
+        new Page { Id = (short)Pages.PersonnelPerformance, Title = "گزارش عملکرد پرسنل", Name = "PersonnelPerformance.aspx", Priority = 11, ShowOnMenu = false,
             Icon = "<span class='menu-icon'><i class='fas fa-user-check'></i></span>" },
         new Page { Id = (short)Pages.CommissionRules, Title = "قوانین پورسانت", Name = "CommissionRules.aspx", Priority = 12, ShowOnMenu = false,
             Icon = "<span class='menu-icon'><i class='fas fa-percent'></i></span>" },

@@ -135,7 +135,6 @@ public class UpdateProjectCommandHandler(
 
         #region ProjectTimes
         var lockEnabled = false;
-        var executionTimes = new List<ExecutionTimeInput>();
         var hadLinkedTimes = project.ProjectTimes.Any(x => x.ScheduleId != null);
         if (request.ProjectTimes?.Any() ?? false)
         {
@@ -206,10 +205,6 @@ public class UpdateProjectCommandHandler(
                     }
                 }
             }
-
-            // Request order = build order; new times receive their ids in the save below.
-            executionTimes = request.ProjectTimes
-                .Zip(newTimes, (model, time) => new ExecutionTimeInput(model.ExecutionAssignments, time)).ToList();
         }
         #endregion
 
@@ -226,10 +221,6 @@ public class UpdateProjectCommandHandler(
             var saved = await uow.SaveChangesAsync(txCt);
             if (!saved.Success)
                 return saved;
-            var assigned = await ExecutionAssignments.ApplyAsync(uow, project.TenantId, currentUserService.Role,
-                request.ProjectTypeIds ?? [], executionTimes, txCt);
-            if (!assigned.Success)
-                return assigned;
             await projectNotifications.StageAsync(project, teamBefore, txCt);
             return await uow.SaveChangesAsync(txCt);
         }, ct);

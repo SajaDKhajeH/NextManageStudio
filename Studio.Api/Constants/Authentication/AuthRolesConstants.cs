@@ -13,6 +13,8 @@ public static class AuthRolesConstants
     public const string DesignTeam = Designer;
     public const string Editor = "Editor";
     public const string EditTeam = Editor;
+    /// <summary>Limited login: only <c>LimitedAccess</c> decides what they reach, whatever other lists name them.</summary>
+    public const string FieldTeam = "Photographer,Videographer";
     public const string AllStaffs = $"{Admin},{Secretary},{EditTeam},{DesignTeam}";
     public const string Customer = "Customer";
 }

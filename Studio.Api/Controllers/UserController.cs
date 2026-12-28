@@ -59,6 +59,14 @@ public class UserController : BaseController
         query.Role = filters;
         return await Mediator.Send(query, ct);
     }
+    /// <summary>The supervisor roles are gone; empty for the pages opened before that release. Delete with the next one.</summary>
+    [HttpGet]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
+    public ActionResult<List<ItemComboBoxDto>> GetAllDesignSupervisors() => new List<ItemComboBoxDto>();
+    /// <inheritdoc cref="GetAllDesignSupervisors"/>
+    [HttpGet]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam}")]
+    public ActionResult<List<ItemComboBoxDto>> GetAllEditorSupervisors() => new List<ItemComboBoxDto>();
     /// <summary>Active people of one role; empty when the role is not activated for the studio.</summary>
     [HttpGet]
     [Authorize(Roles = AuthRolesConstants.CoreStaffs)]

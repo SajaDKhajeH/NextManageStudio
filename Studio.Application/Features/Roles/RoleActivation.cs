@@ -11,7 +11,7 @@ public static class RoleActivation
 
     /// <param name="enabledKeys">The studio's enabled tenant features.</param>
     public static bool IsAvailable(Domain.Enums.Roles role, IReadOnlyCollection<string> enabledKeys)
-        => Enum.IsDefined(role) && role != Domain.Enums.Roles.Unknown
+        => Enum.IsDefined(role) && role != Domain.Enums.Roles.Unknown && !role.IsRetired()
            && (!role.RequiresActivation() || enabledKeys.Contains(TenantFeatureKeys.ForRole(role.ToString())));
 
     public static async Task<bool> IsAvailableAsync(IStudioUnitOfWork uow, Domain.Enums.Roles role, CancellationToken ct)

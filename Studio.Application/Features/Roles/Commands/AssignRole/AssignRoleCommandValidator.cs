@@ -19,5 +19,6 @@ public class AssignRoleCommandValidator : AbstractValidator<AssignRoleCommand>
             !int.TryParse(role, out _)
             && Enum.TryParse<Domain.Enums.Roles>(role, ignoreCase: false, out var parsed)
             && Enum.IsDefined(parsed)
-            && parsed != Domain.Enums.Roles.Unknown);
+            && parsed != Domain.Enums.Roles.Unknown
+            && !Domain.Extentions.RoleExtentions.IsRetired(parsed));
 }
