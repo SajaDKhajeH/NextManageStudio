@@ -119,7 +119,7 @@ Sign-in itself is `[AllowAnonymous]` and outside the filter: `Authentication.Log
 
 - **Project times:** `ProjectStaff` rows of this user as Photographer or Videographer (both, if they hold both). Show date, time, duration, hall, location, project types, family title, own role. No money, no phone numbers, no other staff (decided, O3: family name yes, co-workers no). Exclude deleted and failed projects and times whose appointment is cancelled.
 - `ProjectTime.Date` is a Shamsi string with no Gregorian column: query the seven Shamsi dates, after verifying stored values share one format.
-- **Hall shifts:** every shift where one of this user's user-roles is listed (`StudioWorkShiftStaff`), matched by `StudioWorkDay.MiladiDate`, days off excluded. Show hall and start/end. Never call the schedule editor's endpoint, which returns everyone.
+- **Hall shifts:** every shift where one of this user's user-roles is listed (`StudioWorkShiftStaff`), matched by `StudioWorkDay.MiladiDate`, days off excluded. Show hall and start/end, and **the appointments booked in that hall during the shift** (decided 2026-12-28), also when the person is not on the project's team: time, family name and project type only. Leave out cancelled appointments, those of a failed or deleted project, and those already shown as the person's own project time. An appointment that overlaps the shift only partly is included. Never call the schedule editor's endpoint, which returns everyone.
 
 ### Follow-up rules
 

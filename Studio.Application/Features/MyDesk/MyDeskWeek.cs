@@ -10,7 +10,11 @@ namespace Studio.Application.Features.MyDesk;
 public record MyDeskTimeDto(long Id, string Date, string Start, string End, int? Duration, string FamilyTitle, string ProjectTypes,
     string Location, string Hall, List<string> Roles);
 
-public record MyDeskShiftDto(long Id, string Date, string Start, string End, string Location, string Hall);
+/// <summary>An appointment booked in the shift's hall during the shift; the same privacy as <see cref="MyDeskTimeDto"/>.</summary>
+public record MyDeskAppointmentDto(long Id, string Start, string End, string FamilyTitle, string ProjectType);
+
+/// <param name="Appointments">Without cancelled ones and without the person's own sessions, which are in <c>Times</c>.</param>
+public record MyDeskShiftDto(long Id, string Date, string Start, string End, string Location, string Hall, List<MyDeskAppointmentDto> Appointments);
 
 public record MyDeskDayDto(string Date, bool IsToday);
 
@@ -51,7 +55,7 @@ public class GetMyDeskWeekQueryHandler(IStudioUnitOfWork uow, ICurrentUserServic
                         && t.Staffs.Any(s => s.StaffUserRole.UserId == userId && DeskRoles.Contains(s.StaffUserRole.RoleId)))
             .Select(t => new
             {
-                t.Id, t.Date, t.Time, t.Duration, t.ProjectId, Location = t.Location.Title, Hall = t.Hall.Title,
+                t.Id, t.Date, t.Time, t.Duration, t.ProjectId, t.ScheduleId, Location = t.Location.Title, Hall = t.Hall.Title,
                 Family = t.Project.Family.Title,
                 Roles = t.Staffs.Where(s => s.StaffUserRole.UserId == userId && DeskRoles.Contains(s.StaffUserRole.RoleId))
                     .Select(s => s.StaffUserRole.Role.Title).Distinct().ToList()
@@ -67,8 +71,26 @@ public class GetMyDeskWeekQueryHandler(IStudioUnitOfWork uow, ICurrentUserServic
             .Where(d => !d.IsOff && d.MiladiDate >= firstDay && d.MiladiDate <= lastDay)
             .SelectMany(d => d.Shifts, (d, s) => new { d, s })
             .Where(x => x.s.Staffs.Any(p => p.StaffUserRole.UserId == userId))
-            .Select(x => new { x.s.Id, x.d.MiladiDate, x.s.StartTime, x.s.EndTime, Hall = x.d.Hall.Title, Location = x.d.Hall.Parent.Title })
+            .Select(x => new { x.s.Id, x.d.HallId, x.d.MiladiDate, x.s.StartTime, x.s.EndTime, Hall = x.d.Hall.Title, Location = x.d.Hall.Parent.Title })
             .ToListAsync(ct);
+
+        var halls = shifts.Select(x => (long?)x.HallId).Distinct().ToList();
+        var afterFriday = saturday.AddDays(7);
+        var appointments = await uow.Schedules.AsNoTracking()
+            .Where(x => !x.IsCanceled && halls.Contains(x.HallId) && x.Time != null
+                        && x.MiladiDate >= saturday && x.MiladiDate < afterFriday
+                        && (x.ProjectId == null || (!x.Project.Deleted && !x.Project.IsFailed)))
+            .Select(x => new { x.Id, x.HallId, x.MiladiDate, Start = x.Time.Value, x.Duration, x.ProjectId, Family = x.Family.Title, Type = x.PhotoTopic.Title })
+            .ToListAsync(ct);
+        // The person's own session of an appointment is already on the calendar; old sessions have no link to theirs.
+        appointments.RemoveAll(a => times.Any(t => t.ScheduleId == a.Id
+            || (t.ScheduleId == null && t.ProjectId == a.ProjectId && t.Time == a.Start && ExecutionRules.Normalize(t.Date) == a.MiladiDate.ToShamsi())));
+        List<MyDeskAppointmentDto> During(long hallId, DateOnly date, TimeSpan start, TimeSpan end) => appointments
+            .Where(x => x.HallId == hallId && DateOnly.FromDateTime(x.MiladiDate) == date && Overlaps(x.Start, x.Duration, start, end))
+            .OrderBy(x => x.Start).ThenBy(x => x.Id)
+            .Select(x => new MyDeskAppointmentDto(x.Id, Clock(x.Start), x.Duration > 0 ? Clock(x.Start + TimeSpan.FromMinutes(x.Duration)) : null,
+                MyDeskText.WithoutNumbers(x.Family), MyDeskText.WithoutNumbers(x.Type)))
+            .ToList();
 
         return Result<MyDeskWeekDto>.Ok(new MyDeskWeekDto(tenantService.CurrentTenant?.TenantName,
             saturday.AddDays(-7).ToShamsi(), saturday.AddDays(7).ToShamsi(),
@@ -79,11 +101,16 @@ public class GetMyDeskWeekQueryHandler(IStudioUnitOfWork uow, ICurrentUserServic
                     x.Duration, MyDeskText.WithoutNumbers(x.Family), MyDeskText.WithoutNumbers(string.Join("، ", types[x.ProjectId])), x.Location, x.Hall, x.Roles)).ToList(),
             shifts.OrderBy(x => x.MiladiDate).ThenBy(x => x.StartTime).ThenBy(x => x.Id)
                 .Select(x => new MyDeskShiftDto(x.Id, x.MiladiDate.ToDateTime(TimeOnly.MinValue).ToShamsi(),
-                    Clock(x.StartTime), Clock(x.EndTime), x.Location, x.Hall)).ToList()));
+                    Clock(x.StartTime), Clock(x.EndTime), x.Location, x.Hall,
+                    During(x.HallId, x.MiladiDate, x.StartTime, x.EndTime))).ToList()));
     }
 
     /// <summary>The Iranian week starts on Saturday.</summary>
     public static DateTime SaturdayOf(DateTime day) => day.Date.AddDays(-(((int)day.DayOfWeek + 1) % 7));
+
+    /// <summary>Whether an appointment falls in a shift, also only partly.</summary>
+    public static bool Overlaps(TimeSpan start, int minutes, TimeSpan shiftStart, TimeSpan shiftEnd)
+        => start < shiftEnd && (start >= shiftStart || start + TimeSpan.FromMinutes(minutes) > shiftStart);
 
     // A session running past midnight ends at a clock time of the next day.
     private static string Clock(TimeSpan? time) => time?.ToString(@"hh\:mm");

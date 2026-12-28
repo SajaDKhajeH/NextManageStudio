@@ -24,6 +24,7 @@ public class MyDeskTextTests
         static string Fields(Type type) => string.Join(" ", type.GetProperties().Select(x => x.Name));
         Assert.Equal("TrackId DetailId FamilyTitle TypeTitle DueDate DueTime IsToday IsOverdue", Fields(typeof(MyDeskFollowupDto)));
         Assert.Equal("Id Date Start End Duration FamilyTitle ProjectTypes Location Hall Roles", Fields(typeof(MyDeskTimeDto)));
-        Assert.Equal("Id Date Start End Location Hall", Fields(typeof(MyDeskShiftDto)));
+        Assert.Equal("Id Date Start End Location Hall Appointments", Fields(typeof(MyDeskShiftDto)));
+        Assert.Equal("Id Start End FamilyTitle ProjectType", Fields(typeof(MyDeskAppointmentDto)));
     }
 }

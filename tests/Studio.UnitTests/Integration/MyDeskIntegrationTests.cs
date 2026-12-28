@@ -111,6 +111,27 @@ public class MyDeskIntegrationTests
                 Staffs = staff.Select(x => new StudioWorkShiftStaff { StaffUserRoleId = x.Id }).ToList() }]
         };
         db.AddRange(WorkDay(new(2026, 3, 22), false, crane, other), WorkDay(new(2026, 3, 23), true, photo), WorkDay(new(2026, 3, 24), false, other));
+
+        // The hall's appointments: 1405/01/02 has ali's shift from 09:00 to 14:00.
+        var hallB = new Item { CategoryId = (short)Categories.Hall, Title = "B", Active = true, ParentId = location.Id };
+        db.Add(hallB);
+        await db.SaveChangesAsync();
+        Schedule Booking(string date, int hour, long hallId, bool cancelled = false, Project? of = null) => new()
+        {
+            Date = date, MiladiDate = new PersianDate(date).MiladiDate!.Value, Time = TimeSpan.FromHours(hour), Duration = 90, Project = of,
+            Description = "بیعانه 900 تماس 02112345678", FamilyId = family.Id, HallId = hallId, PhotoTopicId = typeId, IsCanceled = cancelled
+        };
+        var own = Booking("1405/01/02", 11, hall.Id, of: project);
+        var ownSession = Session(project, "1405/01/02", 11, photo);
+        ownSession.Schedule = own;
+        db.AddRange(
+            Booking("1405/01/02", 9, hall.Id), Booking("1405/01/02", 13, hall.Id),    // in the shift; the second runs past its end
+            ownSession,                                                              // on the calendar as his own session
+            Booking("1405/01/02", 10, hall.Id, cancelled: true),
+            Booking("1405/01/02", 14, hall.Id),                                      // after the shift
+            Booking("1405/01/02", 12, hallB.Id),                                     // another hall
+            Booking("1405/01/04", 9, hall.Id),                                       // somebody else's shift
+            Booking("1405/01/02", 12, hall.Id, of: NewProject("failed too", failed: true)));
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
 
@@ -119,10 +140,12 @@ public class MyDeskIntegrationTests
         var week = (await handler.Handle(new("1405/01/05"), default)).Data;
         Assert.Equal(("1405/01/01", "1405/01/07", 7), (week.Days[0].Date, week.Days[^1].Date, week.Days.Count));
         Assert.Equal(("1404/12/23", "1405/01/08", "استودیو تست"), (week.PreviousWeek, week.NextWeek, week.StudioName));
-        Assert.Equal(["1405/01/05 10:00-11:30", "1405/01/07 09:00-10:30"], week.Times.Select(x => $"{x.Date} {x.Start}-{x.End}"));
+        Assert.Equal(["1405/01/02 11:00-12:30", "1405/01/05 10:00-11:30", "1405/01/07 09:00-10:30"], week.Times.Select(x => $"{x.Date} {x.Start}-{x.End}"));
         Assert.Equal((2, "خانواده نمونه", "A", "شعبه"),
-            (week.Times[0].Roles.Count, week.Times[0].FamilyTitle, week.Times[0].Hall, week.Times[0].Location));
+            (week.Times[1].Roles.Count, week.Times[1].FamilyTitle, week.Times[1].Hall, week.Times[1].Location));
         Assert.Equal("1405/01/02 09:00-14:00", Assert.Single(week.Shifts.Select(x => $"{x.Date} {x.Start}-{x.End}")));
+        Assert.Equal(["09:00-10:30 خانواده نمونه", "13:00-14:30 خانواده نمونه"],
+            week.Shifts[0].Appointments.Select(x => $"{x.Start}-{x.End} {x.FamilyTitle}"));
 
         // Nothing about money, phones or the co-worker leaves the server.
         var json = System.Text.Json.JsonSerializer.Serialize(week, new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
