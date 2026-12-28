@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Filter;
 using Studio.Application.Common;
 using Studio.Application.Features.Tags.Tags.Commands.AssignTagToFamily;
 using Studio.Application.Features.Tags.Tags.Commands.AssignTagToProject;
@@ -10,6 +11,7 @@ using Studio.Application.Features.Tags.Tags.Commands.UpdateTag;
 using Studio.Application.Features.Tags.Tags.Queries.GetTags;
 using Studio.Application.Features.Tags.Tags.Queries.GetTagsByFamily;
 using Studio.Application.Features.Tags.Tags.Queries.GetTagsByProject;
+using Studio.Domain.Enums;
 
 namespace Studio.Api.Controllers;
 
@@ -17,14 +19,17 @@ namespace Studio.Api.Controllers;
 public class TagController : BaseController
 {
     [HttpPost]
+    [RequirePage(Pages.BasicData)]
     public async Task<ActionResult<Result<long>>> Create(CreateTagCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 
     [HttpPut]
+    [RequirePage(Pages.BasicData)]
     public async Task<ActionResult<Result>> Update(UpdateTagCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 
     [HttpDelete]
+    [RequirePage(Pages.BasicData)]
     public async Task<ActionResult<Result>> Delete([FromQuery] long id, CancellationToken ct)
         => await Mediator.Send(new DeleteTagCommand(id), ct);
 

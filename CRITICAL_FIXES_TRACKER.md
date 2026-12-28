@@ -389,3 +389,13 @@ logging and the login report use the new columns.
   `Tenant/Create`, `Tenant/Update`, `Tenant/GetById` and `Tenant/GetTenants`, all `PlatformAdmin`. On `Update`, `null` keeps it and an
   empty text removes it. Parsing and validation live in `TenantBirthDate`.
 - No release note: only platform admins see it, not studio staff.
+
+## Writes to basic data need the Basic Data page (2026-12-28)
+- **Breaking for some users:** create, update and delete of `BasicData`, `Tag`, `TagGroup`, `ProjectStatus` and the text saves of
+  `NotificationTemplate` answer 403 unless the user is an admin or their role has the page `BasicData` (`[RequirePage(Pages.BasicData)]`).
+  Before, any signed-in admin or secretary could call them. Reads are unchanged, so forms still fill their lists.
+- **Contract:** `BasicData/Create` takes an optional `appendLast`: the server puts the item at the end of its list. Default = as before.
+- A non-admin who creates a project type gets view permission for it for their own role; otherwise their lists would hide it.
+- `CreateItemHandler` runs in `ExecuteInTransactionAsync` and no longer returns exception text.
+- **Frontend:** quick-add window, branch of the same name. Deploy this side first or together.
+- **Verified:** unit tests; `BasicDataAccessIntegrationTests` on SQL Server 2022. Not verified: stage, real data.
