@@ -4603,21 +4603,21 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
-                            Id = (short)42,
-                            Icon = "<span class='menu-icon'><i class='fas fa-percent'></i></span>",
-                            Name = "CommissionRules.aspx",
+                            Id = (short)43,
+                            Icon = "<span class='menu-icon'><i class='fas fa-calculator'></i></span>",
+                            Name = "StaffPay.aspx",
                             Priority = 12,
-                            ShowOnMenu = false,
-                            Title = "قوانین پورسانت"
+                            ShowOnMenu = true,
+                            Title = "حقوق پرسنل"
                         },
                         new
                         {
-                            Id = (short)43,
-                            Icon = "<span class='menu-icon'><i class='fas fa-calculator'></i></span>",
-                            Name = "CommissionCalculation.aspx",
+                            Id = (short)42,
+                            Icon = "<span class='menu-icon'><i class='fas fa-percent'></i></span>",
+                            Name = "StaffPayRates.aspx",
                             Priority = 13,
-                            ShowOnMenu = false,
-                            Title = "محاسبه پورسانت"
+                            ShowOnMenu = true,
+                            Title = "نرخ‌های حقوق"
                         },
                         new
                         {
@@ -5643,6 +5643,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("ModifiedTime")
                         .HasColumnType("datetime2(0)");
+
+                    b.Property<bool>("NoPay")
+                        .HasColumnType("bit");
 
                     b.Property<long>("ProjectTimeId")
                         .HasColumnType("bigint");
@@ -6768,6 +6771,255 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("UX_SiteTopic_Tenant_Item");
 
                     b.ToTable("SiteTopic", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.StaffPay.StaffPayManualAmount", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsToman")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("NoPay")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("RemovedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("RemovedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("RoleId")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long>("SourceId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("Work")
+                        .HasColumnType("tinyint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Work", "SourceId", "RoleId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_StaffPayManualAmount_Key")
+                        .HasFilter("[RemovedAtUtc] IS NULL");
+
+                    b.ToTable("StaffPayManualAmount", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.StaffPay.StaffPayRule", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ClipAmountsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("EarnWhen")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("EffectiveFrom")
+                        .IsRequired()
+                        .HasColumnType("char(10)");
+
+                    b.Property<bool>("IsToman")
+                        .HasColumnType("bit");
+
+                    b.Property<byte>("Method")
+                        .HasColumnType("tinyint");
+
+                    b.Property<byte>("PercentBase")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long?>("ProjectStatusId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ProjectTypeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("Rate")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<DateTime?>("RemovedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("RemovedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("RoleId")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TiersJson")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<byte>("Unit")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long?>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("Work")
+                        .HasColumnType("tinyint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "RoleId", "Work", "UserId", "ProjectTypeId", "EffectiveFrom")
+                        .IsUnique()
+                        .HasDatabaseName("UX_StaffPayRule_Key")
+                        .HasFilter("[RemovedAtUtc] IS NULL");
+
+                    b.ToTable("StaffPayRule", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.StaffPay.StaffPaySalary", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("FromMonth")
+                        .IsRequired()
+                        .HasColumnType("char(7)");
+
+                    b.Property<bool>("IsToman")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("RemovedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("RemovedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("RoleId")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "RoleId", "UserId", "FromMonth")
+                        .IsUnique()
+                        .HasDatabaseName("UX_StaffPaySalary_Key")
+                        .HasFilter("[RemovedAtUtc] IS NULL");
+
+                    b.ToTable("StaffPaySalary", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.StaffPay.StaffPaySalaryRole", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<byte>("RoleId")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "RoleId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_StaffPaySalaryRole_Tenant_Role");
+
+                    b.ToTable("StaffPaySalaryRole", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.StaffPay.StaffPaySettings", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("AlbumDoneStepId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("PhotoDoneStepId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StartDate")
+                        .IsRequired()
+                        .HasColumnType("char(10)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long>("UpdatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("VideoDoneStepId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_StaffPaySettings_Tenant");
+
+                    b.ToTable("StaffPaySettings", "base");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Support.SupportNotificationSetting", b =>
@@ -10464,6 +10716,51 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Pattern");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.StaffPay.StaffPayManualAmount", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.StaffPay.StaffPayRule", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.StaffPay.StaffPaySalary", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.StaffPay.StaffPaySalaryRole", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.StaffPay.StaffPaySettings", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Support.SupportTicket", b =>

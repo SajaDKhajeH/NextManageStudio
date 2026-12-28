@@ -77,6 +77,7 @@ public static class ConfigureServices
         services.AddDataProtection()
             .SetApplicationName("Studio.Api")
             .PersistKeysToDbContext<StudioDbContext>();
+        services.AddScoped<Studio.Application.Features.StaffPay.IStaffPayStore, StaffPayStore>();
         services.AddScoped<Studio.Application.Features.Alerts.IAlertStore, AlertStore>(); // Alert Center V2
         services.AddScoped<Studio.Application.Features.CustomerProfile.ICustomerProfileReader, Studio.Infrastructure.Persistence.Repositories.CustomerProfileReader>();
         services.AddScoped<Studio.Application.Features.PersonnelProfile.IPersonnelProfileReader, Studio.Infrastructure.Persistence.Repositories.PersonnelProfileReader>();

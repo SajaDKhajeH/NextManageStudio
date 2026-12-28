@@ -24,38 +24,3 @@ public class ExecutionPerformanceController : BaseController
             : Ok(new Result(false, result.Message) { ErrorType = result.ErrorType });
     }
 }
-
-[Authorize(Policy = StudioPolicies.Admin)]
-public class CommissionRuleController : BaseController
-{
-    [HttpGet]
-    public ActionResult<Result<CommissionWorkspaceDto>> GetAll() => Result<CommissionWorkspaceDto>.Ok(CommissionWorkspaceDto.Closed());
-
-    [HttpPost]
-    public ActionResult<Result> SaveDraft() => Result.Forbidden(CommissionPhase.NotReadyMessage);
-
-    [HttpPost]
-    public ActionResult<Result> Publish() => Result.Forbidden(CommissionPhase.NotReadyMessage);
-}
-
-[Authorize(Policy = StudioPolicies.Admin)]
-public class CommissionController : BaseController
-{
-    [HttpGet]
-    public ActionResult<Result<CommissionWorkspaceDto>> CalculationContext() => Result<CommissionWorkspaceDto>.Ok(CommissionWorkspaceDto.Closed());
-
-    [HttpGet]
-    public ActionResult<Result<CommissionWorkspaceDto>> Payables() => Result<CommissionWorkspaceDto>.Ok(CommissionWorkspaceDto.Closed());
-
-    [HttpGet]
-    public ActionResult<Result<CommissionWorkspaceDto>> Settlements() => Result<CommissionWorkspaceDto>.Ok(CommissionWorkspaceDto.Closed());
-
-    [HttpPost]
-    public ActionResult<Result> Preview() => Result.Forbidden(CommissionPhase.NotReadyMessage);
-
-    [HttpPost]
-    public ActionResult<Result> Approve() => Result.Forbidden(CommissionPhase.NotReadyMessage);
-
-    [HttpPost]
-    public ActionResult<Result> Settle() => Result.Forbidden(CommissionPhase.NotReadyMessage);
-}

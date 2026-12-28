@@ -30,6 +30,10 @@ namespace Studio.Application.Features.Permissions.Queries.GetMenus
             // The website pages exist for every studio but are only shown to those the platform gave the website.
             if (!await TenantFeatures.TenantFeatureStore.IsEnabledAsync(uow, Studio.Shared.Constants.TenantFeatureKeys.BookingWebsite, ct))
                 pages = pages.Where(x => x.Id != (short)Pages.SiteRequests && x.Id != (short)Pages.SiteSettings).ToList();
+            // Pay is the Admin's alone, whatever was granted.
+            if (currentUserService.Role != Domain.Enums.Roles.Admin
+                || !await TenantFeatures.TenantFeatureStore.IsEnabledAsync(uow, Studio.Shared.Constants.TenantFeatureKeys.StaffPay, ct))
+                pages = pages.Where(x => x.Id != (short)Pages.StaffPay && x.Id != (short)Pages.StaffPayRates).ToList();
             return pages.Select(x => new MenusDto
             {
                 Name = x.Name,

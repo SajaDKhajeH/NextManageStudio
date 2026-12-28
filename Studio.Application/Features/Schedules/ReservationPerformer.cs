@@ -71,7 +71,7 @@ public static class ReservationPerformer
         {
             var previous = await HolderIdsAsync(uow, previousUserId, ct);
             foreach (var time in times)
-                foreach (var row in time.Staffs.Where(x => previous.Contains(x.StaffUserRoleId) && x.Fee.Amount == 0).ToList())
+                foreach (var row in time.Staffs.Where(x => previous.Contains(x.StaffUserRoleId) && x.Fee.Amount == 0 && !x.NoPay).ToList())
                     time.Staffs.Remove(row);
         }
         await ApplyAsync(uow, times, ct);

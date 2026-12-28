@@ -7,6 +7,9 @@ public class GetPermissionsHandler(IStudioUnitOfWork uow)
     {
         var permissions = await uow.Pages
             .AsNoTracking()
+            // Staff pay is the Admin's alone: there is nothing to grant.
+            .Where(x => x.Id != (short)Domain.Enums.Pages.StaffPay && x.Id != (short)Domain.Enums.Pages.StaffPayRates
+                        && x.Id != (short)Domain.Enums.Pages.CommissionSettlements)
             .OrderBy(x => x.Priority)
             .Select(x => new PermissionsDto
             {

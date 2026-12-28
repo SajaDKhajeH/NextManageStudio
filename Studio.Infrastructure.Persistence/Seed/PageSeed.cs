@@ -208,17 +208,17 @@ internal static class PageSeed
     ];
 
     /// <summary>
-    /// Execution team. The performance report is a grantable menu page; the commission pages stay off the menu until
-    /// commission itself is implemented.
+    /// The performance report is a grantable menu page. The staff pay pages are the Admin's alone and shown to the studios
+    /// that have the feature (GetMenus).
     /// </summary>
     private static Page[] ExecutionPages() =>
     [
         new Page { Id = (short)Pages.PersonnelPerformance, Title = "گزارش عملکرد پرسنل", Name = "PersonnelPerformance.aspx", Priority = 11, ShowOnMenu = false,
             Icon = "<span class='menu-icon'><i class='fas fa-user-check'></i></span>" },
-        new Page { Id = (short)Pages.CommissionRules, Title = "قوانین پورسانت", Name = "CommissionRules.aspx", Priority = 12, ShowOnMenu = false,
-            Icon = "<span class='menu-icon'><i class='fas fa-percent'></i></span>" },
-        new Page { Id = (short)Pages.CommissionCalculation, Title = "محاسبه پورسانت", Name = "CommissionCalculation.aspx", Priority = 13, ShowOnMenu = false,
+        new Page { Id = (short)Pages.StaffPay, Title = "حقوق پرسنل", Name = "StaffPay.aspx", Priority = 12, ShowOnMenu = true,
             Icon = "<span class='menu-icon'><i class='fas fa-calculator'></i></span>" },
+        new Page { Id = (short)Pages.StaffPayRates, Title = "نرخ‌های حقوق", Name = "StaffPayRates.aspx", Priority = 13, ShowOnMenu = true,
+            Icon = "<span class='menu-icon'><i class='fas fa-percent'></i></span>" },
         new Page { Id = (short)Pages.CommissionSettlements, Title = "تسویه پورسانت", Name = "CommissionSettlements.aspx", Priority = 14, ShowOnMenu = false,
             Icon = "<span class='menu-icon'><i class='fas fa-money-check'></i></span>" },
     ];

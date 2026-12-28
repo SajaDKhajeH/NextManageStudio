@@ -28,7 +28,8 @@ public static class ProjectTeamRetention
                     TenantId = row.TenantId,
                     ProjectTimeId = row.ProjectTimeId,
                     StaffUserRoleId = row.StaffUserRoleId,
-                    Fee = row.Fee
+                    Fee = row.Fee,
+                    NoPay = row.NoPay
                 });
         }
     }

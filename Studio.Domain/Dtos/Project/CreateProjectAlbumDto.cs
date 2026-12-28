@@ -2,6 +2,9 @@
 
 public record CreateProjectAlbumDto
 (
+    long Id,
+    int TenantId,
+    long ProjectTimeId,
     long? DesignerId,
     long? SizeId,
     long? TypeId,

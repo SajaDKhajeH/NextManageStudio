@@ -9,6 +9,7 @@ internal static class ProjectAlbumMappers
     {
         return new ProjectAlbumItemModel
         {
+            Id = album.Id,
             Designer = album.Designer.ToCombo(),
             DesignerDescription = album.Description,
             DeliveryDate = album.DeliveryDate,

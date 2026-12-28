@@ -41,6 +41,7 @@ public class GetProjectQueryHandler(
             return Result<GetProjectVM>.Failed("پروژه با این شناسه یافت نشد!");
         }
 
+        var showFees = ProjectFeeAccess.CanSee(currentUserService);
         var project = new GetProjectVM
         {
             Description = p.Description,
@@ -79,7 +80,8 @@ public class GetProjectQueryHandler(
                     .Select(bn => new ProjectBeneficiaryModel
                     {
                         Id = bn.Id,
-                        Fee = bn.Fee.Amount,
+                        Fee = showFees ? bn.Fee.Amount : null,
+                        NoPay = showFees ? bn.NoPay : null,
                         Beneficiary = new ItemComboBoxDto
                         {
                             Id = uow.UserRoles.FirstOrDefault(y => y.Id == bn.StaffUserRoleId).UserId,

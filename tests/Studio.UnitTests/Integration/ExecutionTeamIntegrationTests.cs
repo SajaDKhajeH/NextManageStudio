@@ -158,7 +158,7 @@ public class ExecutionTeamIntegrationTests
                 Id = id, Date = Day, Time = hour, Location = new() { Id = location.Id }, Hall = new() { Id = hall.Id },
                 StaffsActive = true, Team = [], Equipments = [], Photos = [], Videos = [], Albums = []
             };
-            var create = new CreateProjectCommandHandler(uow, new Toman(), new NoEvents(), tenant, access, notifications);
+            var create = new CreateProjectCommandHandler(uow, new Toman(), new NoEvents(), tenant, access, notifications, user);
             var project = await create.Handle(new()
             {
                 ProjectCode = "E-1", ProjectTypeIds = [typeId], FamilyId = family.Id, Description = "",
