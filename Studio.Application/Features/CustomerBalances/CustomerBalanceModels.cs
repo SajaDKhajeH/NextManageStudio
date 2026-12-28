@@ -12,7 +12,7 @@ namespace Studio.Application.Features.CustomerBalances;
 // family's ledger rows (FamilyLedger.Net — the number the whole system already calls the customer's debt): > 0 debtor,
 // < 0 creditor, 0 is not listed. Money is in the tenant unit, whole numbers.
 
-public class CustomerBalanceTagDto { public long Id { get; set; } public string Title { get; set; } }
+public class CustomerBalanceTagDto { public long Id { get; set; } public string Title { get; set; } public string GroupTitle { get; set; } }
 
 public class CustomerBalanceRowDto
 {
