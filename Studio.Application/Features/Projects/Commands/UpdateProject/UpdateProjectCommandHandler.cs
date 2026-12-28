@@ -152,6 +152,11 @@ public class UpdateProjectCommandHandler(
                 teamUserRoles,
                 isToman);
 
+            var shownUserRoleIds = await ProjectTeamRetention.ShownUserRoleIdsAsync(uow, project.ProjectTimes, ct);
+            foreach (var (model, newTime) in request.ProjectTimes.Zip(newTimes))
+                if (newTime.Id != 0 && project.ProjectTimes.FirstOrDefault(x => x.Id == newTime.Id) is { } stored)
+                    ProjectTeamRetention.KeepUnsent(stored, newTime, model.RemovedTeamIds, shownUserRoleIds);
+
             // Lock rule: checked against the persisted values before anything tracked is changed.
             lockEnabled = await ScheduleLinkedTimeLock.IsEnabledAsync(uow, project.TenantId, ct);
             if (lockEnabled)
