@@ -10,5 +10,6 @@ public record CreateItemCommand(
     string Color,
     bool CustomerAgreement,
     long? ParentId = null,
-    long? DefaultProjectTypeId = null
+    long? DefaultProjectTypeId = null,
+    bool AppendLast = false // quick-add: the priority is chosen here, after every existing item, so the first (default) choice of a list does not change
 ) : IItemUpsert, IRequest<Result<long>>;

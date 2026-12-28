@@ -1,10 +1,11 @@
-﻿using Studio.Domain.Entities;
+﻿using Studio.Application.Common.Interfaces;
+using Studio.Domain.Entities;
 using Studio.Domain.Enums;
 using Studio.Domain.NotifyHelper;
 
 namespace Studio.Application.Features.Items.Commands.CreateItem;
 
-public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<CreateItemCommand, Result<long>>
+public class CreateItemCommandHandler(IStudioUnitOfWork uow, ICurrentUserService currentUser) : IRequestHandler<CreateItemCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(CreateItemCommand request, CancellationToken ct)
     {
@@ -19,7 +20,9 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
             return Result<long>.Failed("این نام قبلا ثبت شده است");
         }
 
-        if (request.Priority > 0)
+        if (request.AppendLast)
+            request = request with { Priority = await NextPriorityAsync(request, ct) };
+        else if (request.Priority > 0)
         {
             var duplicatePriority = await uow.Items.Where
             (x =>
@@ -46,8 +49,7 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
             }
         }
 
-        await using var transaction = await uow.BeginTransactionAsync(ct);
-        try
+        return await uow.ExecuteInTransactionAsync(async tct =>
         {
             var item = new Item
             {
@@ -61,34 +63,50 @@ public class CreateItemCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
                 DefaultProjectTypeId = request.DefaultProjectTypeId
             };
 
-            var templateRes = await InsertNotificationTemplateIfNeed(item, ct);
+            var templateRes = await InsertNotificationTemplateIfNeed(item, tct);
             if (!templateRes.Success)
-            {
-                await transaction.RollbackAsync(ct);
-                return Result<long>.Failed(templateRes.Message);
-            }
+                return templateRes.Failed<long>();
 
             item.NotificationTemplateId = templateRes.Data;
-
-
             uow.Items.Add(item);
 
-            var saveResult = await uow.SaveChangesAsync(ct);
-
+            var saveResult = await uow.SaveChangesAsync(tct);
             if (!saveResult.Success)
-            {
-                await transaction.RollbackAsync(ct);
-                return Result<long>.Failed(saveResult.Message);
-            }
+                return saveResult.Failed<long>();
 
-            await transaction.CommitAsync(ct);
+            var accessResult = await GrantCreatorProjectTypeAsync(item, tct);
+            if (!accessResult.Success)
+                return accessResult.Failed<long>();
+
             return Result<long>.Ok(item.Id);
-        }
-        catch (Exception ex)
+        }, ct);
+    }
+
+    private async Task<short> NextPriorityAsync(CreateItemCommand request, CancellationToken ct)
+    {
+        var last = await uow.Items
+            .Where(x => x.CategoryId == request.CategoryId && x.ParentId == request.ParentId)
+            .MaxAsync(x => (short?)x.Priority, ct) ?? 0;
+        return (short)Math.Min(last + 1, short.MaxValue);
+    }
+
+    /// <summary>
+    /// Project-type lists show a non-admin only the types their role may view, so without this row the person who has just
+    /// created a type could not pick it.
+    /// </summary>
+    private async Task<Result> GrantCreatorProjectTypeAsync(Item item, CancellationToken ct)
+    {
+        if (item.CategoryId != (short)Categories.ProjectType || currentUser.Role == Domain.Enums.Roles.Admin)
+            return Result.Ok();
+
+        uow.DataPermissions.Add(new Domain.Entities.Permissions.DataPermission
         {
-            await transaction.RollbackAsync(ct);
-            return Result<long>.Failed(ex.Message);
-        }
+            RowId = item.Id,
+            Category = DataPermissionCategories.ProjectType,
+            UserRoleId = currentUser.UserRoleId,
+            CanView = true
+        });
+        return await uow.SaveChangesAsync(ct);
     }
 
     private async Task<Result<long?>> InsertNotificationTemplateIfNeed(Item item, CancellationToken ct)

@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Filter;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Constants;
@@ -29,10 +30,12 @@ public class NotificationTemplateController : BaseController
         => await Mediator.Send(query, ct);
 
     [HttpPut]
+    [RequirePage(Pages.BasicData)]
     public async Task<ActionResult<Result<long>>> Update([FromBody] UpdateTemplateCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 
     [HttpPatch]
+    [RequirePage(Pages.BasicData)]
     public async Task<ActionResult<Result>> UpdateText([FromBody] UpdateTemplateTextCommand command,
         CancellationToken ct)
         => await Mediator.Send(command, ct);
@@ -57,6 +60,7 @@ public class NotificationTemplateController : BaseController
     /// ذخیره یکجای تنظیمات پیامک‌های نوبت‌دهی یک نوع پروژه (متن، گیرندگان، فعال/غیرفعال)
     /// </summary>
     [HttpPut]
+    [RequirePage(Pages.BasicData)]
     public async Task<ActionResult<Result>> SaveProjectTypeTemplates(
         [FromBody] SaveProjectTypeTemplatesCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);

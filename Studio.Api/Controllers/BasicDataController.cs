@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Studio.Api.Filter;
 using Studio.Application.Common;
 using Studio.Application.Dtos;
 using Studio.Application.Features.BasicInfo.Commands.CreateSubItems;
@@ -21,22 +22,27 @@ namespace Studio.Api.Controllers;
 public class BasicDataController : BaseController
 {
     [HttpPost]
+    [RequirePage(Pages.BasicData)]
     public async Task<ActionResult<Result<long>>> Create(CreateItemCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 
     [HttpPost]
+    [RequirePage(Pages.BasicData)]
     public async Task<ActionResult<Result<long>>> CreateSubItems(CreateSubItemsCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 
     [HttpPut]
+    [RequirePage(Pages.BasicData)]
     public async Task<ActionResult<Result<long>>> Update(UpdateItemCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 
     [HttpPatch]
+    [RequirePage(Pages.BasicData)]
     public async Task<ActionResult<Result>> UpdateDesc(UpdateItemDescCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 
     [HttpDelete]
+    [RequirePage(Pages.BasicData)]
     public async Task<ActionResult<Result>> Delete([FromQuery] long id, CancellationToken ct)
         => await Mediator.Send(new DeleteItemCommand(id), ct);
 
