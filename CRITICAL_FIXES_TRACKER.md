@@ -411,3 +411,12 @@ logging and the login report use the new columns.
   the last 20 days blocked the siblings. `usp_FamilyChild_LunarCalendar` no longer feeds SMS, only `Family/GetEvents`.
 - **Contract:** `NotificationTemplate/Get` adds `maxSendDaysToEvent` (null = no limit).
 - **Verified:** unit tests; `OccasionSmsIntegrationTests` and the migration on SQL Server 2022. Not verified: stage, a real SMS.
+
+## Default customer tags for job and education (2026-12-28)
+- Four customer tag groups («شغل خانم», «شغل آقا», «تحصیلات خانم», «تحصیلات آقا»): new studios from `TenantCreatedSeedData.GetTagGroups`,
+  existing studios from the data migration `DefaultCustomerTags`, only where the studio has no `TagGroup` row at all. Deleted rows count,
+  so a studio that removed its tags gets nothing. `Down` is empty on purpose.
+- **Contract, additions only:** `groupTitle` on the tags of `CustomerProfile/Get`, `CustomerBalance/Search` and the family info of the
+  tracking modal, because two groups hold the same titles («مهندس»). The profile's family section writes «group: tag» itself.
+- **Verified:** unit tests; the migration on SQL Server 2022 with a studio without groups, one with a group and one with a deleted group;
+  `CreateTenant` and `CustomerProfile` integration tests. Not verified: stage, real data.

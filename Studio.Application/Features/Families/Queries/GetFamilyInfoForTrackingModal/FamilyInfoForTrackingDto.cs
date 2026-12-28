@@ -17,4 +17,5 @@ public class FamilyInfoForTrackingDto
 public class CustomerTagForTrackingDto
 {
     public string Title { get; set; }
+    public string GroupTitle { get; set; }
 }

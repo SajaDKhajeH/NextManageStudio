@@ -111,7 +111,8 @@ public partial class GetCustomerProfileSectionQueryHandler
         var creator = await uow.Persons.AsNoTracking().Where(p => p.Id == details.CreatedById)
             .Select(p => new { p.FirstName, p.LastName }).FirstOrDefaultAsync(ct);
         var tags = await uow.FamilyTags.AsNoTracking().Where(x => x.FamilyId == _family.Id && x.Tag != null)
-            .Select(x => x.Tag.Title).ToListAsync(ct);
+            .OrderBy(x => x.Tag.Group.Priority).ThenBy(x => x.Tag.Priority).ThenBy(x => x.TagId)
+            .Select(x => x.Tag.Group.Title + ": " + x.Tag.Title).ToListAsync(ct);
 
         var groups = new List<ProfileGroup>();
         void Member(string label, Parent p)

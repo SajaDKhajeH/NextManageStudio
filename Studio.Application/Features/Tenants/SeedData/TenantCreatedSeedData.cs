@@ -1,5 +1,6 @@
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Projects;
+using Studio.Domain.Entities.Tags;
 using Studio.Domain.NotifyHelper;
 
 namespace Studio.Application.Features.Tenants.SeedData;
@@ -164,6 +165,12 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
         }
 
         _uow.Items.AddRange(basicDatas);
+
+        #endregion
+
+        #region Tags
+
+        _uow.TagGroups.AddRange(GetTagGroups());
 
         #endregion
 
@@ -369,6 +376,41 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
             CategoryId = (short)list.Category,
             Priority = (short)(i + 1)
         }));
+    }
+
+    /// <summary>
+    /// Customer tags every new studio starts with. «خانم» / «آقا» are the words of the customer form. The lists are short
+    /// because the form shows every tag at once. Existing studios without tags got the same rows from the migration
+    /// <c>DefaultCustomerTags</c>.
+    /// </summary>
+    private IEnumerable<TagGroup> GetTagGroups()
+    {
+        string[] education = ["دیپلم و کمتر", "کاردانی", "کارشناسی", "کارشناسی ارشد", "دکتری"];
+        (string Title, string Color, string[] Tags)[] groups =
+        [
+            ("شغل خانم", "#a8476a", ["خانه‌دار", "کارمند", "شغل آزاد", "فرهنگی", "پزشک", "کادر درمان", "مهندس", "وکیل", "آرایشگر", "دانشجو"]),
+            ("شغل آقا", "#2f6690", ["کارمند", "شغل آزاد", "فرهنگی", "پزشک", "کادر درمان", "مهندس", "وکیل", "نظامی", "راننده", "دانشجو"]),
+            ("تحصیلات خانم", "#8a5a9e", education),
+            ("تحصیلات آقا", "#3d7a6c", education)
+        ];
+        return groups.Select((group, g) => new TagGroup
+        {
+            Title = group.Title,
+            Color = group.Color,
+            Priority = (short)(g + 1),
+            TagGroupType = Domain.Enums.TagGroupTypes.Family,
+            TenantId = tenantId,
+            CreatedById = _creationBy,
+            CreationTime = _creationTime,
+            Tags = group.Tags.Select((title, t) => new Tag
+            {
+                Title = title,
+                Priority = (short)(t + 1),
+                TenantId = tenantId,
+                CreatedById = _creationBy,
+                CreationTime = _creationTime
+            }).ToList()
+        });
     }
 
     private Item[] GetDesignerSteps()

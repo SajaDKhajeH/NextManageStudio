@@ -80,6 +80,25 @@ public class OnboardingTests
     }
 
     [Fact]
+    public async Task A_new_studio_has_customer_tags_for_job_and_education()
+    {
+        var (uow, _) = ScheduleNotificationDoubles.Create();
+        await new TenantCreatedSeedData(uow, new Pbkdf2PasswordHasher(), 7).InsertAllAsync(default);
+
+        var groups = uow.TagGroups.OrderBy(x => x.Priority).ToList();
+        Assert.Equal(["شغل خانم", "شغل آقا", "تحصیلات خانم", "تحصیلات آقا"], groups.Select(x => x.Title));
+        Assert.All(groups, group =>
+        {
+            Assert.Equal(TagGroupTypes.Family, group.TagGroupType);
+            Assert.Equal(7, group.TenantId);
+            Assert.Matches("^#[0-9a-f]{6}$", group.Color);
+            Assert.NotEmpty(group.Tags);
+            Assert.All(group.Tags, x => Assert.Equal(7, x.TenantId));
+            Assert.Equal(group.Tags.Count, group.Tags.Select(x => x.Title).Distinct().Count());
+        });
+    }
+
+    [Fact]
     public async Task A_new_studio_has_values_in_the_simple_lists()
     {
         var (uow, _) = ScheduleNotificationDoubles.Create();

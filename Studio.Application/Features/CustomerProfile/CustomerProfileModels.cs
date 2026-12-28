@@ -2,7 +2,7 @@ namespace Studio.Application.Features.CustomerProfile;
 
 // Wire contract of CustomerProfile.aspx (new-feature/Mahya_CustomerProfile_V2_Claude_EN.md). Property names are fixed by the page.
 
-public record ProfileTag(long Id, string Title);
+public record ProfileTag(long Id, string Title, string GroupTitle);
 
 public record ProfileField(string Label, string Value);
 
