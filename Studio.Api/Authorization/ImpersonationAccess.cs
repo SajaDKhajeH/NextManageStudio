@@ -47,6 +47,7 @@ public static class ImpersonationAccess
     NotificationSchedule.GetNotificationSchedules NotificationSchedule.GetPreview
     NotificationTemplate.Get NotificationTemplate.GetAllForNotificationSchedule
     NotificationTemplate.GetProjectTypeTemplates NotificationTemplate.GetTemplates
+    Onboarding.Status
     Pay.GetChequeHistory Pay.GetCheques Pay.GetPaymentBreakdown Pay.GetPayments Pay.PaymentsOfProject
     Permission.GetMenus Permission.GetPermissions
     PersonnelProfile.Get PersonnelProfile.Section
@@ -110,6 +111,7 @@ public static class ImpersonationAccess
     Notification.Create Notification.CreateGeneral Notification.Delete Notification.RetrySend
     NotificationSchedule.Delete NotificationSchedule.SendNow
     NotificationTemplate.SaveProjectTypeTemplates NotificationTemplate.Update NotificationTemplate.UpdateText
+    Onboarding.StopAutoOpen
     Pay.ChangeChequeStatus Pay.Create Pay.CreateChequeBatch Pay.Delete Pay.DeleteCheque Pay.UpdateCheque Pay.Void
     Product.Create Product.Delete Product.Update
     Project.AttachScheduleToProject Project.ChangeStatus Project.Create

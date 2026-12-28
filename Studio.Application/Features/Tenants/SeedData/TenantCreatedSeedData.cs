@@ -149,6 +149,12 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
 
         #endregion
 
+        #region Simple lists
+
+        basicDatas.AddRange(GetSimpleLists());
+
+        #endregion
+
         foreach (var item in basicDatas)
         {
             item.Active = true;
@@ -341,6 +347,28 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
             new Item("ترکیبی"),
             new Item("فایل ادیت شده")
         ];
+    }
+
+    /// <summary>
+    /// Title-only lists that forms ask for, so a new studio does not meet an empty list in the middle of its work. The
+    /// studio edits them in BasicData.aspx. Lists that need a message template of their own (failed project reasons, album
+    /// steps) are not here.
+    /// </summary>
+    private static IEnumerable<Item> GetSimpleLists()
+    {
+        (Domain.Enums.Categories Category, string[] Titles)[] lists =
+        [
+            (Domain.Enums.Categories.DiscoveryMethod, ["اینستاگرام", "معرفی دوستان", "جست‌وجوی گوگل", "مشتری قبلی", "تبلیغات"]),
+            (Domain.Enums.Categories.ScheduleCancelationReason,
+                ["درخواست مشتری", "بیماری", "پرداخت نشدن بیعانه", "تغییر برنامهٔ مجموعه", "ثبت اشتباه"]),
+            (Domain.Enums.Categories.TrackType, ["مشاوره و ثبت نوبت", "پیگیری پرداخت", "انتخاب عکس", "تحویل سفارش"]),
+            (Domain.Enums.Categories.TrackFailureReason, ["قیمت", "پاسخگو نبودن مشتری", "انتخاب مجموعهٔ دیگر", "انصراف مشتری"])
+        ];
+        return lists.SelectMany(list => list.Titles.Select((title, i) => new Item(title)
+        {
+            CategoryId = (short)list.Category,
+            Priority = (short)(i + 1)
+        }));
     }
 
     private Item[] GetDesignerSteps()

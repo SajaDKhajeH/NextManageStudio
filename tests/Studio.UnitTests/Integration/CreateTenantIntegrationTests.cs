@@ -2,11 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Onboarding;
 using Studio.Application.Features.Tenants.Commands.CreateTenant;
 using Studio.Domain.Entities;
 using Studio.Infrastructure.Persistence;
 using Studio.Infrastructure.Persistence.Context;
 using Studio.Infrastructure.Services.Security;
+using Studio.Shared.Tenancy;
 using Studio.UnitTests.Tenancy;
 
 namespace Studio.UnitTests.Integration;
@@ -19,6 +21,11 @@ namespace Studio.UnitTests.Integration;
 public class CreateTenantIntegrationTests
 {
     private static readonly string? ConnectionString = Environment.GetEnvironmentVariable("STUDIO_INTEGRATION_DB");
+
+    private sealed class SeededTenant(int id) : ICurrentTenantService
+    {
+        public TenantContext CurrentTenant => new() { TenantId = id };
+    }
 
     [Fact]
     public async Task Creates_tenant_admin_and_seed_atomically_and_rejects_the_same_domain_in_another_spelling()
@@ -53,6 +60,11 @@ public class CreateTenantIntegrationTests
                 .Where(x => x.TenantId == tenantId && x.CategoryId == (short)Studio.Domain.Enums.Categories.ProjectType)
                 .ToListAsync();
             Assert.All(projectTypes, pt => Assert.NotNull(pt.NotificationTemplateId));
+
+            // The getting-started page of the new studio: only the seeded project types are there.
+            var onboarding = await new GetOnboardingStatusQueryHandler(uow, new SeededTenant(tenantId)).Handle(new(), default);
+            Assert.True(onboarding.Data.AutoOpen);
+            Assert.Equal([OnboardingSteps.ProjectTypes], onboarding.Data.Steps.Where(x => x.Done).Select(x => x.Key));
 
             // Same domain, other spelling → Conflict (canonical host comparison).
             var duplicate = await new CreateTenantCommandHandler(uow, hasher).Handle(

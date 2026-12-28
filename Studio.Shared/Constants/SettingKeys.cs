@@ -76,6 +76,9 @@ public static class SettingKeys
     /// <summary>Staff member in charge of them. Missing = the first active secretary, otherwise the first active admin.</summary>
     public const string WebsiteLeadAssigneeUserId = "WebsiteLeadAssigneeUserId";
 
+    /// <summary>"1": GettingStarted.aspx no longer opens by itself after sign-in, although the first setup is incomplete.</summary>
+    public const string OnboardingAutoOpenStopped = "OnboardingAutoOpenStopped";
+
     public class JsonKeys
     {
         public class FastRegister
