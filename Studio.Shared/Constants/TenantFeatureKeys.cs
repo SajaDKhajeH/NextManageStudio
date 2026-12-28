@@ -9,4 +9,7 @@ public static class TenantFeatureKeys
     public const string Survey = "survey";
     public const string Loyalty = "loyalty";
     public const string BookingWebsite = "booking-website";
+
+    /// <summary>Activation of one staff role; <paramref name="roleName"/> is its <c>Roles</c> enum name.</summary>
+    public static string ForRole(string roleName) => "role:" + roleName;
 }

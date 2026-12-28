@@ -35,7 +35,7 @@ public static class PersonnelProfileRules
 
     /// <summary>The roles that may read follow-up cases (same set as <c>TrackController</c>).</summary>
     public static bool SeesTracking(Roles role) => role is Roles.Admin or Roles.Secretary
-        or Roles.Designer or Roles.DesignSupervisor or Roles.Editor or Roles.EditorSupervisor;
+        or Roles.Designer or Roles.Editor;
 
     /// <summary>Own profile: always. Another person's: Admin always, a Secretary unless the person is an Admin.</summary>
     public static bool CanViewPerson(Roles viewerRole, bool isSelf, bool targetIsAdmin)

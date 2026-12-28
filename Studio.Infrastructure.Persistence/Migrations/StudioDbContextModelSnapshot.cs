@@ -6000,6 +6000,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<byte>("Id")
                         .HasColumnType("tinyint");
 
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsTeamColumn")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(59)
@@ -6019,60 +6025,112 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = (byte)1,
+                            Active = true,
+                            IsTeamColumn = false,
                             Name = "Admin",
                             Title = "مدیر"
                         },
                         new
                         {
                             Id = (byte)2,
+                            Active = false,
+                            IsTeamColumn = false,
                             Name = "DesignSupervisor",
                             Title = "سرپرست طراحی"
                         },
                         new
                         {
                             Id = (byte)3,
+                            Active = true,
+                            IsTeamColumn = false,
                             Name = "Designer",
                             Title = "طراح"
                         },
                         new
                         {
                             Id = (byte)4,
+                            Active = true,
+                            IsTeamColumn = true,
                             Name = "Photographer",
                             Title = "عکاس"
                         },
                         new
                         {
                             Id = (byte)8,
+                            Active = true,
+                            IsTeamColumn = true,
                             Name = "Videographer",
                             Title = "فیلمبردار"
                         },
                         new
                         {
                             Id = (byte)7,
+                            Active = true,
+                            IsTeamColumn = false,
                             Name = "Editor",
                             Title = "تدوینگر"
                         },
                         new
                         {
                             Id = (byte)9,
+                            Active = false,
+                            IsTeamColumn = false,
                             Name = "EditorSupervisor",
                             Title = "سرپرست تدوین"
                         },
                         new
                         {
                             Id = (byte)10,
+                            Active = true,
+                            IsTeamColumn = true,
                             Name = "Helishot",
                             Title = "هلی شات - fpv"
                         },
                         new
                         {
                             Id = (byte)11,
+                            Active = true,
+                            IsTeamColumn = true,
                             Name = "Crane",
                             Title = "کرین"
                         },
                         new
                         {
+                            Id = (byte)6,
+                            Active = true,
+                            IsTeamColumn = false,
+                            Name = "PhotographerInHospital",
+                            Title = "عکاس بیمارستان"
+                        },
+                        new
+                        {
+                            Id = (byte)12,
+                            Active = true,
+                            IsTeamColumn = true,
+                            Name = "Reservation",
+                            Title = "رزرواسیون"
+                        },
+                        new
+                        {
+                            Id = (byte)13,
+                            Active = true,
+                            IsTeamColumn = true,
+                            Name = "Reception",
+                            Title = "پذیرش"
+                        },
+                        new
+                        {
+                            Id = (byte)14,
+                            Active = true,
+                            IsTeamColumn = true,
+                            Name = "PhotoSelection",
+                            Title = "انتخاب عکس"
+                        },
+                        new
+                        {
                             Id = (byte)5,
+                            Active = true,
+                            IsTeamColumn = true,
                             Name = "Secretary",
                             Title = "منشی"
                         });

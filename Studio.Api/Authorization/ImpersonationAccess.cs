@@ -83,8 +83,8 @@ public static class ImpersonationAccess
     Track.ForGrid Track.ManageGrid Track.MyFollowupsForCurrentUser Track.OpenTrackList_ByFamilyId
     Track.TrackDetailInfo_ForEdit Track.TrackDetail_ByTrackId
     TwoFactor.Status
-    User.GetAlbumSteps User.GetAllCranes User.GetAllDesignSupervisors User.GetAllDesigners
-    User.GetAllEditorSupervisors User.GetAllEditors User.GetAllHelishots User.GetAllPhotographers
+    User.GetAlbumSteps User.GetAllCranes User.GetAllDesigners
+    User.GetByRole User.GetAllEditors User.GetAllHelishots User.GetAllPhotographers
     User.GetAllSecretaries User.GetAllUsers User.GetAllUsersForFamilyFilter User.GetAllUsersWithRole
     User.GetAllVideographers User.GetDesignerSteps User.GetEditorSteps User.GetInvoiceCreators
     User.GetProjectStatuses User.GetProjectTypes User.GetUser User.GetUsers
