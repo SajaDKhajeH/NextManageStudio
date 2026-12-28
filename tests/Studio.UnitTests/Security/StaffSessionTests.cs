@@ -192,6 +192,23 @@ public class StaffSessionTests
     }
 
     [Fact]
+    public async Task A_role_without_a_login_is_neither_chosen_nor_refreshed_when_another_role_has_one()
+    {
+        var world = new World();
+        world.Store.User = world.Store.User! with { Roles = [Role(1, Roles.Admin), Role(2, Roles.Crane)] };
+        var ticket = world.Issuer.CreateTicket(10, rememberMe: false);
+        var (uow, _) = ScheduleNotificationDoubles.Create();
+        var choose = new SelectRoleCommandHandler(uow, world.Store, world.Issuer, world.Audit, world.Clock);
+
+        Assert.Equal(Studio.Application.Common.ErrorType.Validation, (await choose.Handle(new(ticket, nameof(Roles.Crane)), default)).ErrorType);
+        Assert.True((await choose.Handle(new(ticket, nameof(Roles.Admin)), default)).Success);
+
+        // A session opened in such a role before this rule ends at its next refresh.
+        var session = world.Issuer.Start(new LoginUserDto { Id = 10, UserName = "staff" }, Role(2, Roles.Crane), false);
+        Assert.False((await world.Refresh(session.RefreshToken)).Success);
+    }
+
+    [Fact]
     public async Task Sign_out_ends_the_session()
     {
         var world = new World();

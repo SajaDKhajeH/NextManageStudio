@@ -3,6 +3,7 @@
 public enum Pages : short
 {
     Dashboard = 1,
+    Personnel = 2,
     Family = 3,
     ManageInvoice = 4,
     AddEditInvoice = 13,

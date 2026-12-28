@@ -14,8 +14,18 @@ public static class TenantFeatureCatalog
         new(TenantFeatureKeys.Loyalty, "باشگاه مشتریان",
             "اعضا، معرف‌ها، کمپین‌ها و اعتبار مشتریان. اگر آتلیه قبلاً باشگاه را روشن کرده باشد همان وضعیت برمی‌گردد؛ در غیر این صورت مدیر آتلیه باید آن را در تنظیمات مجموعه روشن کند."),
         new(TenantFeatureKeys.BookingWebsite, "وب‌سایت نوبت‌دهی",
-            "سایت رزرو آنلاین برای مشتریان آتلیه، روی دامنه وب‌سایت خود آتلیه. با غیرفعال کردن آن، سایت دیگر نوبت نمی‌گیرد.")
+            "سایت رزرو آنلاین برای مشتریان آتلیه، روی دامنه وب‌سایت خود آتلیه. با غیرفعال کردن آن، سایت دیگر نوبت نمی‌گیرد."),
+        Role(Domain.Enums.Roles.Reservation, "رزرواسیون"),
+        Role(Domain.Enums.Roles.Reception, "پذیرش"),
+        Role(Domain.Enums.Roles.PhotoSelection, "انتخاب عکس"),
+        Role(Domain.Enums.Roles.Helishot, "هلی شات - fpv"),
+        Role(Domain.Enums.Roles.Crane, "کرین"),
+        Role(Domain.Enums.Roles.PhotographerInHospital, "عکاس بیمارستان")
     ];
+
+    private static TenantFeatureDefinition Role(Domain.Enums.Roles role, string title)
+        => new(TenantFeatureKeys.ForRole(role.ToString()), $"نقش «{title}»",
+            "با فعال شدن، آتلیه می‌تواند این نقش را به پرسنل بدهد. با غیرفعال کردن آن، نقش به فرد تازه‌ای داده نمی‌شود و ستون آن در تیم پروژه پنهان می‌شود، اما سابقه ثبت‌شده باقی می‌ماند.");
 
     public static bool Contains(string key) => All.Any(x => x.Key == key);
 }

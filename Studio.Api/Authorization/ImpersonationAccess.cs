@@ -30,7 +30,6 @@ public static class ImpersonationAccess
     Dashboard.DayCounts Dashboard.DaySchedules Dashboard.GetScheduleFamilyInfo Dashboard.Halls
     Dashboard.Locations
     ExecutionPerformance.Detail ExecutionPerformance.Export ExecutionPerformance.Grid
-    ExecutionRole.GetAll
     Family.FamilyFinancialInfo_For_TrackingModal Family.FamilyInfo_For_TrackingModal Family.GetAllFamilies
     Family.GetEvents Family.GetFamilies Family.GetFamily Family.GetFamilyNotification
     Finance.AvailableCredit Finance.CustomerStatement Finance.InvoiceStatus Finance.PaymentContext
@@ -43,6 +42,7 @@ public static class ImpersonationAccess
     LoginAudit.Logs LoginAudit.Summary
     Loyalty.Campaigns Loyalty.Dashboard Loyalty.EligibleReferrers Loyalty.Member Loyalty.Members
     Loyalty.Referrals Loyalty.Transactions
+    MyDesk.Followups MyDesk.Week
     Notification.GetNotifications
     NotificationSchedule.GetNotificationSchedules NotificationSchedule.GetPreview
     NotificationTemplate.Get NotificationTemplate.GetAllForNotificationSchedule
@@ -83,8 +83,8 @@ public static class ImpersonationAccess
     Track.ForGrid Track.ManageGrid Track.MyFollowupsForCurrentUser Track.OpenTrackList_ByFamilyId
     Track.TrackDetailInfo_ForEdit Track.TrackDetail_ByTrackId
     TwoFactor.Status
-    User.GetAlbumSteps User.GetAllCranes User.GetAllDesignSupervisors User.GetAllDesigners
-    User.GetAllEditorSupervisors User.GetAllEditors User.GetAllHelishots User.GetAllPhotographers
+    User.GetAlbumSteps User.GetAllCranes User.GetAllDesigners
+    User.GetByRole User.GetAllDesignSupervisors User.GetAllEditorSupervisors User.GetAllEditors User.GetAllHelishots User.GetAllPhotographers
     User.GetAllSecretaries User.GetAllUsers User.GetAllUsersForFamilyFilter User.GetAllUsersWithRole
     User.GetAllVideographers User.GetDesignerSteps User.GetEditorSteps User.GetInvoiceCreators
     User.GetProjectStatuses User.GetProjectTypes User.GetUser User.GetUsers
@@ -101,8 +101,6 @@ public static class ImpersonationAccess
     ContractTemplate.Analyze ContractTemplate.Save ContractTemplate.SetActive
     Cost.Create Cost.Delete Cost.Update
     CustomerBalance.PreviewDebtSms CustomerBalance.Refund CustomerBalance.SendDebtSms
-    ExecutionPerformance.Correct
-    ExecutionRole.PersonnelEligibility ExecutionRole.Save ExecutionRole.StatusMappings
     Family.CreateFamilyWithDetails Family.Delete Family.UpdateFamilyWithDetails
     Finance.ApplyCredit Finance.RefundCredit
     Holiday.Create Holiday.Delete
@@ -123,6 +121,7 @@ public static class ImpersonationAccess
     ProjectWorker.AlbumDesignerSetCheckListDone ProjectWorker.ChangeAlbumStep ProjectWorker.ChangeDesignerStep
     ProjectWorker.ChangeEditorStep ProjectWorker.CreateWorkerDesc ProjectWorker.DesignerSetCheckListDone
     ProjectWorker.EditorSetCheckListDone
+    MyDesk.CompleteFollowup
     Schedule.Cancel Schedule.CancelScheduleDepositNotif Schedule.Create Schedule.Delete Schedule.Update
     Setting.StudioSettings Setting.WorkingHours
     ShiftSchedule.SaveMonthSchedule
@@ -142,7 +141,7 @@ public static class ImpersonationAccess
 
     /// <summary>Names in <see cref="Write"/> whose GET only reads: that verb is allowed in both modes.</summary>
     public static readonly IReadOnlySet<string> ReadByGet = Set("""
-        ExecutionRole.PersonnelEligibility ExecutionRole.StatusMappings Loyalty.Settings Setting.StudioSettings Setting.WorkingHours
+        Loyalty.Settings Setting.StudioSettings Setting.WorkingHours
     """);
 
     /// <summary>Never: credentials, sessions, roles and permissions, exports of the studio's data, payment gateways.</summary>

@@ -1,5 +1,4 @@
 using Studio.Domain.Entities;
-using Studio.Domain.Entities.Execution;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.NotifyHelper;
 
@@ -177,9 +176,6 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
 
         #endregion
 
-        // Execution responsibilities start inactive: nothing changes until the studio turns them on.
-        _uow.ExecutionRoles.AddRange(GetExecutionRoles());
-
         var result = await _uow.SaveChangesAsync(cancellationToken);
         if (!result.Success)
             return result;
@@ -213,24 +209,6 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
             _uow.NotificationTemplates.Add(copy);
             projectType.NotificationTemplate = copy;
         }
-    }
-
-    private ExecutionRole[] GetExecutionRoles()
-    {
-        (string Key, string Title)[] roles =
-        [
-            (ExecutionRole.ReservationKey, "رزرواسیون"),
-            (ExecutionRole.ReceptionKey, "پذیرش"),
-            (ExecutionRole.PhotoSelectionKey, "انتخاب عکس")
-        ];
-        return roles.Select((x, i) => new ExecutionRole
-        {
-            TenantId = tenantId,
-            SystemKey = x.Key,
-            Title = x.Title,
-            DisplayOrder = i + 1,
-            Active = false
-        }).ToArray();
     }
 
     #region Users

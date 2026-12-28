@@ -45,7 +45,7 @@ public class GetFormDefaultsQueryHandler(IStudioUnitOfWork uow, ICurrentTenantSe
         var raw = await StudioSettingsStore.LoadRawAsync(uow, tenantId, ct);
         var defaults = StudioSettingsStore.FormDefaults(raw);
         defaults.BookingMethods = await StudioSettingsStore.BookingMethodsAsync(uow, tenantId, ct);
-        defaults.ExecutionTeamV1 = await Execution.ExecutionCapabilities.BuildAsync(uow, raw, currentUser, ct);
+        defaults.ExecutionTeamV1 = await Execution.ExecutionCapabilities.BuildAsync(uow, currentUser, ct);
         return Result<FormDefaultsDto>.Ok(defaults);
     }
 }

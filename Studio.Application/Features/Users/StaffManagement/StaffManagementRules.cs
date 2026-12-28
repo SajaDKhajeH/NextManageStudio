@@ -8,7 +8,7 @@ using Roles = Studio.Domain.Enums.Roles; // Features.Roles (namespace) would sha
 /// <list type="bullet">
 /// <item>An Admin may manage every user.</item>
 /// <item>Anyone else (in practice a Secretary) may manage only users holding none of <see cref="ProtectedRoles"/>, may
-/// not grant those roles, and may grant only pages and discounts she holds herself — so she cannot escalate through an
+/// not grant those roles, may change roles only with the staff-management page, and may grant only pages and discounts she holds herself — so she cannot escalate through an
 /// account she manages.</item>
 /// <item>Nobody may change their own roles or permissions, or deactivate / delete themselves.</item>
 /// <item>The last active Admin of a tenant cannot be demoted, deactivated or deleted.</item>
@@ -30,6 +30,12 @@ public static class StaffManagementRules
 
         return Result.Ok();
     }
+
+    /// <summary>Changing anyone's roles needs the staff-management page, not only the secretary role.</summary>
+    public static Result CheckRoleChangePermission(bool actorIsAdmin, bool actorHasPersonnelPage)
+        => actorIsAdmin || actorHasPersonnelPage
+            ? Result.Ok()
+            : Result.Forbidden("برای تغییر نقش پرسنل، دسترسی به صفحه «مدیریت پرسنل» لازم است");
 
     public static Result CheckGrantRoles(bool actorIsAdmin, IEnumerable<Roles> requestedRoles)
     {

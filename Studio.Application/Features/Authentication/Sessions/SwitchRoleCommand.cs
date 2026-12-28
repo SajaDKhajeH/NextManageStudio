@@ -24,7 +24,7 @@ public sealed class SwitchRoleCommandHandler(
             return Result<StaffTokenDto>.Unauthorized(RefreshSessionCommandHandler.EndedMessage);
 
         var user = await store.FindUserAsync(currentUser.UserId, ct);
-        var role = user?.Roles.FirstOrDefault(x => string.Equals(x.Name, request.Role, StringComparison.OrdinalIgnoreCase));
+        var role = user == null ? null : LoginRoles.Offered(user.Roles).FirstOrDefault(x => string.Equals(x.Name, request.Role, StringComparison.OrdinalIgnoreCase));
         if (role == null)
             return Result<StaffTokenDto>.Forbidden("این نقش برای شما تعریف نشده است");
 

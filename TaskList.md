@@ -2497,3 +2497,17 @@ Counterpart of the frontend `[FEATURE] In-app help system` section. Plan and ope
 - [x] **[BE-HELP-06]** Unit tests (sanitizer, versioning/restore, import) and a release-note migration `ReleaseNotes_<date>_Help`. — DONE: tests (988+ pass) and migration ReleaseNotes_20261219_HelpDrawer.
 
 - [ ] **[BE-DEAD-REFUND]** Review/remove legacy `Finance/RefundCredit` (and its command/handler/tests) — owner says unused; do not document in tutorials; delete only after a separate review.
+
+## نقش‌های کاربری به‌جای نقش‌های اجرایی، مرحله ۱ – 2026-12-28 (انجام شد، منتظر stage)
+- [x] **تغییر API (سازگار):** `ProjectTimes[].removedTeamIds` در `Project/Update`. اگر بیاید فقط همان ردیف‌های تیم حذف می‌شوند؛ اگر نیاید (صفحه قدیمی) ردیف فرد غیرفعال، حذف‌شده یا نقشِ بدون ستون حفظ می‌شود (`ProjectTeamRetention`).
+- [x] `LoginScope` (Full/Limited/None) در کد؛ `LoginRoles.Offered` در ورود، انتخاب نقش، ورود دومرحله‌ای، refresh، تعویض نقش و `Session/Roles`. کسی که فقط نقش None دارد هنوز رد نمی‌شود (مرحله ۴).
+- [x] تغییر نقش پرسنل توسط منشی، صفحه «مدیریت پرسنل» (`Pages.Personnel`) را لازم دارد؛ بررسی در `StaffManagementGuard`.
+- [x] پیامک عوامل پروژه: یک پیام برای هر فرد در هر تایم، حتی با دو نقش.
+- تست: `dotnet test` بدون دیتابیس 1246 پاس؛ تست‌های Integration مربوط (34 مورد) روی SQL Server 2022 پاس.
+- [x] نقش‌های `Reservation`، `Reception`، `PhotoSelection` با `Role.IsTeamColumn` و `RequiresActivation`؛ فعال‌سازی هر آتلیه با `TenantFeatureCatalog` (`role.<name>`). مهاجرت `StaffRolesV2` هر نقشِ در حال استفاده را فعال می‌کند و سرپرست‌ها را به طراح/تدوینگر تبدیل می‌کند (ردیف‌ها غیرفعال می‌شوند، حذف نمی‌شوند).
+- [x] بازنشستگی ExecutionRole: مهاجرت `ExecutionRolesToStaffRoles` (دستمزد ۰، بدون پیامک). مسئول رزرواسیونِ نوبت از نقش `Reservation` می‌آید (`ReservationPerformer`). نقش‌های سفارشی، سابقه و گزارش عملکرد فقط‌خواندنی مانده‌اند.
+- [x] دسترسی محدود: `LimitedAccess` + `LimitedAccessFilter` (همه‌چیز بسته مگر فهرست مجاز) و `MyDesk/Week|Followups|CompleteFollowup`. هیچ مبلغ، شماره تماس، یادداشت دفتر یا عنوان آزاد پروژه برگردانده نمی‌شود (`MyDeskText`، تست `MyDeskTextTests`). `Week` در هر شیفت سالنِ فرد، نوبت‌های کنسل‌نشده همان سالن و ساعت را هم برمی‌گرداند (`shifts[].appointments`).
+- [x] ویرایش نوبت تیم تایم را فقط وقتی از شیفت بازسازی می‌کند که تاریخ، ساعت، سالن یا مدت عوض شده باشد (قبلا با هر ویرایش تیم و دستمزد پاک می‌شد).
+- **تغییر API (ناسازگار، با فرانت هم‌زمان منتشر شود):** حذف `ExecutionRole/*`، `ExecutionPerformance/Correct` و فیلدهای `executionAssignments` و `executionAssignmentSuggestions`. `User/GetAllDesignSupervisors` و `GetAllEditorSupervisors` یک نسخه لیست خالی می‌دهند و `Project/PrepareStatusTransition` برای صفحه‌های از قبل باز، پاسخ خالی می‌دهد؛ نسخه بعد حذف شوند. جدید: `User/GetByRole?role=`، `isTeamColumn` و `available` در `Role/GetAllRoles`.
+- تست نهایی: 1266 تست واحد پاس؛ تست‌های Integration مربوط روی SQL Server 2022 پاس؛ همه مهاجرت‌ها از صفر اجرا شدند.
+- [ ] مرحله ۴ (رد ورود کسی که فقط نقش None دارد) و پورسانت: عمدا انجام نشده.

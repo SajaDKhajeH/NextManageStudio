@@ -9,6 +9,7 @@ using Studio.Application.Features.Users.Queries.GetAllUsers;
 using Studio.Application.Features.Users.Queries.GetAllUsersWithRole;
 using Studio.Application.Features.Users.Queries.GetUser;
 using Studio.Application.Features.Users.Queries.GetUsers;
+using Studio.Application.Features.Users.Queries.GetUsersByRole;
 using Studio.Application.Features.Users.Queries.UserDataPermissions;
 using Studio.Shared.Dtos;
 
@@ -58,6 +59,19 @@ public class UserController : BaseController
         query.Role = filters;
         return await Mediator.Send(query, ct);
     }
+    /// <summary>The supervisor roles are gone; empty for the pages opened before that release. Delete with the next one.</summary>
+    [HttpGet]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
+    public ActionResult<List<ItemComboBoxDto>> GetAllDesignSupervisors() => new List<ItemComboBoxDto>();
+    /// <inheritdoc cref="GetAllDesignSupervisors"/>
+    [HttpGet]
+    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam}")]
+    public ActionResult<List<ItemComboBoxDto>> GetAllEditorSupervisors() => new List<ItemComboBoxDto>();
+    /// <summary>Active people of one role; empty when the role is not activated for the studio.</summary>
+    [HttpGet]
+    [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
+    public async Task<ActionResult<List<ItemComboBoxDto>>> GetByRole([FromQuery] GetUsersByRoleQuery query, CancellationToken ct)
+        => await Mediator.Send(query, ct);
     [HttpGet]
     [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllPhotographers([FromQuery] GetAllUsersQuery query, CancellationToken ct)
@@ -114,34 +128,12 @@ public class UserController : BaseController
         return await Mediator.Send(query, ct);
     }
     [HttpGet]
-    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.DesignTeam}")]
-    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllDesignSupervisors([FromQuery] GetAllUsersQuery query, CancellationToken ct)
-    {
-        Domain.Enums.Roles[] filters =
-        {
-            Domain.Enums.Roles.DesignSupervisor
-        };
-        query.Role = filters;
-        return await Mediator.Send(query, ct);
-    }
-    [HttpGet]
     [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam}")]
     public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllEditors([FromQuery] GetAllUsersQuery query, CancellationToken ct)
     {
         Domain.Enums.Roles[] filters =
         {
                 Domain.Enums.Roles.Editor
-        };
-        query.Role = filters;
-        return await Mediator.Send(query, ct);
-    }
-    [HttpGet]
-    [Authorize(Roles = $"{AuthRolesConstants.CoreStaffs},{AuthRolesConstants.EditTeam}")]
-    public async Task<ActionResult<List<ItemComboBoxDto>>> GetAllEditorSupervisors([FromQuery] GetAllUsersQuery query, CancellationToken ct)
-    {
-        Domain.Enums.Roles[] filters =
-        {
-                Domain.Enums.Roles.EditorSupervisor
         };
         query.Role = filters;
         return await Mediator.Send(query, ct);

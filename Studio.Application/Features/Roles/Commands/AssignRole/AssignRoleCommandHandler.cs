@@ -20,6 +20,12 @@ public class AssignRoleCommandHandler(IStudioUnitOfWork uow, Users.StaffManageme
             .Where(x => x.Id == request.UserId)
             .SingleAsync(ct);
 
+        // A role that needs activation is only given in a studio that has it; a person who already has it may keep it.
+        var enabled = await TenantFeatures.TenantFeatureStore.EnabledKeysAsync(uow, ct);
+        if (requestedRoles.Any(r => !RoleActivation.IsAvailable(r, enabled)
+                                    && !user.UserRoles.Any(x => x.Active && x.RoleId == (byte)r)))
+            return Result.Invalid(RoleActivation.UnavailableMessage);
+
         foreach (var role in user.UserRoles)
         {
             if (!request.RoleIds.Any(x => (byte)Enum.Parse(typeof(Domain.Enums.Roles), x) == role.RoleId))

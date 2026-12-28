@@ -191,11 +191,13 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow, Custome
                 {
                     TimeId = t.Id,
                     s.Id,
+                    s.StaffUserRole.UserId,
                     s.StaffUserRole.User.FirstName,
                     s.StaffUserRole.User.LastName
                 }))
                 .ToListAsync(ct))
             .OrderBy(x => x.Id)
+            .DistinctBy(x => (x.TimeId, x.UserId)) // one name for somebody with two roles
             .ToLookup(x => x.TimeId, x => new ItemComboBoxDto { Id = x.Id, Title = $"{x.FirstName} {x.LastName}" });
 
         var photos = await uow.ProjectPhotos.AsNoTracking()

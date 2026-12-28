@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Users.StaffManagement;
+using Studio.Domain.Entities.Permissions;
 using Studio.Domain.Enums;
 using Studio.Infrastructure.Persistence;
 using Studio.Infrastructure.Persistence.Context;
@@ -88,7 +89,9 @@ public class StaffManagementGuardIntegrationTests
             Assert.Equal(ErrorType.Forbidden, (await asSecretary.CanAssignRolesAsync(admin.UserId, [Roles.Designer], default)).ErrorType);
             Assert.Equal(ErrorType.Forbidden, (await asSecretary.CanAssignRolesAsync(junior.UserId, [Roles.Admin], default)).ErrorType);
             Assert.Equal(ErrorType.Forbidden, (await asSecretary.CanAssignRolesAsync(secretary.UserId, [Roles.Secretary], default)).ErrorType);
-            Assert.True((await asSecretary.CanAssignRolesAsync(junior.UserId, [Roles.Designer, Roles.Editor], default)).Success);
+            // Any role change needs the staff-management page.
+            var hasPage = await db1.Set<Permission>().AnyAsync(x => x.UserRoleId == secretary.UserRoleId && x.PageId == (short)Pages.Personnel);
+            Assert.Equal(hasPage, (await asSecretary.CanAssignRolesAsync(junior.UserId, [Roles.Designer, Roles.Editor], default)).Success);
 
             Assert.Equal(ErrorType.Forbidden, (await asSecretary.CanManageUserAsync(admin.UserId, allowSelf: true, default)).ErrorType);
             Assert.True((await asSecretary.CanManageUserAsync(secretary.UserId, allowSelf: true, default)).Success); // own profile

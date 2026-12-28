@@ -18,8 +18,7 @@ public class CreateProjectCommandHandler(
     IDomainEventDispatcher domainEventDispatcher,
     ICurrentTenantService currentTenantService,
     IProjectAccessService projectAccess,
-    IProjectNotifications projectNotifications,
-    ICurrentUserService currentUser
+    IProjectNotifications projectNotifications
 ) : IRequestHandler<CreateProjectCommand, Result<long>>
 {
     public async Task<Result<long>> Handle(CreateProjectCommand request, CancellationToken ct)
@@ -107,10 +106,7 @@ public class CreateProjectCommandHandler(
 
 
         // CRIT-07 / MAJ-07: project + schedule/deposit linkage are committed together or not at all.
-        // Request order = build order: pairs each sent time with the entity that will receive its id.
-        var executionTimes = (request.ProjectTimes ?? []).Zip(project.ProjectTimes,
-            (model, time) => new ExecutionTimeInput(model.ExecutionAssignments, time)).ToList();
-        var persisted = await uow.ExecuteInTransactionAsync(txCt => PersistAsync(project, request.ScheduleId, executionTimes, txCt), ct);
+        var persisted = await uow.ExecuteInTransactionAsync(txCt => PersistAsync(project, request.ScheduleId, txCt), ct);
         if (!persisted.Success)
         {
             project.ClearDomainEvents();
@@ -124,8 +120,7 @@ public class CreateProjectCommandHandler(
         return Result<long>.Ok(project.Id);
     }
 
-    private async Task<Result<long>> PersistAsync(Project project, long? scheduleId, List<ExecutionTimeInput> executionTimes,
-        CancellationToken ct)
+    private async Task<Result<long>> PersistAsync(Project project, long? scheduleId, CancellationToken ct)
     {
         if (scheduleId.HasValue)
         {
@@ -178,16 +173,8 @@ public class CreateProjectCommandHandler(
         if (!saveResult.Success)
             return saveResult.Failed<long>();
 
-        // Staff SMS queue rows commit (or roll back) together with the project.
-        await projectNotifications.StageAsync(project, before: null, ct);
-
-        var assigned = await ExecutionAssignments.ApplyAsync(uow, currentTenantService.CurrentTenant.TenantId, currentUser.Role,
-            project.ProjectProjectTypes.Select(x => x.ProjectTypeId).ToList(), executionTimes, ct);
-        if (!assigned.Success)
-            return assigned.Failed<long>();
-
         if (!scheduleId.HasValue)
-            return await SaveWithReservationAsync(project.Id, executionTimes, ct);
+            return await SaveWithNotificationsAsync(project, ct);
 
         var schedule = await uow.Schedules
             .Include(x => x.Transactions)
@@ -209,20 +196,17 @@ public class CreateProjectCommandHandler(
             scheduleDeposit.ProjectId = project.Id;
         }
 
-        return await SaveWithReservationAsync(project.Id, executionTimes, ct);
+        // The person who took the booking joins the team of the appointment's time.
+        if (time != null)
+            await Schedules.ReservationPerformer.ApplyAsync(uow, [time], ct);
+        return await SaveWithNotificationsAsync(project, ct);
     }
 
-    private async Task<Result<long>> SaveWithReservationAsync(long projectId, List<ExecutionTimeInput> executionTimes,
-        CancellationToken ct)
+    /// <summary>Staff SMS queue rows commit (or roll back) together with the project.</summary>
+    private async Task<Result<long>> SaveWithNotificationsAsync(Project project, CancellationToken ct)
     {
+        await projectNotifications.StageAsync(project, before: null, ct);
         var saved = await uow.SaveChangesAsync(ct);
-        if (!saved.Success)
-            return saved.Failed<long>();
-
-        // A time whose list the form sent is the user's explicit choice; only the others take the booking's performer.
-        await ExecutionAssignments.ApplyReservationAsync(uow, currentTenantService.CurrentTenant.TenantId,
-            executionTimes.Where(x => x.Requested == null).Select(x => x.Time).ToList(), ct);
-        saved = await uow.SaveChangesAsync(ct);
-        return saved.Success ? Result<long>.Ok(projectId) : saved.Failed<long>();
+        return saved.Success ? Result<long>.Ok(project.Id) : saved.Failed<long>();
     }
 }

@@ -57,9 +57,8 @@ public partial class GetPersonnelProfileSectionQueryHandler
     /// <summary>The person's own role a production item belongs to: design for photo/album, editing for video.</summary>
     private List<string> ItemRoles(string kind)
     {
-        Roles[] wanted = kind == "video" ? [Roles.Editor, Roles.EditorSupervisor] : [Roles.Designer, Roles.DesignSupervisor];
-        var role = _person.Roles.Where(r => wanted.Contains((Roles)r.RoleId))
-            .OrderByDescending(r => r.Active).ThenBy(r => Array.IndexOf(wanted, (Roles)r.RoleId)).FirstOrDefault();
+        var wanted = kind == "video" ? Roles.Editor : Roles.Designer;
+        var role = _person.Roles.Where(r => (Roles)r.RoleId == wanted).OrderByDescending(r => r.Active).FirstOrDefault();
         return role == null ? [] : [role.Key];
     }
 
@@ -73,9 +72,7 @@ public partial class GetPersonnelProfileSectionQueryHandler
     {
         if (CoreStaff)
             return ProjectSource(projectId);
-        var canOpen = kind == "video"
-            ? Viewer(Roles.Editor, Roles.EditorSupervisor)
-            : Viewer(Roles.Designer, Roles.DesignSupervisor);
+        var canOpen = Viewer(kind == "video" ? Roles.Editor : Roles.Designer);
         return canOpen ? new PersonnelSource(kind, projectId.ToString(), true) : null;
     }
 
