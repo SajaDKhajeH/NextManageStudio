@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Features.ProjectReturns;
+using Studio.Domain.Enums;
 
 namespace Studio.Api.Controllers;
 
@@ -16,6 +17,10 @@ public class ProjectReturnController : BaseController
     [HttpGet]
     public async Task<ActionResult<Result<List<ProjectReturnDto>>>> History([FromQuery] long projectId, CancellationToken ct)
         => await Mediator.Send(new GetProjectReturnsQuery(projectId), ct);
+
+    [HttpGet]
+    public async Task<ActionResult<Result<ProjectReturnMarkDto>>> Mark([FromQuery] long projectId, [FromQuery] ProjectWorkKind? work, CancellationToken ct)
+        => await Mediator.Send(new GetProjectReturnMarkQuery(projectId, work), ct);
 
     [HttpGet]
     public async Task<ActionResult<Result<List<ProjectWorkPeopleDto>>>> Works([FromQuery] long projectId, CancellationToken ct)

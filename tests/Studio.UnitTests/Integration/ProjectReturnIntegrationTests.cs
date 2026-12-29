@@ -261,7 +261,12 @@ public class ProjectReturnIntegrationTests
             Assert.Empty(await Mine());
             Assert.Null((await Board()).Single(x => x.Code == "1").Returns.Open);
             Assert.Single(await History(old)); // the video return is not the designer's
+            var one = (ProjectWorkKind? work) => new GetProjectReturnMarkQueryHandler(uow, store, user, projectAccess).Handle(new(old.Id, work), default);
+            Assert.Null((await one(ProjectWorkKind.Photo)).Data.Open);
+            Assert.Equal(ErrorType.Forbidden, (await one(ProjectWorkKind.Video)).ErrorType);
+            Assert.Equal(ErrorType.Forbidden, (await one(null)).ErrorType);
             As(editor, editorRole);
+            Assert.Equal("موسیقی عوض شود", (await one(ProjectWorkKind.Video)).Data.Open.Reason);
             Assert.Equal("موسیقی عوض شود", Assert.Single(await Mine()).Reason);
             Assert.Equal("1", (await Board(CheckListCategories.ProjectEditorStep))[0].Code);
 

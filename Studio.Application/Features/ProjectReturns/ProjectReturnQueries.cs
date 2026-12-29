@@ -38,11 +38,38 @@ public sealed class GetProjectReturnsQueryHandler(
         if (currentUser.IsStaffTeam)
             return Result<List<ProjectReturnDto>>.Ok(await store.HistoryAsync(request.ProjectId, null, ct));
 
-        var mine = new List<ProjectWorkKind>();
-        foreach (var work in ProjectWorkKinds.For(currentUser.Role))
-            if (await ProjectWorks.All(uow, ProjectWorkKinds.Category(work)).VisibleTo(currentUser).AnyAsync(x => x.ProjectId == request.ProjectId, ct))
-                mine.Add(work);
+        var mine = await OwnWorksAsync(uow, currentUser, request.ProjectId, ct);
         return Result<List<ProjectReturnDto>>.Ok(mine.Count == 0 ? [] : await store.HistoryAsync(request.ProjectId, mine, ct));
+    }
+
+    /// <summary>The boards of a designer or editor on which they see this project.</summary>
+    internal static async Task<List<ProjectWorkKind>> OwnWorksAsync(IStudioUnitOfWork uow, ICurrentUserService user, long projectId, CancellationToken ct)
+    {
+        var mine = new List<ProjectWorkKind>();
+        foreach (var work in ProjectWorkKinds.For(user.Role))
+            if (await ProjectWorks.All(uow, ProjectWorkKinds.Category(work)).VisibleTo(user).AnyAsync(x => x.ProjectId == projectId, ct))
+                mine.Add(work);
+        return mine;
+    }
+}
+
+/// <summary>What the card of one project shows now: the lists send the same, this is for a card that was just moved.
+/// Without <paramref name="Work"/> (the board of the project's status) for the office only.</summary>
+public sealed record GetProjectReturnMarkQuery(long ProjectId, ProjectWorkKind? Work) : IRequest<Result<ProjectReturnMarkDto>>;
+
+public sealed class GetProjectReturnMarkQueryHandler(
+    IStudioUnitOfWork uow, IProjectReturnStore store, ICurrentUserService currentUser, IProjectAccessService projectAccess)
+    : IRequestHandler<GetProjectReturnMarkQuery, Result<ProjectReturnMarkDto>>
+{
+    public async Task<Result<ProjectReturnMarkDto>> Handle(GetProjectReturnMarkQuery request, CancellationToken ct)
+    {
+        var access = await projectAccess.CanAccessProjectAsync(request.ProjectId, ct);
+        if (!access.Success)
+            return access.Failed<ProjectReturnMarkDto>();
+        if (!currentUser.IsStaffTeam && (request.Work is not { } work
+                || !(await GetProjectReturnsQueryHandler.OwnWorksAsync(uow, currentUser, request.ProjectId, ct)).Contains(work)))
+            return Result<ProjectReturnMarkDto>.Forbidden("این کار در بخش شما نیست");
+        return Result<ProjectReturnMarkDto>.Ok((await store.MarksAsync([request.ProjectId], request.Work, ct)).GetValueOrDefault(request.ProjectId));
     }
 }
 
