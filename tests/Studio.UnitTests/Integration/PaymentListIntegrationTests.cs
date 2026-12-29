@@ -122,12 +122,20 @@ public class PaymentListIntegrationTests
                 Assert.Equal(300m, details.Data.Sources.Sum(x => x.Amount));
             }
 
-            // Void: the refund and its reversal stay, both marked, and net to zero.
+            // Rows voided while manual void still existed: the refund and its reversal stay, both marked, and net to zero.
             await using (var c = Context())
             {
-                var voided = await new VoidPaymentCommandHandler(Uow(c), new Tenancy(), new Admin(), new NoNotifications())
-                    .Handle(new VoidPaymentCommand { Id = refundId, Reason = "test" }, default);
-                Assert.True(voided.Success, voided.Message);
+                var refund = await c.Set<Transaction>().SingleAsync(x => x.Id == refundId);
+                refund.IsVoided = true;
+                refund.VoidReason = "test";
+                c.Add(new Transaction
+                {
+                    TenantId = Tenant, CreatedById = 1, FamilyId = refund.FamilyId, PayRegard = refund.PayRegard, BedPrice = -refund.BedPrice,
+                    Date = refund.Date, MiladiDate = refund.MiladiDate, CashBankId = refund.CashBankId, PriceUnit = refund.PriceUnit,
+                    IsVoided = true, VoidReason = "test", VoidOf = refund
+                });
+                c.RemoveRange(await c.Set<PaymentAllocation>().Where(x => x.RefundTransactionId == refundId).ToListAsync());
+                await c.SaveChangesAsync();
             }
             var afterVoid = await List(PaymentListType.Refund);
             Assert.Equal((2, 0m), (afterVoid.TotalCount, afterVoid.TotalRefunded));

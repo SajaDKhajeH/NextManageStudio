@@ -68,38 +68,6 @@ public class Transaction : BaseEntity
         !IsVoided && VoidOfTransactionId == null && BesPrice > 0
         && (PayRegard == PayRegards.CustomerPay || PayRegard == PayRegards.ScheduleDeposit);
 
-    /// <summary>Marks this row voided and returns its counter-entry (not added to any context).</summary>
-    public Transaction BuildVoid(string reason, long? voidedById, DateTime now, string shamsiToday, string description)
-    {
-        IsVoided = true;
-        VoidReason = reason;
-        VoidedById = voidedById;
-        VoidedTime = now;
-        return new Transaction
-        {
-            TenantId = TenantId,
-            FamilyId = FamilyId,
-            InvoiceId = InvoiceId,
-            ProjectId = ProjectId,
-            ScheduleId = ScheduleId,
-            PayTypeId = PayTypeId,
-            CashBankId = CashBankId,
-            PayRegard = PayRegard,
-            PriceUnit = PriceUnit,
-            TrackingCode = TrackingCode,
-            BedPrice = -BedPrice,
-            BesPrice = -BesPrice,
-            Date = shamsiToday,
-            MiladiDate = now,
-            Description = description,
-            IsVoided = true,
-            VoidReason = reason,
-            VoidedById = voidedById,
-            VoidedTime = now,
-            VoidOf = this
-        };
-    }
-
     private readonly List<IDomainEvent> _domainEvents = new();
     public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
 

@@ -75,7 +75,7 @@ public static class ChequePayments
         var reversal = BuildReversal(cheque, original, now, reason);
 
         // Finance V3: the money was never received, so the invoices it paid are unpaid again (a refund made from it
-        // becomes the customer's debt). Both rows are marked voided and linked, like a manual void.
+        // becomes the customer's debt). Both rows are marked voided and linked.
         var session = await FinanceSession.OpenAsync(uow, cheque.TenantId, original.FamilyId, ct);
         await session.ReleasePaymentAsync(original.Id, allowRefunded: true, ct);
         original.IsVoided = true;

@@ -2525,3 +2525,8 @@ Counterpart of the frontend `[FEATURE] In-app help system` section. Plan and ope
 - [x] `PlatformRole/List|Save|Delete|OfTenant|SetForTenant` (فقط مدیر سامانه): ساخت نقش، همه یا مشتری‌های انتخابی، کنار گذاشتن. نقش استفاده‌شده حذف نمی‌شود.
 - [x] نقش افزوده‌شده ورود ندارد (`LoginRoles.CanOpen`) و در ورود پشتیبانی هم نمی‌آید؛ حقوق آن کارت `Time` با واحد «هر کار» یا درصد است.
 - **تغییر API:** `Tenant/GetFeatures` و `SetFeature` دیگر نقش‌ها (`role.*`) را ندارند؛ `User/GetByRole?role=` نام نقش را می‌گیرد (نام‌های قبلی همان‌اند)؛ `Role/GetAllRoles` فیلد `isCustom` دارد. اول بک‌اند منتشر شود.
+
+## حذف «ابطال پرداخت» – 2026-12-29 (منتظر stage)
+- [x] تصمیم مدیر محصول: پرداخت فقط «عودت» یا «حذف» دارد. `VoidPaymentCommand`، `VoidRules` و `Transaction.BuildVoid` حذف شد. دکمهٔ آن از 2026-12-11 در فرانت نبود.
+- **تغییر API (ناسازگار):** `POST /Pay/Void` حذف شد؛ هیچ صفحه‌ای آن را صدا نمی‌زد.
+- ستون‌های `IsVoided`، `VoidReason` و `VoidOfTransactionId` می‌مانند: برگشت چک همچنان با آن‌ها ثبت می‌شود و ردیف‌هایی که قبلا دستی باطل شده‌اند با همان وضعیت دیده می‌شوند.

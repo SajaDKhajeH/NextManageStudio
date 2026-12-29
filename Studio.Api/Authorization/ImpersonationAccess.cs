@@ -111,7 +111,7 @@ public static class ImpersonationAccess
     NotificationSchedule.Delete NotificationSchedule.SendNow
     NotificationTemplate.SaveProjectTypeTemplates NotificationTemplate.Update NotificationTemplate.UpdateText
     Onboarding.StopAutoOpen
-    Pay.ChangeChequeStatus Pay.Create Pay.CreateChequeBatch Pay.Delete Pay.DeleteCheque Pay.UpdateCheque Pay.Void
+    Pay.ChangeChequeStatus Pay.Create Pay.CreateChequeBatch Pay.Delete Pay.DeleteCheque Pay.UpdateCheque
     Product.Create Product.Delete Product.Update
     Project.AttachScheduleToProject Project.ChangeStatus Project.Create
     Project.CreateGroupedProjectsForDaySchedules Project.CreateLog Project.CreateProjectsForDaySchedules

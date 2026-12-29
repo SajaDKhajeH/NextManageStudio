@@ -400,29 +400,4 @@ public class FamilyLedgerTests
 
         Assert.Equal(1000, plan.Data.Sum(x => x.Amount));
     }
-
-    [Fact]
-    public void Void_rules()
-    {
-        Assert.True(VoidRules.Check(PayRegards.CustomerPay, false, false, false, 0, 100).Success);
-        Assert.True(VoidRules.Check(PayRegards.CreditRefund, false, false, false, 100, 0).Success);
-        Assert.False(VoidRules.Check(PayRegards.CustomerPay, true, false, false, 0, 100).Success);
-        Assert.False(VoidRules.Check(PayRegards.CustomerPay, false, true, false, 0, -100).Success);
-        Assert.False(VoidRules.Check(PayRegards.InvoicePrice, false, false, false, 100, 0).Success);
-        Assert.False(VoidRules.Check(PayRegards.CustomerPay, false, false, true, 0, 100).Success);
-    }
-
-    [Fact]
-    public void BuildVoid_marks_the_row_and_returns_an_opposite_counter_entry()
-    {
-        var pay = new Transaction { Id = 5, TenantId = 3, FamilyId = 9, BesPrice = 250, PayRegard = PayRegards.ScheduleDeposit, ScheduleId = 4 };
-        var counter = pay.BuildVoid("ثبت تکراری", 1, new DateTime(2026, 12, 9), "1405/09/18", "ابطال");
-
-        Assert.True(pay.IsVoided);
-        Assert.True(counter.IsVoided);
-        Assert.Same(pay, counter.VoidOf);
-        Assert.Equal(-250, counter.BesPrice);
-        Assert.Equal(4, counter.ScheduleId); // the deposit sum of the appointment nets to zero
-        Assert.False(pay.IsAllocatableReceipt);
-    }
 }
