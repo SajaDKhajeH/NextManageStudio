@@ -44,6 +44,8 @@ public sealed class StaffPayStore(StudioDbContext db) : IStaffPayStore
         var start = settings.StartDate;
         static string Day(string value) => string.IsNullOrWhiteSpace(value) ? null : ExecutionRules.Normalize(value.ToEnglishNumber());
 
+        static string DoneOn(DateTime? at) => at == null ? null : ExecutionRules.Day(at.Value);
+
         // The stored text sorts by day; the calculation compares the normalized days again.
         var times = db.Set<ProjectTime>().AsNoTracking().Where(x => x.Date.CompareTo(start) >= 0 && !x.Project.Deleted);
         var schedules = db.Set<Schedule>().AsNoTracking().Where(x => x.Date.CompareTo(start) >= 0 && !x.IsCanceled);
@@ -59,15 +61,18 @@ public sealed class StaffPayStore(StudioDbContext db) : IStaffPayStore
         var types = (await db.Set<ProjectProjectType>().AsNoTracking().Where(x => allProjects.Any(p => p.Id == x.ProjectId))
                 .Join(db.Set<Item>(), x => x.ProjectTypeId, i => i.Id, (x, i) => new { x.ProjectId, i.Id, i.Priority }).ToListAsync(ct))
             .OrderBy(x => x.Priority).ThenBy(x => x.Id).ToLookup(x => x.ProjectId, x => x.Id);
+        // What the office moves is the word of the studio for the whole project; the calculation needs to know the others only.
+        var office = (await db.Set<UserRole>().AsNoTracking().Where(x => x.RoleId == (byte)Roles.Admin || x.RoleId == (byte)Roles.Secretary)
+            .Select(x => x.UserId).ToListAsync(ct)).ToHashSet();
         var moves = (await db.Set<ProductionTransition>().AsNoTracking().Where(x => allProjects.Any(p => p.Id == x.ProjectId))
-                .OrderBy(x => x.EnteredAtUtc).ThenBy(x => x.Id).Select(x => new { x.ProjectId, x.Kind, x.ToId, x.EnteredAtUtc }).ToListAsync(ct))
+                .OrderBy(x => x.EnteredAtUtc).ThenBy(x => x.Id).Select(x => new { x.ProjectId, x.Kind, x.ToId, x.EnteredAtUtc, x.ChangedById }).ToListAsync(ct))
             .ToLookup(x => x.ProjectId, x => new PayMove(x.Kind switch
             {
                 ProductionTransitionKind.PhotoStage => PayMoveKind.Photo,
                 ProductionTransitionKind.VideoStage => PayMoveKind.Video,
                 ProductionTransitionKind.AlbumStage => PayMoveKind.Album,
                 _ => PayMoveKind.Status
-            }, x.ToId, ExecutionRules.Day(x.EnteredAtUtc)));
+            }, x.ToId, ExecutionRules.Day(x.EnteredAtUtc), x.ChangedById is { } by && !office.Contains(by) ? by : null));
 
         var timeRows = await times.Select(x => new { x.Id, x.ProjectId, x.ScheduleId, x.Date, x.StaffsActive, x.PhotosActive, x.VideosActive, x.AlbumActive })
             .ToDictionaryAsync(x => x.Id, ct);
@@ -75,11 +80,11 @@ public sealed class StaffPayStore(StudioDbContext db) : IStaffPayStore
             .Join(db.Set<UserRole>().IgnoreQueryFilters().Where(r => r.TenantId == db.CurrentTenantId), x => x.StaffUserRoleId, r => r.Id,
                 (x, r) => new { x.Id, x.ProjectTimeId, r.UserId, r.RoleId, x.Fee.Amount, x.Fee.IsToman, x.NoPay }).ToListAsync(ct);
         var photos = await db.Set<ProjectPhoto>().AsNoTracking().Where(x => times.Any(t => t.Id == x.ProjectTimeId && t.PhotosActive))
-            .Select(x => new { x.Id, x.ProjectTimeId, x.DesignerId, x.SelectCount }).ToListAsync(ct);
+            .Select(x => new { x.Id, x.ProjectTimeId, x.DesignerId, x.SelectCount, x.DoneAtUtc }).ToListAsync(ct);
         var albums = await db.Set<ProjectAlbum>().AsNoTracking().Where(x => times.Any(t => t.Id == x.ProjectTimeId && t.AlbumActive))
-            .Select(x => new { x.Id, x.ProjectTimeId, x.DesignerId, x.PageCount, x.ExtraPageCount }).ToListAsync(ct);
+            .Select(x => new { x.Id, x.ProjectTimeId, x.DesignerId, x.PageCount, x.ExtraPageCount, x.DoneAtUtc }).ToListAsync(ct);
         var videos = await db.Set<ProjectVideo>().AsNoTracking().Where(x => times.Any(t => t.Id == x.ProjectTimeId && t.VideosActive))
-            .Select(x => new { x.Id, x.ProjectTimeId, x.EditorId, x.VideoLength, x.ClipTypeId, x.Title }).ToListAsync(ct);
+            .Select(x => new { x.Id, x.ProjectTimeId, x.EditorId, x.VideoLength, x.ClipTypeId, x.Title, x.DoneAtUtc }).ToListAsync(ct);
         var appointments = await schedules.Select(x => new
         {
             x.Id, x.ProjectId, x.Date, x.ReservationPersonnelId, x.CreationTime, x.PhotoTopicId, x.InvoiceId, x.RequiredGetDeposit, Family = x.Family.Title,
@@ -134,11 +139,11 @@ public sealed class StaffPayStore(StudioDbContext db) : IStaffPayStore
                 Photos = photosOfTime[x.ProjectTimeId].Any(c => c != null) ? photosOfTime[x.ProjectTimeId].Sum() : null
             };
         }));
-        works.AddRange(photos.Select(x => ByHand(OfTime(x.ProjectTimeId, PaySource.Photo, x.Id, StaffPayWork.Photo, Roles.Designer, x.DesignerId) with { Photos = x.SelectCount })));
+        works.AddRange(photos.Select(x => ByHand(OfTime(x.ProjectTimeId, PaySource.Photo, x.Id, StaffPayWork.Photo, Roles.Designer, x.DesignerId) with { Photos = x.SelectCount, DoneOn = DoneOn(x.DoneAtUtc) })));
         works.AddRange(albums.Select(x => ByHand(OfTime(x.ProjectTimeId, PaySource.Album, x.Id, StaffPayWork.Album, Roles.Designer, x.DesignerId) with
-        { Sheets = x.PageCount == null && x.ExtraPageCount == null ? null : (x.PageCount ?? 0) + (x.ExtraPageCount ?? 0) })));
+        { Sheets = x.PageCount == null && x.ExtraPageCount == null ? null : (x.PageCount ?? 0) + (x.ExtraPageCount ?? 0), DoneOn = DoneOn(x.DoneAtUtc) })));
         works.AddRange(videos.Select(x => ByHand(OfTime(x.ProjectTimeId, PaySource.Video, x.Id, StaffPayWork.Video, Roles.Editor, x.EditorId) with
-        { Minutes = x.VideoLength, ClipTypeId = x.ClipTypeId })));
+        { Minutes = x.VideoLength, ClipTypeId = x.ClipTypeId, DoneOn = DoneOn(x.DoneAtUtc) })));
         works.AddRange(appointments.Where(x => x.ReservationPersonnelId != null || !x.Online).Select(x =>
         {
             var registered = x.CreationTime.ToShamsi();

@@ -53,6 +53,8 @@ public sealed record PayWork
     public decimal Typed { get; init; }
     public bool NoPay { get; init; }
     public string ManualReason { get; init; }
+    /// <summary>The day this work itself was marked done; null = only the project's step tells.</summary>
+    public string DoneOn { get; init; }
 
     // Appointments.
     public string RegisteredOn { get; init; }
@@ -65,8 +67,11 @@ public sealed record PayWork
 
 public enum PayMoveKind : byte { Status = 1, Photo = 2, Video = 3, Album = 4 }
 
-/// <summary>The project entered a status or step on a day.</summary>
-public sealed record PayMove(PayMoveKind Kind, long? ToId, string Day);
+/// <summary>
+/// The project entered a status or step on a day. <paramref name="ById"/> = the designer or editor who moved it; null = the
+/// office (admin, secretary) or nobody recorded, which speaks for the whole project.
+/// </summary>
+public sealed record PayMove(PayMoveKind Kind, long? ToId, string Day, long? ById = null);
 
 public sealed record PayProject
 {

@@ -1,4 +1,5 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Execution;
 using Studio.Application.Features.ProjectWorker;
 using Studio.Domain.Enums;
 using Studio.Shared.Extentions;
@@ -164,6 +165,18 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
         }
 
         long firstStep = firstStepRes.Data;
+        var category = request.Category.Value;
+        var today = ExecutionRules.Day(DateTime.UtcNow);
+        var byDeadline = string.Equals(request.SortBy, "nearDeadline", StringComparison.OrdinalIgnoreCase);
+        // What stands in the last step is finished whether or not its times were marked one by one.
+        var lastStep = await LastStepAsync(category, ct);
+
+        Dictionary<long, string> deliveries = [];
+        if (byDeadline || request.OnlyOverdue == true)
+            deliveries = (await ProjectWorks.All(uow, category).VisibleTo(currentUserService)
+                    .Where(x => x.DoneAtUtc == null && x.DeliveryDate != null && x.DeliveryDate != "" && projectsQuery.Any(p => p.Id == x.ProjectId))
+                    .ToListAsync(ct))
+                .GroupBy(x => x.ProjectId).ToDictionary(x => x.Key, ProjectWorks.NextDelivery);
 
         // Two steps, like the project board: first pick the ids to show from a narrow row per project, then load the
         // details of those rows only.
@@ -188,15 +201,33 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
                 CheckListCategories.ProjectDesignerStep => x.DesignerStepId,
                 CheckListCategories.ProjectEditorStep => x.EditorStepId,
                 _ => x.AlbumDesignerStepId
-            }) ?? firstStep));
+            }) ?? firstStep,
+            deliveries.GetValueOrDefault(x.Id)));
+        if (request.OnlyOverdue == true)
+            rows = rows.Where(x => x.StepId != lastStep && IsPast(x.Delivery, today));
 
         var page = SelectPage(rows, request);
-        var projects = page.Count == 0 ? [] : await LoadItemsAsync(page, ct);
+        var projects = page.Count == 0 ? [] : await LoadItemsAsync(page, category, lastStep, today, ct);
 
         return Result<List<GetAllProjectsWithDetailForWorkerVM>>.Ok(projects);
     }
 
-    private sealed record StepRow(long Id, string Code, DateTime CreationTime, long StepId);
+    private sealed record StepRow(long Id, string Code, DateTime CreationTime, long StepId, string Delivery);
+
+    private static bool IsPast(string day, string today) => day != null && string.CompareOrdinal(day, today) < 0;
+
+    private async Task<long> LastStepAsync(CheckListCategories category, CancellationToken ct)
+    {
+        var categoryId = (short)(category switch
+        {
+            CheckListCategories.ProjectDesignerStep => Categories.DesignerSteps,
+            CheckListCategories.ProjectEditorStep => Categories.EditorSteps,
+            _ => Categories.AlbumSteps
+        });
+        var steps = await uow.Items.Where(x => x.Active && x.CategoryId == categoryId)
+            .OrderByDescending(x => x.Priority).Select(x => x.Id).Take(2).ToListAsync(ct);
+        return steps.Count > 1 ? steps[0] : 0; // a board of one step has no end
+    }
 
     private static List<(StepRow Row, int StepTotal)> SelectPage(
         IEnumerable<StepRow> rows,
@@ -215,6 +246,7 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
                 {
                     "oldest" => step.OrderBy(x => x.CreationTime).ThenBy(x => x.Id),
                     "code" => step.OrderBy(x => x.Code, CodeComparer).ThenByDescending(x => x.CreationTime),
+                    "neardeadline" => step.OrderBy(x => x.Delivery ?? "9999", StringComparer.Ordinal).ThenByDescending(x => x.CreationTime).ThenByDescending(x => x.Id),
                     _ => step.OrderByDescending(x => x.CreationTime).ThenByDescending(x => x.Id)
                 };
                 return ordered.Take(take).Select(x => (x, total));
@@ -230,6 +262,9 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
 
     private async Task<List<GetAllProjectsWithDetailForWorkerVM>> LoadItemsAsync(
         List<(StepRow Row, int StepTotal)> page,
+        CheckListCategories category,
+        long lastStep,
+        string today,
         CancellationToken ct)
     {
         var ids = page.Select(x => x.Row.Id).ToList();
@@ -268,10 +303,17 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
             .GroupBy(x => x.ProjectId)
             .ToDictionary(g => g.Key, g => g.MinBy(x => x.Id).Date);
 
+        var works = (await ProjectWorks.All(uow, category).VisibleTo(currentUserService)
+                .Where(x => ids.Contains(x.ProjectId)).ToListAsync(ct))
+            .ToLookup(x => x.ProjectId);
+
         return page.Where(x => details.ContainsKey(x.Row.Id)).Select(entry =>
         {
             var row = entry.Row;
             var x = details[row.Id];
+            var mine = works[row.Id].ToList();
+            var times = mine.GroupBy(w => w.TimeId).ToList();
+            var delivery = ProjectWorks.NextDelivery(mine);
             return new GetAllProjectsWithDetailForWorkerVM
             {
                 Id = row.Id,
@@ -285,7 +327,12 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
                 CreationTime = row.CreationTime.TimeOfDay.ToTime(),
                 Creator = creators.GetValueOrDefault(x.CreatedById, "---"),
                 StatusId = row.StepId,
-                StepTotal = entry.StepTotal
+                StepTotal = entry.StepTotal,
+                TimeCount = times.Count,
+                DoneTimeCount = times.Count(t => t.All(w => w.DoneAtUtc != null)),
+                DeliveryDate = delivery,
+                Overdue = row.StepId != lastStep && IsPast(delivery, today),
+                SelectedPhotoCount = mine.Any(w => w.SelectCount != null) ? mine.Sum(w => w.SelectCount ?? 0) : null
             };
         }).ToList();
     }

@@ -128,7 +128,7 @@ public class GetStaffPayMonthQueryHandler(IStudioUnitOfWork uow, IStaffPayStore 
         if (world.PhotoDoneStepId == null && Used(StaffPayWork.Photo)) missing.Add("عکس");
         if (world.AlbumDoneStepId == null && Used(StaffPayWork.Album)) missing.Add("آلبوم");
         if (world.VideoDoneStepId == null && Used(StaffPayWork.Video)) missing.Add("فیلم");
-        return missing.Count == 0 ? [] : [$"مرحلهٔ پایان کار {string.Join(" و ", missing)} انتخاب نشده است؛ تا انتخاب آن، مزد این کارها فقط با پایان موفق پروژه قطعی می‌شود."];
+        return missing.Count == 0 ? [] : [$"مرحلهٔ پایان کار {string.Join(" و ", missing)} انتخاب نشده است؛ تا انتخاب آن، مزد این کارها فقط با زدن «انجام شد» روی همان کار یا پایان موفق پروژه قطعی می‌شود."];
     }
 }
 

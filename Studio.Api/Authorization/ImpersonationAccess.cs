@@ -58,7 +58,7 @@ public static class ImpersonationAccess
     ProjectWorker.GetAlbumDesignerStepsWithDetail ProjectWorker.GetAllProjectsWithDetailForAlbumDesigner
     ProjectWorker.GetAllProjectsWithDetailForDesigner ProjectWorker.GetAllProjectsWithDetailForEditor
     ProjectWorker.GetAllWorkerDesc ProjectWorker.GetDesignerStepsWithDetail
-    ProjectWorker.GetEditorStepsWithDetail
+    ProjectWorker.GetEditorStepsWithDetail ProjectWorker.GetDesignerTimes ProjectWorker.GetAlbumTimes ProjectWorker.GetEditorTimes
     ReleaseNote.Mode ReleaseNote.Published
     Help.Image Help.Page Help.Search Help.Toc
     Faq.List Faq.Search
@@ -120,7 +120,7 @@ public static class ImpersonationAccess
     ProjectStatus.Create ProjectStatus.Delete ProjectStatus.Update
     ProjectWorker.AlbumDesignerSetCheckListDone ProjectWorker.ChangeAlbumStep ProjectWorker.ChangeDesignerStep
     ProjectWorker.ChangeEditorStep ProjectWorker.CreateWorkerDesc ProjectWorker.DesignerSetCheckListDone
-    ProjectWorker.EditorSetCheckListDone
+    ProjectWorker.EditorSetCheckListDone ProjectWorker.SetDesignerWorkDone ProjectWorker.SetAlbumWorkDone ProjectWorker.SetEditorWorkDone
     StaffPay.RemoveRule StaffPay.RemoveSalary StaffPay.SaveRule StaffPay.SaveSalary StaffPay.SaveSettings
     StaffPay.SetAmount StaffPay.SetQuantity StaffPay.SetSalaryRole
     MyDesk.CompleteFollowup

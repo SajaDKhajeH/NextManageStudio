@@ -16,6 +16,8 @@ public class GetAllProjectsWithDetailForWorkerQuery : IRequest<Result<List<GetAl
     public int? TakePerStep { get; set; }
     /// <summary>Returns only the projects of this step (used to reload one column of the board).</summary>
     public long? StepId { get; set; }
-    /// <summary>Order inside a step, applied before <see cref="TakePerStep"/>: newest (default), oldest or code.</summary>
+    /// <summary>Only projects with unfinished work whose delivery date has passed.</summary>
+    public bool? OnlyOverdue { get; set; }
+    /// <summary>Order inside a step, applied before <see cref="TakePerStep"/>: newest (default), oldest, code or nearDeadline.</summary>
     public string SortBy { get; set; }
 }

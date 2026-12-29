@@ -223,6 +223,20 @@ public class StaffPayIntegrationTests
         Assert.Equal((PayLineKind.Typed, 700m), first.People.Single(x => x.UserId == s.Second.UserId).Lines.Select(x => (x.Kind, x.Amount)).Single());
         Assert.Contains(first.People.Single(x => x.UserId == s.Designer.UserId).Pending, x => x is { Reason: PayPendingReason.StepNotReached, Estimate: 50 });
 
+        // The set with a count is marked done by itself: it is earned today although the card has not moved.
+        s.Db.ChangeTracker.Clear();
+        async Task Mark(DateTime? at)
+        {
+            var id = photos.Single(x => x.SelectCount == 10).Id;
+            (await s.Db.Set<ProjectPhoto>().SingleAsync(x => x.Id == id)).DoneAtUtc = at;
+            await s.Db.SaveChangesAsync();
+            s.Db.ChangeTracker.Clear();
+        }
+        await Mark(DateTime.UtcNow);
+        Assert.Equal(50, (await s.Month(null)).People.Single(x => x.UserId == s.Designer.UserId).Commission);
+        await Mark(null);
+        Assert.Equal(0, (await s.Month(null)).People.SingleOrDefault(x => x.UserId == s.Designer.UserId)?.Commission ?? 0);
+
         // The design is finished: one set of photos is paid this month, the other has no count and is filled here.
         s.Db.ChangeTracker.Clear();
         (await s.Db.Set<Project>().SingleAsync(x => x.Id == project.Id)).DesignerStepId = done;

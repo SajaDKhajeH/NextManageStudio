@@ -1,7 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Common;
+using Studio.Application.Common.Interfaces.Logging;
+using Studio.Application.Features.Projects;
 using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForWorker;
+using Studio.Application.Features.ProjectWorker.Command.SetWorkDone;
+using Studio.Application.Features.ProjectWorker.Queries.GetWorkerProjectTimes;
 using Studio.Application.Features.Tenants.Commands.CreateTenant;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Permissions;
@@ -29,6 +34,11 @@ public class WorkerBoardIntegrationTests
         public Roles Role { get; set; } = Roles.Admin;
         public bool IsStaffTeam { get; set; } = true;
         public Task<string> GetFullNameAsync(CancellationToken ct) => Task.FromResult(string.Empty);
+    }
+
+    private sealed class NoLog : IProjectActivityLogger
+    {
+        public Task LogAsync(long projectId, string message, LogTypes logType, bool isSuccess, CancellationToken ct = default) => Task.CompletedTask;
     }
 
     [Fact]
@@ -169,6 +179,75 @@ public class WorkerBoardIntegrationTests
             Assert.Equal("4,3,2", await Column("newest", -1));
 
             Assert.Equal("10", Codes(await Run(new() { Category = CheckListCategories.ProjectDesignerStep, SearchText = "10" }))); // search by code
+
+            // Two designers, each with a time of one project.
+            var p6 = NewProject("6", working, 6, admin.Id, Time("1405/03/02", worker.Id), Time("1405/03/01", admin.Id));
+            var photos = p6.ProjectTimes.Select(x => x.Photos.Single()).ToList();
+            (photos[0].DeliveryDate, photos[0].SelectCount, photos[0].DesignerDescription, photos[0].Codes) = ("1405/03/20", 12, "روشن", ["001", "002"]);
+            (photos[1].DeliveryDate, photos[1].SelectCount) = ("1405/03/15", 30);
+            db.Add(p6);
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+
+            async Task<GetAllProjectsWithDetailForWorkerVM> Six() => (await Run(Designer())).Single(x => x.Code == "6");
+            async Task<WorkerProjectTimesDto> Times()
+            {
+                var result = await new GetWorkerProjectTimesQueryHandler(uow, user, new ProjectAccessService(uow, user))
+                    .Handle(new() { ProjectId = p6.Id, Category = CheckListCategories.ProjectDesignerStep }, default);
+                Assert.True(result.Success, result.Message);
+                return result.Data;
+            }
+            async Task<Result> Mark(bool done, params long[] ids)
+            {
+                db.ChangeTracker.Clear();
+                var result = await new SetWorkDoneCommandHandler(uow, user, new ProjectAccessService(uow, user), new NoLog())
+                    .Handle(new() { ProjectId = p6.Id, WorkIds = [.. ids], Done = done, Category = CheckListCategories.ProjectDesignerStep }, default);
+                db.ChangeTracker.Clear();
+                return result;
+            }
+
+            var card = await Six();
+            Assert.Equal((2, 0, "1405/03/15", true, 42), (card.TimeCount, card.DoneTimeCount, card.DeliveryDate, card.Overdue, card.SelectedPhotoCount));
+            var office = await Times();
+            Assert.Equal(["1405/03/01", "1405/03/02"], office.Times.Select(x => x.Date)); // by day
+            Assert.Equal(0, office.OtherTimes);
+            Assert.Equal("6", Codes(await Run(new() { Category = CheckListCategories.ProjectDesignerStep, OnlyOverdue = true })));
+            Assert.Equal("6", Codes(await Run(new() { Category = CheckListCategories.ProjectDesignerStep, StepId = first, SortBy = "nearDeadline", TakePerStep = 1 })));
+
+            // The designer sees and marks their own time only.
+            (user.Role, user.IsStaffTeam, user.UserId, user.UserRoleId) = (Roles.Designer, false, worker.Id, workerRole.Id);
+            var own = await Times();
+            var work = Assert.Single(Assert.Single(own.Times).Works);
+            Assert.Equal((1, photos[0].Id, "روشن", true, false), (own.OtherTimes, work.Id, work.Description, work.Overdue, work.Done));
+            Assert.Equal(["001", "002"], work.Codes);
+            Assert.False((await Mark(true, photos[1].Id)).Success);
+            Assert.False((await Mark(true, photos[0].Id, photos[1].Id)).Success); // all or nothing
+            Assert.False(Assert.Single(Assert.Single((await Times()).Times).Works).Done);
+            Assert.True((await Mark(true, photos[0].Id)).Success);
+            work = Assert.Single(Assert.Single((await Times()).Times).Works);
+            Assert.Equal((true, false, "worker کارمند"), (work.Done, work.Overdue, work.DoneBy));
+            var firstMark = await db.Set<ProjectPhoto>().Where(x => x.Id == photos[0].Id).Select(x => x.DoneAtUtc).SingleAsync();
+            Assert.True((await Mark(true, photos[0].Id)).Success);
+            Assert.Equal(firstMark, await db.Set<ProjectPhoto>().Where(x => x.Id == photos[0].Id).Select(x => x.DoneAtUtc).SingleAsync()); // the first day stays
+
+            (user.Role, user.IsStaffTeam, user.UserId, user.UserRoleId) = (Roles.Admin, true, admin.Id, adminRole.Id);
+            card = await Six();
+            Assert.Equal((2, 1, "1405/03/15", true), (card.TimeCount, card.DoneTimeCount, card.DeliveryDate, card.Overdue));
+            Assert.True((await Mark(true, photos[1].Id)).Success);
+            card = await Six();
+            Assert.Equal((2, (string?)null, false), (card.DoneTimeCount, card.DeliveryDate, card.Overdue));
+            Assert.Empty(await Run(new() { Category = CheckListCategories.ProjectDesignerStep, OnlyOverdue = true }));
+            Assert.True((await Mark(false, photos[1].Id)).Success);
+            Assert.Equal(1, (await Six()).DoneTimeCount);
+            Assert.False((await Mark(true, 987654321)).Success);
+
+            // The other two boards read their own tables.
+            foreach (var category in new[] { CheckListCategories.ProjectAlbumStep, CheckListCategories.ProjectEditorStep })
+            {
+                await Run(new() { Category = category, OnlyOverdue = true, SortBy = "nearDeadline" });
+                Assert.True((await new GetWorkerProjectTimesQueryHandler(uow, user, new ProjectAccessService(uow, user))
+                    .Handle(new() { ProjectId = p6.Id, Category = category }, default)).Success);
+            }
         }
         finally
         {
