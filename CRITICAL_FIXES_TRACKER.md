@@ -476,3 +476,8 @@ logging and the login report use the new columns.
 - **Verified:** unit tests; integration tests on SQL Server 2022; staff and customer in a browser against the real API and a local FTPS server, including another studio's token.
   Not verified: stage, a real host of a hosting company.
 - Open: the old `UploadController`/`FtpUploader` and the upload buttons of the designer boards still do not work and are not connected to this.
+
+## Album details on the album board cards (2026-12-29)
+- **Contract (additive):** rows of `ProjectWorker/GetAllProjectsWithDetailForAlbumDesigner` carry `albums` (`id, timeId, date, type, size, pageCount, extraPageCount, designer, description`), by day like
+  the panel of the card; null on the photo and video boards. A designer gets only their own albums and the unassigned ones, the same rule as the panel (`ProjectWorks.VisibleTo`).
+- **Verified:** unit tests; `WorkerBoardIntegrationTests` on SQL Server 2022. Not verified: stage.

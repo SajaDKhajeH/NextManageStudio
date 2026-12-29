@@ -306,6 +306,9 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
         var works = (await ProjectWorks.All(uow, category).VisibleTo(currentUserService)
                 .Where(x => ids.Contains(x.ProjectId)).ToListAsync(ct))
             .ToLookup(x => x.ProjectId);
+        var albums = category == CheckListCategories.ProjectAlbumStep
+            ? await AlbumsAsync([.. works.SelectMany(x => x).Select(x => x.Id)], ct)
+            : null;
 
         return page.Where(x => details.ContainsKey(x.Row.Id)).Select(entry =>
         {
@@ -332,8 +335,24 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
                 DoneTimeCount = times.Count(t => t.All(w => w.DoneAtUtc != null)),
                 DeliveryDate = delivery,
                 Overdue = row.StepId != lastStep && IsPast(delivery, today),
-                SelectedPhotoCount = mine.Any(w => w.SelectCount != null) ? mine.Sum(w => w.SelectCount ?? 0) : null
+                SelectedPhotoCount = mine.Any(w => w.SelectCount != null) ? mine.Sum(w => w.SelectCount ?? 0) : null,
+                Albums = albums?[row.Id].ToList()
             };
         }).ToList();
     }
+
+    /// <summary>The albums by project, each project's in the order of the times in the panel of its card.</summary>
+    private async Task<ILookup<long, BoardAlbumDto>> AlbumsAsync(List<long> albumIds, CancellationToken ct)
+        => (await uow.ProjectAlbums.AsNoTracking()
+                .Where(x => albumIds.Contains(x.Id))
+                .Select(x => new
+                {
+                    x.ProjectTime.ProjectId,
+                    x.ProjectTime.Time,
+                    Album = new BoardAlbumDto(x.Id, x.ProjectTimeId, x.ProjectTime.Date, x.Type.Title, x.Size.Title, x.PageCount, x.ExtraPageCount,
+                        x.Designer == null ? null : x.Designer.FirstName + " " + x.Designer.LastName, x.Description)
+                })
+                .ToListAsync(ct))
+            .OrderBy(x => x.Album.Date, StringComparer.Ordinal).ThenBy(x => x.Time).ThenBy(x => x.Album.TimeId).ThenBy(x => x.Album.Id)
+            .ToLookup(x => x.ProjectId, x => x.Album);
 }
