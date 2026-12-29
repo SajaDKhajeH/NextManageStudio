@@ -420,3 +420,19 @@ logging and the login report use the new columns.
   tracking modal, because two groups hold the same titles («مهندس»). The profile's family section writes «group: tag» itself.
 - **Verified:** unit tests; the migration on SQL Server 2022 with a studio without groups, one with a group and one with a deleted group;
   `CreateTenant` and `CustomerProfile` integration tests. Not verified: stage, real data.
+
+## FAQ in the panel and questions to support (2026-12-29)
+- Tables `FaqCategory`, `FaqItem` (platform-wide, no tenant filter, like `HelpPage`). Migration `Faq` writes the first 10 categories and 77
+  questions from `Persistence/Seed/FaqSeed`, which is frozen with it: live texts are edited on `Panels/Admin/FaqAdmin.aspx`, per environment.
+- `FaqController`: staff `GET List`, `GET Search?q=`, `POST Ask`; platform admin `Manage`, `SaveItem`, `DeleteItem`, `ReorderItems`,
+  `SaveCategory`, `DeleteCategory`, `ReorderCategories`. A link is a page of the panel root only (`FaqRules.IsPageUrl`).
+- A question to support is a `SupportTicket` with `Kind = Question` (code `Q-<id>`): same switch (`SupportTickets:Enabled`), quota, notice
+  channel, conversation and unread badge as an error report. It waits (`AwaitingSupport`) from the start. `SaveItem` with `ticketId` links the new
+  entry to it and, with `replyToAsker`, sends the answer once (`replyRequestId`).
+- `PersianSearch` (pure, in memory) ranks by meaningful words: stop words, everyday synonyms, endings, one-letter slips. Also used by `Help/Search`,
+  which matched the literal phrase only and found nothing for a normal question.
+- **Contract, additions only:** `SupportTicket/Manage` takes `kind` and `awaitingSupport`; its rows, `ManageGet`, `Mine` and `Get` return `kind`,
+  `awaitingSupport` (and `faqItemId`, `readFaqItemId` for the platform admin). `Manage` without `kind` returns both kinds, so an old admin page
+  shows questions among the reports. **Deploy this side first.**
+- **Verified:** unit tests; migration, seed and the ask → answer → entry path on SQL Server 2022 (`SupportConversationIntegrationTests`).
+  Not verified: stage, the notice in the support channel.

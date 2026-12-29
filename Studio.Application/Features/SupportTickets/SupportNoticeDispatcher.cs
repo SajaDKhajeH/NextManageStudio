@@ -35,7 +35,7 @@ public sealed class SupportNoticeDispatcher(IStudioUnitOfWork uow, ISupportTicke
             {
                 var ticket = notice.Ticket;
                 var text = SupportTicketRules.NoticeText(environment, ticket.Id,
-                    await store.GetTenantNameAsync(notice.TenantId, ct), ticket.Severity, ticket.PageUrl);
+                    await store.GetTenantNameAsync(notice.TenantId, ct), ticket.Severity, ticket.PageUrl, ticket.Kind);
                 var error = notifier.IsConfigured
                     ? await notifier.SendAsync(setting.ChatIdOf(channel), text, ct)
                     : "توکن کانال در تنظیمات سرور نیست";

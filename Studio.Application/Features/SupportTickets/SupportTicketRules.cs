@@ -101,6 +101,8 @@ public static partial class SupportTicketRules
         return null;
     }
 
+    public static string Code(long id, SupportTicketKind kind) => (kind == SupportTicketKind.Question ? "Q-" : "ER-") + id;
+
     public static bool IsClosed(SupportTicketStatus status)
         => status is SupportTicketStatus.Closed or SupportTicketStatus.Rejected or SupportTicketStatus.Duplicate;
 
@@ -115,6 +117,9 @@ public static partial class SupportTicketRules
     };
 
     /// <summary>The notice deliberately carries no description, name or picture.</summary>
-    public static string NoticeText(string environment, long ticketId, string tenantName, SupportSeverity severity, string page)
-        => $"گزارش خطای جدید ({environment})\nکد: ER-{ticketId}\nآتلیه: {tenantName}\nشدت: {SeverityTitle(severity)}\nصفحه: {page ?? "-"}";
+    public static string NoticeText(string environment, long ticketId, string tenantName, SupportSeverity severity, string page,
+        SupportTicketKind kind = SupportTicketKind.Report)
+        => kind == SupportTicketKind.Question
+            ? $"سوال جدید کاربر ({environment})\nکد: {Code(ticketId, kind)}\nآتلیه: {tenantName}\nصفحه: {page ?? "-"}"
+            : $"گزارش خطای جدید ({environment})\nکد: ER-{ticketId}\nآتلیه: {tenantName}\nشدت: {SeverityTitle(severity)}\nصفحه: {page ?? "-"}";
 }

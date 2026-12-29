@@ -2488,6 +2488,82 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("HallTopic", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Help.FaqCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("FaqCategory", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Help.FaqItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPopular")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Keywords")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("LinksJson")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.ToTable("FaqItem", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Help.HelpImage", b =>
                 {
                     b.Property<int>("Id")
@@ -7092,9 +7168,20 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
+                    b.Property<int?>("FaqItemId")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("Kind")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint")
+                        .HasDefaultValue((byte)1);
+
                     b.Property<string>("PageUrl")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
+
+                    b.Property<int?>("ReadFaqItemId")
+                        .HasColumnType("int");
 
                     b.Property<string>("ReporterName")
                         .HasMaxLength(200)
@@ -7146,6 +7233,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "ClientRequestId")
                         .IsUnique();
+
+                    b.HasIndex("Kind", "AwaitingSupport", "Id");
 
                     b.HasIndex("TenantId", "CreatedById", "CreatedUtc");
 
@@ -9525,6 +9614,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("SiteTopic");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Help.FaqItem", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Help.FaqCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Help.HelpPageVersion", b =>

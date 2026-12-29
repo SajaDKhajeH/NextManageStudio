@@ -38,9 +38,16 @@ public sealed class SupportTicketStore(StudioDbContext db) : ISupportTicketStore
             query = query.Where(x => x.Status == status);
         if (filter.Severity is { } severity)
             query = query.Where(x => x.Severity == severity);
+        if (filter.Kind is { } kind)
+            query = query.Where(x => x.Kind == kind);
+        if (filter.AwaitingSupport is { } awaiting)
+            query = query.Where(x => x.AwaitingSupport == awaiting);
 
         var total = await query.CountAsync(ct);
-        var newCount = await AllTickets.CountAsync(x => x.Status == SupportTicketStatus.New, ct);
+        var waiting = filter.Kind == SupportTicketKind.Question
+            ? AllTickets.Where(x => x.Kind == SupportTicketKind.Question && x.AwaitingSupport)
+            : AllTickets.Where(x => x.Kind == SupportTicketKind.Report && x.Status == SupportTicketStatus.New);
+        var newCount = await waiting.CountAsync(ct);
         var items = await query
             .OrderByDescending(x => x.Id)
             .Skip(filter.PageIndex * filter.PageSize)
@@ -52,7 +59,7 @@ public sealed class SupportTicketStore(StudioDbContext db) : ISupportTicketStore
                 x.Description.Length > 160 ? x.Description.Substring(0, 160) : x.Description,
                 x.Severity, x.Status, x.PageUrl, x.CreatedUtc,
                 db.Set<SupportTicketAttachment>().IgnoreQueryFilters().Count(a => a.SupportTicketId == x.Id),
-                x.AwaitingSupport))
+                x.AwaitingSupport, x.Kind, x.FaqItemId))
             .ToListAsync(ct);
         return (items, total, newCount);
     }
@@ -85,7 +92,8 @@ public sealed class SupportTicketStore(StudioDbContext db) : ISupportTicketStore
         return new SupportTicketDetail(ticket.Id, ticket.TenantId, tenant?.Name, tenant?.DomainName, ticket.ReporterName,
             ticket.ReporterRole, ticket.CreatedById, ticket.Description, ticket.Expected, ticket.Severity, ticket.Status,
             ticket.PageUrl, ticket.AppVersion, ticket.UserAgent, ticket.Viewport, ticket.ContextJson, ticket.CreatedUtc,
-            ticket.StatusNote, ticket.StatusChangedUtc, ticket.StatusChangedBy, attachments, notificationError, messages);
+            ticket.StatusNote, ticket.StatusChangedUtc, ticket.StatusChangedBy, attachments, notificationError, messages,
+            ticket.Kind, ticket.AwaitingSupport, ticket.ReadFaqItemId, ticket.FaqItemId);
     }
 
     public Task<SupportTicket> FindAnyTenantAsync(long id, CancellationToken ct)
@@ -120,7 +128,7 @@ public sealed class SupportTicketStore(StudioDbContext db) : ISupportTicketStore
                 x.Id, x.ReporterName,
                 x.Description.Length > 160 ? x.Description.Substring(0, 160) : x.Description,
                 x.Severity, x.Status, x.CreatedUtc,
-                own && x.SupportRevision > x.ReporterSeenRevision))
+                own && x.SupportRevision > x.ReporterSeenRevision, x.Kind, x.AwaitingSupport))
             .ToListAsync(ct);
         return (items, total);
     }
@@ -147,7 +155,7 @@ public sealed class SupportTicketStore(StudioDbContext db) : ISupportTicketStore
 
         return new SupportThread(ticket.Id, ticket.ReporterName, ticket.Description, ticket.Expected, ticket.Severity,
             ticket.Status, ticket.PageUrl, ticket.CreatedUtc, ticket.StatusNote, ticket.StatusChangedUtc,
-            ticket.SupportRevision, messages, attachments);
+            ticket.SupportRevision, messages, attachments, ticket.Kind, ticket.AwaitingSupport);
     }
 
     public Task<int> CountUnreadAsync(long reporterUserId, CancellationToken ct)
