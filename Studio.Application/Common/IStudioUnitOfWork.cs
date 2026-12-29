@@ -141,6 +141,8 @@ public interface IStudioUnitOfWork : IUnitOfWork
     public DbSet<Domain.Entities.Help.HelpPage> HelpPages { get; }
     public DbSet<Domain.Entities.Help.HelpPageVersion> HelpPageVersions { get; }
     public DbSet<Domain.Entities.Help.HelpImage> HelpImages { get; }
+    public DbSet<Domain.Entities.Help.FaqCategory> FaqCategories { get; }
+    public DbSet<Domain.Entities.Help.FaqItem> FaqItems { get; }
 
 
 

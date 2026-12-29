@@ -1,5 +1,12 @@
 namespace Studio.Domain.Enums;
 
+/// <summary>Both are one conversation with the support team; a question starts from the panel's FAQ.</summary>
+public enum SupportTicketKind : byte
+{
+    Report = 1,
+    Question = 2
+}
+
 public enum SupportTicketStatus
 {
     New = 1,

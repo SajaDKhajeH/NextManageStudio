@@ -114,4 +114,6 @@ public partial class StudioUnitOfWork
     public DbSet<Domain.Entities.Help.HelpPage> HelpPages => _context.Set<Domain.Entities.Help.HelpPage>();
     public DbSet<Domain.Entities.Help.HelpPageVersion> HelpPageVersions => _context.Set<Domain.Entities.Help.HelpPageVersion>();
     public DbSet<Domain.Entities.Help.HelpImage> HelpImages => _context.Set<Domain.Entities.Help.HelpImage>();
+    public DbSet<Domain.Entities.Help.FaqCategory> FaqCategories => _context.Set<Domain.Entities.Help.FaqCategory>();
+    public DbSet<Domain.Entities.Help.FaqItem> FaqItems => _context.Set<Domain.Entities.Help.FaqItem>();
 }

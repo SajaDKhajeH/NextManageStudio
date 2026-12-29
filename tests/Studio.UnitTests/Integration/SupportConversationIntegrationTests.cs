@@ -2,11 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Help.Faq;
 using Studio.Application.Features.SupportTickets;
 using Studio.Domain.Enums;
 using Studio.Infrastructure.Persistence;
 using Studio.Infrastructure.Persistence.Context;
 using Studio.Infrastructure.Persistence.Repositories;
+using Studio.Infrastructure.Persistence.Seed;
 using Studio.Shared.Tenancy;
 
 namespace Studio.UnitTests.Integration;
@@ -154,6 +156,84 @@ public class SupportConversationIntegrationTests
             Assert.Equal(1, await Unread());
             options.CurrentValue.RepliesPerUserPer10Minutes = 20;
             Assert.False((await UserSays(reporter)).Success); // closed
+        }
+        finally
+        {
+            await setup.Db.Database.EnsureDeletedAsync();
+        }
+    }
+
+    /// <summary>From the FAQ: a question without an answer goes to support; the admin turns it into an entry and the asker gets the answer.</summary>
+    [Fact]
+    public async Task A_question_becomes_an_answered_faq_entry_against_a_real_database()
+    {
+        if (string.IsNullOrWhiteSpace(ConnectionString))
+            return;
+        var name = "StudioFaq_" + Guid.NewGuid().ToString("N")[..8];
+        var connection = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(ConnectionString) { InitialCatalog = name }.ConnectionString;
+        var asker = new Person(Roles.Secretary, 1);
+        var platform = new Person(Roles.Admin, 0);
+        var options = new Monitor(new SupportTicketOptions { Enabled = true });
+
+        await using var setup = new Ctx(connection, asker, Studio1);
+        try
+        {
+            await setup.Db.Database.MigrateAsync();
+
+            // The migration wrote the first questions, readable and in order.
+            var list = (await new GetFaqListQueryHandler(setup.Uow).Handle(new(), default)).Data;
+            Assert.Equal(FaqSeed.Items.Select(x => x.Question), list.Items.Select(x => x.Question));
+            Assert.Equal(FaqSeed.Items.Select(x => x.Answer), list.Items.Select(x => x.Answer));
+            Assert.Equal(FaqSeed.Categories.Select(x => x.Title), list.Categories.Select(x => x.Title));
+            Assert.Equal(31, (await new SearchFaqQueryHandler(setup.Uow).Handle(new("چطور فاکتور بزنم"), default)).Data[0]);
+
+            var requestId = Guid.NewGuid();
+            async Task<long> Send(SupportTicketKind kind, Guid client)
+            {
+                await using var c = new Ctx(connection, asker, Studio1);
+                var created = await new CreateSupportTicketCommandHandler(c.Uow, c.Store, asker, new Tenancy(Studio1), options,
+                        TimeProvider.System, NullLogger<CreateSupportTicketCommandHandler>.Instance)
+                    .Handle(new CreateSupportTicketCommand(client, "چطور کارت هدیه بفروشم؟", null!, SupportSeverity.Cosmetic, "/a", "1", "ua", "1x1",
+                        null!, [], kind, kind == SupportTicketKind.Question ? 2 : null), default);
+                Assert.True(created.Success, created.Message);
+                Assert.StartsWith(kind == SupportTicketKind.Question ? "Q-" : "ER-", created.Data.Code);
+                return created.Data.Id;
+            }
+            var question = await Send(SupportTicketKind.Question, requestId);
+            Assert.Equal(question, await Send(SupportTicketKind.Question, requestId)); // a retry is the same question
+            var report = await Send(SupportTicketKind.Report, Guid.NewGuid());
+
+            async Task<SupportTicketRow[]> Waiting(SupportTicketKind kind, bool? awaiting)
+            {
+                await using var c = new Ctx(connection, platform, OtherDomain);
+                return [.. (await c.Store.SearchAllTenantsAsync(new(null, null, null, 0, 20, kind, awaiting), default)).Items];
+            }
+            Assert.Equal(question, (await Waiting(SupportTicketKind.Question, true)).Single().Id);
+            Assert.Equal(report, (await Waiting(SupportTicketKind.Report, null)).Single().Id);
+
+            var replyId = Guid.NewGuid();
+            async Task<Studio.Application.Common.Result<int>> Save(int id, long ticket)
+            {
+                await using var c = new Ctx(connection, platform, OtherDomain);
+                return await new SaveFaqItemCommandHandler(c.Uow, c.Store, TimeProvider.System).Handle(new SaveFaqItemCommand(id, 1,
+                    "چطور کارت هدیه بفروشم؟", "از باشگاه مشتریان.", "گیفت کارت", [new FaqLink("باشگاه", "LoyaltyDashboard.aspx")], false, true,
+                    ticket, true, replyId, "ops"), default);
+            }
+            Assert.False((await Save(0, report)).Success); // a report is not a question
+            var saved = await Save(0, question);
+            Assert.True(saved.Success, saved.Message);
+            Assert.True((await Save(saved.Data, question)).Success); // the answer is sent once
+
+            Assert.Empty(await Waiting(SupportTicketKind.Question, true));
+            Assert.Equal(saved.Data, (await Waiting(SupportTicketKind.Question, null)).Single().FaqItemId);
+            await using (var c = new Ctx(connection, asker, Studio1))
+            {
+                var thread = await c.Store.GetThreadAsync(question, asker.UserId, default);
+                Assert.Equal(SupportTicketKind.Question, thread!.Kind);
+                Assert.Contains("از باشگاه مشتریان.", Assert.Single(thread.Messages).Text);
+                Assert.Equal(1, await c.Store.CountUnreadAsync(asker.UserId, default));
+                Assert.Equal(saved.Data, (await new SearchFaqQueryHandler(c.Uow).Handle(new("فروش کارت هدیه"), default)).Data[0]);
+            }
         }
         finally
         {

@@ -3,21 +3,23 @@ using Studio.Domain.Enums;
 
 namespace Studio.Application.Common.Interfaces;
 
-public sealed record SupportTicketFilter(int? TenantId, SupportTicketStatus? Status, SupportSeverity? Severity, int PageIndex, int PageSize);
+public sealed record SupportTicketFilter(int? TenantId, SupportTicketStatus? Status, SupportSeverity? Severity, int PageIndex, int PageSize,
+    SupportTicketKind? Kind = null, bool? AwaitingSupport = null);
 
 public sealed record SupportTicketRow(long Id, int TenantId, string TenantName, string ReporterName, string Description,
-    SupportSeverity Severity, SupportTicketStatus Status, string PageUrl, DateTime CreatedUtc, int Attachments, bool AwaitingSupport);
+    SupportSeverity Severity, SupportTicketStatus Status, string PageUrl, DateTime CreatedUtc, int Attachments, bool AwaitingSupport,
+    SupportTicketKind Kind, int? FaqItemId);
 
 public sealed record SupportMessageDto(long Id, SupportSender Sender, string SenderName, string Text, bool IsInternal,
     DateTime CreatedUtc);
 
 /// <summary>A report as studio staff see it: no internal note, platform account name or technical context.</summary>
 public sealed record SupportThreadRow(long Id, string ReporterName, string Description, SupportSeverity Severity,
-    SupportTicketStatus Status, DateTime CreatedUtc, bool Unread);
+    SupportTicketStatus Status, DateTime CreatedUtc, bool Unread, SupportTicketKind Kind, bool AwaitingSupport);
 
 public sealed record SupportThread(long Id, string ReporterName, string Description, string Expected, SupportSeverity Severity,
     SupportTicketStatus Status, string PageUrl, DateTime CreatedUtc, string StatusNote, DateTime? StatusChangedUtc,
-    int Revision, List<SupportMessageDto> Messages, List<SupportAttachmentInfo> Attachments);
+    int Revision, List<SupportMessageDto> Messages, List<SupportAttachmentInfo> Attachments, SupportTicketKind Kind, bool AwaitingSupport);
 
 public sealed record SupportAttachmentInfo(long Id, string ContentType, int Size);
 
@@ -25,7 +27,8 @@ public sealed record SupportTicketDetail(long Id, int TenantId, string TenantNam
     string ReporterRole, long UserId, string Description, string Expected, SupportSeverity Severity, SupportTicketStatus Status,
     string PageUrl, string AppVersion, string UserAgent, string Viewport, string ContextJson, DateTime CreatedUtc,
     string StatusNote, DateTime? StatusChangedUtc, string StatusChangedBy, List<SupportAttachmentInfo> Attachments,
-    string NotificationError, List<SupportMessageDto> Messages);
+    string NotificationError, List<SupportMessageDto> Messages, SupportTicketKind Kind, bool AwaitingSupport, int? ReadFaqItemId,
+    int? FaqItemId);
 
 /// <summary>
 /// Support reports. Methods named <c>...AllTenants</c> / <c>...AnyTenant</c> cross the tenant filters and are only for

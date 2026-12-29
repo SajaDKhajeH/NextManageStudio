@@ -61,6 +61,7 @@ public static class ImpersonationAccess
     ProjectWorker.GetEditorStepsWithDetail
     ReleaseNote.Mode ReleaseNote.Published
     Help.Image Help.Page Help.Search Help.Toc
+    Faq.List Faq.Search
     Report.Appointments Report.Cheques Report.Expenses Report.Invoices Report.Lookups Report.Payments
     Report.Production Report.Tracking
     Role.GetAllRoles
@@ -155,6 +156,7 @@ public static class ImpersonationAccess
     DataPermission.AssignProjectStatus DataPermission.AssignProjectTypes
     PaymentGateway.Create PaymentGateway.CreateCustomerPayment PaymentGateway.Result
     Permission.CreatePermission
+    Faq.Ask Faq.DeleteCategory Faq.DeleteItem Faq.Manage Faq.ReorderCategories Faq.ReorderItems Faq.SaveCategory Faq.SaveItem
     Help.AdminList Help.Editor Help.Export Help.Import Help.Publish Help.Reorder Help.Restore Help.SaveDraft Help.UploadImage
     ReleaseNote.Create ReleaseNote.Export ReleaseNote.Item ReleaseNote.Manage ReleaseNote.SetStatus
     ReleaseNote.Sync

@@ -93,6 +93,27 @@ internal static class SupportReply
 
     /// <summary>One lock per report, so replies to it are applied one at a time.</summary>
     public static string Lock(long ticketId) => $"support-ticket-thread:{ticketId}";
+
+    /// <summary>Adds the platform team's message. The caller holds <see cref="Lock"/> and has set the report's tenant.</summary>
+    public static void AddFromSupport(ISupportTicketStore store, SupportTicket ticket, string text, bool isInternal,
+        Guid clientRequestId, string sentBy, DateTime utcNow)
+    {
+        store.AddMessage(new SupportTicketMessage
+        {
+            TenantId = ticket.TenantId,
+            SupportTicketId = ticket.Id,
+            ClientRequestId = clientRequestId,
+            Sender = SupportSender.Support,
+            SenderName = SupportTicketRules.Limit(sentBy, SupportTicket.NameMaxLength),
+            Text = text.Trim(),
+            IsInternal = isInternal,
+            CreatedUtc = utcNow
+        });
+        if (isInternal)
+            return;
+        ticket.SupportRevision++;
+        ticket.AwaitingSupport = false;
+    }
 }
 
 public sealed record ReplyToSupportTicketCommand(long Id, string Text, Guid ClientRequestId) : IRequest<Result>;
@@ -131,7 +152,9 @@ public sealed class ReplyToSupportTicketCommandHandler(
             if (await store.MessageExistsAnyTenantAsync(ticket.TenantId, ticket.Id, request.ClientRequestId, tct))
                 return Result.Ok("پیام ثبت شد");
             if (SupportTicketRules.IsClosed(ticket.Status))
-                return Result.Conflict("این گزارش بسته شده است؛ اگر مشکل ادامه دارد گزارش تازه بفرستید");
+                return Result.Conflict(ticket.Kind == SupportTicketKind.Question
+                    ? "این سوال بسته شده است؛ اگر هنوز جواب نگرفته‌اید سوال تازه بفرستید"
+                    : "این گزارش بسته شده است؛ اگر مشکل ادامه دارد گزارش تازه بفرستید");
 
             var now = time.GetUtcNow().UtcDateTime;
             if (await store.CountRepliesByUserSinceAsync(userId, now.AddMinutes(-10), tct) >= settings.RepliesPerUserPer10Minutes)
@@ -182,22 +205,8 @@ public sealed class ReplyAsSupportCommandHandler(IStudioUnitOfWork uow, ISupport
             if (await store.MessageExistsAnyTenantAsync(ticket.TenantId, ticket.Id, request.ClientRequestId, tct))
                 return Result.Ok("پیام ثبت شد");
 
-            store.AddMessage(new SupportTicketMessage
-            {
-                TenantId = ticket.TenantId,
-                SupportTicketId = ticket.Id,
-                ClientRequestId = request.ClientRequestId,
-                Sender = SupportSender.Support,
-                SenderName = SupportTicketRules.Limit(request.SentBy, SupportTicket.NameMaxLength),
-                Text = request.Text.Trim(),
-                IsInternal = request.IsInternal,
-                CreatedUtc = time.GetUtcNow().UtcDateTime
-            });
-            if (!request.IsInternal)
-            {
-                ticket.SupportRevision++;
-                ticket.AwaitingSupport = false;
-            }
+            SupportReply.AddFromSupport(store, ticket, request.Text, request.IsInternal, request.ClientRequestId, request.SentBy,
+                time.GetUtcNow().UtcDateTime);
 
             var saved = await uow.SaveChangesAsync(tct);
             return saved.Success ? Result.Ok(request.IsInternal ? "یادداشت داخلی ثبت شد" : "پاسخ ارسال شد") : saved;

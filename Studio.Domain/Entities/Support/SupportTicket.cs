@@ -17,6 +17,14 @@ public class SupportTicket : BaseTenantEntity
     /// <summary>Chosen by the browser for one form submission, so a repeated click does not file twice.</summary>
     public Guid ClientRequestId { get; set; }
 
+    public SupportTicketKind Kind { get; set; } = SupportTicketKind.Report;
+
+    /// <summary>The FAQ entry the user had read before asking. Not a foreign key: the entry may be deleted later.</summary>
+    public int? ReadFaqItemId { get; set; }
+
+    /// <summary>The FAQ entry the platform team made from this question.</summary>
+    public int? FaqItemId { get; set; }
+
     public DateTime CreatedUtc { get; set; }
 
     /// <summary>Name and role at the time of the report, so the platform list needs no cross-tenant user joins.</summary>
