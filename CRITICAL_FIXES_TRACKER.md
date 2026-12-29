@@ -460,3 +460,19 @@ logging and the login report use the new columns.
   (captcha and the SMS itself were stubbed). Not verified: stage, a real gateway, a real SMS.
 - The planned delivery date is always shown, also after it has passed or the project is over (the owner's decision, 2026-12-29).
 - Next stage: photo upload, protected gallery and selection, staff view of the feedback, and `Family.RequireSettlementForMediaApproval`.
+
+## Customer panel, stage two: project photos (2026-12-29)
+- **Storage:** `TenantStorage` = one FTP host per studio, entered by the platform admin (`Tenant/GetStorage`, `Tenant/SaveStorage`). It is saved only after a write, read and
+  delete worked there. The password is encrypted with Data Protection and never sent back. One FTP account cannot serve two studios. Files live in
+  `<folder>/studio-<tenant id>/<project>/<random>.jpg`; the folder gets deny rules for Apache and IIS.
+- **Feature** `photo-upload` (off by default). Switching it off closes only new uploads.
+- **Photos:** `ProjectPhotoFile`. JPEG up to 2560px only, so an original is refused by the server too; limits: total space and size per photo of the studio. An upload first
+  reserves its space under a lock, so parallel uploads cannot pass the quota. Uploading the same code again replaces the photo and clears the customer's answer.
+- **Access:** a photo has no address on the host for anyone: images leave only through `ProjectPhoto/Image` (staff) and `CustomerPanel/Photo` (own family), with a token.
+- **Settlement:** with `Family.RequireSettlementForMediaApproval` and a debt, the customer gets no photo, no count and no code: `Overview` says only `photosLocked`.
+- **Contract:** new `GET ProjectPhoto/List`, `GET ProjectPhoto/Image`, `POST ProjectPhoto/Upload`, `POST ProjectPhoto/Delete`, `GET CustomerPanel/Photos`, `GET CustomerPanel/Photo`,
+  `POST CustomerPanel/PhotoDecisions`. **Removed:** `Project/GetCustomerProjects` and `Project/SaveCustomerReactions` (they sent photo addresses to a customer in debt). `photoCount` of the
+  overview now counts the new photos. A project with photos is deleted only after its photos.
+- **Verified:** unit tests; integration tests on SQL Server 2022; staff and customer in a browser against the real API and a local FTPS server, including another studio's token.
+  Not verified: stage, a real host of a hosting company.
+- Open: the old `UploadController`/`FtpUploader` and the upload buttons of the designer boards still do not work and are not connected to this.

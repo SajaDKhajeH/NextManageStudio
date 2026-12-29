@@ -20,6 +20,7 @@ using ProjectStatus = Studio.Domain.Entities.Projects.ProjectStatus;
 /// <summary>What the customer sees and what the pay button charges.</summary>
 public class CustomerPanelTests
 {
+    private readonly ProjectPhotos.InMemoryPhotoStore Photos = new();
     private const long Father = 51, Mother = 52, Stranger = 99;
 
     private sealed class Customer(long personId) : ICurrentUserService
@@ -68,9 +69,9 @@ public class CustomerPanelTests
         return row;
     }
 
-    private static async Task<CustomerPanelDto> PanelAsync(IStudioUnitOfWork uow, long personId = Father)
+    private async Task<CustomerPanelDto> PanelAsync(IStudioUnitOfWork uow, long personId = Father)
     {
-        var result = await new GetCustomerPanelQueryHandler(uow, new Customer(personId), new Tenant(), new Clock())
+        var result = await new GetCustomerPanelQueryHandler(uow, new Customer(personId), new Tenant(), new Clock(), Photos)
             .Handle(new GetCustomerPanelQuery(), default);
         Assert.True(result.Success, result.Message);
         return result.Data;
@@ -127,11 +128,12 @@ public class CustomerPanelTests
             uow.ProjectTimes.Add(time);
             return time;
         }
-        void Photo(ProjectTime time, string due, DateTime? done = null, string? url = null)
-            => uow.ProjectPhotos.Add(new ProjectPhoto { ProjectTime = time, DeliveryDate = due, DoneAtUtc = done, SheetUrl = url });
+        void Photo(ProjectTime time, string due, DateTime? done = null)
+            => uow.ProjectPhotos.Add(new ProjectPhoto { ProjectTime = time, DeliveryDate = due, DoneAtUtc = done });
 
         var active = Time(1, ProjectStatuses.ReadyForWorking);
-        Photo(active, "1450/03/01", url: "a.jpg");
+        Photo(active, "1450/03/01");
+        Photos.Photos.Add(new ProjectPhotoFile { ProjectId = 1, Project = active.Project, Ready = true });
         Photo(active, "1450/05/01", done: DateTime.UtcNow);                                                     // finished
         uow.ProjectVideos.Add(new ProjectVideo { ProjectTime = active, DeliveryDate = "1450/04/01" });
         uow.ProjectAlbums.Add(new ProjectAlbum { ProjectTime = active, DeliveryDate = "1450/06/01" });          // section off
@@ -190,7 +192,7 @@ public class CustomerPanelTests
     {
         var (uow, _) = ScheduleNotificationDoubles.Create();
         Indebted(uow);
-        var result = await new GetCustomerPanelQueryHandler(uow, new Customer(Stranger), new Tenant(), new Clock())
+        var result = await new GetCustomerPanelQueryHandler(uow, new Customer(Stranger), new Tenant(), new Clock(), Photos)
             .Handle(new GetCustomerPanelQuery(), default);
         Assert.Equal(ErrorType.NotFound, result.ErrorType);
     }

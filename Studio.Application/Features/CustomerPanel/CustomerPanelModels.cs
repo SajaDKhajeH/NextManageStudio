@@ -15,6 +15,8 @@ public class CustomerPanelDto
     public long Credit { get; set; }
     /// <summary>There is a debt and the studio has an online gateway.</summary>
     public bool CanPayOnline { get; set; }
+    /// <summary>There are photos, but the studio shows them only after the debt is settled. Nothing else about them is sent.</summary>
+    public bool PhotosLocked { get; set; }
     public List<CustomerAppointmentDto> Appointments { get; set; } = [];
     public List<CustomerPanelProjectDto> Projects { get; set; } = [];
     public List<CustomerInvoiceDto> Invoices { get; set; } = [];
@@ -61,7 +63,7 @@ public class CustomerPanelProjectDto
     public string DeliveryDate { get; set; }
     /// <summary>&gt; 0 left to pay, &lt; 0 prepaid.</summary>
     public long Balance { get; set; }
-    /// <summary>Photos the customer can review (<c>Project/GetCustomerProjects</c>).</summary>
+    /// <summary>Photos the customer can review (<c>CustomerPanel/Photos</c>).</summary>
     public int PhotoCount { get; set; }
     public List<CustomerProjectTimeDto> Times { get; set; } = [];
 }

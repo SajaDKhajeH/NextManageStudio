@@ -3,6 +3,7 @@ using Studio.Application.Features.Alerts;
 using Studio.Application.Features.Authentication;
 using Studio.Application.Features.CustomerBalances;
 using Studio.Application.Features.Finance.Ledger;
+using Studio.Application.Features.ProjectPhotos;
 using Studio.Domain.Entities;
 using Studio.Domain.Enums;
 using Studio.Shared.Constants;
@@ -16,7 +17,7 @@ using ProjectStatuses = Studio.Domain.Enums.ProjectStatuses;
 public sealed record GetCustomerPanelQuery : IRequest<Result<CustomerPanelDto>>;
 
 public sealed class GetCustomerPanelQueryHandler(
-    IStudioUnitOfWork uow, ICurrentUserService currentUser, ICurrentTenantService tenant, TimeProvider timeProvider)
+    IStudioUnitOfWork uow, ICurrentUserService currentUser, ICurrentTenantService tenant, TimeProvider timeProvider, IProjectPhotoStore photoStore)
     : IRequestHandler<GetCustomerPanelQuery, Result<CustomerPanelDto>>
 {
     /// <summary>What a customer reads instead of the studio's own name for a failed project.</summary>
@@ -39,6 +40,10 @@ public sealed class GetCustomerPanelQueryHandler(
         var now = AlertTime.ToTehran(timeProvider.GetUtcNow().UtcDateTime);
         var ledger = await FamilyLedgerReader.LoadAsync(uow, family.Id, ct);
         var net = CustomerBalanceRules.Whole(ledger.Net);
+        var photoCounts = await photoStore.CountsOfFamilyAsync(family.Id, ct);
+        var photosLocked = photoCounts.Count > 0 && await CustomerPhotoGate.IsLockedAsync(uow, family.Id, ct);
+        if (photosLocked)
+            photoCounts.Clear();
         var hasGateway = await uow.Settings.AsNoTracking()
             .AnyAsync(x => x.TenantId == tenantId && x.Key == SettingKeys.PaymentGatewayName && x.Value != null && x.Value != "", ct);
 
@@ -49,8 +54,9 @@ public sealed class GetCustomerPanelQueryHandler(
             Debt = Math.Max(0, net),
             Credit = Math.Max(0, -net),
             CanPayOnline = hasGateway && net > 0,
+            PhotosLocked = photosLocked,
             Appointments = await AppointmentsAsync(family.Id, now, ct),
-            Projects = await ProjectsAsync(family.Id, ledger, ct),
+            Projects = await ProjectsAsync(family.Id, ledger, photoCounts, ct),
             Invoices = await InvoicesAsync(family.Id, ledger, ct),
             Payments = Payments(ledger)
         });
@@ -123,7 +129,8 @@ public sealed class GetCustomerPanelQueryHandler(
 
     // ── Projects ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-    private async Task<List<CustomerPanelProjectDto>> ProjectsAsync(long familyId, FamilyLedger ledger, CancellationToken ct)
+    private async Task<List<CustomerPanelProjectDto>> ProjectsAsync(
+        long familyId, FamilyLedger ledger, Dictionary<long, int> photoCounts, CancellationToken ct)
     {
         var projects = await uow.Projects.AsNoTracking().Where(p => p.FamilyId == familyId)
             .OrderByDescending(p => p.CreationTime).ThenByDescending(p => p.Id)
@@ -141,7 +148,7 @@ public sealed class GetCustomerPanelQueryHandler(
         // Only sections switched on in the time.
         var photos = await uow.ProjectPhotos.AsNoTracking()
             .Where(x => x.ProjectTime.Project.FamilyId == familyId && x.ProjectTime.PhotosActive)
-            .Select(x => new { x.ProjectTime.ProjectId, Due = x.DeliveryDate, Done = x.DoneAtUtc != null, CanReview = x.SheetUrl != null && x.SheetUrl != "" })
+            .Select(x => new { x.ProjectTime.ProjectId, Due = x.DeliveryDate, Done = x.DoneAtUtc != null })
             .ToListAsync(ct);
         var videos = await uow.ProjectVideos.AsNoTracking()
             .Where(x => x.ProjectTime.Project.FamilyId == familyId && x.ProjectTime.VideosActive)
@@ -173,7 +180,7 @@ public sealed class GetCustomerPanelQueryHandler(
                 State = state,
                 DeliveryDate = last,
                 Balance = CustomerBalanceRules.Whole(ledger.ProjectBalance(p.Id)),
-                PhotoCount = photos.Count(x => x.ProjectId == p.Id && x.CanReview),
+                PhotoCount = photoCounts.GetValueOrDefault(p.Id),
                 Times = times[p.Id].Select(t => new CustomerProjectTimeDto
                 {
                     Date = t.Date, Time = Clock(t.Time), Branch = t.Location, Hall = t.Hall

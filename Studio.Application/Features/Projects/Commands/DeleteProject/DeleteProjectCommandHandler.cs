@@ -1,7 +1,7 @@
 ﻿namespace Studio.Application.Features.Projects.Commands.DeleteProject;
 
 public class DeleteProjectCommandHandler(
-    IStudioUnitOfWork uow,IProjectAccessService projectAccess
+    IStudioUnitOfWork uow, IProjectAccessService projectAccess, ProjectPhotos.IProjectPhotoStore photoStore
     ) : IRequestHandler<DeleteProjectCommand, Result>
 {
     public async Task<Result> Handle(DeleteProjectCommand request, CancellationToken ct)
@@ -27,6 +27,10 @@ public class DeleteProjectCommandHandler(
         {
             return Result.Failed("برای این پروژه تراکنش ثبت شده است اجازه حذف وجود ندارد");
         }
+
+        // The files are on the studio's own host and count against its space.
+        if (await photoStore.AnyOfProjectAsync(request.Id, ct))
+            return Result.Failed("این پروژه عکس آپلودشده دارد. اول عکس‌های آن را حذف کنید");
 
         // SEC-P04: shared project-type access rule.
         var access = await projectAccess.CanUseProjectTypesAsync(project.ProjectProjectTypes.Select(x => x.ProjectTypeId), ct);

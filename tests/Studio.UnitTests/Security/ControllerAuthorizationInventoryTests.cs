@@ -62,9 +62,10 @@ public class ControllerAuthorizationInventoryTests
     [
         "CustomerPanel.Logout",
         "CustomerPanel.Overview",
+        "CustomerPanel.Photo",
+        "CustomerPanel.PhotoDecisions",
+        "CustomerPanel.Photos",
         "PaymentGateway.CreateCustomerPayment",
-        "Project.GetCustomerProjects",
-        "Project.SaveCustomerReactions",
         "Setting.IsToman",
     ];
 

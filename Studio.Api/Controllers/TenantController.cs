@@ -7,6 +7,7 @@ using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Authentication.Impersonation;
+using Studio.Application.Features.ProjectPhotos;
 using Studio.Application.Features.TenantFeatures;
 using Studio.Application.Features.Tenants.Commands.CreateTenant;
 using Studio.Application.Features.Tenants.Commands.ResetTenantUserTwoFactor;
@@ -100,6 +101,19 @@ public class TenantController(
     [HttpPost]
     [Authorize(Policy = StudioPolicies.PlatformAdmin)]
     public async Task<ActionResult<Result>> SetFeature(SetTenantFeatureCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
+
+
+    /// <summary>The FTP host and limits of a studio's project photos; the password is write-only.</summary>
+    [HttpGet]
+    [Authorize(Policy = StudioPolicies.PlatformAdmin)]
+    public async Task<ActionResult<Result<TenantStorageDto>>> GetStorage([FromQuery] int tenantId, CancellationToken ct)
+        => await Mediator.Send(new GetTenantStorageQuery(tenantId), ct);
+
+
+    [HttpPost]
+    [Authorize(Policy = StudioPolicies.PlatformAdmin)]
+    public async Task<ActionResult<Result>> SaveStorage(SaveTenantStorageCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 
 
