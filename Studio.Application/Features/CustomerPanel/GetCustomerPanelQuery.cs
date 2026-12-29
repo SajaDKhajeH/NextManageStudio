@@ -50,7 +50,7 @@ public sealed class GetCustomerPanelQueryHandler(
             Credit = Math.Max(0, -net),
             CanPayOnline = hasGateway && net > 0,
             Appointments = await AppointmentsAsync(family.Id, now, ct),
-            Projects = await ProjectsAsync(family.Id, ledger, now.ToShamsi(), ct),
+            Projects = await ProjectsAsync(family.Id, ledger, ct),
             Invoices = await InvoicesAsync(family.Id, ledger, ct),
             Payments = Payments(ledger)
         });
@@ -123,7 +123,7 @@ public sealed class GetCustomerPanelQueryHandler(
 
     // ── Projects ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-    private async Task<List<CustomerPanelProjectDto>> ProjectsAsync(long familyId, FamilyLedger ledger, string today, CancellationToken ct)
+    private async Task<List<CustomerPanelProjectDto>> ProjectsAsync(long familyId, FamilyLedger ledger, CancellationToken ct)
     {
         var projects = await uow.Projects.AsNoTracking().Where(p => p.FamilyId == familyId)
             .OrderByDescending(p => p.CreationTime).ThenByDescending(p => p.Id)
@@ -138,30 +138,32 @@ public sealed class GetCustomerPanelQueryHandler(
                 .ToListAsync(ct))
             .ToLookup(t => t.ProjectId);
 
-        // Only sections switched on in the time, and only work that is not finished.
+        // Only sections switched on in the time.
         var photos = await uow.ProjectPhotos.AsNoTracking()
             .Where(x => x.ProjectTime.Project.FamilyId == familyId && x.ProjectTime.PhotosActive)
-            .Select(x => new { x.ProjectTime.ProjectId, Due = x.DoneAtUtc == null ? x.DeliveryDate : null, CanReview = x.SheetUrl != null && x.SheetUrl != "" })
+            .Select(x => new { x.ProjectTime.ProjectId, Due = x.DeliveryDate, Done = x.DoneAtUtc != null, CanReview = x.SheetUrl != null && x.SheetUrl != "" })
             .ToListAsync(ct);
         var videos = await uow.ProjectVideos.AsNoTracking()
-            .Where(x => x.ProjectTime.Project.FamilyId == familyId && x.ProjectTime.VideosActive && x.DoneAtUtc == null)
-            .Select(x => new { x.ProjectTime.ProjectId, Due = x.DeliveryDate })
+            .Where(x => x.ProjectTime.Project.FamilyId == familyId && x.ProjectTime.VideosActive)
+            .Select(x => new { x.ProjectTime.ProjectId, Due = x.DeliveryDate, Done = x.DoneAtUtc != null })
             .ToListAsync(ct);
         var albums = await uow.ProjectAlbums.AsNoTracking()
-            .Where(x => x.ProjectTime.Project.FamilyId == familyId && x.ProjectTime.AlbumActive && x.DoneAtUtc == null)
-            .Select(x => new { x.ProjectTime.ProjectId, Due = x.DeliveryDate })
+            .Where(x => x.ProjectTime.Project.FamilyId == familyId && x.ProjectTime.AlbumActive)
+            .Select(x => new { x.ProjectTime.ProjectId, Due = x.DeliveryDate, Done = x.DoneAtUtc != null })
             .ToListAsync(ct);
-        var due = photos.Select(x => (x.ProjectId, x.Due))
-            .Concat(videos.Select(x => (x.ProjectId, x.Due)))
-            .Concat(albums.Select(x => (x.ProjectId, x.Due)))
+        var due = photos.Select(x => (x.ProjectId, x.Due, x.Done))
+            .Concat(videos.Select(x => (x.ProjectId, x.Due, x.Done)))
+            .Concat(albums.Select(x => (x.ProjectId, x.Due, x.Done)))
             .Where(x => !string.IsNullOrWhiteSpace(x.Due))
-            .ToLookup(x => x.ProjectId, x => x.Due);
+            .ToLookup(x => x.ProjectId);
 
         return projects.Select(p =>
         {
             var state = p.IsFailed || p.StepKey == ProjectStatuses.FailedFinished ? "stopped"
                 : p.StepKey == ProjectStatuses.SuccessFinished ? "done" : "active";
-            var last = due[p.Id].Max(StringComparer.Ordinal);
+            // Always shown, also after it has passed (the owner's decision): of the work still open, else of all of it.
+            var open = state == "active" ? due[p.Id].Where(x => !x.Done).ToList() : [];
+            var last = (open.Count > 0 ? open : due[p.Id]).Select(x => x.Due).Max(StringComparer.Ordinal);
             return new CustomerPanelProjectDto
             {
                 Id = p.Id,
@@ -169,8 +171,7 @@ public sealed class GetCustomerPanelQueryHandler(
                 Title = ProjectTitle(ledger, p.Id) ?? p.Title,
                 Status = state == "stopped" ? StoppedTitle : p.Status,
                 State = state,
-                // A date that has passed says nothing useful to the customer; the studio answers for it.
-                DeliveryDate = state == "active" && last != null && string.CompareOrdinal(last, today) >= 0 ? last : null,
+                DeliveryDate = last,
                 Balance = CustomerBalanceRules.Whole(ledger.ProjectBalance(p.Id)),
                 PhotoCount = photos.Count(x => x.ProjectId == p.Id && x.CanReview),
                 Times = times[p.Id].Select(t => new CustomerProjectTimeDto

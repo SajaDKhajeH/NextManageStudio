@@ -113,7 +113,7 @@ public class CustomerPanelTests
     }
 
     [Fact]
-    public async Task Projects_show_their_unfinished_delivery_and_never_a_passed_one()
+    public async Task Projects_always_show_their_delivery_open_work_first()
     {
         var (uow, _) = ScheduleNotificationDoubles.Create();
         AddFamily(uow, 50, Father, Mother);
@@ -136,7 +136,7 @@ public class CustomerPanelTests
         uow.ProjectVideos.Add(new ProjectVideo { ProjectTime = active, DeliveryDate = "1450/04/01" });
         uow.ProjectAlbums.Add(new ProjectAlbum { ProjectTime = active, DeliveryDate = "1450/06/01" });          // section off
         Photo(Time(2, ProjectStatuses.ReadyForWorking), "1450/01/14");                                          // passed
-        Photo(Time(3, ProjectStatuses.SuccessFinished), "1450/03/01");
+        Photo(Time(3, ProjectStatuses.SuccessFinished), "1449/12/01", done: DateTime.UtcNow);
         Photo(Time(4, ProjectStatuses.ReadyForWorking, failed: true), "1450/03/01");
         Time(5, ProjectStatuses.ReadyForWorking, familyId: 60);
 
@@ -145,7 +145,7 @@ public class CustomerPanelTests
         Assert.Equal(["P4", "P3", "P2", "P1"], rows.Select(x => x.Code));
         Assert.Equal(["stopped", "done", "active", "active"], rows.Select(x => x.State));
         Assert.Equal([GetCustomerPanelQueryHandler.StoppedTitle, "وضعیت آتلیه", "وضعیت آتلیه", "وضعیت آتلیه"], rows.Select(x => x.Status));
-        Assert.Equal([null, null, null, "1450/04/01"], rows.Select(x => x.DeliveryDate));
+        Assert.Equal(["1450/03/01", "1449/12/01", "1450/01/14", "1450/04/01"], rows.Select(x => x.DeliveryDate));
         Assert.Equal([0, 0, 0, 1], rows.Select(x => x.PhotoCount));
         Assert.Equal(("1450/01/05", "10:00", "شعبه یک"), (rows[3].Times[0].Date, rows[3].Times[0].Time, rows[3].Times[0].Branch));
     }

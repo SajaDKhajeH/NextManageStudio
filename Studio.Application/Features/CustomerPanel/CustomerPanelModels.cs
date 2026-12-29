@@ -57,7 +57,7 @@ public class CustomerPanelProjectDto
     public string Status { get; set; }
     /// <summary><c>active</c> | <c>done</c> | <c>stopped</c></summary>
     public string State { get; set; }
-    /// <summary>The last planned delivery of the work not finished yet; empty when none is planned or it has passed.</summary>
+    /// <summary>The last planned delivery, of the work still open or else of all of it, also after it has passed; empty when none is planned.</summary>
     public string DeliveryDate { get; set; }
     /// <summary>&gt; 0 left to pay, &lt; 0 prepaid.</summary>
     public long Balance { get; set; }

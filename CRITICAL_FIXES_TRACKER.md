@@ -458,4 +458,5 @@ logging and the login report use the new columns.
 - New SMS keyword `{{لینک پنل مشتری}}` (`CustomerPanelLink`, address `<studio site>/panel`) in the four broadcast appointment messages. Current texts of studios are unchanged.
 - **Verified:** unit tests; migrations and the panel on SQL Server 2022; sign-in, payment through a stand-in gateway and logout in a browser against the real API
   (captcha and the SMS itself were stubbed). Not verified: stage, a real gateway, a real SMS.
+- The planned delivery date is always shown, also after it has passed or the project is over (the owner's decision, 2026-12-29).
 - Next stage: photo upload, protected gallery and selection, staff view of the feedback, and `Family.RequireSettlementForMediaApproval`.
