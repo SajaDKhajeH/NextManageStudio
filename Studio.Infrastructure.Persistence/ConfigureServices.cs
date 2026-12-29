@@ -69,6 +69,7 @@ public static class ConfigureServices
         services.AddScoped<ILoginThrottleStore, LoginThrottleStore>();
         services.AddScoped<IUserSessionStore, UserSessionStore>();
         services.AddScoped<ICustomerSessionStore, CustomerSessionStore>();
+        services.AddScoped<Studio.Application.Features.ProjectPhotos.IProjectPhotoStore, ProjectPhotoStore>();
         services.AddScoped<IImpersonationStore, ImpersonationStore>();
         services.AddScoped<ISupportTicketStore, SupportTicketStore>();
         services.AddScoped<IAuthDataCleanupStore, AuthDataCleanupStore>(); // AUTH 5

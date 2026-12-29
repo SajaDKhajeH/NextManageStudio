@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.CustomerPanel;
-using Studio.Application.Features.Projects.Queries.GetCustomerProjects;
 using Studio.Application.Features.Tenants.Commands.CreateTenant;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Invoices;
@@ -27,7 +26,7 @@ public class CustomerPanelIntegrationTests
 {
     private static readonly string? ConnectionString = Environment.GetEnvironmentVariable("STUDIO_INTEGRATION_DB");
 
-    private sealed class Customer(long personId) : ICurrentUserService
+    internal sealed class Customer(long personId) : ICurrentUserService
     {
         public long UserId => personId;
         public long UserRoleId => 0;
@@ -36,7 +35,7 @@ public class CustomerPanelIntegrationTests
         public Task<string> GetFullNameAsync(CancellationToken ct) => Task.FromResult("");
     }
 
-    private sealed class Tenant(int id) : ICurrentTenantService
+    internal sealed class Tenant(int id) : ICurrentTenantService
     {
         public TenantContext CurrentTenant { get; } = new() { TenantId = id };
     }
@@ -122,7 +121,7 @@ public class CustomerPanelIntegrationTests
         try
         {
             var (tenantId, father, _) = await SeedAsync(db, uow, $"pnl-{Guid.NewGuid():N}"[..20] + ".test");
-            GetCustomerPanelQueryHandler Handler(long person) => new(uow, new Customer(person), new Tenant(tenantId), TimeProvider.System);
+            GetCustomerPanelQueryHandler Handler(long person) => new(uow, new Customer(person), new Tenant(tenantId), TimeProvider.System, new ProjectPhotoStore(db));
 
             var result = await Handler(father).Handle(new GetCustomerPanelQuery(), default);
 
@@ -132,24 +131,18 @@ public class CustomerPanelIntegrationTests
             Assert.Equal(["confirmed", "awaitingDeposit", "past", "canceled"], panel.Appointments.Select(x => x.State));
             Assert.Equal(("16:30", "شعبه یک", "تهران"), (panel.Appointments[0].Time, panel.Appointments[0].Branch, panel.Appointments[0].City));
             var project = Assert.Single(panel.Projects);
-            Assert.Equal(("نوزاد", "active", 6_000L, 1), (project.Title, project.State, project.Balance, project.PhotoCount));
+            Assert.Equal(("نوزاد", "active", 6_000L, 0), (project.Title, project.State, project.Balance, project.PhotoCount));
             Assert.Equal(DateTime.Now.AddDays(15).ToShamsi(), project.DeliveryDate);
             Assert.Equal((10_000L, 4_000L, 6_000L), panel.Invoices.Select(x => (x.Payable, x.Paid, x.Balance)).Single());
             Assert.Equal(4_000, Assert.Single(panel.Payments).Amount);
 
             Assert.False((await Handler(long.MaxValue).Handle(new GetCustomerPanelQuery(), default)).Success);
 
-            var gallery = await new GetCustomerProjectsQueryHandler(new Customer(father), uow, new SettingRepo(uow, null!))
-                .Handle(new GetCustomerProjectsQuery(), default);
-            Assert.Equal("0012", gallery.Data.Projects.Single().Pictures.Single().Codes);
-
             // The customer's browser never receives the studio's tags or notes, not even unseen in the response.
             var options = new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-            foreach (var response in new[] { System.Text.Json.JsonSerializer.Serialize(panel, options), System.Text.Json.JsonSerializer.Serialize(gallery.Data, options) })
-            {
-                Assert.DoesNotContain(StaffTag, response);
-                Assert.DoesNotContain("یادداشت داخلی", response);
-            }
+            var response = System.Text.Json.JsonSerializer.Serialize(panel, options);
+            Assert.DoesNotContain(StaffTag, response);
+            Assert.DoesNotContain("یادداشت داخلی", response);
         }
         finally
         {

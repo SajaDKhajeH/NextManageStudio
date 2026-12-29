@@ -12,7 +12,6 @@ using Studio.Application.Features.Projects.Commands.CreateProjectLog;
 using Studio.Application.Features.Projects.Commands.CreateProjectsForDaySchedules;
 using Studio.Application.Features.Projects.Commands.DeleteProject;
 using Studio.Application.Features.Projects.Commands.FailedProject;
-using Studio.Application.Features.Projects.Commands.SaveCustomerReactions;
 using Studio.Application.Features.Projects.Commands.SendMessage;
 using Studio.Application.Features.Projects.Commands.SendRulesMessage;
 using Studio.Application.Features.Projects.Commands.UpdateProject;
@@ -21,7 +20,6 @@ using Studio.Application.Features.Projects.Queries.GetAllProjects;
 using Studio.Application.Features.Projects.Queries.GetAppointmentProjectOptions;
 using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
 using Studio.Application.Features.Projects.Queries.GetCheckList;
-using Studio.Application.Features.Projects.Queries.GetCustomerProjects;
 using Studio.Application.Features.Projects.Queries.GetFiles;
 using Studio.Application.Features.Projects.Queries.GetLastProjectCode;
 using Studio.Application.Features.Projects.Queries.GetProject;
@@ -129,18 +127,9 @@ public class ProjectController : BaseController
     public async Task<ActionResult<Result<string>>> GetLastProjectCode([FromQuery] GetLastProjectCodeQuery query, CancellationToken ct)
         => await Mediator.Send(query, ct);
 
-    [HttpGet]
-    [Authorize(Policy = StudioPolicies.Customer)]
-    public async Task<ActionResult<Result<CustomerPanelViewModel>>> GetCustomerProjects([FromQuery] GetCustomerProjectsQuery query, CancellationToken ct)
-        => await Mediator.Send(query, ct);
-
     [HttpPost]
     [Authorize(Roles = AuthRolesConstants.CoreStaffs)]
     public async Task<ActionResult<Result>> CreateLog([FromBody] CreateProjectLogCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
 
-    [HttpPost]
-    [Authorize(Policy = StudioPolicies.Customer)]
-    public async Task<ActionResult<Result>> SaveCustomerReactions([FromBody] SaveCustomerReactionsCommand command, CancellationToken ct)
-        => await Mediator.Send(command, ct);
 }

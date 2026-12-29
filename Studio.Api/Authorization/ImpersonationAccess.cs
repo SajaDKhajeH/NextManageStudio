@@ -25,7 +25,7 @@ public static class ImpersonationAccess
     Cost.GetCost Cost.GetCosts
     CustomerBalance.Customers CustomerBalance.Get CustomerBalance.Search
     CustomerBalance.Select
-    CustomerPanel.Overview
+    CustomerPanel.Overview CustomerPanel.Photo CustomerPanel.Photos
     CustomerProfile.Get CustomerProfile.Section
     Dashboard.DayCounts Dashboard.DaySchedules Dashboard.GetScheduleFamilyInfo Dashboard.Halls
     Dashboard.Locations
@@ -53,9 +53,9 @@ public static class ImpersonationAccess
     PersonnelProfile.Get PersonnelProfile.Section
     Product.GetAllProducts Product.GetLastPriority Product.GetProduct Product.GetProducts
     Project.Get Project.GetAlbums Project.GetAllProjects Project.GetAllProjectsWithDetail
-    Project.GetAppointmentProjectOptions Project.GetCheckList Project.GetCustomerProjects
+    Project.GetAppointmentProjectOptions Project.GetCheckList
     Project.GetLastProjectCode Project.GetLogs Project.GetPhotos Project.GetSms Project.GetVideos
-    ProjectStatus.Get ProjectStatus.GetAllProjectStatuses ProjectStatus.GetProjectStatuses
+    ProjectPhoto.Image ProjectPhoto.List ProjectStatus.Get ProjectStatus.GetAllProjectStatuses ProjectStatus.GetProjectStatuses
     ProjectWorker.GetAlbumDesignerStepsWithDetail ProjectWorker.GetAllProjectsWithDetailForAlbumDesigner
     ProjectWorker.GetAllProjectsWithDetailForDesigner ProjectWorker.GetAllProjectsWithDetailForEditor
     ProjectWorker.GetAllWorkerDesc ProjectWorker.GetDesignerStepsWithDetail
@@ -115,10 +115,10 @@ public static class ImpersonationAccess
     Product.Create Product.Delete Product.Update
     Project.AttachScheduleToProject Project.ChangeStatus Project.Create
     Project.CreateGroupedProjectsForDaySchedules Project.CreateLog Project.CreateProjectsForDaySchedules
-    Project.Delete Project.Failed Project.PrepareStatusTransition Project.SaveCustomerReactions
+    Project.Delete Project.Failed Project.PrepareStatusTransition
     Project.SendRulesSms Project.SendSms Project.SetCheckListDone Project.Update
     ProjectRules.Create
-    ProjectStatus.Create ProjectStatus.Delete ProjectStatus.Update
+    ProjectPhoto.Delete ProjectPhoto.Upload ProjectStatus.Create ProjectStatus.Delete ProjectStatus.Update
     ProjectWorker.AlbumDesignerSetCheckListDone ProjectWorker.ChangeAlbumStep ProjectWorker.ChangeDesignerStep
     ProjectWorker.ChangeEditorStep ProjectWorker.CreateWorkerDesc ProjectWorker.DesignerSetCheckListDone
     ProjectWorker.EditorSetCheckListDone ProjectWorker.SetDesignerWorkDone ProjectWorker.SetAlbumWorkDone ProjectWorker.SetEditorWorkDone
@@ -155,7 +155,7 @@ public static class ImpersonationAccess
     Authentication.ValidateCaptcha Authentication.VerifyOTP Authentication.VerifyTwoFactor
     DataPermission.AssignAlbumSteps DataPermission.AssignDesignerSteps DataPermission.AssignEditorSteps
     DataPermission.AssignProjectStatus DataPermission.AssignProjectTypes
-    CustomerPanel.Logout
+    CustomerPanel.Logout CustomerPanel.PhotoDecisions
     PaymentGateway.Create PaymentGateway.CreateCustomerPayment PaymentGateway.Result
     Permission.CreatePermission
     Faq.Ask Faq.DeleteCategory Faq.DeleteItem Faq.Manage Faq.ReorderCategories Faq.ReorderItems Faq.SaveCategory Faq.SaveItem
@@ -172,7 +172,7 @@ public static class ImpersonationAccess
     SupportTicket.NotificationSetting SupportTicket.SaveNotificationSetting SupportTicket.SetStatus
     SupportTicket.TestNotification SupportTicket.MarkRead SupportTicket.ManageReply SupportTicket.Reply
     Session.ExchangeImpersonation Session.Refresh Session.Revoke Session.RevokeAll Session.SwitchRole
-    Tenant.Create Tenant.ExportData Tenant.GetById Tenant.GetFeatures Tenant.GetLegacyPasswords Tenant.GetTenants
+    Tenant.Create Tenant.ExportData Tenant.GetById Tenant.GetFeatures Tenant.GetLegacyPasswords Tenant.GetStorage Tenant.SaveStorage Tenant.GetTenants
     Tenant.GetUsers Tenant.ResetUserTwoFactor Tenant.SetFeature Tenant.SetUserPassword Tenant.StartImpersonation
     Tenant.Update
     TwoFactor.Confirm TwoFactor.Disable TwoFactor.RegenerateRecoveryCodes TwoFactor.Reset TwoFactor.Setup

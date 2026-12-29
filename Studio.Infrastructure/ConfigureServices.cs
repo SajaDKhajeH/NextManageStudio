@@ -41,6 +41,8 @@ public static class ConfigureServices
         services.AddSingleton<IContractDocumentEngine, Studio.Infrastructure.Services.Contracts.OpenXmlContractEngine>();
 
         services.AddScoped<IFileUploader, FtpUploader>();
+        services.AddSingleton<Studio.Application.Features.ProjectPhotos.ITenantFileStorage, FtpTenantFileStorage>(); // keeps connections
+        services.AddSingleton<Studio.Application.Features.ProjectPhotos.IStorageSecretProtector, StorageSecretProtector>();
 
         services.Configure<NovinOptions>(config.GetSection("Novin"));
         services.AddHttpClient<NovinPaymentGateway>();
