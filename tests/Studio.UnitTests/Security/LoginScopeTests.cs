@@ -51,4 +51,13 @@ public class LoginScopeTests
     [Fact]
     public void Someone_with_only_such_roles_is_not_refused_yet()
         => Assert.Equal([Roles.Crane, Roles.Helishot], Offered(Roles.Crane, Roles.Helishot));
+
+    [Fact]
+    public void A_role_added_by_the_platform_admin_never_opens_a_login()
+    {
+        const Roles added = (Roles)RoleExtentions.FirstCustomId;
+        Assert.Empty(Offered(added));
+        Assert.Equal([Roles.Secretary], Offered(added, Roles.Secretary));
+        Assert.Equal([Roles.Crane], Offered(added, Roles.Crane));
+    }
 }

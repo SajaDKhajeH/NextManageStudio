@@ -30,6 +30,12 @@ public sealed class StaffPayStore(StudioDbContext db) : IStaffPayStore
         => db.Set<StaffPayManualAmount>().SingleOrDefaultAsync(
             x => x.Work == work && x.SourceId == sourceId && x.RoleId == roleId && x.UserId == userId && x.RemovedAtUtc == null, ct);
 
+    public async Task<bool> IsRoleUsedInAnyStudioAsync(byte roleId, CancellationToken ct)
+        => await db.Set<StaffPayRule>().IgnoreQueryFilters().AnyAsync(x => x.RoleId == roleId, ct)
+           || await db.Set<StaffPaySalaryRole>().IgnoreQueryFilters().AnyAsync(x => x.RoleId == roleId, ct)
+           || await db.Set<StaffPaySalary>().IgnoreQueryFilters().AnyAsync(x => x.RoleId == roleId, ct)
+           || await db.Set<StaffPayManualAmount>().IgnoreQueryFilters().AnyAsync(x => x.RoleId == roleId, ct);
+
     public void Add(object row) => db.Add(row);
     public void Delete(StaffPaySalaryRole row) => db.Remove(row);
 

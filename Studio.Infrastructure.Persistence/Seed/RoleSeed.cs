@@ -72,6 +72,7 @@ public static class RoleSeed
             new Role
             {
                 Id = ((byte)Roles.Helishot),
+                RequiresActivation = true,
                 Name = Roles.Helishot.ToString(),
                 Title = "هلی شات - fpv",
                 IsTeamColumn = true
@@ -79,6 +80,7 @@ public static class RoleSeed
             new Role
             {
                 Id = ((byte)Roles.Crane),
+                RequiresActivation = true,
                 Name = Roles.Crane.ToString(),
                 Title = "کرین",
                 IsTeamColumn = true
@@ -86,12 +88,14 @@ public static class RoleSeed
             new Role
             {
                 Id = ((byte)Roles.PhotographerInHospital),
+                RequiresActivation = true,
                 Name = Roles.PhotographerInHospital.ToString(),
                 Title = "عکاس بیمارستان"
             },
             new Role
             {
                 Id = ((byte)Roles.Reservation),
+                RequiresActivation = true,
                 Name = Roles.Reservation.ToString(),
                 Title = "رزرواسیون",
                 IsTeamColumn = true
@@ -99,6 +103,7 @@ public static class RoleSeed
             new Role
             {
                 Id = ((byte)Roles.Reception),
+                RequiresActivation = true,
                 Name = Roles.Reception.ToString(),
                 Title = "پذیرش",
                 IsTeamColumn = true
@@ -106,6 +111,7 @@ public static class RoleSeed
             new Role
             {
                 Id = ((byte)Roles.PhotoSelection),
+                RequiresActivation = true,
                 Name = Roles.PhotoSelection.ToString(),
                 Title = "انتخاب عکس",
                 IsTeamColumn = true
