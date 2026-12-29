@@ -128,8 +128,8 @@ public sealed class TwoFactorSignInHandler(
             return null;
 
         var user = await sessionStore.FindUserAsync(ticket.UserId, ct);
-        return user is { Roles.Count: > 0 }
-            ? new Pending(ticket, user with { Roles = LoginRoles.Offered(user.Roles) }, await store.FindAsync(user.UserId, ct))
+        return user != null && LoginRoles.Offered(user.Roles) is { Count: > 0 } offered
+            ? new Pending(ticket, user with { Roles = offered }, await store.FindAsync(user.UserId, ct))
             : null;
     }
 

@@ -75,9 +75,10 @@ public sealed class StartImpersonationCommandHandler(
         if (user is null || string.IsNullOrWhiteSpace(user.UserName))
             return Result<ImpersonationLinkDto>.NotFound("کاربر فعالی با نام کاربری یافت نشد");
 
+        var roles = user.Roles.Where(x => LoginRoles.CanOpen(x.Id)).ToList();
         var role = request.UserRoleId is { } wanted
-            ? user.Roles.FirstOrDefault(x => x.UserRoleId == wanted)
-            : user.Roles.Count == 1 ? user.Roles[0] : null;
+            ? roles.FirstOrDefault(x => x.UserRoleId == wanted)
+            : roles.Count == 1 ? roles[0] : null;
         if (role is null)
             return Result<ImpersonationLinkDto>.Invalid("سمت کاربر را انتخاب کنید");
 

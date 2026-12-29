@@ -6099,6 +6099,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(59)");
 
+                    b.Property<bool>("RequiresActivation")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(59)
@@ -6115,6 +6118,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Active = true,
                             IsTeamColumn = false,
                             Name = "Admin",
+                            RequiresActivation = false,
                             Title = "مدیر"
                         },
                         new
@@ -6123,6 +6127,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Active = false,
                             IsTeamColumn = false,
                             Name = "DesignSupervisor",
+                            RequiresActivation = false,
                             Title = "سرپرست طراحی"
                         },
                         new
@@ -6131,6 +6136,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Active = true,
                             IsTeamColumn = false,
                             Name = "Designer",
+                            RequiresActivation = false,
                             Title = "طراح"
                         },
                         new
@@ -6139,6 +6145,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Active = true,
                             IsTeamColumn = true,
                             Name = "Photographer",
+                            RequiresActivation = false,
                             Title = "عکاس"
                         },
                         new
@@ -6147,6 +6154,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Active = true,
                             IsTeamColumn = true,
                             Name = "Videographer",
+                            RequiresActivation = false,
                             Title = "فیلمبردار"
                         },
                         new
@@ -6155,6 +6163,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Active = true,
                             IsTeamColumn = false,
                             Name = "Editor",
+                            RequiresActivation = false,
                             Title = "تدوینگر"
                         },
                         new
@@ -6163,6 +6172,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Active = false,
                             IsTeamColumn = false,
                             Name = "EditorSupervisor",
+                            RequiresActivation = false,
                             Title = "سرپرست تدوین"
                         },
                         new
@@ -6171,6 +6181,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Active = true,
                             IsTeamColumn = true,
                             Name = "Helishot",
+                            RequiresActivation = true,
                             Title = "هلی شات - fpv"
                         },
                         new
@@ -6179,6 +6190,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Active = true,
                             IsTeamColumn = true,
                             Name = "Crane",
+                            RequiresActivation = true,
                             Title = "کرین"
                         },
                         new
@@ -6187,6 +6199,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Active = true,
                             IsTeamColumn = false,
                             Name = "PhotographerInHospital",
+                            RequiresActivation = true,
                             Title = "عکاس بیمارستان"
                         },
                         new
@@ -6195,6 +6208,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Active = true,
                             IsTeamColumn = true,
                             Name = "Reservation",
+                            RequiresActivation = true,
                             Title = "رزرواسیون"
                         },
                         new
@@ -6203,6 +6217,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Active = true,
                             IsTeamColumn = true,
                             Name = "Reception",
+                            RequiresActivation = true,
                             Title = "پذیرش"
                         },
                         new
@@ -6211,6 +6226,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Active = true,
                             IsTeamColumn = true,
                             Name = "PhotoSelection",
+                            RequiresActivation = true,
                             Title = "انتخاب عکس"
                         },
                         new
@@ -6219,6 +6235,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Active = true,
                             IsTeamColumn = true,
                             Name = "Secretary",
+                            RequiresActivation = false,
                             Title = "منشی"
                         });
                 });

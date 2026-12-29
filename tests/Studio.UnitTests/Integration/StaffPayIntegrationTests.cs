@@ -207,7 +207,7 @@ public class StaffPayIntegrationTests
         Assert.Equal(2, await s.Db.Set<StaffPayRule>().CountAsync(x => x.RemovedAtUtc == null)); // the first design rate is history
 
         // Mina has a fixed salary, first forgotten and then raised.
-        await s.Ok(s.Do(() => new SetStaffPaySalaryRoleCommandHandler(s.Store, s.Writer).Handle(new((byte)Roles.Secretary, true), default)));
+        await s.Ok(s.Do(() => new SetStaffPaySalaryRoleCommandHandler(s.Uow, s.Store, s.Writer).Handle(new((byte)Roles.Secretary, true), default)));
         Assert.Equal(s.Secretary.UserId, Assert.Single((await s.Month(month)).NoSalary).UserId);
         foreach (var amount in new[] { 9000m, 9500m })
             await s.Ok(s.Do(() => new SaveStaffPaySalaryCommandHandler(s.Uow, s.Store, s.Writer, s.Me).Handle(new((byte)Roles.Secretary, s.Secretary.UserId, month, amount), default)));

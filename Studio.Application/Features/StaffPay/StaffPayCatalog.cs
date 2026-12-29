@@ -16,6 +16,7 @@ public static class StaffPayCatalog
         StaffRole.Reservation, StaffRole.Reception, StaffRole.PhotoSelection, StaffRole.Helishot, StaffRole.Crane, StaffRole.PhotographerInHospital
     ];
 
+    /// <summary>A role the platform admin added is paid like the other people of a project time.</summary>
     public static IReadOnlyList<Card> CardsOf(StaffRole role)
     {
         Card Of(StaffPayWork work, params StaffPayUnit[] units) => new((byte)role, work, units);
@@ -25,7 +26,7 @@ public static class StaffPayCatalog
             StaffRole.Editor => [Of(StaffPayWork.Video, StaffPayUnit.Minute, StaffPayUnit.Job)],
             StaffRole.Reservation => [Of(StaffPayWork.Appointment, StaffPayUnit.Job)],
             StaffRole.PhotoSelection => [Of(StaffPayWork.Time, StaffPayUnit.Job, StaffPayUnit.SelectedPhoto)],
-            _ => PaidRoles.Contains(role) ? [Of(StaffPayWork.Time, StaffPayUnit.Job)] : []
+            _ => PaidRoles.Contains(role) || role.IsCustom() ? [Of(StaffPayWork.Time, StaffPayUnit.Job)] : []
         };
     }
 

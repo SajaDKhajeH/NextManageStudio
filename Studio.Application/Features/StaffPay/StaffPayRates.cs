@@ -42,8 +42,9 @@ public class GetStaffPayRatesQueryHandler(IStudioUnitOfWork uow, IStaffPayStore 
         var rules = await store.RulesAsync(ct);
         var salaries = await store.SalariesAsync(ct);
         var salaryRoles = (await store.SalaryRolesAsync(ct)).Select(x => x.RoleId).ToHashSet();
-        var enabled = await TenantFeatureStore.EnabledKeysAsync(uow, ct);
-        var titles = await uow.Roles.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.Title, ct);
+        var available = (await RoleActivation.AvailableAsync(uow, ct)).ToDictionary(x => x.Id);
+        var catalog = await uow.Roles.AsNoTracking().OrderBy(x => x.Id).ToListAsync(ct);
+        var titles = catalog.ToDictionary(x => x.Id, x => x.Title);
         var holders = await uow.UserRoles.AsNoTracking().Select(x => new { x.UserId, x.RoleId, Active = x.Active && x.User.Active }).ToListAsync(ct);
         var names = await ExecutionPeople.NamesAsync(uow,
             holders.Select(x => x.UserId).Concat(rules.Select(x => x.CreatedById)).Concat(rules.Where(x => x.UserId != null).Select(x => x.UserId.Value))
@@ -58,7 +59,7 @@ public class GetStaffPayRatesQueryHandler(IStudioUnitOfWork uow, IStaffPayStore 
         }
 
         var roles = new List<StaffPayRoleDto>();
-        foreach (var role in StaffPayCatalog.PaidRoles)
+        foreach (var role in StaffPayCatalog.PaidRoles.Concat(catalog.Select(x => (Domain.Enums.Roles)x.Id).Where(x => x.IsCustom())))
         {
             var id = (byte)role;
             var roleRules = rules.Where(x => x.RoleId == id).ToList();
@@ -66,7 +67,9 @@ public class GetStaffPayRatesQueryHandler(IStudioUnitOfWork uow, IStaffPayStore 
             // Somebody who lost the role keeps being listed while a rate or salary names them.
             foreach (var userId in roleRules.Where(x => x.UserId != null).Select(x => x.UserId.Value).Concat(salaries.Where(x => x.RoleId == id).Select(x => x.UserId)))
                 people.TryAdd(userId, false);
-            if (!RoleActivation.IsAvailable(role, enabled) && people.Count == 0 && roleRules.Count == 0)
+            // An added role is paid for its rows in a project team, so one without the column has no rates.
+            var offered = available.TryGetValue(id, out var current) && (!role.IsCustom() || current.IsTeamColumn);
+            if (!offered && roleRules.Count == 0 && (people.Count == 0 || role.IsCustom() && salaries.All(x => x.RoleId != id)))
                 continue;
             roles.Add(new StaffPayRoleDto(id, titles.GetValueOrDefault(id), salaryRoles.Contains(id),
                 [.. people.Where(x => names.ContainsKey(x.Key)).Select(x => new StaffPayPersonDto(x.Key, names[x.Key], x.Value,
@@ -202,6 +205,8 @@ public class SaveStaffPayRuleCommandHandler(IStudioUnitOfWork uow, IStaffPayStor
     {
         if (await store.SettingsAsync(ct) == null)
             return Result.Invalid(StaffPayMessages.NotConfigured);
+        if (!await uow.Roles.AnyAsync(x => x.Id == request.RoleId, ct))
+            return Result.Invalid("این نقش پیدا نشد؛ صفحه را تازه کنید");
         if (request.UserId != null && !await uow.UserRoles.AnyAsync(x => x.UserId == request.UserId && x.RoleId == request.RoleId, ct))
             return Result.Invalid("این شخص نقش انتخاب‌شده را ندارد");
         if (request.ProjectTypeId != null && !await uow.Items.AnyAsync(x => x.Id == request.ProjectTypeId && x.CategoryId == (short)Categories.ProjectType, ct))
@@ -253,13 +258,13 @@ public class RemoveStaffPayRuleCommandHandler(IStaffPayStore store, StaffPayWrit
 
 public record SetStaffPaySalaryRoleCommand(byte RoleId, bool HasSalary) : IRequest<Result>;
 
-public class SetStaffPaySalaryRoleCommandHandler(IStaffPayStore store, StaffPayWriter writer) : IRequestHandler<SetStaffPaySalaryRoleCommand, Result>
+public class SetStaffPaySalaryRoleCommandHandler(IStudioUnitOfWork uow, IStaffPayStore store, StaffPayWriter writer) : IRequestHandler<SetStaffPaySalaryRoleCommand, Result>
 {
     public Task<Result> Handle(SetStaffPaySalaryRoleCommand request, CancellationToken cancellationToken) => writer.RunAsync(async ct =>
     {
         if (await store.SettingsAsync(ct) == null)
             return Result.Invalid(StaffPayMessages.NotConfigured);
-        if (StaffPayCatalog.CardsOf((Domain.Enums.Roles)request.RoleId).Count == 0)
+        if (StaffPayCatalog.CardsOf((Domain.Enums.Roles)request.RoleId).Count == 0 || !await uow.Roles.AnyAsync(x => x.Id == request.RoleId, ct))
             return Result.Invalid("این نقش روش پرداخت ندارد");
         var row = (await store.SalaryRolesAsync(ct)).FirstOrDefault(x => x.RoleId == request.RoleId);
         if (request.HasSalary && row == null)

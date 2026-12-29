@@ -58,10 +58,7 @@ public static partial class ExecutionOrder
     public static async Task<List<ExecutionOrderItem>> ItemsAsync(IStudioUnitOfWork uow, CancellationToken ct)
     {
         // The team columns of the project form: public roles and those activated for the studio.
-        var enabled = await TenantFeatures.TenantFeatureStore.EnabledKeysAsync(uow, ct);
-        var legacy = (await uow.Roles.AsNoTracking().Where(x => x.Active && x.IsTeamColumn).OrderBy(x => x.Id)
-                .Select(x => new { x.Id, x.Title }).ToListAsync(ct))
-            .Where(x => Roles.RoleActivation.IsAvailable((Domain.Enums.Roles)x.Id, enabled));
+        var legacy = (await Roles.RoleActivation.AvailableAsync(uow, ct)).Where(x => x.IsTeamColumn);
         var roles = await uow.ExecutionRoles.AsNoTracking().OrderBy(x => x.DisplayOrder).ThenBy(x => x.Id).ToListAsync(ct);
         return legacy
             .Select(x => new ExecutionOrderItem($"legacy:{x.Id}", x.Title))

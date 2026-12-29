@@ -149,7 +149,7 @@ On the Staff page, hide user name and password only when every selected role is 
 | Reception | Requires activation (decided, O6) |
 | Helishot, Crane, PhotographerInHospital | Requires activation (decided, O6) |
 
-No studio-defined roles.
+No studio-defined roles. **Extended 2026-12-29 (product owner):** the platform admin may add roles and give them to all or chosen studios (`Roles.aspx`, `PlatformRoleController`); roles left the «امکانات» list and have their own window per studio. An added role has no login by itself.
 
 - `Role.RequiresActivation` marks the second kind. Activation reuses the existing per-studio features: one `TenantFeatureCatalog` entry per role (`role.reservation`, …). `ManageTenants.aspx` already renders that list.
 - **The migration must switch a role on for every studio that already uses it** (any user-role, team row or execution eligibility), or those studios lose it on deployment.

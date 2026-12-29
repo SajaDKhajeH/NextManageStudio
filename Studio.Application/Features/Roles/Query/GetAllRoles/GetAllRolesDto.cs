@@ -10,4 +10,6 @@ public class GetAllRolesDto
     public bool IsTeamColumn { get; set; }
     /// <summary>The studio may give the role; <c>false</c> only for a role the person still has.</summary>
     public bool Available { get; set; }
+    /// <summary>Added by the platform admin: it opens no login by itself.</summary>
+    public bool IsCustom { get; set; }
 }
