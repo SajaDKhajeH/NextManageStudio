@@ -1,4 +1,5 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Authentication;
 using Studio.Domain.Entities;
 using Studio.Shared.Constants;
 using System.Text;
@@ -20,22 +21,14 @@ ICurrentUserService currentUserService
 
         var personId = currentUserService.UserId;
 
-        var families = await uow.Families
-            .AsNoTracking()
-            .Include(x => x.Transactions)
-            .Where
-            (x =>
-                    (x.FatherId != null && x.FatherId == personId) ||
-                    (x.MotherId != null && x.MotherId == personId)
-            ).Select(x => new
+        // The panel shows this same family; a person with a second family must not make the payment fail.
+        var family = await CustomerFamily.Of(uow, personId)
+            .Select(x => new
             {
                 x.Id,
                 x.Title,
                 DebitPrice = x.Transactions.Sum(y => y.BedPrice - y.BesPrice)
-            }).ToListAsync(ct);
-
-
-        var family = families.Single();
+            }).FirstOrDefaultAsync(ct);
 
         if (family == null)
         {
@@ -44,7 +37,7 @@ ICurrentUserService currentUserService
 
         if (family.DebitPrice <= 0)
         {
-            return Result<string>.Failed($"مبلغ بدهی شما ({family.DebitPrice}) می باشد!");
+            return Result<string>.Failed("حساب شما بدهی ندارد.");
         }
 
 
@@ -96,7 +89,7 @@ ICurrentUserService currentUserService
             var op = new OnlinePayment(
                family.Id,
                shortUrlId: null,
-               family.DebitPrice,
+               currentDebt, // re-read under the lock: a payment made meanwhile is not charged again
                isToman,
                JsonSerializer.Serialize(request.ClickInfo),
                Domain.Enums.ClientPlatform.PortalWeb
@@ -119,7 +112,7 @@ ICurrentUserService currentUserService
             // Tenant origin already includes scheme and port (TenantOrigin.Normalize).
             string callbackUrl = $"{currentTenantService.CurrentTenant.Domain}/PayResult?t={op.Guid}";
             var sbDesc = new StringBuilder();
-            sbDesc.Append($"پرداخت {family.Title}");
+            sbDesc.Append($"پرداخت {family.Title} ");
 
             //if (json.InvoiceId.HasValue)
             //{

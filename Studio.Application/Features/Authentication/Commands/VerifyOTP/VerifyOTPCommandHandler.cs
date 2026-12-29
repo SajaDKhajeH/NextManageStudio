@@ -1,13 +1,16 @@
-﻿using Studio.Application.Common.Interfaces;
+﻿using Microsoft.Extensions.Options;
+using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.Authentication.Queries.Login;
+using Studio.Domain.Entities;
 using Studio.Domain.Enums;
 using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Authentication.Commands.VerifyOTP;
 
 public class VerifyOTPCommandHandler(
-    IStudioUnitOfWork uow, IOtpChallengeStore otpStore, ITokenIssuer tokenIssuer, ILoginAuditLogger auditLogger)
+    IStudioUnitOfWork uow, IOtpChallengeStore otpStore, ITokenIssuer tokenIssuer, ILoginAuditLogger auditLogger,
+    ICustomerSessionStore sessions, IOptionsMonitor<CustomerSessionOptions> sessionOptions, TimeProvider timeProvider)
     : IRequestHandler<VerifyOTPCommand, Result<LoginUserDto>>
 {
     /// <summary>
@@ -71,7 +74,20 @@ public class VerifyOTPCommandHandler(
                 }
         };
         // API-01: issued here, not in the controller (customers have exactly one role; roles are not returned).
-        loginUserDto.Token = tokenIssuer.IssueToken(loginUserDto, loginUserDto.Roles[0]);
+        // The token names a server-side session, so signing out of the panel really ends it.
+        var minutes = sessionOptions.CurrentValue.Minutes;
+        var utcNow = timeProvider.GetUtcNow().UtcDateTime;
+        var session = new CustomerSession
+        {
+            Sid = Guid.NewGuid(),
+            PersonId = personId,
+            Mobile = mobile,
+            CreatedUtc = utcNow,
+            ExpiresUtc = utcNow.AddMinutes(minutes)
+        };
+        await sessions.StartAsync(session, ct);
+        loginUserDto.Token = tokenIssuer.IssueSessionToken(loginUserDto, loginUserDto.Roles[0], session.Sid, session.ExpiresUtc);
+        loginUserDto.ExpiresInSeconds = minutes * 60;
         loginUserDto.Roles = null;
         await auditLogger.LogAsync(
             new LoginAuditEntry(LoginMethods.Otp, LoginOutcomes.Succeeded, mobile, personId), ct); // customers have no staff Role

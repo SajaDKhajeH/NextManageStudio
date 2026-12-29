@@ -68,6 +68,7 @@ public static class ConfigureServices
         services.AddScoped<ICaptchaStore, CaptchaStore>();
         services.AddScoped<ILoginThrottleStore, LoginThrottleStore>();
         services.AddScoped<IUserSessionStore, UserSessionStore>();
+        services.AddScoped<ICustomerSessionStore, CustomerSessionStore>();
         services.AddScoped<IImpersonationStore, ImpersonationStore>();
         services.AddScoped<ISupportTicketStore, SupportTicketStore>();
         services.AddScoped<IAuthDataCleanupStore, AuthDataCleanupStore>(); // AUTH 5

@@ -447,3 +447,16 @@ logging and the login report use the new columns.
   step, only their own work counts as done; the others wait for their own mark, a move by Admin/Secretary, or the end of the project.
 - Fixed: the boards never received a delivery date, so cards showed «مشخص نیست» and the overdue filter could not work.
 - **Verified:** unit tests; both migrations and the board, pay and profile integration tests on SQL Server 2022. Not verified: stage, real data.
+
+## Customer panel, stage one: appointments, projects, finance (2026-12-29)
+- New `GET CustomerPanel/Overview` and `POST CustomerPanel/Logout` (policy Customer). The family comes from the token only (`CustomerFamily.Of`, one rule for
+  the panel, the projects and the payment). The DTOs hold what a customer may read: **no tags, no staff notes**; an integration test checks the serialized answers.
+- Customer sign-ins are rows of `CustomerSession` (migration `CustomerSession`), lifetime `Authentication:CustomerSessions:Minutes` (30). Logout revokes the row, so a
+  copied token dies too. **Contract:** `VerifyOTP` also returns `expiresInSeconds`; a customer token without a session gets 401, so customers signed in during the
+  deploy sign in once more.
+- Fixed: `CustomerCreateOnlinePayment` failed for a person with two families and now charges the current debt of the ledger, the figure the panel shows.
+- New SMS keyword `{{لینک پنل مشتری}}` (`CustomerPanelLink`, address `<studio site>/panel`) in the four broadcast appointment messages. Current texts of studios are unchanged.
+- **Verified:** unit tests; migrations and the panel on SQL Server 2022; sign-in, payment through a stand-in gateway and logout in a browser against the real API
+  (captcha and the SMS itself were stubbed). Not verified: stage, a real gateway, a real SMS.
+- The planned delivery date is always shown, also after it has passed or the project is over (the owner's decision, 2026-12-29).
+- Next stage: photo upload, protected gallery and selection, staff view of the feedback, and `Family.RequireSettlementForMediaApproval`.

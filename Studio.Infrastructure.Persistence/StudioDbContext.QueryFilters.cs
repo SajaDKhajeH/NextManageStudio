@@ -85,6 +85,7 @@ public partial class StudioDbContext
         modelBuilder.Entity<OTPRateLimit>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<LoginThrottle>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<UserSession>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // AUTH 1
+        modelBuilder.Entity<CustomerSession>().HasQueryFilter(x => x.TenantId == CurrentTenantId); // customer panel
         modelBuilder.Entity<ImpersonationGrant>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Domain.Entities.Support.SupportTicket>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<Domain.Entities.Support.SupportTicketAttachment>().HasQueryFilter(x => x.TenantId == CurrentTenantId);

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 using Serilog;
 using Studio.Api.Authorization;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Authentication.CustomerSessions;
 using Studio.Application.Features.Authentication.Queries.ValidateSession;
 using Studio.Shared.Constants;
 
@@ -16,7 +17,7 @@ namespace Studio.Api.Middlewares;
 /// <summary>
 /// Rejects otherwise-valid staff tokens whose user or user-role has been deactivated/deleted since login.
 /// Runs after authentication/authorization (unauthenticated access to protected endpoints is already rejected there).
-/// Customer tokens (<c>UserRoleId = 0</c>, issued by OTP login) are not staff users and are not checked here.
+/// Customer tokens (<c>UserRoleId = 0</c>, issued by OTP login) are checked against their own <c>CustomerSession</c>.
 /// </summary>
 public sealed class UserValidationMiddleware(RequestDelegate next, ILogger<UserValidationMiddleware> logger)
 {
@@ -66,6 +67,15 @@ public sealed class UserValidationMiddleware(RequestDelegate next, ILogger<UserV
 
         if (userRoleIdClaim == CustomerUserRoleId)
         {
+            // A customer token always names its session; one from before sessions existed is refused, so its owner signs in again.
+            if (!long.TryParse(userIdClaim, out var personId)
+                || !Guid.TryParse(context.User.FindFirst(StudioClaimTypes.SessionId)?.Value, out var customerSid)
+                || !await sender.Send(new ValidateCustomerSessionQuery(personId, customerSid), context.RequestAborted))
+            {
+                await WriteUnauthorizedAsync(context, problemDetailsService);
+                return;
+            }
+
             await next(context);
             return;
         }

@@ -1889,6 +1889,48 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("CustomerBalanceOperation", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.CustomerSession", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime>("ExpiresUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Mobile")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(11)");
+
+                    b.Property<long>("PersonId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("RevokedUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("Sid")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "PersonId");
+
+                    b.HasIndex("TenantId", "Sid")
+                        .IsUnique();
+
+                    b.ToTable("CustomerSession", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Execution.ExecutionActivity", b =>
                 {
                     b.Property<long>("Id")
