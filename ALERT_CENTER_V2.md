@@ -63,7 +63,7 @@ Failures are `Result` envelopes (`success:false`, `errorType`); HTTP mapping fol
   - installments (no source), `track_complaint` (no source), `schedule_no_project` (no record of a session really taking place);
   - `project_overdue/due/inactive/no_owner/no_due`, `finance_delivered_debt` (no project due date, single owner or final-delivery instant in the model);
   - all photo/video/album conditions (phase 2); `project_task_overdue` (legacy).
-- `project_correction`: one alert per open `ProjectCorrection` (work sent back for correction, see "Projects that go back" in the tracker). Its rule is the
+- `project_correction`: one alert per open `ProjectCorrection` (work sent back for correction, see "Preparation work that goes back" in the tracker). Its rule is the
   only one a studio does not have to make: it is created with the settings (`AlertStore.GetOrCreateSettingsAsync`) and by migration `ProjectReturns` for the
   studios that had settings: Important, admin + secretary, no SMS. The studio may change or switch it off. The designer or editor named for the work gets the
   notice of the page header (`ProjectReturn/OpenCorrections`), which does not depend on this module.

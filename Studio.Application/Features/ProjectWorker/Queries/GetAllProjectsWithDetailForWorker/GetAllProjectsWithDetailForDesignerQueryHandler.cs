@@ -43,8 +43,7 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
             }
         }
 
-        // What waits for a correction is on the board in any status: the project may have been sent back to before the
-        // preparation, or have gone on to the album while a photo is corrected.
+        // What waits for a correction stays on the board in any status: the project may go on to the album while a photo is corrected.
         var corrections = await returns.OpenCorrectionProjectsAsync(ProjectWorkKinds.Of(request.Category).Value, ct);
         var correctionIds = corrections.ToList();
         // A project of a deleted family is not listed, so it must not be counted either.
@@ -315,7 +314,7 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
         var works = (await ProjectWorks.All(uow, category).VisibleTo(currentUserService)
                 .Where(x => ids.Contains(x.ProjectId)).ToListAsync(ct))
             .ToLookup(x => x.ProjectId);
-        var marks = await returns.MarksAsync(ids, ProjectWorkKinds.Of(category), ct);
+        var marks = await returns.MarksAsync(ids, ProjectWorkKinds.Of(category).Value, ct);
         var albums = category == CheckListCategories.ProjectAlbumStep
             ? await AlbumsAsync([.. works.SelectMany(x => x).Select(x => x.Id)], ct)
             : null;

@@ -4,11 +4,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
-using Studio.Application.Features.CustomerProfile;
 using Studio.Application.Features.ProjectReturns;
 using Studio.Application.Features.Projects;
 using Studio.Application.Features.Projects.Commands.ChangeProjectStatus;
-using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
 using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForWorker;
 using Studio.Application.Features.ProjectWorker.Command.ChangeStep;
 using Studio.Application.Features.ProjectWorker.Queries.GetWorkerSteps;
@@ -56,11 +54,6 @@ public class ProjectReturnIntegrationTests
             Rows.Add((logType, isSuccess, message));
             return Task.CompletedTask;
         }
-    }
-
-    private sealed class ProfileAccess : ICustomerProfileAccess
-    {
-        public Task<bool> CanViewAsync(CancellationToken ct) => Task.FromResult(false);
     }
 
     /// <summary>The step command asks only for the steps of its board.</summary>
@@ -125,10 +118,9 @@ public class ProjectReturnIntegrationTests
             ProjectStatus NewStatus(string title, int priority, Domain.Enums.ProjectStatuses key = Domain.Enums.ProjectStatuses.Undefined)
                 => new() { Title = title, Description = "", Color = "", Priority = priority, Active = true, StepKey = key, CreatedById = admin.Id };
             var working = NewStatus("آماده‌سازی", 100, Domain.Enums.ProjectStatuses.ReadyForWorking);
-            var shooting = NewStatus("عکاسی", 99);
             var printing = NewStatus("چاپ", 101);
             var finished = NewStatus("تحویل", 102, Domain.Enums.ProjectStatuses.SuccessFinished);
-            db.AddRange(shooting, working, printing, finished);
+            db.AddRange(working, printing, finished);
             await db.SaveChangesAsync();
 
             foreach (var role in new[] { designerRole, otherRole, editorRole })
@@ -173,11 +165,11 @@ public class ProjectReturnIntegrationTests
                 return await new ChangeProjectWorkerStepCommandHandler(uow, user, log, new Steps(uow, user), recorder)
                     .Handle(new() { Id = project.Id, TargetStepId = target?.Id ?? 0, Category = category, Return = why }, default);
             }
-            async Task<Result> Status(Project project, ProjectStatus target, ProjectReturnInput? why)
+            async Task<Result> Status(Project project, ProjectStatus target)
             {
                 db.ChangeTracker.Clear();
                 var result = await new ChangeProjectStatusCommandHandler(uow, log, projectAccess, new Tenancy(tenantId), recorder)
-                    .Handle(new(project.Id, target.Id, why), default);
+                    .Handle(new(project.Id, target.Id), default);
                 return result;
             }
             async Task<List<GetAllProjectsWithDetailForWorkerVM>> Board(CheckListCategories category = CheckListCategories.ProjectDesignerStep, int? take = null)
@@ -191,11 +183,11 @@ public class ProjectReturnIntegrationTests
                 => (await new GetOpenCorrectionsQueryHandler(store, user, projectAccess).Handle(new(), default)).Data;
             async Task<List<ProjectReturnDto>> History(Project project)
                 => (await new GetProjectReturnsQueryHandler(uow, store, user, projectAccess).Handle(new(project.Id), default)).Data;
-            ProjectReturnInput Because(string reason, bool? correction, params ProjectWorkKind[] works) => new() { Reason = reason, IsCorrection = correction, Works = [.. works] };
+            ProjectReturnInput Because(string reason, bool? correction = null) => new() { Reason = reason, IsCorrection = correction };
 
-            // ---- a step back needs the reason and the answer; nothing moves without them
+            // ---- the office gives the reason and the answer; nothing moves without them
             As(admin, adminRole);
-            foreach (var missing in new[] { null, Because("  ", true), Because("نور", null), Because(new string('x', 501), true) })
+            foreach (var missing in new[] { Because("  ", true), Because("نور", null), Because(new string('x', 501), true) })
             {
                 var refused = await Step(old, photoSteps[0], missing);
                 Assert.Equal((false, ErrorType.Validation), (refused.Success, refused.ErrorType));
@@ -218,13 +210,13 @@ public class ProjectReturnIntegrationTests
             Assert.Equal((1, 1, true, "نور عکس ۳ اصلاح شود", "عکس3"),
                 (cards[0].Returns.ReturnCount, cards[0].Returns.CorrectionCount, cards[0].Returns.Open.IsCorrection, cards[0].Returns.Open.Reason, cards[0].Returns.Open.From));
             Assert.Equal((1, 0, false), (cards[1].Returns.ReturnCount, cards[1].Returns.CorrectionCount, cards[1].Returns.Open.IsCorrection));
-            Assert.Empty(cards[1].Returns.OpenWorks);
+            Assert.Equal((true, false), (cards[0].Returns.CorrectionOpen, cards[1].Returns.CorrectionOpen));
             var waiting = Assert.Single(await Mine()); // a return that is no correction does not call anyone
             Assert.Equal(("1", ProjectWorkKind.Photo, "designer کارمند", "خانواده"), (waiting.Code, waiting.Work, waiting.Workers, waiting.Family));
             As(other, otherRole);
             Assert.Empty(await Mine());
             Assert.Empty(await History(old)); // not their work
-            Assert.False((await Step(old, null, Because("x", false))).Success);
+            Assert.False((await Step(old, null, Because("x"))).Success);
             As(editor, editorRole);
             Assert.Empty(await Mine());
             Assert.All(await Board(CheckListCategories.ProjectEditorStep), x => Assert.Null(x.Returns)); // the photo board's matter
@@ -235,41 +227,49 @@ public class ProjectReturnIntegrationTests
             Assert.NotNull((await Board()).Single(x => x.Code == "1").Returns.Open);
             Assert.True((await Step(old, photoSteps[2], null)).Success);
             var over = (await Board()).Single(x => x.Code == "1").Returns;
-            Assert.Equal((1, 1, true, 0), (over.ReturnCount, over.CorrectionCount, over.Open == null, over.OpenWorks.Count));
+            Assert.Equal((1, 1, true, false), (over.ReturnCount, over.CorrectionCount, over.Open == null, over.CorrectionOpen));
             Assert.Empty(await Mine());
 
-            // ---- the project's status goes back: the office says whose work has to be corrected
+            // ---- a designer is asked only why; what they send about a correction is not read, and nobody is called
+            Assert.False((await Step(recent, photoSteps[0], Because(" "))).Success);
+            Assert.True((await Step(recent, photoSteps[1], null)).Success);
+            Assert.True((await Step(recent, photoSteps[0], Because("فایل خام کم است", true))).Success);
+            Assert.DoesNotContain("اصلاحیه", log.Rows[^1].Text);
+            var own = (await Board()).Single(x => x.Code == "2").Returns;
+            Assert.Equal((2, 0, false, "فایل خام کم است"), (own.ReturnCount, own.CorrectionCount, own.CorrectionOpen, own.Open.Reason));
+            Assert.Empty(await Mine());
+
+            // ---- the pages that do not ask (project list, project form) move a project back as before, and it is no return
             As(admin, adminRole);
-            Assert.True((await Status(old, printing, null)).Success);
+            Assert.True((await Status(old, printing)).Success);
+            Assert.True((await Status(old, working)).Success);
             Assert.Equal(LogTypes.ProjectStatusChange, log.Rows[^1].Type);
-            Assert.Equal([ProjectWorkKind.Photo, ProjectWorkKind.Video], (await store.WorksAsync(old.Id, default)).Select(x => x.Work));
-            Assert.False((await Status(old, working, null)).Success);
-            Assert.False((await Status(old, working, Because("موسیقی", true))).Success);
-            Assert.False((await Status(old, working, Because("موسیقی", true, ProjectWorkKind.Album))).Success); // no album in it
-            db.ChangeTracker.Clear();
-            Assert.Equal(printing.Id, await db.Set<Project>().Where(x => x.Id == old.Id).Select(x => x.StatusId).SingleAsync());
-            Assert.True((await Status(old, working, Because("موسیقی عوض شود", true, ProjectWorkKind.Video))).Success);
+            Assert.True((await Step(old, videoSteps[1], null, CheckListCategories.ProjectEditorStep)).Success);
+            Assert.Equal(LogTypes.EditorStepChange, log.Rows[^1].Type);
+            Assert.True((await Step(old, videoSteps[2], null, CheckListCategories.ProjectEditorStep)).Success);
+            Assert.Single(await History(old));
+
+            // ---- a correction on the video board, by the secretary's window; it is not the designer's matter
+            Assert.True((await Step(old, videoSteps[0], Because("موسیقی عوض شود", true), CheckListCategories.ProjectEditorStep)).Success);
             Assert.Equal(LogTypes.StageReturn, log.Rows[^1].Type);
-
-            db.ChangeTracker.Clear();
-            var list = await new GetAllProjectsWithDetailQueryHandler(uow, new ProfileAccess(), store).Handle(new() { }, default);
-            Assert.True(list.Success, list.Message);
-            var mark = list.Data.Projects.Single(x => x.Code == "1").Returns;
-            Assert.Equal((2, 2, "موسیقی عوض شود", "admin"), (mark.ReturnCount, mark.CorrectionCount, mark.Open.Reason, mark.Open.By == "" ? "" : "admin"));
-            Assert.Equal([ProjectWorkKind.Video], mark.OpenWorks);
-
             As(designer, designerRole);
             Assert.Empty(await Mine());
             Assert.Null((await Board()).Single(x => x.Code == "1").Returns.Open);
-            Assert.Single(await History(old)); // the video return is not the designer's
-            var one = (ProjectWorkKind? work) => new GetProjectReturnMarkQueryHandler(uow, store, user, projectAccess).Handle(new(old.Id, work), default);
+            Assert.Single(await History(old));
+            var one = (ProjectWorkKind work) => new GetProjectReturnMarkQueryHandler(uow, store, user, projectAccess).Handle(new(old.Id, work), default);
             Assert.Null((await one(ProjectWorkKind.Photo)).Data.Open);
             Assert.Equal(ErrorType.Forbidden, (await one(ProjectWorkKind.Video)).ErrorType);
-            Assert.Equal(ErrorType.Forbidden, (await one(null)).ErrorType);
             As(editor, editorRole);
             Assert.Equal("موسیقی عوض شود", (await one(ProjectWorkKind.Video)).Data.Open.Reason);
             Assert.Equal("موسیقی عوض شود", Assert.Single(await Mine()).Reason);
-            Assert.Equal("1", (await Board(CheckListCategories.ProjectEditorStep))[0].Code);
+
+            // ---- it stays on the board of who corrects it when the project goes on, and only there
+            As(admin, adminRole);
+            Assert.True((await Status(old, printing)).Success);
+            As(designer, designerRole);
+            Assert.DoesNotContain(await Board(), x => x.Code == "1");
+            As(editor, editorRole);
+            Assert.True((await Board(CheckListCategories.ProjectEditorStep)).Single(x => x.Code == "1").Returns.CorrectionOpen);
 
             // ---- «اصلاح انجام شد»: only by who works on it, and the card does not move
             var correct = () => new MarkCorrectedCommandHandler(uow, recorder, user, projectAccess, log).Handle(new(old.Id, ProjectWorkKind.Video), default);
@@ -280,33 +280,19 @@ public class ProjectReturnIntegrationTests
             Assert.Contains("اصلاحیه فیلم انجام شد", log.Rows[^1].Text);
             Assert.True((await correct()).Success); // twice changes nothing
             Assert.Empty(await Mine());
-            Assert.Null((await Board(CheckListCategories.ProjectEditorStep)).Single(x => x.Code == "1").Returns.Open);
+            Assert.DoesNotContain(await Board(CheckListCategories.ProjectEditorStep), x => x.Code == "1");
             var done = Assert.Single(Assert.Single(await History(old)).Works);
             Assert.Equal((ProjectWorkKind.Video, "editor کارمند", true), (done.Work, done.DoneBy, done.DoneOn != null));
 
-            // ---- sent back to before the preparation: the card is on the board of who corrects it, and only there. The correction
-            // ends when the status is past the preparation, not when the project is only ready for it again
+            // ---- giving the card back to the free projects is a step back too, also from the first step
             As(admin, adminRole);
-            Assert.True((await Status(recent, shooting, Because("یک عکس دوباره گرفته شود", true, ProjectWorkKind.Photo))).Success);
-            As(designer, designerRole);
-            Assert.Equal([ProjectWorkKind.Photo], (await Board()).Single(x => x.Code == "2").Returns.OpenWorks);
-            As(editor, editorRole);
-            Assert.DoesNotContain(await Board(CheckListCategories.ProjectEditorStep), x => x.Code == "2");
-            As(admin, adminRole);
-            Assert.True((await Status(recent, working, null)).Success);
-            As(designer, designerRole);
-            Assert.Equal([ProjectWorkKind.Photo], (await Board()).Single(x => x.Code == "2").Returns.OpenWorks);
-            As(admin, adminRole);
-            Assert.True((await Status(recent, printing, null)).Success);
-            As(designer, designerRole);
-            Assert.Empty(await Mine());
-            Assert.DoesNotContain(await Board(), x => x.Code == "2");
-
-            // ---- giving the card back to the free projects is a step back too; from the first step it is not
-            As(designer, designerRole);
-            Assert.False((await Step(old, null, null)).Success);
+            Assert.False((await Step(old, null, Because("دوباره از اول"))).Success);
             Assert.True((await Step(old, null, Because("دوباره از اول", true))).Success);
-            Assert.True((await Step(recent, null, null)).Success); // stood in the first step
+            As(designer, designerRole);
+            Assert.False((await Step(recent, null, Because(""))).Success);
+            Assert.True((await Step(recent, null, Because("این پروژه برای من نیست"))).Success); // stood in the first step
+            Assert.Equal(LogTypes.StageReturn, log.Rows[^1].Type);
+            Assert.Equal((3, "این پروژه برای من نیست"), ((await Board()).Single(x => x.Code == "2").Returns.ReturnCount, (await Board()).Single(x => x.Code == "2").Returns.Open.Reason));
 
             // ---- the finished project leaves nothing open; a failed one is not shown while it is failed
             As(admin, adminRole);
@@ -315,11 +301,11 @@ public class ProjectReturnIntegrationTests
             await db.Set<Project>().Where(x => x.Id == old.Id).ExecuteUpdateAsync(x => x.SetProperty(p => p.IsFailed, true));
             Assert.Empty(await Mine());
             await db.Set<Project>().Where(x => x.Id == old.Id).ExecuteUpdateAsync(x => x.SetProperty(p => p.IsFailed, false));
-            Assert.True((await Status(old, finished, null)).Success);
+            Assert.True((await Status(old, finished)).Success);
             db.ChangeTracker.Clear();
             Assert.Empty(await Mine());
             Assert.False(await db.Set<ProjectReturn>().AnyAsync(x => x.ProjectId == old.Id && x.EndedAtUtc == null));
-            Assert.Equal([ProductionTransitionKind.PhotoStage, ProductionTransitionKind.ProjectStatus, ProductionTransitionKind.PhotoStage], (await History(old)).Select(x => x.Kind));
+            Assert.Equal([ProductionTransitionKind.PhotoStage, ProductionTransitionKind.VideoStage, ProductionTransitionKind.PhotoStage], (await History(old)).Select(x => x.Kind));
         }
         finally
         {

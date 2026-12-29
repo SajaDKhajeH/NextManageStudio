@@ -482,17 +482,17 @@ logging and the login report use the new columns.
   the panel of the card; null on the photo and video boards. A designer gets only their own albums and the unassigned ones, the same rule as the panel (`ProjectWorks.VisibleTo`).
 - **Verified:** unit tests; `WorkerBoardIntegrationTests` on SQL Server 2022. Not verified: stage.
 
-## Projects that go back to an earlier stage (2026-12-29)
-- A move to an earlier status (`Project/ChangeStatus`) or an earlier step of a preparation board (`ProjectWorker/ChangeDesignerStep|ChangeAlbumStep|ChangeEditorStep`,
-  also `targetStepId = 0` from a later step than the first) is a row of `ProjectReturn` with its reason, and per work to correct a `ProjectCorrection`
-  (migration `ProjectReturns`, two new tables). Reopening a failed project is not a step back. Rules: `Application/Features/ProjectReturns/ProjectReturnRecorder`.
-- **Breaking contract:** these four calls refuse a move back without `return: { reason, isCorrection, works }` (`works` 1 photo, 2 video, 3 album: only for a status, and only
-  what the project has). An old page gets a message that asks to refresh. **Deploy this side first, the frontend right after.**
-- Over: the project is back at the stage it left (or further), or finished. A correction also ends at the last step of its board or with `PATCH ProjectReturn/Corrected`
-  `{projectId, work}`. The rows stay, so the count never goes down.
-- **Additions:** `GET ProjectReturn/OpenCorrections|History?projectId=|Mark?projectId=&work=|Works?projectId=`; `returns` on the rows of the project list and the board lists. A designer or editor gets
-  only their own boards. On the boards an open correction comes first in its step, before the page is cut, and its
-  project is listed whatever the project's status is (it may be back before the preparation). After a return of the status the correction ends only past the status in which that work is done, not on reaching it. Activity log type 7 «برگشت به مرحله قبل».
+## Preparation work that goes back to an earlier step (2026-12-29)
+- A move to an earlier step on a preparation board (`ProjectWorker/ChangeDesignerStep|ChangeAlbumStep|ChangeEditorStep`, also `targetStepId = 0`, the free
+  projects) that comes with `return: { reason, isCorrection }` is a row of `ProjectReturn`, and for a correction a `ProjectCorrection` (migration `ProjectReturns`, two new
+  tables). Rules: `Application/Features/ProjectReturns/ProjectReturnRecorder`.
+- The reason is required. Admin and Secretary must also answer `isCorrection`; for a designer or editor it is not read, so they never make a correction.
+- **Boards only, by the owner's decision.** A move back without `return` (project list, project form, an old page) works as before and is not recorded. Contracts are additive.
+- Over: the card is back at the step it left (or further), or the project is finished. A correction also ends at the last step of its board or with `PATCH ProjectReturn/Corrected`
+  `{projectId, work}` (`work` 1 photo, 2 video, 3 album). The rows stay, so the count never goes down.
+- **Additions:** `GET ProjectReturn/OpenCorrections|History?projectId=|Mark?projectId=&work=`; `returns` on the rows of the board lists. A designer or editor gets only their own
+  boards. An open correction comes first in its step, before the page is cut, and its project is listed whatever the project's status is. Activity log type 7
+  «برگشت به مرحله قبل».
 - `targetStepId = 0` now checks who works on the project, like every other move (it had no check).
 - Alert condition `project_correction`, on by default in the Alert Center (`ALERT_CENTER_V2.md`).
 - Staff pay is unchanged: a return does not take back a work that is marked as done.

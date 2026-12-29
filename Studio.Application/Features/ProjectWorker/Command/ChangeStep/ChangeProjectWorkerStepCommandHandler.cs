@@ -254,10 +254,13 @@ public class ChangeProjectWorkerStepCommandHandler(
         var board = ProjectWorkKinds.Board(ProjectWorkKinds.Of(request.Category) ?? ProjectWorkKind.Photo);
         if (currentStep != null && targetStep.Priority < currentStep.Priority)
         {
-            var added = await returns.AddAsync(project.Id, board, Stage(currentStep), Stage(targetStep), request.Return, ct);
-            if (!added.Success)
-                return Result<ChangeProjectWorkerStepResult>.Failed(added.ErrorType, added.Message);
-            returnText = added.Data;
+            if (request.Return != null)
+            {
+                var added = await returns.AddAsync(project.Id, board, Stage(currentStep), Stage(targetStep), request.Return, ct);
+                if (!added.Success)
+                    return Result<ChangeProjectWorkerStepResult>.Failed(added.ErrorType, added.Message);
+                returnText = added.Data;
+            }
         }
         else
             await returns.MovedForwardAsync(project.Id, board, targetStep.Priority, steps.All(x => x.Priority <= targetStep.Priority), ct);
@@ -326,21 +329,27 @@ public class ChangeProjectWorkerStepCommandHandler(
         ChangeProjectWorkerStepCommand request,
         CancellationToken ct)
     {
-        // A card without a step stands in the first step the user may see: giving it up from there is not a step back.
         string returnText = null;
-        if (ProjectWorkKinds.Of(request.Category) is { } work && ProjectStepCheckList.CurrentStepOf(project, request.Category) is { } currentId)
+        if (ProjectWorkKinds.Of(request.Category) is { } work)
         {
             var assigned = await ProjectStepTransition.AssignedWorkerIdsAsync(uow, project.Id, request.Category, ct);
             if (!ProjectStepTransition.MayWorkOn(assigned, currentUserService.UserId, currentUserService.IsStaffTeam))
                 return Result<ChangeProjectWorkerStepResult>.Forbidden("شخص دیگری به عنوان مسئول کار بر روی این پروژه انتخاب شده");
 
-            var current = await uow.Items.AsNoTracking().Where(x => x.Id == currentId).Select(x => new { x.Title, x.Priority }).SingleOrDefaultAsync(ct);
-            var first = await StepHelper.GetFirstStepAsync(currentUserService.UserRoleId, currentUserService.Role == Domain.Enums.Roles.Admin,
-                request.Category.Value, uow, ct);
-            var firstPriority = first.Success ? await uow.Items.Where(x => x.Id == first.Data).Select(x => (int?)x.Priority).SingleOrDefaultAsync(ct) : null;
-            if (current != null && current.Priority > firstPriority)
+            if (request.Return != null)
             {
-                var added = await returns.AddAsync(project.Id, ProjectWorkKinds.Board(work), new(currentId, current.Title, current.Priority),
+                // A card without a step stands in the first step the user may see.
+                var currentId = ProjectStepCheckList.CurrentStepOf(project, request.Category);
+                if (currentId == null)
+                {
+                    var first = await StepHelper.GetFirstStepAsync(currentUserService.UserRoleId, currentUserService.Role == Domain.Enums.Roles.Admin,
+                        request.Category.Value, uow, ct);
+                    if (!first.Success)
+                        return Result<ChangeProjectWorkerStepResult>.Failed(first.Message);
+                    currentId = first.Data;
+                }
+                var current = await uow.Items.AsNoTracking().Where(x => x.Id == currentId).Select(x => new { x.Title, x.Priority }).SingleOrDefaultAsync(ct);
+                var added = await returns.AddAsync(project.Id, ProjectWorkKinds.Board(work), new(currentId, current?.Title, current?.Priority ?? 0),
                     new(null, "پروژه‌های آزاد", 0), request.Return, ct);
                 if (!added.Success)
                     return Result<ChangeProjectWorkerStepResult>.Failed(added.ErrorType, added.Message);

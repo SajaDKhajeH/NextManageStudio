@@ -54,8 +54,8 @@ public sealed class GetProjectReturnsQueryHandler(
 }
 
 /// <summary>What the card of one project shows now: the lists send the same, this is for a card that was just moved.
-/// Without <paramref name="Work"/> (the board of the project's status) for the office only.</summary>
-public sealed record GetProjectReturnMarkQuery(long ProjectId, ProjectWorkKind? Work) : IRequest<Result<ProjectReturnMarkDto>>;
+/// A designer or editor asks for a board on which they see the project.</summary>
+public sealed record GetProjectReturnMarkQuery(long ProjectId, ProjectWorkKind Work) : IRequest<Result<ProjectReturnMarkDto>>;
 
 public sealed class GetProjectReturnMarkQueryHandler(
     IStudioUnitOfWork uow, IProjectReturnStore store, ICurrentUserService currentUser, IProjectAccessService projectAccess)
@@ -66,25 +66,9 @@ public sealed class GetProjectReturnMarkQueryHandler(
         var access = await projectAccess.CanAccessProjectAsync(request.ProjectId, ct);
         if (!access.Success)
             return access.Failed<ProjectReturnMarkDto>();
-        if (!currentUser.IsStaffTeam && (request.Work is not { } work
-                || !(await GetProjectReturnsQueryHandler.OwnWorksAsync(uow, currentUser, request.ProjectId, ct)).Contains(work)))
+        if (!currentUser.IsStaffTeam && !(await GetProjectReturnsQueryHandler.OwnWorksAsync(uow, currentUser, request.ProjectId, ct)).Contains(request.Work))
             return Result<ProjectReturnMarkDto>.Forbidden("این کار در بخش شما نیست");
         return Result<ProjectReturnMarkDto>.Ok((await store.MarksAsync([request.ProjectId], request.Work, ct)).GetValueOrDefault(request.ProjectId));
-    }
-}
-
-/// <summary>What can be sent back for correction when the project's status goes back.</summary>
-public sealed record GetReturnWorksQuery(long ProjectId) : IRequest<Result<List<ProjectWorkPeopleDto>>>;
-
-public sealed class GetReturnWorksQueryHandler(IProjectReturnStore store, IProjectAccessService projectAccess)
-    : IRequestHandler<GetReturnWorksQuery, Result<List<ProjectWorkPeopleDto>>>
-{
-    public async Task<Result<List<ProjectWorkPeopleDto>>> Handle(GetReturnWorksQuery request, CancellationToken ct)
-    {
-        var access = await projectAccess.CanAccessProjectAsync(request.ProjectId, ct);
-        return access.Success
-            ? Result<List<ProjectWorkPeopleDto>>.Ok(await store.WorksAsync(request.ProjectId, ct))
-            : access.Failed<List<ProjectWorkPeopleDto>>();
     }
 }
 

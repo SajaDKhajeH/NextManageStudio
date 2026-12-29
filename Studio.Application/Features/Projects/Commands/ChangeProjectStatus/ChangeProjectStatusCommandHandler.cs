@@ -24,7 +24,7 @@ public class ChangeProjectStatusCommandHandler(
         }
 
         var tenantId = tenantService.CurrentTenant.TenantId;
-        string newStatusTitle = null, returnText = null;
+        string newStatusTitle = null;
 
         // The lock lets two people moving the same project take turns.
         var result = await uow.ExecuteInTransactionAsync<Result>(async txCt =>
@@ -45,8 +45,6 @@ public class ChangeProjectStatusCommandHandler(
             if (status == null)
                 return Result.NotFound("وضعیت انتخاب‌شده یافت نشد");
             newStatusTitle = status.Title;
-            var wasFailed = project.IsFailed;
-            var previous = await uow.ProjectStatuses.AsNoTracking().SingleOrDefaultAsync(x => x.Id == project.StatusId, txCt);
 
             // APP-106: same-status, FailedFinished (needs a reason → /Project/Failed) and inactive targets are refused by
             // the entity; leaving the failed state clears the failed fields.
@@ -54,18 +52,8 @@ public class ChangeProjectStatusCommandHandler(
             if (transitionError != null)
                 return Result.Invalid(transitionError);
 
-            // Reopening a failed project is not a step back.
-            if (!wasFailed && previous != null && status.Priority < previous.Priority)
-            {
-                var added = await returns.AddAsync(project.Id, ProductionTransitionKind.ProjectStatus,
-                    new(previous.Id, previous.Title, previous.Priority), new(status.Id, status.Title, status.Priority), request.Return, txCt);
-                if (!added.Success)
-                    return added;
-                returnText = added.Data;
-            }
-            else
-                await returns.MovedForwardAsync(project.Id, ProductionTransitionKind.ProjectStatus, status.Priority,
-                    status.StepKey == Domain.Enums.ProjectStatuses.SuccessFinished, txCt);
+            if (status.StepKey == Domain.Enums.ProjectStatuses.SuccessFinished)
+                await returns.ProjectFinishedAsync(project.Id, txCt);
 
             return await uow.SaveChangesAsync(txCt);
         }, ct);
@@ -77,10 +65,7 @@ public class ChangeProjectStatusCommandHandler(
             return result;
         }
 
-        if (returnText != null)
-            await activityLogger.LogAsync(request.Id, returnText, LogTypes.StageReturn, true, ct);
-        else
-            await LogAsync(request.Id, $"وضعیت پروژه به {newStatusTitle} تغییر کرد", true, ct);
+        await LogAsync(request.Id, $"وضعیت پروژه به {newStatusTitle} تغییر کرد", true, ct);
         return Result.Ok();
     }
 

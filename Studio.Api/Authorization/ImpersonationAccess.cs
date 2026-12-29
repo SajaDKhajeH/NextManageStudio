@@ -55,7 +55,7 @@ public static class ImpersonationAccess
     Project.Get Project.GetAlbums Project.GetAllProjects Project.GetAllProjectsWithDetail
     Project.GetAppointmentProjectOptions Project.GetCheckList
     Project.GetLastProjectCode Project.GetLogs Project.GetPhotos Project.GetSms Project.GetVideos
-    ProjectPhoto.Image ProjectPhoto.List ProjectReturn.History ProjectReturn.Mark ProjectReturn.OpenCorrections ProjectReturn.Works ProjectStatus.Get ProjectStatus.GetAllProjectStatuses ProjectStatus.GetProjectStatuses
+    ProjectPhoto.Image ProjectPhoto.List ProjectReturn.History ProjectReturn.Mark ProjectReturn.OpenCorrections ProjectStatus.Get ProjectStatus.GetAllProjectStatuses ProjectStatus.GetProjectStatuses
     ProjectWorker.GetAlbumDesignerStepsWithDetail ProjectWorker.GetAllProjectsWithDetailForAlbumDesigner
     ProjectWorker.GetAllProjectsWithDetailForDesigner ProjectWorker.GetAllProjectsWithDetailForEditor
     ProjectWorker.GetAllWorkerDesc ProjectWorker.GetDesignerStepsWithDetail
