@@ -497,3 +497,10 @@ logging and the login report use the new columns.
 - Alert condition `project_correction`, on by default in the Alert Center (`ALERT_CENTER_V2.md`).
 - Staff pay is unchanged: a return does not take back a work that is marked as done.
 - **Verified:** unit tests; migration, moves, lists, rights and the alert on SQL Server 2022 (`ProjectReturnIntegrationTests`, `AlertCenterIntegrationTests`). Not verified: stage, real data.
+
+## Times on the cards of the preparation boards (2026-12-29)
+- **Contract:** rows of `ProjectWorker/GetAllProjectsWithDetailForDesigner|ForAlbumDesigner|ForEditor` carry `times` and `otherTimes`, the same shape as `GetDesignerTimes|GetAlbumTimes|GetEditorTimes`, and
+  `types` is filled now. **Removed:** `albums` of the album board (added the same day, only on stage); the same data is in `times`.
+- One reader for the list and for one project: `WorkerTimesReader`. Who sees which work is unchanged (`ProjectWorks.VisibleTo`).
+- A time that has the kind of work switched on but nothing entered yet (a time with film and no film named) is returned with an empty `works`; `timeCount` and `doneTimeCount` do not count it.
+- **Verified:** unit tests; `WorkerBoardIntegrationTests` on SQL Server 2022. Not verified: stage.

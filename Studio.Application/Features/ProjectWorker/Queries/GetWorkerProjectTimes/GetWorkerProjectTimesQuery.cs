@@ -19,6 +19,7 @@ public class GetWorkerProjectTimesQuery : IRequest<Result<WorkerProjectTimesDto>
 /// <param name="OtherTimes">Times whose work belongs to somebody else, so it is not shown.</param>
 public sealed record WorkerProjectTimesDto(List<WorkerTimeDto> Times, int OtherTimes);
 
+/// <param name="Works">Empty when nothing was entered yet, such as a time with film but no film named.</param>
 public sealed record WorkerTimeDto(long Id, string Date, string Time, int? Duration, string Location, string Hall, List<WorkerWorkDto> Works);
 
 /// <summary>One work of a time; the fields of the other kinds of work stay null.</summary>
@@ -70,14 +71,25 @@ public class GetWorkerProjectTimesQueryHandler(IStudioUnitOfWork uow, ICurrentUs
         if (!access.Success)
             return access.Failed<WorkerProjectTimesDto>();
 
-        var all = ProjectWorks.All(uow, request.Category.Value).Where(x => x.ProjectId == request.ProjectId);
-        var timesWithWork = await all.Select(x => x.TimeId).Distinct().ToListAsync(ct);
-        var ids = await all.VisibleTo(currentUser).Select(x => x.Id).ToListAsync(ct);
+        var times = await WorkerTimesReader.ReadAsync(uow, currentUser, request.Category.Value, [request.ProjectId], ct);
+        return Result<WorkerProjectTimesDto>.Ok(times[request.ProjectId]);
+    }
+}
 
-        var works = await WorksAsync(request.Category.Value, ids, ct);
+/// <summary>Reads the times of projects for a preparation board, as the user may see them: for one card or for the whole board.</summary>
+public static class WorkerTimesReader
+{
+    /// <summary>Every id gets an entry, also a project without such work.</summary>
+    public static async Task<Dictionary<long, WorkerProjectTimesDto>> ReadAsync(
+        IStudioUnitOfWork uow, ICurrentUserService currentUser, CheckListCategories category, List<long> projectIds, CancellationToken ct)
+    {
+        var rows = await ProjectWorks.All(uow, category).Where(x => projectIds.Contains(x.ProjectId)).ToListAsync(ct);
+        var withWork = rows.Select(x => x.TimeId).ToHashSet();
+
+        var works = await WorksAsync(uow, category, [.. rows.AsQueryable().VisibleTo(currentUser).Select(x => x.Id)], ct);
         var doneBy = works.Where(x => x.DoneById != null).Select(x => x.DoneById.Value).Distinct().ToList();
         // Somebody who left keeps their name on what they finished; the tenant is restated because the filter is off.
-        var tenantId = await uow.Projects.Where(x => x.Id == request.ProjectId).Select(x => x.TenantId).SingleAsync(ct);
+        var tenantId = await uow.Projects.Where(x => projectIds.Contains(x.Id)).Select(x => x.TenantId).FirstOrDefaultAsync(ct);
         var names = doneBy.Count == 0 ? [] : await uow.Users.IgnoreQueryFilters().AsNoTracking()
             .Where(x => x.TenantId == tenantId && doneBy.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.FirstName + " " + x.LastName, ct);
 
@@ -89,17 +101,25 @@ public class GetWorkerProjectTimesQueryHandler(IStudioUnitOfWork uow, ICurrentUs
             work.DoneBy = work.DoneById == null ? null : names.GetValueOrDefault(work.DoneById.Value);
         }
 
-        var shown = works.Select(x => x.TimeId).ToHashSet();
         var byTime = works.ToLookup(x => x.TimeId);
-        var times = (await uow.ProjectTimes.AsNoTracking().Where(x => x.ProjectId == request.ProjectId && shown.Contains(x.Id))
-                .Select(x => new { x.Id, x.Date, x.Time, x.Duration, Location = x.Location.Title, Hall = x.Hall.Title }).ToListAsync(ct))
+        var times = (await uow.ProjectTimes.AsNoTracking().Where(x => projectIds.Contains(x.ProjectId))
+                .Select(x => new
+                {
+                    x.Id, x.ProjectId, x.Date, x.Time, x.Duration, Location = x.Location.Title, Hall = x.Hall.Title,
+                    Active = category == CheckListCategories.ProjectDesignerStep ? x.PhotosActive
+                        : category == CheckListCategories.ProjectAlbumStep ? x.AlbumActive : x.VideosActive
+                }).ToListAsync(ct))
+            // A time that has this kind of work but nothing entered about it yet is nobody's, so everybody sees it.
+            .Where(x => byTime.Contains(x.Id) || (x.Active && !withWork.Contains(x.Id)))
             .OrderBy(x => x.Date, StringComparer.Ordinal).ThenBy(x => x.Time).ThenBy(x => x.Id)
-            .Select(x => new WorkerTimeDto(x.Id, x.Date, x.Time?.ToString(@"hh\:mm"), x.Duration, x.Location, x.Hall, [.. byTime[x.Id].OrderBy(w => w.Id)]))
-            .ToList();
-        return Result<WorkerProjectTimesDto>.Ok(new(times, timesWithWork.Count(x => !shown.Contains(x))));
+            .ToLookup(x => x.ProjectId, x => new WorkerTimeDto(
+                x.Id, x.Date, x.Time?.ToString(@"hh\:mm"), x.Duration, x.Location, x.Hall, [.. byTime[x.Id].OrderBy(w => w.Id)]));
+
+        var others = rows.Where(x => !byTime.Contains(x.TimeId)).Select(x => new { x.ProjectId, x.TimeId }).Distinct().ToLookup(x => x.ProjectId);
+        return projectIds.Distinct().ToDictionary(id => id, id => new WorkerProjectTimesDto([.. times[id]], others[id].Count()));
     }
 
-    private async Task<List<WorkerWorkDto>> WorksAsync(CheckListCategories category, List<long> ids, CancellationToken ct) => category switch
+    private static async Task<List<WorkerWorkDto>> WorksAsync(IStudioUnitOfWork uow, CheckListCategories category, List<long> ids, CancellationToken ct) => category switch
     {
         CheckListCategories.ProjectDesignerStep => await uow.ProjectPhotos.AsNoTracking().Where(x => ids.Contains(x.Id)).Select(x => new WorkerWorkDto
         {
