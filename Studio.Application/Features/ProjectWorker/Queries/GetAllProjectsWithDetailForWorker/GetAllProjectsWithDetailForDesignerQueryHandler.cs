@@ -1,5 +1,6 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Execution;
+using Studio.Application.Features.ProjectReturns;
 using Studio.Application.Features.ProjectWorker;
 using Studio.Domain.Enums;
 using Studio.Shared.Extentions;
@@ -8,7 +9,8 @@ namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailF
 
 public class GetAllProjectsWithDetailForWorkerQueryHandler(
     IStudioUnitOfWork uow,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+    IProjectReturnStore returns)
     : IRequestHandler<GetAllProjectsWithDetailForWorkerQuery, Result<List<GetAllProjectsWithDetailForWorkerVM>>>
 {
     public async Task<Result<List<GetAllProjectsWithDetailForWorkerVM>>> Handle(
@@ -192,6 +194,7 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
             })
             .ToListAsync(ct);
 
+        var corrections = await returns.OpenCorrectionProjectsAsync(ProjectWorkKinds.Of(category).Value, ct);
         var rows = steps.Select(x => new StepRow(
             x.Id,
             x.Code,
@@ -202,7 +205,8 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
                 CheckListCategories.ProjectEditorStep => x.EditorStepId,
                 _ => x.AlbumDesignerStepId
             }) ?? firstStep,
-            deliveries.GetValueOrDefault(x.Id)));
+            deliveries.GetValueOrDefault(x.Id),
+            corrections.Contains(x.Id)));
         if (request.OnlyOverdue == true)
             rows = rows.Where(x => x.StepId != lastStep && IsPast(x.Delivery, today));
 
@@ -212,7 +216,7 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
         return Result<List<GetAllProjectsWithDetailForWorkerVM>>.Ok(projects);
     }
 
-    private sealed record StepRow(long Id, string Code, DateTime CreationTime, long StepId, string Delivery);
+    private sealed record StepRow(long Id, string Code, DateTime CreationTime, long StepId, string Delivery, bool Correction);
 
     private static bool IsPast(string day, string today) => day != null && string.CompareOrdinal(day, today) < 0;
 
@@ -242,12 +246,14 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
             .SelectMany(step =>
             {
                 var total = step.Count();
+                // A correction comes before everything else, whatever the chosen order.
+                var first = step.OrderByDescending(x => x.Correction);
                 var ordered = request.SortBy?.ToLowerInvariant() switch
                 {
-                    "oldest" => step.OrderBy(x => x.CreationTime).ThenBy(x => x.Id),
-                    "code" => step.OrderBy(x => x.Code, CodeComparer).ThenByDescending(x => x.CreationTime),
-                    "neardeadline" => step.OrderBy(x => x.Delivery ?? "9999", StringComparer.Ordinal).ThenByDescending(x => x.CreationTime).ThenByDescending(x => x.Id),
-                    _ => step.OrderByDescending(x => x.CreationTime).ThenByDescending(x => x.Id)
+                    "oldest" => first.ThenBy(x => x.CreationTime).ThenBy(x => x.Id),
+                    "code" => first.ThenBy(x => x.Code, CodeComparer).ThenByDescending(x => x.CreationTime),
+                    "neardeadline" => first.ThenBy(x => x.Delivery ?? "9999", StringComparer.Ordinal).ThenByDescending(x => x.CreationTime).ThenByDescending(x => x.Id),
+                    _ => first.ThenByDescending(x => x.CreationTime).ThenByDescending(x => x.Id)
                 };
                 return ordered.Take(take).Select(x => (x, total));
             })
@@ -306,6 +312,7 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
         var works = (await ProjectWorks.All(uow, category).VisibleTo(currentUserService)
                 .Where(x => ids.Contains(x.ProjectId)).ToListAsync(ct))
             .ToLookup(x => x.ProjectId);
+        var marks = await returns.MarksAsync(ids, ProjectWorkKinds.Of(category), ct);
 
         return page.Where(x => details.ContainsKey(x.Row.Id)).Select(entry =>
         {
@@ -332,7 +339,8 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
                 DoneTimeCount = times.Count(t => t.All(w => w.DoneAtUtc != null)),
                 DeliveryDate = delivery,
                 Overdue = row.StepId != lastStep && IsPast(delivery, today),
-                SelectedPhotoCount = mine.Any(w => w.SelectCount != null) ? mine.Sum(w => w.SelectCount ?? 0) : null
+                SelectedPhotoCount = mine.Any(w => w.SelectCount != null) ? mine.Sum(w => w.SelectCount ?? 0) : null,
+                Returns = marks.GetValueOrDefault(row.Id)
             };
         }).ToList();
     }

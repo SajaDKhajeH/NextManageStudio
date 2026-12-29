@@ -47,6 +47,8 @@ public static class AlertCatalog
         new("project_no_owner", AlertCategory.Project, false, ProjectFilters: true, UnsupportedReason: SourcePending),
         new("project_no_due", AlertCategory.Project, false, ProjectFilters: true, UnsupportedReason: SourcePending),
         new("project_ready", AlertCategory.Project, true, ProjectFilters: true, StatusRequired: true),
+        // Work sent back for correction that nobody has corrected yet.
+        new("project_correction", AlertCategory.Project, true, ProjectFilters: true),
         new("project_task_overdue", AlertCategory.Project, true, ProjectFilters: true, Legacy: true, UnsupportedReason: Legacy),
 
         .. StageConditions(AlertCategory.Photo, "photo"),

@@ -55,7 +55,7 @@ public static class ImpersonationAccess
     Project.Get Project.GetAlbums Project.GetAllProjects Project.GetAllProjectsWithDetail
     Project.GetAppointmentProjectOptions Project.GetCheckList
     Project.GetLastProjectCode Project.GetLogs Project.GetPhotos Project.GetSms Project.GetVideos
-    ProjectPhoto.Image ProjectPhoto.List ProjectStatus.Get ProjectStatus.GetAllProjectStatuses ProjectStatus.GetProjectStatuses
+    ProjectPhoto.Image ProjectPhoto.List ProjectReturn.History ProjectReturn.OpenCorrections ProjectReturn.Works ProjectStatus.Get ProjectStatus.GetAllProjectStatuses ProjectStatus.GetProjectStatuses
     ProjectWorker.GetAlbumDesignerStepsWithDetail ProjectWorker.GetAllProjectsWithDetailForAlbumDesigner
     ProjectWorker.GetAllProjectsWithDetailForDesigner ProjectWorker.GetAllProjectsWithDetailForEditor
     ProjectWorker.GetAllWorkerDesc ProjectWorker.GetDesignerStepsWithDetail
@@ -118,7 +118,7 @@ public static class ImpersonationAccess
     Project.Delete Project.Failed Project.PrepareStatusTransition
     Project.SendRulesSms Project.SendSms Project.SetCheckListDone Project.Update
     ProjectRules.Create
-    ProjectPhoto.Delete ProjectPhoto.Upload ProjectStatus.Create ProjectStatus.Delete ProjectStatus.Update
+    ProjectPhoto.Delete ProjectPhoto.Upload ProjectReturn.Corrected ProjectStatus.Create ProjectStatus.Delete ProjectStatus.Update
     ProjectWorker.AlbumDesignerSetCheckListDone ProjectWorker.ChangeAlbumStep ProjectWorker.ChangeDesignerStep
     ProjectWorker.ChangeEditorStep ProjectWorker.CreateWorkerDesc ProjectWorker.DesignerSetCheckListDone
     ProjectWorker.EditorSetCheckListDone ProjectWorker.SetDesignerWorkDone ProjectWorker.SetAlbumWorkDone ProjectWorker.SetEditorWorkDone

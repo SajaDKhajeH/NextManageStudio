@@ -5467,6 +5467,50 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("ProjectCheckListItem", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectCorrection", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<DateTime?>("DoneAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("DoneById")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ProjectReturnId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("Work")
+                        .HasColumnType("tinyint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("ProjectReturnId");
+
+                    b.HasIndex("TenantId", "Work")
+                        .HasDatabaseName("IX_ProjectCorrection_Open")
+                        .HasFilter("[DoneAtUtc] IS NULL");
+
+                    b.ToTable("ProjectCorrection", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectDesc", b =>
                 {
                     b.Property<long>("Id")
@@ -5811,6 +5855,72 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("ProjectProjectType", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectReturn", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<DateTime?>("EndedAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long>("FromId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("FromTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("IsCorrection")
+                        .HasColumnType("bit");
+
+                    b.Property<byte>("Kind")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("ToId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ToTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("TenantId", "ProjectId", "Kind");
+
+                    b.ToTable("ProjectReturn", "base");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectStaff", b =>
@@ -10540,6 +10650,25 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Project");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectCorrection", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Projects.ProjectReturn", "ProjectReturn")
+                        .WithMany("Corrections")
+                        .HasForeignKey("ProjectReturnId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("ProjectReturn");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectDesc", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
@@ -10669,6 +10798,25 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Project");
 
                     b.Navigation("ProjectType");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectReturn", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Project");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectStaff", b =>
@@ -11561,6 +11709,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("ProjectTimes");
 
                     b.Navigation("Schedules");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectReturn", b =>
+                {
+                    b.Navigation("Corrections");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Projects.ProjectTime", b =>

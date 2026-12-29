@@ -6,7 +6,8 @@ using Studio.Shared.Extentions;
 
 namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetail;
 
-public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow, CustomerProfile.ICustomerProfileAccess profileAccess)
+public class GetAllProjectsWithDetailQueryHandler(
+    IStudioUnitOfWork uow, CustomerProfile.ICustomerProfileAccess profileAccess, ProjectReturns.IProjectReturnStore returns)
     : IRequestHandler<GetAllProjectsWithDetailQuery, Result<GetAllProjectsWithDetailVM>>
 {
     public async Task<Result<GetAllProjectsWithDetailVM>> Handle(
@@ -31,7 +32,8 @@ public class GetAllProjectsWithDetailQueryHandler(IStudioUnitOfWork uow, Custome
         var pageIds = await GetPageIdsAsync(baseQuery, request, ct);
         var projects = pageIds.Count == 0 ? [] : await LoadItemsAsync(pageIds, ct);
         var canViewProfile = await profileAccess.CanViewAsync(ct);
-        projects.ForEach(x => x.CanViewCustomerProfile = canViewProfile);
+        var marks = await returns.MarksAsync(pageIds, null, ct);
+        projects.ForEach(x => (x.CanViewCustomerProfile, x.Returns) = (canViewProfile, marks.GetValueOrDefault(x.Id)));
 
         return Result<GetAllProjectsWithDetailVM>.Ok(new GetAllProjectsWithDetailVM
         {

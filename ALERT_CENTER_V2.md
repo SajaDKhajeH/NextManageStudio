@@ -57,12 +57,16 @@ Failures are `Result` envelopes (`success:false`, `errorType`); HTTP mapping fol
 
 ## Evaluation
 
-- Catalog and capability flags: `Studio.Application/Features/Alerts/AlertCatalog.cs` (33 conditions, same keys as the frontend). **Supported now:**
-  `finance_debt_last_project`, `finance_debt_amount`, `project_stalled`, `project_ready`, `track_overdue/due/inactive/no_owner/no_next`,
+- Catalog and capability flags: `Studio.Application/Features/Alerts/AlertCatalog.cs` (35 conditions, same keys as the frontend). **Supported now:**
+  `finance_debt_last_project`, `finance_debt_amount`, `project_stalled`, `project_ready`, `project_correction` (below), `track_overdue/due/inactive/no_owner/no_next`,
   `schedule_due`, `schedule_no_deposit`. **Unsupported (reason returned to the UI):**
   - installments (no source), `track_complaint` (no source), `schedule_no_project` (no record of a session really taking place);
   - `project_overdue/due/inactive/no_owner/no_due`, `finance_delivered_debt` (no project due date, single owner or final-delivery instant in the model);
   - all photo/video/album conditions (phase 2); `project_task_overdue` (legacy).
+- `project_correction`: one alert per open `ProjectCorrection` (work sent back for correction, see "Projects that go back" in the tracker). Its rule is the
+  only one a studio does not have to make: it is created with the settings (`AlertStore.GetOrCreateSettingsAsync`) and by migration `ProjectReturns` for the
+  studios that had settings: Important, admin + secretary, no SMS. The studio may change or switch it off. The designer or editor named for the work gets the
+  notice of the page header (`ProjectReturn/OpenCorrections`), which does not depend on this module.
 - `AlertReconciler` / `AlertEvaluator` are pure. Rule choice = highest specificity (stage 8, status 4, project type 2, track status 2, track type 1)
   **before** the threshold; ties at the top rank fire nothing. Thresholds are inclusive; near-due is `0 < remaining ≤ threshold`.
 - Resolved = the source stopped matching under the same governing rule. Cancelled = module/category/rule off or changed (fingerprint of

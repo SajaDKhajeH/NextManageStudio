@@ -127,6 +127,10 @@ public class AlertCenterIntegrationTests
                 Assert.Equal(1, byCondition.GetValueOrDefault("track_overdue"));
                 Assert.Equal(1, byCondition.GetValueOrDefault("schedule_no_deposit"));
                 Assert.False(byCondition.ContainsKey("project_ready"));
+                // the rule comes with the settings; the return without an open correction calls nobody
+                var correction = Assert.Single(active, a => a.Condition == "project_correction");
+                Assert.Equal((seeded.ProjectId, "خانواده بدهکار"), (correction.EntityId, correction.CustomerName));
+                Assert.Contains("اصلاحیه عکس پروژه A1: نور عکس ۳", correction.Detail);
                 // the unknown-entry project (no transition) produced nothing
 
                 // the interceptor recorded the status entry when the project was inserted
@@ -141,7 +145,7 @@ public class AlertCenterIntegrationTests
                     .Handle(new GetAlertWorkspaceQuery { Tab = "active", Category = "finance", PageSize = 10 }, default);
                 Assert.True(ws.Success, ws.Message);
                 Assert.Equal(3, ws.Data.TotalCount);
-                Assert.Equal(6, ws.Data.Summary.ActiveCount);
+                Assert.Equal(7, ws.Data.Summary.ActiveCount);
                 Assert.Equal(3, ws.Data.Summary.CategoryCounts["finance"]);
                 Assert.All(ws.Data.Alerts, a => Assert.Equal(DateTimeKind.Utc, a.CreatedAt.Kind));
                 Assert.Equal("ریال", ws.Data.Currency); // no IsToman setting in the throw-away tenant
@@ -160,9 +164,9 @@ public class AlertCenterIntegrationTests
                 Assert.Equal(AlertStatusName.Active, row.Status); // none of the personal acts resolved it
 
                 var report = await new GetAlertWorkspaceQueryHandler(c.Store, c.Access).Handle(new GetAlertWorkspaceQuery { Tab = "reports" }, default);
-                Assert.Equal(6, report.Data.Report.Groups.Sum(g => g.ActiveCount));
+                Assert.Equal(7, report.Data.Report.Groups.Sum(g => g.ActiveCount));
                 var rules = await new GetAlertWorkspaceQueryHandler(c.Store, c.Access).Handle(new GetAlertWorkspaceQuery { Tab = "rules" }, default);
-                Assert.Equal(6, rules.Data.Rules.Count); // + site_request_unreviewed
+                Assert.Equal(7, rules.Data.Rules.Count); // + site_request_unreviewed + project_correction, which comes with the settings
             }
 
             // ---- a secretary without the page permission sees nothing
@@ -371,6 +375,14 @@ public class AlertCenterIntegrationTests
         var withHistory = Pr(debtor, "A1", 11);
         var unknownEntry = Pr(small, "B1", 30);
         db.AddRange(withHistory, unknownEntry);
+        await db.SaveChangesAsync();
+
+        ProjectReturn Back(Project project, string reason, params ProjectCorrection[] corrections) => new()
+        {
+            TenantId = TenantId, CreatedById = 1, ProjectId = project.Id, Kind = ProductionTransitionKind.PhotoStage, FromId = 3, ToId = 1, FromTitle = "ادیت", ToTitle = "انتخاب",
+            Reason = reason, IsCorrection = corrections.Length > 0, AtUtc = DateTime.UtcNow.AddMinutes(-5), Corrections = corrections,
+        };
+        db.AddRange(Back(withHistory, "نور عکس ۳", new ProjectCorrection { TenantId = TenantId, CreatedById = 1, Work = ProjectWorkKind.Photo }), Back(unknownEntry, "تعویض طراح"));
         await db.SaveChangesAsync();
 
         // Back-date the recorded status entry of one project to 6 days ago; delete the other's so its entry time is unknown.

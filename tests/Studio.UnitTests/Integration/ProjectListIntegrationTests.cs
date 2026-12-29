@@ -84,7 +84,7 @@ public class ProjectListIntegrationTests
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
 
-            var handler = new GetAllProjectsWithDetailQueryHandler(uow, new NoProfileAccess());
+            var handler = new GetAllProjectsWithDetailQueryHandler(uow, new NoProfileAccess(), new Studio.Infrastructure.Persistence.Repositories.ProjectReturnStore(db));
             async Task<(int Count, string Codes, List<GetAllProjectsWithDetailItem> Items)> Run(GetAllProjectsWithDetailQuery query)
             {
                 var result = await handler.Handle(query, default);
