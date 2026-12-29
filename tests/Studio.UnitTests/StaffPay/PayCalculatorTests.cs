@@ -132,6 +132,47 @@ public class PayCalculatorTests
     }
 
     [Fact]
+    public void A_time_marked_done_is_earned_that_day_whatever_the_project_waits_for()
+    {
+        var rule = Unit(Designer, StaffPayWork.Photo, 100, StaffPayUnit.SelectedPhoto);
+        var open = Project(1, new PayMove(PayMoveKind.Photo, 21, Start)) with { PhotoStepId = 21 };
+        var result = PayCalculator.Calculate(World([Photo(1, Maryam, "1405/10/05", 10) with { DoneOn = "1405/10/20" }, Photo(2, Maryam, "1405/11/01", 10)], [rule], open));
+        Assert.Equal((1L, "1405/10/20", 1000m), (Assert.Single(result.Lines).Work.SourceId, result.Lines[0].EarnedOn, result.Lines[0].Amount));
+        Assert.Equal((2L, PayPendingReason.StepNotReached), (Assert.Single(result.Pending).Work.SourceId, result.Pending[0].Reason));
+
+        // Its own day stands, also when the card reaches the last step later or the project fails.
+        var works = new[] { Photo(1, Maryam, "1405/10/05", 10) with { DoneOn = "1405/10/20" } };
+        Assert.Equal("1405/10/20", Assert.Single(PayCalculator.Calculate(World(works, [rule], Designed("1405/11/03"))).Lines).EarnedOn);
+        var failed = Project(1, new PayMove(PayMoveKind.Status, 4, "1405/10/25")) with { StatusId = 4, Failed = true, PhotoStepId = 21 };
+        var kept = PayCalculator.Calculate(World(works, [rule], failed));
+        Assert.Equal(1000, Assert.Single(kept.Lines).Amount);
+        Assert.Empty(kept.Issues);
+    }
+
+    [Fact]
+    public void One_designer_moving_the_card_does_not_finish_the_work_of_another()
+    {
+        var rule = Unit(Designer, StaffPayWork.Photo, 100, StaffPayUnit.SelectedPhoto);
+        PayWork[] works = [Photo(1, Maryam, "1405/10/05", 10), Photo(2, Reza, "1405/10/06", 10)];
+        PayProject Moved(params PayMove[] moves) => Project(1, moves) with { PhotoStepId = 23 };
+
+        var byMaryam = PayCalculator.Calculate(World(works, [rule], Moved(new PayMove(PayMoveKind.Photo, 23, "1405/10/20", Maryam))));
+        Assert.Equal(Maryam, Assert.Single(byMaryam.Lines).UserId);
+        Assert.Equal((Reza, PayPendingReason.StepNotReached), (Assert.Single(byMaryam.Pending).UserId, byMaryam.Pending[0].Reason));
+
+        // The office's move speaks for everybody; so does one of somebody who is no longer named on the project.
+        Assert.Equal(2, PayCalculator.Calculate(World(works, [rule], Moved(new PayMove(PayMoveKind.Photo, 23, "1405/10/20")))).Lines.Count);
+        Assert.Equal(2, PayCalculator.Calculate(World(works, [rule], Moved(new PayMove(PayMoveKind.Photo, 23, "1405/10/20", 99)))).Lines.Count);
+        var confirmed = PayCalculator.Calculate(World(works, [rule],
+            Moved(new PayMove(PayMoveKind.Photo, 23, "1405/10/20", Maryam), new PayMove(PayMoveKind.Photo, 23, "1405/10/28"))));
+        Assert.Equal(["1405/10/20", "1405/10/28"], confirmed.Lines.Select(x => x.EarnedOn));
+
+        // A finished project leaves nobody behind.
+        var finished = Moved(new PayMove(PayMoveKind.Photo, 23, "1405/10/20", Maryam), new PayMove(PayMoveKind.Status, 3, "1405/11/02")) with { StatusId = 3, Finished = true };
+        Assert.Equal(["1405/10/20", "1405/11/02"], PayCalculator.Calculate(World(works, [rule], finished)).Lines.Select(x => x.EarnedOn));
+    }
+
+    [Fact]
     public void A_finished_project_ends_its_design_work_even_if_the_steps_were_never_moved()
     {
         var project = Project(1, new PayMove(PayMoveKind.Status, 3, "1405/11/01")) with { StatusId = 3, Finished = true };

@@ -23,6 +23,15 @@ public class GetAllProjectsWithDetailForWorkerVM
     /// <summary>All matching projects of this step, including those cut off by TakePerStep.</summary>
     public int StepTotal { get; set; }
     public string Date { get; set; }
+    // The work of this board that the user may see: all of it for the office, else their own and the unassigned.
+    /// <summary>Times of the project with such work, and how many of them are finished.</summary>
+    public int TimeCount { get; set; }
+    public int DoneTimeCount { get; set; }
+    /// <summary>Nearest delivery date among the unfinished work, e.g. 1405/04/15.</summary>
+    public string DeliveryDate { get; set; }
+    public bool Overdue { get; set; }
+    /// <summary>Photo board only: chosen photos of all those times; null when no time has a number.</summary>
+    public int? SelectedPhotoCount { get; set; }
     //public int RemindDays => EndDateMiladi is DateTime endDate
     //    ? Math.Max(0, (endDate.Date - DateTime.Today).Days)
     //    : 0;

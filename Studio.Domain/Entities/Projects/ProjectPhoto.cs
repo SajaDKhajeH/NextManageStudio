@@ -2,7 +2,7 @@
 
 namespace Studio.Domain.Entities.Projects;
 
-public class ProjectPhoto : BaseEntity
+public class ProjectPhoto : BaseEntity, IProjectWork
 {
     public long ProjectTimeId { get; set; }
     public ProjectTime ProjectTime { get; set; }
@@ -19,6 +19,10 @@ public class ProjectPhoto : BaseEntity
     /// تاریخ شمسی تحویل عکس، مثل 1405/04/15
     /// </summary>
     public string DeliveryDate { get; set; }
+    /// <inheritdoc/>
+    public DateTime? DoneAtUtc { get; set; }
+    /// <inheritdoc/>
+    public long? DoneById { get; set; }
     public static ProjectPhoto Create(CreateProjectPhotoDto photo)
     {
         return new ProjectPhoto

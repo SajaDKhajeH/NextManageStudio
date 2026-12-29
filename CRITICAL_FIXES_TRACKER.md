@@ -436,3 +436,14 @@ logging and the login report use the new columns.
   shows questions among the reports. **Deploy this side first.**
 - **Verified:** unit tests; migration, seed and the ask → answer → entry path on SQL Server 2022 (`SupportConversationIntegrationTests`).
   Not verified: stage, the notice in the support channel.
+
+## Times of a project on the preparation boards (2026-12-29)
+- `ProjectPhoto`, `ProjectVideo`, `ProjectAlbum` carry `DoneAtUtc`/`DoneById` (`IProjectWork`, migration `ProjectWorkDone`, nullable columns only): the
+  work of one time is marked done without moving the project's card. Saving the project form keeps the mark (`StudioUnitOfWork.PreservedOnChange`).
+- **Contract, additions only:** `ProjectWorker/GetDesignerTimes|GetAlbumTimes|GetEditorTimes?ProjectId=`, `PATCH SetDesignerWorkDone|SetAlbumWorkDone|SetEditorWorkDone`
+  `{projectId, workIds, done}`. The board lists take `onlyOverdue` and `sortBy=nearDeadline` and return `timeCount`, `doneTimeCount`, `deliveryDate`, `overdue`,
+  `selectedPhotoCount`. The office sees every time; a designer or editor their own and the unassigned ones, and only the number of the rest. **Deploy this side first.**
+- Staff pay: a marked work is done on the day of its mark. **Changed rule:** when a designer or editor who shares a project moves its card to the done
+  step, only their own work counts as done; the others wait for their own mark, a move by Admin/Secretary, or the end of the project.
+- Fixed: the boards never received a delivery date, so cards showed «مشخص نیست» and the overdue filter could not work.
+- **Verified:** unit tests; both migrations and the board, pay and profile integration tests on SQL Server 2022. Not verified: stage, real data.

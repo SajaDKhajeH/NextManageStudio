@@ -2,7 +2,7 @@
 
 namespace Studio.Domain.Entities.Projects;
 
-public class ProjectAlbum : BaseEntity
+public class ProjectAlbum : BaseEntity, IProjectWork
 {
     public long ProjectTimeId { get; set; }
     public ProjectTime ProjectTime { get; set; }
@@ -20,6 +20,10 @@ public class ProjectAlbum : BaseEntity
     /// تاریخ شمسی تحویل آلبوم، مثل 1405/04/15
     /// </summary>
     public string DeliveryDate { get; set; }
+    /// <inheritdoc/>
+    public DateTime? DoneAtUtc { get; set; }
+    /// <inheritdoc/>
+    public long? DoneById { get; set; }
 
 
 

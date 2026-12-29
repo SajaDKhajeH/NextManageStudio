@@ -73,6 +73,27 @@ public class ChangeValuesPreservationTests
     }
 
     [Fact]
+    public void Saving_the_project_form_keeps_the_done_mark_of_a_work()
+    {
+        using var context = TestStudioDbContext.Create(requestTenant: 2);
+        var uow = new StudioUnitOfWork(context, NullLogger<StudioUnitOfWork>.Instance);
+
+        IProjectWork[] stored = [new ProjectPhoto { Id = 1, ProjectTimeId = 5 }, new ProjectAlbum { Id = 2, ProjectTimeId = 5 }, new ProjectVideo { Id = 3, ProjectTimeId = 5 }];
+        foreach (var work in stored)
+        {
+            (work.DoneAtUtc, work.DoneById) = (Created, 7);
+            context.Attach(work);
+        }
+
+        uow.ChangeValues((ProjectPhoto)stored[0], new ProjectPhoto { Id = 1, SelectCount = 40 });
+        uow.ChangeValues((ProjectAlbum)stored[1], new ProjectAlbum { Id = 2, PageCount = 20 });
+        uow.ChangeValues((ProjectVideo)stored[2], new ProjectVideo { Id = 3, Title = "کلیپ" });
+
+        Assert.Equal(40, ((ProjectPhoto)stored[0]).SelectCount);
+        Assert.All(stored, x => Assert.Equal((Created, 7L), (x.DoneAtUtc, x.DoneById)));
+    }
+
+    [Fact]
     public async Task Creation_info_is_stamped_on_insert_only()
     {
         using var context = TestStudioDbContext.Create(requestTenant: 2);

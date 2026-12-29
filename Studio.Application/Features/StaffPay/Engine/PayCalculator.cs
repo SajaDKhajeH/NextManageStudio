@@ -15,6 +15,7 @@ public sealed class PayCalculator
     private readonly PayRules _rules;
     private readonly ILookup<long, PayInvoice> _projectInvoices;
     private readonly Dictionary<long, PayInvoice> _invoices;
+    private readonly HashSet<(long ProjectId, PaySource Source, long UserId)> _named;
     private readonly List<Earned> _earned = [];
     private readonly List<PayLine> _lines = [];
     private readonly List<PayPending> _pending = [];
@@ -32,6 +33,7 @@ public sealed class PayCalculator
         _rules = new PayRules(world.Rules);
         _projectInvoices = world.Invoices.Where(x => x.ProjectId != null).ToLookup(x => x.ProjectId.Value);
         _invoices = world.Invoices.ToDictionary(x => x.Id);
+        _named = world.Works.Where(x => x.ProjectId != null && x.UserId != null).Select(x => (x.ProjectId.Value, x.Source, x.UserId.Value)).ToHashSet();
     }
 
     public static PayResult Calculate(PayWorld world)
@@ -338,6 +340,8 @@ public sealed class PayCalculator
         }
         if (project == null)
             return new Progress(State.Never);
+        if (work.DoneOn != null)
+            return new Progress(State.Done, Later(work.Day, work.DoneOn));
 
         var (kind, current, target) = work.Source switch
         {
@@ -345,7 +349,7 @@ public sealed class PayCalculator
             PaySource.Album => (PayMoveKind.Album, project.AlbumStepId, _world.AlbumDoneStepId),
             _ => (PayMoveKind.Video, project.VideoStepId, _world.VideoDoneStepId)
         };
-        if (target != null && current != null && Reached(project, kind, current.Value, target.Value, _world.StepPriority, out var on))
+        if (target != null && current != null && Reached(project, kind, current.Value, target.Value, _world.StepPriority, out var on, x => SpeaksFor(x, work)))
             return new Progress(State.Done, Later(work.Day, on), DayUnknown: on == null);
         // A studio that does not move the steps still finishes its projects.
         if (project.Finished)
@@ -359,23 +363,35 @@ public sealed class PayCalculator
     }
 
     /// <summary>
-    /// Whether the project stands at <paramref name="target"/> or further, and since when: the entry after which it never went
-    /// back before the target. A null day = reached, but not recorded when.
+    /// A designer who takes the project to its last step finishes their own times, not those of a colleague on the same
+    /// project: the colleague's wait for their own mark, their own move or the office's.
     /// </summary>
-    private static bool Reached(PayProject project, PayMoveKind kind, long current, long target, IReadOnlyDictionary<long, int> priority, out string day)
+    private bool SpeaksFor(PayMove move, PayWork work)
+        => move.ById == null || work.UserId == null || move.ById == work.UserId || !_named.Contains((work.ProjectId.Value, work.Source, move.ById.Value));
+
+    /// <summary>
+    /// Whether the project stands at <paramref name="target"/> or further, and since when: the entry after which it never went
+    /// back before the target. A null day = reached, but not recorded when. With <paramref name="counts"/>, only the moves it
+    /// accepts tell; when none of the recorded ones does, the target is not reached.
+    /// </summary>
+    private static bool Reached(PayProject project, PayMoveKind kind, long current, long target, IReadOnlyDictionary<long, int> priority, out string day,
+        Func<PayMove, bool> counts = null)
     {
         day = null;
         if (!priority.TryGetValue(target, out var needed) || !priority.TryGetValue(current, out var now))
             return current == target;
         if (now < needed)
             return false;
+        var recorded = false;
         foreach (var move in project.Moves.Where(x => x.Kind == kind).Reverse())
         {
             if (move.ToId == null || !priority.TryGetValue(move.ToId.Value, out var at) || at < needed)
                 break;
-            day = move.Day;
+            recorded = true;
+            if (counts == null || counts(move))
+                day = move.Day;
         }
-        return true;
+        return !recorded || day != null;
     }
 
     private bool Failed(PayWork work)

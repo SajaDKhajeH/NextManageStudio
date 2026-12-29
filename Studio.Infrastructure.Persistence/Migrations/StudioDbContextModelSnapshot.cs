@@ -5310,6 +5310,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long?>("DesignerId")
                         .HasColumnType("bigint");
 
+                    b.Property<DateTime?>("DoneAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("DoneById")
+                        .HasColumnType("bigint");
+
                     b.Property<int?>("ExtraPageCount")
                         .HasColumnType("int");
 
@@ -5612,6 +5618,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(4000)");
 
                     b.Property<long?>("DesignerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DoneAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("DoneById")
                         .HasColumnType("bigint");
 
                     b.Property<long?>("ModifiedById")
@@ -5960,6 +5972,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<string>("Description")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime?>("DoneAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("DoneById")
+                        .HasColumnType("bigint");
 
                     b.Property<long?>("EditorId")
                         .HasColumnType("bigint");

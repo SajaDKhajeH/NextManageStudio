@@ -1,4 +1,5 @@
 using Studio.Application.Features.Alerts;
+using Studio.Application.Features.Execution;
 using Studio.Domain.Enums;
 using Studio.Shared.Extentions;
 
@@ -15,7 +16,7 @@ public partial class GetPersonnelProfileSectionQueryHandler
         string Code, string Title, string Family, string Status, ProjectStatuses StepKey, bool IsFailed,
         string DesignerStep, string EditorStep, string AlbumStep, List<long> UserRoleIds);
 
-    private sealed record WorkItem(string Kind, long Id, long ProjectTimeId, string Due);
+    private sealed record WorkItem(string Kind, long Id, long ProjectTimeId, string Due, DateTime? DoneAtUtc);
 
     private List<WorkTime> _times;
     private List<WorkItem> _items;
@@ -33,11 +34,11 @@ public partial class GetPersonnelProfileSectionQueryHandler
         var id = _person.UserId;
 
         var photos = await uow.ProjectPhotos.AsNoTracking().Where(x => x.DesignerId == id && x.ProjectTime.PhotosActive)
-            .Select(x => new WorkItem("photo", x.Id, x.ProjectTimeId, x.DeliveryDate)).ToListAsync(ct);
+            .Select(x => new WorkItem("photo", x.Id, x.ProjectTimeId, x.DeliveryDate, x.DoneAtUtc)).ToListAsync(ct);
         var videos = await uow.ProjectVideos.AsNoTracking().Where(x => x.EditorId == id && x.ProjectTime.VideosActive)
-            .Select(x => new WorkItem("video", x.Id, x.ProjectTimeId, x.DeliveryDate)).ToListAsync(ct);
+            .Select(x => new WorkItem("video", x.Id, x.ProjectTimeId, x.DeliveryDate, x.DoneAtUtc)).ToListAsync(ct);
         var albums = await uow.ProjectAlbums.AsNoTracking().Where(x => x.DesignerId == id && x.ProjectTime.AlbumActive)
-            .Select(x => new WorkItem("album", x.Id, x.ProjectTimeId, x.DeliveryDate)).ToListAsync(ct);
+            .Select(x => new WorkItem("album", x.Id, x.ProjectTimeId, x.DeliveryDate, x.DoneAtUtc)).ToListAsync(ct);
         _items = photos.Concat(videos).Concat(albums).ToList();
 
         var itemTimes = _items.Select(x => x.ProjectTimeId).Distinct().ToList();
@@ -98,7 +99,7 @@ public partial class GetPersonnelProfileSectionQueryHandler
                 continue;
             var (label, stageOf, transition) = KindInfo(item.Kind);
             var stage = stageOf(t);
-            var status = PersonnelProfileRules.ProductionStatus(Cancelled(t), Finished(t), item.Due, stage, _today);
+            var status = PersonnelProfileRules.ProductionStatus(Cancelled(t), Finished(t) || item.DoneAtUtc != null, item.Due, stage, _today);
             // Only a recorded transition counts; older work has none and is never dated from something else.
             var entered = entries.TryGetValue((t.ProjectId, transition), out var at)
                 ? TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(at, DateTimeKind.Utc), AlertTime.Tehran).ToShamsiWithTime()
@@ -116,7 +117,8 @@ public partial class GetPersonnelProfileSectionQueryHandler
                 StatusTitle = PersonnelProfileRules.StatusTitles[status],
                 Branch = Join(" / ", t.Location, t.Hall),
                 Detail = Join(" | ", $"تایم پروژه: {Join(" ", t.Date, Clock(t.Time))}", $"وضعیت پروژه: {t.Status}",
-                    entered == null ? null : $"ورود به مرحله: {entered}"),
+                    entered == null ? null : $"ورود به مرحله: {entered}",
+                    item.DoneAtUtc == null ? null : $"انجام شد: {ExecutionRules.Moment(item.DoneAtUtc.Value)}"),
                 Source = ItemSource(item.Kind, t.ProjectId)
             };
             var group = status is "completed" or "cancelled" ? 1 : 0;
