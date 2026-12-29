@@ -486,7 +486,8 @@ logging and the login report use the new columns.
 - Over: the project is back at the stage it left (or further), or finished. A correction also ends at the last step of its board or with `PATCH ProjectReturn/Corrected`
   `{projectId, work}`. The rows stay, so the count never goes down.
 - **Additions:** `GET ProjectReturn/OpenCorrections|History?projectId=|Mark?projectId=&work=|Works?projectId=`; `returns` on the rows of the project list and the board lists. A designer or editor gets
-  only their own boards. On the boards an open correction comes first in its step, before the page is cut. Activity log type 7 «برگشت به مرحله قبل».
+  only their own boards. On the boards an open correction comes first in its step, before the page is cut, and its
+  project is listed whatever the project's status is (it may be back before the preparation). After a return of the status the correction ends only past the status in which that work is done, not on reaching it. Activity log type 7 «برگشت به مرحله قبل».
 - `targetStepId = 0` now checks who works on the project, like every other move (it had no check).
 - Alert condition `project_correction`, on by default in the Alert Center (`ALERT_CENTER_V2.md`).
 - Staff pay is unchanged: a return does not take back a work that is marked as done.

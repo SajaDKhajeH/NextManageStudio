@@ -43,9 +43,13 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
             }
         }
 
+        // What waits for a correction is on the board in any status: the project may have been sent back to before the
+        // preparation, or have gone on to the album while a photo is corrected.
+        var corrections = await returns.OpenCorrectionProjectsAsync(ProjectWorkKinds.Of(request.Category).Value, ct);
+        var correctionIds = corrections.ToList();
         // A project of a deleted family is not listed, so it must not be counted either.
         var projectsQuery = uow.Projects
-            .Where(x => readyForDesignStatusIds.Contains(x.StatusId) && x.Family != null);
+            .Where(x => (readyForDesignStatusIds.Contains(x.StatusId) || (correctionIds.Contains(x.Id) && !x.IsFailed)) && x.Family != null);
 
         var userId = currentUserService.UserId;
         var userRoleId = currentUserService.UserRoleId;
@@ -194,7 +198,6 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
             })
             .ToListAsync(ct);
 
-        var corrections = await returns.OpenCorrectionProjectsAsync(ProjectWorkKinds.Of(category).Value, ct);
         var rows = steps.Select(x => new StepRow(
             x.Id,
             x.Code,

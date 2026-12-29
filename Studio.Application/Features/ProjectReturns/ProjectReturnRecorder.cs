@@ -70,8 +70,9 @@ public static class ProjectWorkKinds
 
 /// <summary>
 /// Records that a project went back, in the same save as the move itself, and closes what a move forward has settled.
-/// A return ends when the project is again at the stage it left, or further. A correction ends with it, when its board
-/// reaches the last step, when the project is finished, or when somebody marks it as corrected.
+/// A return ends when the project is again at the stage it left, or further. A correction ends with it (after a return of
+/// the project's status only once the status is past the one in which that work is done: until then nobody has corrected
+/// anything), when its board reaches the last step, when the project is finished, or when somebody marks it as corrected.
 /// </summary>
 public sealed class ProjectReturnRecorder(IProjectReturnStore store, ICurrentUserService currentUser)
 {
@@ -132,6 +133,7 @@ public sealed class ProjectReturnRecorder(IProjectReturnStore store, ICurrentUse
 
         var own = open.Where(x => x.Kind == kind).ToList();
         var priorities = await store.PrioritiesAsync(kind, own.Select(x => x.FromId).Distinct().ToList(), ct);
+        var workStatuses = kind == ProductionTransitionKind.ProjectStatus ? await store.WorkStatusPrioritiesAsync(ct) : [];
         var now = DateTime.UtcNow;
         var projectFinished = atEnd && kind == ProductionTransitionKind.ProjectStatus;
         foreach (var row in open)
@@ -141,7 +143,7 @@ public sealed class ProjectReturnRecorder(IProjectReturnStore store, ICurrentUse
             if (reached)
                 row.EndedAtUtc ??= now;
             foreach (var correction in row.Corrections.Where(x => x.DoneAtUtc == null))
-                if (reached || (atEnd && ProjectWorkKinds.OfBoard(kind) == correction.Work))
+                if ((reached && (projectFinished || !workStatuses.TryGetValue(correction.Work, out var done) || done < priority)) || (atEnd && ProjectWorkKinds.OfBoard(kind) == correction.Work))
                     (correction.DoneAtUtc, correction.DoneById) = (now, currentUser.UserId);
         }
     }

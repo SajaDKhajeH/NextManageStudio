@@ -125,9 +125,10 @@ public class ProjectReturnIntegrationTests
             ProjectStatus NewStatus(string title, int priority, Domain.Enums.ProjectStatuses key = Domain.Enums.ProjectStatuses.Undefined)
                 => new() { Title = title, Description = "", Color = "", Priority = priority, Active = true, StepKey = key, CreatedById = admin.Id };
             var working = NewStatus("آماده‌سازی", 100, Domain.Enums.ProjectStatuses.ReadyForWorking);
+            var shooting = NewStatus("عکاسی", 99);
             var printing = NewStatus("چاپ", 101);
             var finished = NewStatus("تحویل", 102, Domain.Enums.ProjectStatuses.SuccessFinished);
-            db.AddRange(working, printing, finished);
+            db.AddRange(shooting, working, printing, finished);
             await db.SaveChangesAsync();
 
             foreach (var role in new[] { designerRole, otherRole, editorRole })
@@ -282,6 +283,24 @@ public class ProjectReturnIntegrationTests
             Assert.Null((await Board(CheckListCategories.ProjectEditorStep)).Single(x => x.Code == "1").Returns.Open);
             var done = Assert.Single(Assert.Single(await History(old)).Works);
             Assert.Equal((ProjectWorkKind.Video, "editor کارمند", true), (done.Work, done.DoneBy, done.DoneOn != null));
+
+            // ---- sent back to before the preparation: the card is on the board of who corrects it, and only there. The correction
+            // ends when the status is past the preparation, not when the project is only ready for it again
+            As(admin, adminRole);
+            Assert.True((await Status(recent, shooting, Because("یک عکس دوباره گرفته شود", true, ProjectWorkKind.Photo))).Success);
+            As(designer, designerRole);
+            Assert.Equal([ProjectWorkKind.Photo], (await Board()).Single(x => x.Code == "2").Returns.OpenWorks);
+            As(editor, editorRole);
+            Assert.DoesNotContain(await Board(CheckListCategories.ProjectEditorStep), x => x.Code == "2");
+            As(admin, adminRole);
+            Assert.True((await Status(recent, working, null)).Success);
+            As(designer, designerRole);
+            Assert.Equal([ProjectWorkKind.Photo], (await Board()).Single(x => x.Code == "2").Returns.OpenWorks);
+            As(admin, adminRole);
+            Assert.True((await Status(recent, printing, null)).Success);
+            As(designer, designerRole);
+            Assert.Empty(await Mine());
+            Assert.DoesNotContain(await Board(), x => x.Code == "2");
 
             // ---- giving the card back to the free projects is a step back too; from the first step it is not
             As(designer, designerRole);

@@ -26,6 +26,16 @@ public sealed class ProjectReturnStore(StudioDbContext db) : IProjectReturnStore
                 ? await db.Set<ProjectStatus>().AsNoTracking().Where(x => stageIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Priority, ct)
                 : await db.Set<Item>().AsNoTracking().Where(x => stageIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => (int)x.Priority, ct);
 
+    public async Task<Dictionary<ProjectWorkKind, int>> WorkStatusPrioritiesAsync(CancellationToken ct)
+    {
+        var rows = await db.Set<ProjectStatus>().AsNoTracking().Where(x => x.StepKey == ProjectStatuses.ReadyForWorking || x.StepKey == ProjectStatuses.ReadyForAlbum)
+            .Select(x => new { x.StepKey, x.Priority }).ToListAsync(ct);
+        return ProjectWorkKinds.All.SelectMany(work => rows
+                .Where(x => x.StepKey == (work == ProjectWorkKind.Album ? ProjectStatuses.ReadyForAlbum : ProjectStatuses.ReadyForWorking))
+                .Select(x => (work, x.Priority)))
+            .GroupBy(x => x.work).ToDictionary(x => x.Key, x => x.Max(p => p.Priority));
+    }
+
     public async Task<HashSet<long>> OpenCorrectionProjectsAsync(ProjectWorkKind work, CancellationToken ct)
         => (await db.Set<ProjectCorrection>().AsNoTracking().Where(x => x.Work == work && x.DoneAtUtc == null)
             .Select(x => x.ProjectReturn.ProjectId).Distinct().ToListAsync(ct)).ToHashSet();

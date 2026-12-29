@@ -12,6 +12,9 @@ public interface IProjectReturnStore
     /// <summary>Present order of the stages; a deleted one is missing.</summary>
     Task<Dictionary<long, int>> PrioritiesAsync(ProductionTransitionKind kind, IReadOnlyCollection<long> stageIds, CancellationToken ct);
 
+    /// <summary>For each work the present order of the project status in which it is done; missing when no status is set for it.</summary>
+    Task<Dictionary<ProjectWorkKind, int>> WorkStatusPrioritiesAsync(CancellationToken ct);
+
     /// <summary>Projects whose <paramref name="work"/> waits for a correction.</summary>
     Task<HashSet<long>> OpenCorrectionProjectsAsync(ProjectWorkKind work, CancellationToken ct);
     /// <summary>What the cards show. With <paramref name="work"/>, only what that board needs; without it, everything of the project.</summary>
