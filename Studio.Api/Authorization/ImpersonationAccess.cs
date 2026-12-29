@@ -34,7 +34,7 @@ public static class ImpersonationAccess
     Finance.AvailableCredit Finance.CustomerStatement Finance.InvoiceStatus Finance.PaymentContext
     Finance.ProjectSummary
     HealthCheck.Check
-    Holiday.GetAll
+    Holiday.GetAll Holiday.Official
     Invoice.Get Invoice.GetForPrint Invoice.GetInvoices Invoice.InvoicesOfProject
     InvoiceChange.GetAll
     InvoiceTemplate.Fields InvoiceTemplate.Get InvoiceTemplate.Image InvoiceTemplate.PrintData
