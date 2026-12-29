@@ -8,10 +8,12 @@ namespace Studio.Application.Features.SupportTickets;
 
 // Platform-admin use cases; the controller restricts them to the PlatformAdmin policy.
 
+/// <param name="NewCount">New error reports or, for the questions list, questions that wait for an answer.</param>
 public sealed record SupportTicketPage(List<SupportTicketRow> Items, int TotalCount, int NewCount, int PageIndex, int PageSize);
 
 public sealed record GetSupportTicketsQuery(int? TenantId, SupportTicketStatus? Status, SupportSeverity? Severity,
-    int PageIndex = 0, int PageSize = 20) : IRequest<Result<SupportTicketPage>>;
+    int PageIndex = 0, int PageSize = 20, SupportTicketKind? Kind = null, bool? AwaitingSupport = null)
+    : IRequest<Result<SupportTicketPage>>;
 
 public sealed class GetSupportTicketsQueryHandler(ISupportTicketStore store)
     : IRequestHandler<GetSupportTicketsQuery, Result<SupportTicketPage>>
@@ -21,7 +23,8 @@ public sealed class GetSupportTicketsQueryHandler(ISupportTicketStore store)
         var index = Math.Clamp(request.PageIndex, 0, 100_000);
         var size = Math.Clamp(request.PageSize, 1, 100);
         var (items, total, newCount) = await store.SearchAllTenantsAsync(
-            new SupportTicketFilter(request.TenantId, request.Status, request.Severity, index, size), ct);
+            new SupportTicketFilter(request.TenantId, request.Status, request.Severity, index, size, request.Kind,
+                request.AwaitingSupport), ct);
         return Result<SupportTicketPage>.Ok(new SupportTicketPage(items, total, newCount, index, size));
     }
 }

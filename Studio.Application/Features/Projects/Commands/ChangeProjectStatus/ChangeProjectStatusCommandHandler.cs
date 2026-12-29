@@ -1,6 +1,6 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
-using Studio.Application.Features.Execution;
+using Studio.Application.Features.ProjectReturns;
 using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Projects.Commands.ChangeProjectStatus;
@@ -10,7 +10,7 @@ public class ChangeProjectStatusCommandHandler(
     IProjectActivityLogger activityLogger,
     Features.Projects.IProjectAccessService projectAccess,
     ICurrentTenantService tenantService,
-    ICurrentUserService currentUser
+    ProjectReturnRecorder returns
 ) : IRequestHandler<ChangeProjectStatusCommand, Result>
 {
     public async Task<Result> Handle(ChangeProjectStatusCommand request, CancellationToken ct)
@@ -26,7 +26,7 @@ public class ChangeProjectStatusCommandHandler(
         var tenantId = tenantService.CurrentTenant.TenantId;
         string newStatusTitle = null;
 
-        // The status and the confirmed activities commit together; the lock keeps two changes from confirming twice.
+        // The lock lets two people moving the same project take turns.
         var result = await uow.ExecuteInTransactionAsync<Result>(async txCt =>
         {
             await uow.AcquireExclusiveLockAsync($"project-status:{tenantId}:{request.Id}", txCt);
@@ -47,19 +47,14 @@ public class ChangeProjectStatusCommandHandler(
             newStatusTitle = status.Title;
 
             // APP-106: same-status, FailedFinished (needs a reason → /Project/Failed) and inactive targets are refused by
-            // the entity; leaving the failed state clears the failed fields. Probed first: confirmations are checked
-            // against the status the project is still in.
-            var transitionError = new Domain.Entities.Projects.Project { StatusId = project.StatusId, IsFailed = project.IsFailed }
-                .ChangeStatus(status);
+            // the entity; leaving the failed state clears the failed fields.
+            var transitionError = project.ChangeStatus(status);
             if (transitionError != null)
                 return Result.Invalid(transitionError);
 
-            var confirmed = await ExecutionTransition.ConfirmAsync(uow, tenantId, currentUser, project, status,
-                request.TransitionToken, request.ActivityConfirmations, txCt);
-            if (!confirmed.Success)
-                return confirmed;
+            if (status.StepKey == Domain.Enums.ProjectStatuses.SuccessFinished)
+                await returns.ProjectFinishedAsync(project.Id, txCt);
 
-            project.ChangeStatus(status);
             return await uow.SaveChangesAsync(txCt);
         }, ct);
 

@@ -87,4 +87,27 @@ public class HelpVersioningTests
         Assert.True(imp.Success, imp.Message);
         Assert.Equal(HelpVersionStatus.Draft, Assert.Single(uow.HelpPageVersions).Status);
     }
+
+    [Fact]
+    public async Task Search_understands_a_question_in_everyday_words()
+    {
+        var (uow, _) = ScheduleNotificationDoubles.Create();
+        async Task Add(string key, string title, string faq, string body)
+        {
+            Assert.True((await new SaveHelpDraftCommandHandler(uow, Clock, new ScheduleNotificationDoubles.User()).Handle(new(key, HelpAudience.Staff, title, "دسته", 1, true,
+                new HelpContent { Summary = "خلاصهٔ " + title, Faq = [new HelpFaq { Question = faq, Html = $"<p>{body}</p>" }] }), default)).Success);
+            Assert.True((await new PublishHelpPageCommandHandler(uow, Clock, new ScheduleNotificationDoubles.User()).Handle(new(key), default)).Success);
+        }
+        await Add("manageinvoice", "مدیریت فاکتورها", "فاکتور را کجا بسازم؟", "در پروژه، «فاکتور جدید» را بزنید.");
+        await Add("cost", "هزینه‌ها", "هزینهٔ اجاره را چطور ثبت کنم؟", "دکمهٔ افزودن هزینه.");
+
+        async Task<List<HelpSearchHitDto>> Search(string q)
+            => (await new SearchHelpQueryHandler(uow).Handle(new SearchHelpQuery { Q = q, Audience = HelpAudience.Staff }, default)).Data;
+
+        Assert.Equal("manageinvoice", (await Search("چطور فاکتور ثبت کنم"))[0].PageKey);
+        Assert.Equal("cost", (await Search("اجاره"))[0].PageKey);
+        Assert.Contains("اجاره", (await Search("اجاره"))[0].Snippet);
+        Assert.Equal("cost", Assert.Single(await Search("را چطور")).PageKey); // only common words: the literal text still matches
+        Assert.Empty(await Search("هواپیما"));
+    }
 }

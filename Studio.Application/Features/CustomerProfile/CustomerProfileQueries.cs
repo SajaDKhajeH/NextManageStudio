@@ -69,7 +69,7 @@ public class GetCustomerProfileQueryHandler(
                 : await uow.Items.AsNoTracking().Where(x => x.Id == family.DiscoveryMethodId).Select(x => x.Title).FirstOrDefaultAsync(ct),
             Tags = await uow.FamilyTags.AsNoTracking().Where(x => x.FamilyId == id && x.Tag != null)
                 .OrderBy(x => x.Tag.Group.Priority).ThenBy(x => x.Tag.Priority).ThenBy(x => x.TagId)
-                .Select(x => new ProfileTag(x.TagId, x.Tag.Title))
+                .Select(x => new ProfileTag(x.TagId, x.Tag.Title, x.Tag.Group.Title))
                 .ToListAsync(ct),
             CurrencyUnit = CustomerBalanceRules.CurrencyLabel(await CustomerBalanceReader.IsTomanAsync(uow, tenantId, ct)),
             AllowedSections = CustomerProfileRules.AllowedSections(

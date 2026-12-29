@@ -9,6 +9,7 @@ using Studio.Api.Options;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.Authentication;
+using Studio.Application.Features.Authentication.CustomerSessions;
 using Studio.Application.Features.Authentication.Queries.Login;
 using Studio.Application.Features.Authentication.Queries.ValidateSession;
 using Studio.Application.Features.Authentication.Sessions;
@@ -192,6 +193,23 @@ public class StaffSessionTests
     }
 
     [Fact]
+    public async Task A_role_without_a_login_is_neither_chosen_nor_refreshed_when_another_role_has_one()
+    {
+        var world = new World();
+        world.Store.User = world.Store.User! with { Roles = [Role(1, Roles.Admin), Role(2, Roles.Crane)] };
+        var ticket = world.Issuer.CreateTicket(10, rememberMe: false);
+        var (uow, _) = ScheduleNotificationDoubles.Create();
+        var choose = new SelectRoleCommandHandler(uow, world.Store, world.Issuer, world.Audit, world.Clock);
+
+        Assert.Equal(Studio.Application.Common.ErrorType.Validation, (await choose.Handle(new(ticket, nameof(Roles.Crane)), default)).ErrorType);
+        Assert.True((await choose.Handle(new(ticket, nameof(Roles.Admin)), default)).Success);
+
+        // A session opened in such a role before this rule ends at its next refresh.
+        var session = world.Issuer.Start(new LoginUserDto { Id = 10, UserName = "staff" }, Role(2, Roles.Crane), false);
+        Assert.False((await world.Refresh(session.RefreshToken)).Success);
+    }
+
+    [Fact]
     public async Task Sign_out_ends_the_session()
     {
         var world = new World();
@@ -270,10 +288,14 @@ public class StaffSessionTests
     private sealed class Sender(bool valid) : MediatR.ISender
     {
         public ValidateUserSessionQuery? Asked { get; private set; }
+        public ValidateCustomerSessionQuery? AskedCustomer { get; private set; }
 
         public Task<TResponse> Send<TResponse>(MediatR.IRequest<TResponse> request, CancellationToken ct = default)
         {
-            Asked = (ValidateUserSessionQuery)(object)request;
+            if (request is ValidateCustomerSessionQuery customer)
+                AskedCustomer = customer;
+            else
+                Asked = (ValidateUserSessionQuery)(object)request;
             return Task.FromResult((TResponse)(object)valid);
         }
 
@@ -296,7 +318,9 @@ public class StaffSessionTests
     [InlineData(false, "1", null, true)]
     [InlineData(true, "1", "0f8fad5bd9cb469fa16570867728950e", true)]
     [InlineData(false, "1", "0f8fad5bd9cb469fa16570867728950e", true)]     // still checked when switched off
-    [InlineData(true, "0", null, true)]                                     // customer
+    [InlineData(true, "0", null, false)]                                    // customer token from before sessions
+    [InlineData(false, "0", null, false)]                                   // the staff switch does not matter to it
+    [InlineData(false, "0", "0f8fad5bd9cb469fa16570867728950e", true)]
     [InlineData(true, "-1", null, true)]                                    // platform account
     public async Task The_pipeline_wants_a_session_from_staff_only_while_switched_on(
         bool enabled, string userRoleId, string? sid, bool passes)
@@ -333,6 +357,6 @@ public class StaffSessionTests
 
         Assert.Equal(passes, passed);
         if (passes && sid != null)
-            Assert.Equal(Guid.Parse(sid), sender.Asked!.Sid);
+            Assert.Equal(Guid.Parse(sid), userRoleId == "0" ? sender.AskedCustomer!.Sid : sender.Asked!.Sid);
     }
 }

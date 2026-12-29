@@ -30,6 +30,8 @@ public static class ConfigureServices
         services.AddScoped<Features.Authentication.AuthDataCleanup>(); // AUTH 5
         services.AddScoped<Features.Authentication.Sessions.StaffSessionIssuer>(); // AUTH 1
         services.AddScoped<Features.Authentication.TwoFactor.TwoFactorService>(); // AUTH 2
+        services.AddScoped<Features.Families.Occasions.OccasionSmsPlanner>();
+        services.AddScoped<Features.Families.Occasions.OccasionSmsDelivery>();
         services.AddScoped<ISendNotificationService, SendNotificationService>();
         services.AddScoped<Features.Schedules.Notifications.IScheduleNotifications, Features.Schedules.Notifications.ScheduleNotifications>();
         services.AddScoped<Features.Projects.Notifications.IProjectNotifications, Features.Projects.Notifications.ProjectNotifications>();
@@ -37,10 +39,12 @@ public static class ConfigureServices
         services.AddScoped<Features.Users.StaffManagement.IStaffManagementGuard, Features.Users.StaffManagement.StaffManagementGuard>(); // SEC-A03
         services.AddScoped<Features.ReleaseNotes.Sync.ReleaseNoteSynchronizer>();
         services.AddScoped<Features.Projects.IProjectAccessService, Features.Projects.ProjectAccessService>(); // SEC-P04
+        services.AddScoped<Features.ProjectReturns.ProjectReturnRecorder>();
         services.AddScoped<Features.Alerts.IAlertAccess, Features.Alerts.AlertAccess>(); // Alert Center V2
         services.AddScoped<Features.CustomerProfile.ICustomerProfileAccess, Features.CustomerProfile.CustomerProfileAccess>();
         services.AddScoped<Features.Site.Admin.ISiteRequestAccess, Features.Site.Admin.SiteRequestAccess>();
         services.AddScoped<Features.PersonnelProfile.IPersonnelProfileAccess, Features.PersonnelProfile.PersonnelProfileAccess>();
+        services.AddScoped<Features.StaffPay.StaffPayWriter>();
         services.AddScoped<Features.Alerts.AlertEvaluationService>();
         services.AddScoped<Features.Alerts.Notifications.AlertSmsDeliveryService>();
         services.AddScoped<Features.Surveys.Runtime.SurveyInvitationBuilder>();

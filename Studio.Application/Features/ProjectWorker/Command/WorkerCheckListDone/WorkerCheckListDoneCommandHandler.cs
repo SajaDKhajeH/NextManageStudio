@@ -1,5 +1,6 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
+using Studio.Application.Features.ProjectReturns;
 using Studio.Application.Features.ProjectWorker.Queries.GetWorkerSteps;
 using Studio.Domain.Enums;
 
@@ -14,7 +15,8 @@ public class WorkerCheckListDoneCommandHandler(
     IStudioUnitOfWork uow,
     ICurrentUserService currentUserService,
     IProjectActivityLogger activityLogger,
-    ISender mediator
+    ISender mediator,
+    ProjectReturnRecorder returns
 ) : IRequestHandler<WorkerCheckListDoneCommand, Result>
 {
     public async Task<Result> Handle(WorkerCheckListDoneCommand request, CancellationToken ct)
@@ -94,6 +96,9 @@ public class WorkerCheckListDoneCommandHandler(
                 project.AlbumDesignerStepId = targetStep.Id;
             else if (category == CheckListCategories.ProjectEditorStep)
                 project.EditorStepId = targetStep.Id;
+
+            await returns.MovedForwardAsync(project.Id, ProjectWorkKinds.Board(ProjectWorkKinds.Of(category).Value), targetStep.Priority,
+                steps.All(x => x.Priority <= targetStep.Priority), ct);
         }
 
         var result = await uow.SaveChangesAsync(ct);

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Studio.Domain.Entities.Support;
+using Studio.Domain.Enums;
 
 namespace Studio.Infrastructure.Persistence.Configuration;
 
@@ -28,6 +29,9 @@ public class SupportTicketConfig : IEntityTypeConfiguration<SupportTicket>
         entity.HasIndex(x => new { x.TenantId, x.ClientRequestId }).IsUnique();
         entity.HasIndex(x => new { x.TenantId, x.CreatedById, x.CreatedUtc });
         entity.HasIndex(x => new { x.Status, x.CreatedUtc });
+        entity.Property(x => x.Kind).HasConversion<byte>().HasColumnType("tinyint").HasDefaultValue(SupportTicketKind.Report)
+            .HasSentinel((SupportTicketKind)0);
+        entity.HasIndex(x => new { x.Kind, x.AwaitingSupport, x.Id });
     }
 }
 

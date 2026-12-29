@@ -47,6 +47,22 @@ public class ScheduleNotificationDeliveryTests
         Assert.Single(sender.Sent);
     }
 
+    [Theory]
+    [InlineData("studio.test", "ورود https://studio.test/panel پایان")]
+    [InlineData("", "ورود  پایان")] // no usable domain: no broken link and no keyword left in the text
+    public async Task The_customer_panel_keyword_becomes_the_address_on_the_studios_domain(string domain, string expected)
+    {
+        var uow = ScheduleNotificationTests.Seed(topicRows: false);
+        uow.Tenants.Add(new Studio.Domain.Entities.Tenant { Id = 2, DomainName = "other.test" });
+        uow.Tenants.Add(new Studio.Domain.Entities.Tenant { Id = 1, DomainName = domain });
+        uow.ProjectTypeNotificationTemplates.Add(new ProjectTypeNotificationTemplate
+            { ProjectTypeId = 3, ProjectType = new Item(), Key = ScheduleReminder.ScheduleTimeChangedKey, Active = true,
+                SendToFather = true, TemplateText = "ورود {{لینک پنل مشتری}} پایان" });
+        var sender = new Sms();
+        await new ScheduleNotificationDelivery(uow, new ScheduleNotifications(uow), sender, NullLogger<ScheduleNotificationDelivery>.Instance).ProcessAsync(Work(uow), default);
+        Assert.Equal(expected, Assert.Single(sender.Sent).Text);
+    }
+
     [Fact]
     public async Task Changing_photo_topic_before_delivery_uses_new_topic_not_the_linked_project()
     {

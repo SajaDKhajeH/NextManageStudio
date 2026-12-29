@@ -43,6 +43,12 @@ public sealed class StaffManagementGuard(IStudioUnitOfWork uow, ICurrentUserServ
 
     public async Task<Result> CanAssignRolesAsync(long targetUserId, IReadOnlyCollection<Roles> requestedRoles, CancellationToken ct)
     {
+        var permission = StaffManagementRules.CheckRoleChangePermission(ActorIsAdmin,
+            ActorIsAdmin || await uow.Permissions.AnyAsync(
+                x => x.UserRoleId == currentUser.UserRoleId && x.PageId == (short)Pages.Personnel, ct));
+        if (!permission.Success)
+            return permission;
+
         var manage = await CanManageUserAsync(targetUserId, allowSelf: false, ct);
         if (!manage.Success)
             return manage;

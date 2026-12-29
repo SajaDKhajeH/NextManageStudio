@@ -1,35 +1,30 @@
-using Studio.Application.Common.Interfaces;
-using Studio.Application.Features.Projects;
+using Studio.Application.Dtos;
 
 namespace Studio.Application.Features.Execution;
 
-/// <summary>Side-effect free: what the status change dialog has to ask before <c>/Project/ChangeStatus</c>.</summary>
+public class TransitionSlotDto
+{
+    public long ProjectTimeId { get; set; }
+    public long RoleId { get; set; }
+    public string ActivityKey { get; set; }
+    public string TimeTitle { get; set; }
+    public string RoleTitle { get; set; }
+    public bool Required { get; set; }
+    public bool Completed { get; set; }
+    public string AssignedTitle { get; set; }
+    public List<ItemComboBoxDto> People { get; set; }
+}
+
+public record PrepareStatusTransitionDto(string TransitionToken, List<TransitionSlotDto> Slots);
+
+/// <summary>
+/// A status change no longer asks who did the work. Kept only for pages opened before that release, which call this
+/// first and go straight on to <c>/Project/ChangeStatus</c> when there is nothing to confirm.
+/// </summary>
 public record PrepareStatusTransitionCommand(long ProjectId, long TargetStatusId) : IRequest<Result<PrepareStatusTransitionDto>>;
 
-public class PrepareStatusTransitionCommandHandler(
-    IStudioUnitOfWork uow,
-    ICurrentTenantService tenantService,
-    IProjectAccessService projectAccess) : IRequestHandler<PrepareStatusTransitionCommand, Result<PrepareStatusTransitionDto>>
+public class PrepareStatusTransitionCommandHandler : IRequestHandler<PrepareStatusTransitionCommand, Result<PrepareStatusTransitionDto>>
 {
-    public async Task<Result<PrepareStatusTransitionDto>> Handle(PrepareStatusTransitionCommand request, CancellationToken ct)
-    {
-        var access = await projectAccess.CanAccessProjectAsync(request.ProjectId, ct);
-        if (!access.Success)
-            return access.Failed<PrepareStatusTransitionDto>();
-        var project = await uow.Projects.AsNoTracking().FirstOrDefaultAsync(x => x.Id == request.ProjectId, ct);
-        if (project == null)
-            return Result<PrepareStatusTransitionDto>.NotFound("پروژه‌ای با این شناسه یافت نشد");
-        var status = await uow.ProjectStatuses.AsNoTracking().FirstOrDefaultAsync(x => x.Id == request.TargetStatusId, ct);
-        if (status == null)
-            return Result<PrepareStatusTransitionDto>.NotFound("وضعیت انتخاب‌شده یافت نشد");
-
-        // The same refusals the change itself would give, before anyone fills in the dialog.
-        var probe = new Domain.Entities.Projects.Project { StatusId = project.StatusId, IsFailed = project.IsFailed };
-        var refused = probe.ChangeStatus(status);
-        if (refused != null)
-            return Result<PrepareStatusTransitionDto>.Invalid(refused);
-
-        return Result<PrepareStatusTransitionDto>.Ok(await ExecutionTransition.BuildAsync(
-            uow, tenantService.CurrentTenant.TenantId, project, status.Id, ct));
-    }
+    public Task<Result<PrepareStatusTransitionDto>> Handle(PrepareStatusTransitionCommand request, CancellationToken ct)
+        => Task.FromResult(Result<PrepareStatusTransitionDto>.Ok(new PrepareStatusTransitionDto("none", [])));
 }

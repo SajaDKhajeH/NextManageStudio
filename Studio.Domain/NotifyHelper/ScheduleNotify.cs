@@ -13,9 +13,11 @@ public class ScheduleNotify
         string topicTitle,
         string familyTitle,
         string date,
-        string time)
+        string time,
+        string customerPanelUrl)
     {
         return text
+            .Replace(Constants.Keys.CustomerPanel, customerPanelUrl)
             .Replace(Keys.TopicTitle, topicTitle)
             .Replace(Keys.FamilyTitle, familyTitle)
             .Replace(Keys.Date, date)

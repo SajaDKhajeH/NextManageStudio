@@ -389,3 +389,118 @@ logging and the login report use the new columns.
   `Tenant/Create`, `Tenant/Update`, `Tenant/GetById` and `Tenant/GetTenants`, all `PlatformAdmin`. On `Update`, `null` keeps it and an
   empty text removes it. Parsing and validation live in `TenantBirthDate`.
 - No release note: only platform admins see it, not studio staff.
+
+## Writes to basic data need the Basic Data page (2026-12-28)
+- **Breaking for some users:** create, update and delete of `BasicData`, `Tag`, `TagGroup`, `ProjectStatus` and the text saves of
+  `NotificationTemplate` answer 403 unless the user is an admin or their role has the page `BasicData` (`[RequirePage(Pages.BasicData)]`).
+  Before, any signed-in admin or secretary could call them. Reads are unchanged, so forms still fill their lists.
+- **Contract:** `BasicData/Create` takes an optional `appendLast`: the server puts the item at the end of its list. Default = as before.
+- A non-admin who creates a project type gets view permission for it for their own role; otherwise their lists would hide it.
+- `CreateItemHandler` runs in `ExecuteInTransactionAsync` and no longer returns exception text.
+- **Frontend:** quick-add window, branch of the same name. Deploy this side first or together.
+- **Verified:** unit tests; `BasicDataAccessIntegrationTests` on SQL Server 2022. Not verified: stage, real data.
+
+## Greeting SMS: wedding anniversary, "days before", three fixes (2026-12-28)
+- New yearly template `WeddingAnniversary` (`Family.MarriageDate`), off by default, added to every studio by migration `WeddingAnniversarySms`.
+- `SendDaysToEvent` now moves the sending day of the child (`Mahgard_*`) and wedding messages: 0 to 10, checked in `NotificationTemplate/Update`;
+  it was seeded as 10 but never read. **Behaviour change:** set to 5 for every studio (product decision). The parents' birthdays stay on the day.
+- `Application/Features/Families/Occasions`: `OccasionRules` (Jalali dates), `OccasionSmsPlanner`, `OccasionSmsDelivery`; the worker only schedules.
+  A message is due from "lead" days before until the day itself, so nothing is skipped when the number changes or a day is missed.
+  `Notification.OccasionKey` allows one SMS per person and occasion.
+- Fixed: child, father and mother names were sent as raw placeholders; parents' birthdays were compared by Gregorian day; any child greeting in
+  the last 20 days blocked the siblings. `usp_FamilyChild_LunarCalendar` no longer feeds SMS, only `Family/GetEvents`.
+- **Contract:** `NotificationTemplate/Get` adds `maxSendDaysToEvent` (null = no limit).
+- **Verified:** unit tests; `OccasionSmsIntegrationTests` and the migration on SQL Server 2022. Not verified: stage, a real SMS.
+
+## Default customer tags for job and education (2026-12-28)
+- Four customer tag groups («شغل خانم», «شغل آقا», «تحصیلات خانم», «تحصیلات آقا»): new studios from `TenantCreatedSeedData.GetTagGroups`,
+  existing studios from the data migration `DefaultCustomerTags`, only where the studio has no `TagGroup` row at all. Deleted rows count,
+  so a studio that removed its tags gets nothing. `Down` is empty on purpose.
+- **Contract, additions only:** `groupTitle` on the tags of `CustomerProfile/Get`, `CustomerBalance/Search` and the family info of the
+  tracking modal, because two groups hold the same titles («مهندس»). The profile's family section writes «group: tag» itself.
+- **Verified:** unit tests; the migration on SQL Server 2022 with a studio without groups, one with a group and one with a deleted group;
+  `CreateTenant` and `CustomerProfile` integration tests. Not verified: stage, real data.
+
+## FAQ in the panel and questions to support (2026-12-29)
+- Tables `FaqCategory`, `FaqItem` (platform-wide, no tenant filter, like `HelpPage`). Migration `Faq` writes the first 10 categories and 77
+  questions from `Persistence/Seed/FaqSeed`, which is frozen with it: live texts are edited on `Panels/Admin/FaqAdmin.aspx`, per environment.
+- `FaqController`: staff `GET List`, `GET Search?q=`, `POST Ask`; platform admin `Manage`, `SaveItem`, `DeleteItem`, `ReorderItems`,
+  `SaveCategory`, `DeleteCategory`, `ReorderCategories`. A link is a page of the panel root only (`FaqRules.IsPageUrl`).
+- A question to support is a `SupportTicket` with `Kind = Question` (code `Q-<id>`): same switch (`SupportTickets:Enabled`), quota, notice
+  channel, conversation and unread badge as an error report. It waits (`AwaitingSupport`) from the start. `SaveItem` with `ticketId` links the new
+  entry to it and, with `replyToAsker`, sends the answer once (`replyRequestId`).
+- `PersianSearch` (pure, in memory) ranks by meaningful words: stop words, everyday synonyms, endings, one-letter slips. Also used by `Help/Search`,
+  which matched the literal phrase only and found nothing for a normal question.
+- **Contract, additions only:** `SupportTicket/Manage` takes `kind` and `awaitingSupport`; its rows, `ManageGet`, `Mine` and `Get` return `kind`,
+  `awaitingSupport` (and `faqItemId`, `readFaqItemId` for the platform admin). `Manage` without `kind` returns both kinds, so an old admin page
+  shows questions among the reports. **Deploy this side first.**
+- **Verified:** unit tests; migration, seed and the ask → answer → entry path on SQL Server 2022 (`SupportConversationIntegrationTests`).
+  Not verified: stage, the notice in the support channel.
+
+## Times of a project on the preparation boards (2026-12-29)
+- `ProjectPhoto`, `ProjectVideo`, `ProjectAlbum` carry `DoneAtUtc`/`DoneById` (`IProjectWork`, migration `ProjectWorkDone`, nullable columns only): the
+  work of one time is marked done without moving the project's card. Saving the project form keeps the mark (`StudioUnitOfWork.PreservedOnChange`).
+- **Contract, additions only:** `ProjectWorker/GetDesignerTimes|GetAlbumTimes|GetEditorTimes?ProjectId=`, `PATCH SetDesignerWorkDone|SetAlbumWorkDone|SetEditorWorkDone`
+  `{projectId, workIds, done}`. The board lists take `onlyOverdue` and `sortBy=nearDeadline` and return `timeCount`, `doneTimeCount`, `deliveryDate`, `overdue`,
+  `selectedPhotoCount`. The office sees every time; a designer or editor their own and the unassigned ones, and only the number of the rest. **Deploy this side first.**
+- Staff pay: a marked work is done on the day of its mark. **Changed rule:** when a designer or editor who shares a project moves its card to the done
+  step, only their own work counts as done; the others wait for their own mark, a move by Admin/Secretary, or the end of the project.
+- Fixed: the boards never received a delivery date, so cards showed «مشخص نیست» and the overdue filter could not work.
+- **Verified:** unit tests; both migrations and the board, pay and profile integration tests on SQL Server 2022. Not verified: stage, real data.
+
+## Customer panel, stage one: appointments, projects, finance (2026-12-29)
+- New `GET CustomerPanel/Overview` and `POST CustomerPanel/Logout` (policy Customer). The family comes from the token only (`CustomerFamily.Of`, one rule for
+  the panel, the projects and the payment). The DTOs hold what a customer may read: **no tags, no staff notes**; an integration test checks the serialized answers.
+- Customer sign-ins are rows of `CustomerSession` (migration `CustomerSession`), lifetime `Authentication:CustomerSessions:Minutes` (30). Logout revokes the row, so a
+  copied token dies too. **Contract:** `VerifyOTP` also returns `expiresInSeconds`; a customer token without a session gets 401, so customers signed in during the
+  deploy sign in once more.
+- Fixed: `CustomerCreateOnlinePayment` failed for a person with two families and now charges the current debt of the ledger, the figure the panel shows.
+- New SMS keyword `{{لینک پنل مشتری}}` (`CustomerPanelLink`, address `<studio site>/panel`) in the four broadcast appointment messages. Current texts of studios are unchanged.
+- **Verified:** unit tests; migrations and the panel on SQL Server 2022; sign-in, payment through a stand-in gateway and logout in a browser against the real API
+  (captcha and the SMS itself were stubbed). Not verified: stage, a real gateway, a real SMS.
+- The planned delivery date is always shown, also after it has passed or the project is over (the owner's decision, 2026-12-29).
+- Next stage: photo upload, protected gallery and selection, staff view of the feedback, and `Family.RequireSettlementForMediaApproval`.
+
+## Customer panel, stage two: project photos (2026-12-29)
+- **Storage:** `TenantStorage` = one FTP host per studio, entered by the platform admin (`Tenant/GetStorage`, `Tenant/SaveStorage`). It is saved only after a write, read and
+  delete worked there. The password is encrypted with Data Protection and never sent back. One FTP account cannot serve two studios. Files live in
+  `<folder>/studio-<tenant id>/<project>/<random>.jpg`; the folder gets deny rules for Apache and IIS.
+- **Feature** `photo-upload` (off by default). Switching it off closes only new uploads.
+- **Photos:** `ProjectPhotoFile`. JPEG up to 2560px only, so an original is refused by the server too; limits: total space and size per photo of the studio. An upload first
+  reserves its space under a lock, so parallel uploads cannot pass the quota. Uploading the same code again replaces the photo and clears the customer's answer.
+- **Access:** a photo has no address on the host for anyone: images leave only through `ProjectPhoto/Image` (staff) and `CustomerPanel/Photo` (own family), with a token.
+- **Settlement:** with `Family.RequireSettlementForMediaApproval` and a debt, the customer gets no photo, no count and no code: `Overview` says only `photosLocked`.
+- **Contract:** new `GET ProjectPhoto/List`, `GET ProjectPhoto/Image`, `POST ProjectPhoto/Upload`, `POST ProjectPhoto/Delete`, `GET CustomerPanel/Photos`, `GET CustomerPanel/Photo`,
+  `POST CustomerPanel/PhotoDecisions`. **Removed:** `Project/GetCustomerProjects` and `Project/SaveCustomerReactions` (they sent photo addresses to a customer in debt). `photoCount` of the
+  overview now counts the new photos. A project with photos is deleted only after its photos.
+- **Verified:** unit tests; integration tests on SQL Server 2022; staff and customer in a browser against the real API and a local FTPS server, including another studio's token.
+  Not verified: stage, a real host of a hosting company.
+- Open: the old `UploadController`/`FtpUploader` and the upload buttons of the designer boards still do not work and are not connected to this.
+
+## Album details on the album board cards (2026-12-29)
+- **Contract (additive):** rows of `ProjectWorker/GetAllProjectsWithDetailForAlbumDesigner` carry `albums` (`id, timeId, date, type, size, pageCount, extraPageCount, designer, description`), by day like
+  the panel of the card; null on the photo and video boards. A designer gets only their own albums and the unassigned ones, the same rule as the panel (`ProjectWorks.VisibleTo`).
+- **Verified:** unit tests; `WorkerBoardIntegrationTests` on SQL Server 2022. Not verified: stage.
+
+## Preparation work that goes back to an earlier step (2026-12-29)
+- A move to an earlier step on a preparation board (`ProjectWorker/ChangeDesignerStep|ChangeAlbumStep|ChangeEditorStep`, also `targetStepId = 0`, the free
+  projects) that comes with `return: { reason, isCorrection }` is a row of `ProjectReturn`, and for a correction a `ProjectCorrection` (migration `ProjectReturns`, two new
+  tables). Rules: `Application/Features/ProjectReturns/ProjectReturnRecorder`.
+- The reason is required. Admin and Secretary must also answer `isCorrection`; for a designer or editor it is not read, so they never make a correction.
+- **Boards only, by the owner's decision.** A move back without `return` (project list, project form, an old page) works as before and is not recorded. Contracts are additive.
+- Over: the card is back at the step it left (or further), or the project is finished. A correction also ends at the last step of its board or with `PATCH ProjectReturn/Corrected`
+  `{projectId, work}` (`work` 1 photo, 2 video, 3 album). The rows stay, so the count never goes down.
+- **Additions:** `GET ProjectReturn/OpenCorrections|History?projectId=|Mark?projectId=&work=`; `returns` on the rows of the board lists. A designer or editor gets only their own
+  boards. An open correction comes first in its step, before the page is cut, and its project is listed whatever the project's status is. Activity log type 7
+  «برگشت به مرحله قبل».
+- `targetStepId = 0` now checks who works on the project, like every other move (it had no check).
+- Alert condition `project_correction`, on by default in the Alert Center (`ALERT_CENTER_V2.md`).
+- Staff pay is unchanged: a return does not take back a work that is marked as done.
+- **Verified:** unit tests; migration, moves, lists, rights and the alert on SQL Server 2022 (`ProjectReturnIntegrationTests`, `AlertCenterIntegrationTests`). Not verified: stage, real data.
+
+## Times on the cards of the preparation boards (2026-12-29)
+- **Contract:** rows of `ProjectWorker/GetAllProjectsWithDetailForDesigner|ForAlbumDesigner|ForEditor` carry `times` and `otherTimes`, the same shape as `GetDesignerTimes|GetAlbumTimes|GetEditorTimes`, and
+  `types` is filled now. **Removed:** `albums` of the album board (added the same day, only on stage); the same data is in `times`.
+- One reader for the list and for one project: `WorkerTimesReader`. Who sees which work is unchanged (`ProjectWorks.VisibleTo`).
+- A time that has the kind of work switched on but nothing entered yet (a time with film and no film named) is returned with an empty `works`; `timeCount` and `doneTimeCount` do not count it.
+- **Verified:** unit tests; `WorkerBoardIntegrationTests` on SQL Server 2022. Not verified: stage.

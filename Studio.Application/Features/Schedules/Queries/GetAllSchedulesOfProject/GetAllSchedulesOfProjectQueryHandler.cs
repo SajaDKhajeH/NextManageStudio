@@ -46,23 +46,6 @@ public class GetAllSchedulesOfProjectQueryHandler(IStudioUnitOfWork uow) : IRequ
         if (known.Count == 0)
             return;
         var names = await Features.Execution.ExecutionPeople.NamesAsync(uow, known.Select(x => x.ReservationPersonnelId.Value), ct);
-        var role = await uow.ExecutionRoles.AsNoTracking().FirstOrDefaultAsync(
-            x => x.SystemKey == Domain.Entities.Execution.ExecutionRole.ReservationKey && x.Active, ct);
-        var enabled = role != null && await Features.Execution.ExecutionCapabilities.IsEnabledAsync(uow, role.TenantId, ct);
-        foreach (var item in known)
-        {
-            item.ReservationPersonnelTitle = names.GetValueOrDefault(item.ReservationPersonnelId.Value);
-            if (enabled)
-                item.ExecutionAssignmentSuggestions =
-                [
-                    new Features.Execution.ExecutionAssignmentDto
-                    {
-                        RoleId = role.Id,
-                        RoleTitle = role.Title,
-                        PersonnelId = item.ReservationPersonnelId.Value,
-                        PersonnelTitle = item.ReservationPersonnelTitle ?? ""
-                    }
-                ];
-        }
+        known.ForEach(x => x.ReservationPersonnelTitle = names.GetValueOrDefault(x.ReservationPersonnelId.Value));
     }
 }

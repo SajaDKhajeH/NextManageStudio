@@ -1,4 +1,6 @@
-﻿namespace Studio.Application.Features.NotificationTemplates.Queries.GetTemplate;
+﻿using Studio.Application.Features.Families.Occasions;
+
+namespace Studio.Application.Features.NotificationTemplates.Queries.GetTemplate;
 
 public class GetTemplateQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetTemplateQuery, Result<GetTemplateDto>>
 {
@@ -25,11 +27,7 @@ public class GetTemplateQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
             return Result<GetTemplateDto>.Failed("Notification with ID {request.Id} not found.");
         }
 
-        List<string> canSetSendDaysToEvent =
-        [
-            Domain.Enums.NotificationTemplateKeys.ProjectBeneficiaryReminder
-        ];
-        canSetSendDaysToEvent.AddRange(Domain.Enums.NotificationTemplateKeys.Mahgard.All);
+        var allowsLeadDays = OccasionRules.AllowsLeadDays(notification.Key);
 
         string[] canSetSendHoursToEventKeys =
         [
@@ -66,7 +64,8 @@ public class GetTemplateQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
             SendToFather = notification.SendToFather,
             SendDaysToEvent = notification.SendDaysToEvent,
             SendHoursToEvent = notification.SendHoursToEvent,
-            CanSetSendDaysToEvent = canSetSendDaysToEvent.Contains(notification.Key),
+            CanSetSendDaysToEvent = allowsLeadDays || notification.Key == Domain.Enums.NotificationTemplateKeys.ProjectBeneficiaryReminder,
+            MaxSendDaysToEvent = allowsLeadDays ? OccasionRules.MaxLeadDays : null,
             CanSetSendHoursToEvent = canSetSendHoursToEventKeys.Contains(notification.Key),
             SendBeforeEvent = sendBeforeEventKeys.Contains(notification.Key),
             Active = notification.Active,

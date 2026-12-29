@@ -9,4 +9,9 @@ public static class TenantFeatureKeys
     public const string Survey = "survey";
     public const string Loyalty = "loyalty";
     public const string BookingWebsite = "booking-website";
+    public const string StaffPay = "staff-pay";
+    public const string PhotoUpload = "photo-upload";
+
+    /// <summary>Activation of one staff role; <paramref name="roleName"/> is <c>Role.Name</c>.</summary>
+    public static string ForRole(string roleName) => "role." + roleName.ToLowerInvariant();
 }

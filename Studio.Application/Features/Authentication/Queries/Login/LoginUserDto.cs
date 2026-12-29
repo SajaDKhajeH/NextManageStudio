@@ -10,6 +10,8 @@ public class LoginUserDto
     /// <summary>Null unless staff sessions are on.</summary>
     public string RefreshToken { get; set; }
     public int? RefreshExpiresInSeconds { get; set; }
+    /// <summary>Customers only: how long <see cref="Token"/> works.</summary>
+    public int? ExpiresInSeconds { get; set; }
     /// <summary>Multi-role user with sessions on: redeem with <c>Authentication/SelectRole</c> instead of the password.</summary>
     public string LoginTicket { get; set; }
     /// <summary>Set on a refused login: the next attempt for this user name needs a captcha.</summary>

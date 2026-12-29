@@ -1,6 +1,5 @@
 using Studio.Application.Features.Projects.Commands.Shared;
 using Studio.Application.Common.Interfaces;
-using Studio.Application.Features.Execution;
 using Studio.Application.Features.Schedules.Notifications;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.ValueObjects;
@@ -43,9 +42,9 @@ internal sealed class UpdateScheduleCommandHandler(
 
         // An unchanged performer is not re-checked (eligibility changes affect new choices only).
         if (request.ReservationPersonnelId is { } reservationId && reservationId != schedule.ReservationPersonnelId
-            && !await ExecutionAssignments.IsSelectableReservationAsync(uow, reservationId, ct))
+            && !await ReservationPerformer.IsSelectableAsync(uow, reservationId, ct))
         {
-            return Result<long>.Invalid(ExecutionAssignments.InvalidReservationMessage);
+            return Result<long>.Invalid(ReservationPerformer.InvalidMessage);
         }
 
         // Calculate LocationId from HallId (hall's parent item is the location).
@@ -74,6 +73,7 @@ internal sealed class UpdateScheduleCommandHandler(
         // The hall is kept unless explicitly changed via request.HallId.
         // If request.HallId is provided, use it; otherwise keep the existing hall.
         var newHallId = request.HallId ?? schedule.HallId;
+        var previousHallId = schedule.HallId;
         schedule.HallId = newHallId;
 
         // APP-203: a given but unparseable time is an error, not "no time" (which skipped every availability check).
@@ -119,6 +119,10 @@ internal sealed class UpdateScheduleCommandHandler(
                 return workingTime.Failed<long>();
             }
         }
+        var previousPerformerId = schedule.ReservationPersonnelId;
+        var sessionMoved = schedule.Date != persianDate.Date || schedule.Time != time || schedule.HallId != previousHallId
+            || schedule.Duration != request.Duration;
+        var timeCreated = false;
         var before = await appointmentNotifications.CaptureSchedulesAsync([schedule.Id], ct);
         schedule.Date = persianDate.Date;
         schedule.MiladiDate = persianDate.MiladiDate.Value;
@@ -165,11 +169,13 @@ internal sealed class UpdateScheduleCommandHandler(
                 else
                     existingProjectTime.Duration ??= schedule.Duration > 0 ? schedule.Duration : null;
 
-                // Re-sync staff if HallId/Time changed
-                if (schedule.HallId.HasValue && schedule.Time.HasValue && schedule.MiladiDate != default)
+                // Another hall, day or hour means another shift. An edit that moves nothing keeps the team and its fees.
+                if (sessionMoved && schedule.HallId.HasValue && schedule.Time.HasValue && schedule.MiladiDate != default)
                 {
-                    // Clear existing staff and re-assign from shift
-                    existingProjectTime.Staffs.Clear();
+                    // Clear existing staff and re-assign from shift; who took the booking does not depend on the shift.
+                    var reservation = await ReservationPerformer.HolderIdsAsync(uow, userId: null, ct);
+                    foreach (var row in existingProjectTime.Staffs.Where(x => !reservation.Contains(x.StaffUserRoleId)).ToList())
+                        existingProjectTime.Staffs.Remove(row);
 
                     var miladiDateOnly = DateOnly.FromDateTime(schedule.MiladiDate);
                     var workDay = await uow.StudioWorkDays
@@ -187,7 +193,7 @@ internal sealed class UpdateScheduleCommandHandler(
 
                         if (matchedShift != null && matchedShift.Staffs != null && matchedShift.Staffs.Any())
                         {
-                            foreach (var shiftStaff in matchedShift.Staffs)
+                            foreach (var shiftStaff in matchedShift.Staffs.Where(x => existingProjectTime.Staffs.All(s => s.StaffUserRoleId != x.StaffUserRoleId)))
                             {
                                 var projectStaff = new ProjectStaff
                                 {
@@ -269,6 +275,7 @@ internal sealed class UpdateScheduleCommandHandler(
                 }
 
                 uow.ProjectTimes.Add(projectTime);
+                timeCreated = true;
             }
         }
 
@@ -276,8 +283,9 @@ internal sealed class UpdateScheduleCommandHandler(
         if (!result.Success)
             return result.Failed<long>();
 
-        await ExecutionAssignments.RefreshReservationAsync(uow, currentTenantService.CurrentTenant.TenantId,
-            schedule.Id, schedule.ReservationPersonnelId, ct);
+        if (timeCreated || previousPerformerId != schedule.ReservationPersonnelId)
+            await ReservationPerformer.ReplaceAsync(uow, schedule.Id,
+                previousPerformerId != schedule.ReservationPersonnelId ? previousPerformerId : null, ct);
 
         var after = await appointmentNotifications.CaptureSchedulesAsync([schedule.Id], ct);
         await appointmentNotifications.StageAsync(before, after, operationId, ct);

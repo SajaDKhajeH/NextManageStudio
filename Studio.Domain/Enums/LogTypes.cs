@@ -21,4 +21,7 @@ public enum LogTypes : byte
 
     [Display(Name = "ثبت دستی تغییرات")]
     ManualLog = 6,
+
+    [Display(Name = "برگشت به مرحله قبل")]
+    StageReturn = 7,
 }

@@ -17,7 +17,6 @@ public class GetWorkerStepsQueryHandler(IStudioUnitOfWork uow, ICurrentUserServi
         {
             var hasAccess = role ==
                 Domain.Enums.Roles.Designer ||
-                role == Domain.Enums.Roles.DesignSupervisor ||
                 role == Domain.Enums.Roles.Admin ||
                 role == Domain.Enums.Roles.Secretary;
 
@@ -28,7 +27,6 @@ public class GetWorkerStepsQueryHandler(IStudioUnitOfWork uow, ICurrentUserServi
         {
             var hasAccess = role ==
                 Domain.Enums.Roles.Editor ||
-                role == Domain.Enums.Roles.EditorSupervisor ||
                 role == Domain.Enums.Roles.Admin ||
                 role == Domain.Enums.Roles.Secretary;
 
@@ -39,9 +37,7 @@ public class GetWorkerStepsQueryHandler(IStudioUnitOfWork uow, ICurrentUserServi
         {
             var hasAccess = role ==
                 Domain.Enums.Roles.Editor ||
-                role == Domain.Enums.Roles.EditorSupervisor ||
                 role == Domain.Enums.Roles.Designer ||
-                role == Domain.Enums.Roles.DesignSupervisor ||
                 role == Domain.Enums.Roles.Admin ||
                 role == Domain.Enums.Roles.Secretary;
 

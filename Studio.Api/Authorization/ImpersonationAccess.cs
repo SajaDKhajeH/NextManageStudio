@@ -10,6 +10,7 @@ public static class ImpersonationAccess
     /// <summary>Allowed in both modes.</summary>
     public static readonly IReadOnlySet<string> Read = Set("""
     Alert.Lookups Alert.Summary Alert.Workspace
+    StaffPay.Export StaffPay.Month StaffPay.Rates
     SurveyInvitation.GetLink SurveyPublic.Get
     SiteStatus.Get
     SiteCatalog.Bootstrap SiteCatalog.Brand SiteCatalog.Calendar SiteCatalog.Halls SiteCatalog.Media SiteCatalog.Slots
@@ -19,48 +20,49 @@ public static class ImpersonationAccess
     BasicData.GetEditorSteps BasicData.GetItems BasicData.GetSubItems BasicData.Halls BasicData.Hospitals
     BasicData.Locations BasicData.PayTypes BasicData.ProductGroups BasicData.ProjectEquipments
     BasicData.ProjectMaterials BasicData.ProjectTypes BasicData.TrackFailureReasons BasicData.TrackTypes
-    Commission.CalculationContext Commission.Payables Commission.Settlements
-    CommissionRule.GetAll
     Contract.Availability Contract.File Contract.ManualFields Contract.TemplatesForProject
     ContractTemplate.Download ContractTemplate.Fields ContractTemplate.Get ContractTemplate.List
     Cost.GetCost Cost.GetCosts
     CustomerBalance.Customers CustomerBalance.Get CustomerBalance.Search
     CustomerBalance.Select
+    CustomerPanel.Overview CustomerPanel.Photo CustomerPanel.Photos
     CustomerProfile.Get CustomerProfile.Section
     Dashboard.DayCounts Dashboard.DaySchedules Dashboard.GetScheduleFamilyInfo Dashboard.Halls
     Dashboard.Locations
     ExecutionPerformance.Detail ExecutionPerformance.Export ExecutionPerformance.Grid
-    ExecutionRole.GetAll
     Family.FamilyFinancialInfo_For_TrackingModal Family.FamilyInfo_For_TrackingModal Family.GetAllFamilies
     Family.GetEvents Family.GetFamilies Family.GetFamily Family.GetFamilyNotification
     Finance.AvailableCredit Finance.CustomerStatement Finance.InvoiceStatus Finance.PaymentContext
     Finance.ProjectSummary
     HealthCheck.Check
-    Holiday.GetAll
+    Holiday.GetAll Holiday.Official
     Invoice.Get Invoice.GetForPrint Invoice.GetInvoices Invoice.InvoicesOfProject
     InvoiceChange.GetAll
     InvoiceTemplate.Fields InvoiceTemplate.Get InvoiceTemplate.Image InvoiceTemplate.PrintData
     LoginAudit.Logs LoginAudit.Summary
     Loyalty.Campaigns Loyalty.Dashboard Loyalty.EligibleReferrers Loyalty.Member Loyalty.Members
     Loyalty.Referrals Loyalty.Transactions
+    MyDesk.Followups MyDesk.Week
     Notification.GetNotifications
     NotificationSchedule.GetNotificationSchedules NotificationSchedule.GetPreview
     NotificationTemplate.Get NotificationTemplate.GetAllForNotificationSchedule
     NotificationTemplate.GetProjectTypeTemplates NotificationTemplate.GetTemplates
+    Onboarding.Status
     Pay.GetChequeHistory Pay.GetCheques Pay.GetPaymentBreakdown Pay.GetPayments Pay.PaymentsOfProject
     Permission.GetMenus Permission.GetPermissions
     PersonnelProfile.Get PersonnelProfile.Section
     Product.GetAllProducts Product.GetLastPriority Product.GetProduct Product.GetProducts
     Project.Get Project.GetAlbums Project.GetAllProjects Project.GetAllProjectsWithDetail
-    Project.GetAppointmentProjectOptions Project.GetCheckList Project.GetCustomerProjects
+    Project.GetAppointmentProjectOptions Project.GetCheckList
     Project.GetLastProjectCode Project.GetLogs Project.GetPhotos Project.GetSms Project.GetVideos
-    ProjectStatus.Get ProjectStatus.GetAllProjectStatuses ProjectStatus.GetProjectStatuses
+    ProjectPhoto.Image ProjectPhoto.List ProjectReturn.History ProjectReturn.Mark ProjectReturn.OpenCorrections ProjectStatus.Get ProjectStatus.GetAllProjectStatuses ProjectStatus.GetProjectStatuses
     ProjectWorker.GetAlbumDesignerStepsWithDetail ProjectWorker.GetAllProjectsWithDetailForAlbumDesigner
     ProjectWorker.GetAllProjectsWithDetailForDesigner ProjectWorker.GetAllProjectsWithDetailForEditor
     ProjectWorker.GetAllWorkerDesc ProjectWorker.GetDesignerStepsWithDetail
-    ProjectWorker.GetEditorStepsWithDetail
+    ProjectWorker.GetEditorStepsWithDetail ProjectWorker.GetDesignerTimes ProjectWorker.GetAlbumTimes ProjectWorker.GetEditorTimes
     ReleaseNote.Mode ReleaseNote.Published
     Help.Image Help.Page Help.Search Help.Toc
+    Faq.List Faq.Search
     Report.Appointments Report.Cheques Report.Expenses Report.Invoices Report.Lookups Report.Payments
     Report.Production Report.Tracking
     Role.GetAllRoles
@@ -83,8 +85,8 @@ public static class ImpersonationAccess
     Track.ForGrid Track.ManageGrid Track.MyFollowupsForCurrentUser Track.OpenTrackList_ByFamilyId
     Track.TrackDetailInfo_ForEdit Track.TrackDetail_ByTrackId
     TwoFactor.Status
-    User.GetAlbumSteps User.GetAllCranes User.GetAllDesignSupervisors User.GetAllDesigners
-    User.GetAllEditorSupervisors User.GetAllEditors User.GetAllHelishots User.GetAllPhotographers
+    User.GetAlbumSteps User.GetAllCranes User.GetAllDesigners
+    User.GetByRole User.GetAllDesignSupervisors User.GetAllEditorSupervisors User.GetAllEditors User.GetAllHelishots User.GetAllPhotographers
     User.GetAllSecretaries User.GetAllUsers User.GetAllUsersForFamilyFilter User.GetAllUsersWithRole
     User.GetAllVideographers User.GetDesignerSteps User.GetEditorSteps User.GetInvoiceCreators
     User.GetProjectStatuses User.GetProjectTypes User.GetUser User.GetUsers
@@ -95,14 +97,10 @@ public static class ImpersonationAccess
     Alert.Action Alert.SaveRule Alert.SaveSettings
    
     BasicData.Create BasicData.CreateSubItems BasicData.Delete BasicData.Update BasicData.UpdateDesc
-    Commission.Approve Commission.Preview Commission.Settle
-    CommissionRule.Publish CommissionRule.SaveDraft
     Contract.Render
     ContractTemplate.Analyze ContractTemplate.Save ContractTemplate.SetActive
     Cost.Create Cost.Delete Cost.Update
     CustomerBalance.PreviewDebtSms CustomerBalance.Refund CustomerBalance.SendDebtSms
-    ExecutionPerformance.Correct
-    ExecutionRole.PersonnelEligibility ExecutionRole.Save ExecutionRole.StatusMappings
     Family.CreateFamilyWithDetails Family.Delete Family.UpdateFamilyWithDetails
     Finance.ApplyCredit Finance.RefundCredit
     Holiday.Create Holiday.Delete
@@ -112,17 +110,21 @@ public static class ImpersonationAccess
     Notification.Create Notification.CreateGeneral Notification.Delete Notification.RetrySend
     NotificationSchedule.Delete NotificationSchedule.SendNow
     NotificationTemplate.SaveProjectTypeTemplates NotificationTemplate.Update NotificationTemplate.UpdateText
-    Pay.ChangeChequeStatus Pay.Create Pay.CreateChequeBatch Pay.Delete Pay.DeleteCheque Pay.UpdateCheque Pay.Void
+    Onboarding.StopAutoOpen
+    Pay.ChangeChequeStatus Pay.Create Pay.CreateChequeBatch Pay.Delete Pay.DeleteCheque Pay.UpdateCheque
     Product.Create Product.Delete Product.Update
     Project.AttachScheduleToProject Project.ChangeStatus Project.Create
     Project.CreateGroupedProjectsForDaySchedules Project.CreateLog Project.CreateProjectsForDaySchedules
-    Project.Delete Project.Failed Project.PrepareStatusTransition Project.SaveCustomerReactions
+    Project.Delete Project.Failed Project.PrepareStatusTransition
     Project.SendRulesSms Project.SendSms Project.SetCheckListDone Project.Update
     ProjectRules.Create
-    ProjectStatus.Create ProjectStatus.Delete ProjectStatus.Update
+    ProjectPhoto.Delete ProjectPhoto.Upload ProjectReturn.Corrected ProjectStatus.Create ProjectStatus.Delete ProjectStatus.Update
     ProjectWorker.AlbumDesignerSetCheckListDone ProjectWorker.ChangeAlbumStep ProjectWorker.ChangeDesignerStep
     ProjectWorker.ChangeEditorStep ProjectWorker.CreateWorkerDesc ProjectWorker.DesignerSetCheckListDone
-    ProjectWorker.EditorSetCheckListDone
+    ProjectWorker.EditorSetCheckListDone ProjectWorker.SetDesignerWorkDone ProjectWorker.SetAlbumWorkDone ProjectWorker.SetEditorWorkDone
+    StaffPay.RemoveRule StaffPay.RemoveSalary StaffPay.SaveRule StaffPay.SaveSalary StaffPay.SaveSettings
+    StaffPay.SetAmount StaffPay.SetQuantity StaffPay.SetSalaryRole
+    MyDesk.CompleteFollowup
     Schedule.Cancel Schedule.CancelScheduleDepositNotif Schedule.Create Schedule.Delete Schedule.Update
     Setting.StudioSettings Setting.WorkingHours
     ShiftSchedule.SaveMonthSchedule
@@ -142,7 +144,7 @@ public static class ImpersonationAccess
 
     /// <summary>Names in <see cref="Write"/> whose GET only reads: that verb is allowed in both modes.</summary>
     public static readonly IReadOnlySet<string> ReadByGet = Set("""
-        ExecutionRole.PersonnelEligibility ExecutionRole.StatusMappings Loyalty.Settings Setting.StudioSettings Setting.WorkingHours
+        Loyalty.Settings Setting.StudioSettings Setting.WorkingHours
     """);
 
     /// <summary>Never: credentials, sessions, roles and permissions, exports of the studio's data, payment gateways.</summary>
@@ -153,8 +155,10 @@ public static class ImpersonationAccess
     Authentication.ValidateCaptcha Authentication.VerifyOTP Authentication.VerifyTwoFactor
     DataPermission.AssignAlbumSteps DataPermission.AssignDesignerSteps DataPermission.AssignEditorSteps
     DataPermission.AssignProjectStatus DataPermission.AssignProjectTypes
+    CustomerPanel.Logout CustomerPanel.PhotoDecisions
     PaymentGateway.Create PaymentGateway.CreateCustomerPayment PaymentGateway.Result
     Permission.CreatePermission
+    Faq.Ask Faq.DeleteCategory Faq.DeleteItem Faq.Manage Faq.ReorderCategories Faq.ReorderItems Faq.SaveCategory Faq.SaveItem
     Help.AdminList Help.Editor Help.Export Help.Import Help.Publish Help.Reorder Help.Restore Help.SaveDraft Help.UploadImage
     ReleaseNote.Create ReleaseNote.Export ReleaseNote.Item ReleaseNote.Manage ReleaseNote.SetStatus
     ReleaseNote.Sync
@@ -163,12 +167,12 @@ public static class ImpersonationAccess
     SiteAdmin.SavePaymentMode SiteAdmin.SaveSettings SiteAdmin.Settings SiteAdmin.SetEnabled SiteAdmin.SmsSettings SiteAdmin.SaveSmsSettings
     SiteAdmin.Catalog SiteAdmin.DeleteMedia SiteAdmin.SaveHallTopic SiteAdmin.SaveLocation SiteAdmin.SavePattern SiteAdmin.SaveTopic SiteAdmin.UploadMedia
     SiteRequests.Approve SiteRequests.Reject SiteRequests.Resolve SiteRequests.Receipt
-    Role.Assign
+    Role.Assign PlatformRole.Delete PlatformRole.List PlatformRole.OfTenant PlatformRole.Save PlatformRole.SetForTenant
     SupportTicket.Create SupportTicket.Manage SupportTicket.ManageAttachment SupportTicket.ManageGet
     SupportTicket.NotificationSetting SupportTicket.SaveNotificationSetting SupportTicket.SetStatus
     SupportTicket.TestNotification SupportTicket.MarkRead SupportTicket.ManageReply SupportTicket.Reply
     Session.ExchangeImpersonation Session.Refresh Session.Revoke Session.RevokeAll Session.SwitchRole
-    Tenant.Create Tenant.ExportData Tenant.GetById Tenant.GetFeatures Tenant.GetLegacyPasswords Tenant.GetTenants
+    Tenant.Create Tenant.ExportData Tenant.GetById Tenant.GetFeatures Tenant.GetLegacyPasswords Tenant.GetStorage Tenant.SaveStorage Tenant.GetTenants
     Tenant.GetUsers Tenant.ResetUserTwoFactor Tenant.SetFeature Tenant.SetUserPassword Tenant.StartImpersonation
     Tenant.Update
     TwoFactor.Confirm TwoFactor.Disable TwoFactor.RegenerateRecoveryCodes TwoFactor.Reset TwoFactor.Setup

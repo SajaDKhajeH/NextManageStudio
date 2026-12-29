@@ -7,8 +7,10 @@ public class AssignRoleCommandHandler(IStudioUnitOfWork uow, Users.StaffManageme
 {
     public async Task<Result> Handle(AssignRoleCommand request, CancellationToken ct)
     {
-        // The validator guarantees defined role names.
-        var requestedRoles = request.RoleIds.Select(Enum.Parse<Domain.Enums.Roles>).Distinct().ToList();
+        var catalog = await uow.Roles.AsNoTracking().Where(x => request.RoleIds.Contains(x.Name)).ToListAsync(ct);
+        if (request.RoleIds.Any(name => catalog.All(x => x.Name != name)))
+            return Result.Invalid("نقش ها معتبر نیستند!");
+        var requestedRoles = catalog.Select(x => (Domain.Enums.Roles)x.Id).ToList();
 
         // SEC-A03: no self, a Secretary cannot touch or grant Admin/Secretary, keep one active Admin.
         var allowed = await guard.CanAssignRolesAsync(request.UserId, requestedRoles, ct);
@@ -20,21 +22,27 @@ public class AssignRoleCommandHandler(IStudioUnitOfWork uow, Users.StaffManageme
             .Where(x => x.Id == request.UserId)
             .SingleAsync(ct);
 
+        // A role that needs activation is only given in a studio that has it; a person who already has it may keep it.
+        var enabled = await TenantFeatures.TenantFeatureStore.EnabledKeysAsync(uow, ct);
+        if (catalog.Any(r => !RoleActivation.IsAvailable(r, enabled)
+                             && !user.UserRoles.Any(x => x.Active && x.RoleId == r.Id)))
+            return Result.Invalid(RoleActivation.UnavailableMessage);
+
         foreach (var role in user.UserRoles)
         {
-            if (!request.RoleIds.Any(x => (byte)Enum.Parse(typeof(Domain.Enums.Roles), x) == role.RoleId))
+            if (catalog.All(x => x.Id != role.RoleId))
             {
                 role.Active = false;
             }
         }
-        foreach (var requestRole in request.RoleIds)
+        foreach (var requested in catalog)
         {
-            var role = user.UserRoles.SingleOrDefault(x => (byte)Enum.Parse(typeof(Domain.Enums.Roles), requestRole) == x.RoleId);
+            var role = user.UserRoles.SingleOrDefault(x => x.RoleId == requested.Id);
             if (role == null)
             {
                 var added = new UserRole
                 {
-                    RoleId = (byte)Enum.Parse(typeof(Domain.Enums.Roles), requestRole),
+                    RoleId = requested.Id,
                     UserId = request.UserId,
                     Active = true,
                     TenantId = user.TenantId

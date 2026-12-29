@@ -1,6 +1,6 @@
 using Studio.Domain.Entities;
-using Studio.Domain.Entities.Execution;
 using Studio.Domain.Entities.Projects;
+using Studio.Domain.Entities.Tags;
 using Studio.Domain.NotifyHelper;
 
 namespace Studio.Application.Features.Tenants.SeedData;
@@ -150,6 +150,12 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
 
         #endregion
 
+        #region Simple lists
+
+        basicDatas.AddRange(GetSimpleLists());
+
+        #endregion
+
         foreach (var item in basicDatas)
         {
             item.Active = true;
@@ -159,6 +165,12 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
         }
 
         _uow.Items.AddRange(basicDatas);
+
+        #endregion
+
+        #region Tags
+
+        _uow.TagGroups.AddRange(GetTagGroups());
 
         #endregion
 
@@ -176,9 +188,6 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
         _uow.ProjectStatuses.AddRange(GetProjectStatuses());
 
         #endregion
-
-        // Execution responsibilities start inactive: nothing changes until the studio turns them on.
-        _uow.ExecutionRoles.AddRange(GetExecutionRoles());
 
         var result = await _uow.SaveChangesAsync(cancellationToken);
         if (!result.Success)
@@ -213,24 +222,6 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
             _uow.NotificationTemplates.Add(copy);
             projectType.NotificationTemplate = copy;
         }
-    }
-
-    private ExecutionRole[] GetExecutionRoles()
-    {
-        (string Key, string Title)[] roles =
-        [
-            (ExecutionRole.ReservationKey, "رزرواسیون"),
-            (ExecutionRole.ReceptionKey, "پذیرش"),
-            (ExecutionRole.PhotoSelectionKey, "انتخاب عکس")
-        ];
-        return roles.Select((x, i) => new ExecutionRole
-        {
-            TenantId = tenantId,
-            SystemKey = x.Key,
-            Title = x.Title,
-            DisplayOrder = i + 1,
-            Active = false
-        }).ToArray();
     }
 
     #region Users
@@ -363,6 +354,63 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
             new Item("ترکیبی"),
             new Item("فایل ادیت شده")
         ];
+    }
+
+    /// <summary>
+    /// Title-only lists that forms ask for, so a new studio does not meet an empty list in the middle of its work. The
+    /// studio edits them in BasicData.aspx. Lists that need a message template of their own (failed project reasons, album
+    /// steps) are not here.
+    /// </summary>
+    private static IEnumerable<Item> GetSimpleLists()
+    {
+        (Domain.Enums.Categories Category, string[] Titles)[] lists =
+        [
+            (Domain.Enums.Categories.DiscoveryMethod, ["اینستاگرام", "معرفی دوستان", "جست‌وجوی گوگل", "مشتری قبلی", "تبلیغات"]),
+            (Domain.Enums.Categories.ScheduleCancelationReason,
+                ["درخواست مشتری", "بیماری", "پرداخت نشدن بیعانه", "تغییر برنامهٔ مجموعه", "ثبت اشتباه"]),
+            (Domain.Enums.Categories.TrackType, ["مشاوره و ثبت نوبت", "پیگیری پرداخت", "انتخاب عکس", "تحویل سفارش"]),
+            (Domain.Enums.Categories.TrackFailureReason, ["قیمت", "پاسخگو نبودن مشتری", "انتخاب مجموعهٔ دیگر", "انصراف مشتری"])
+        ];
+        return lists.SelectMany(list => list.Titles.Select((title, i) => new Item(title)
+        {
+            CategoryId = (short)list.Category,
+            Priority = (short)(i + 1)
+        }));
+    }
+
+    /// <summary>
+    /// Customer tags every new studio starts with. «خانم» / «آقا» are the words of the customer form. The lists are short
+    /// because the form shows every tag at once. Existing studios without tags got the same rows from the migration
+    /// <c>DefaultCustomerTags</c>.
+    /// </summary>
+    private IEnumerable<TagGroup> GetTagGroups()
+    {
+        string[] education = ["دیپلم و کمتر", "کاردانی", "کارشناسی", "کارشناسی ارشد", "دکتری"];
+        (string Title, string Color, string[] Tags)[] groups =
+        [
+            ("شغل خانم", "#a8476a", ["خانه‌دار", "کارمند", "شغل آزاد", "فرهنگی", "پزشک", "کادر درمان", "مهندس", "وکیل", "آرایشگر", "دانشجو"]),
+            ("شغل آقا", "#2f6690", ["کارمند", "شغل آزاد", "فرهنگی", "پزشک", "کادر درمان", "مهندس", "وکیل", "نظامی", "راننده", "دانشجو"]),
+            ("تحصیلات خانم", "#8a5a9e", education),
+            ("تحصیلات آقا", "#3d7a6c", education)
+        ];
+        return groups.Select((group, g) => new TagGroup
+        {
+            Title = group.Title,
+            Color = group.Color,
+            Priority = (short)(g + 1),
+            TagGroupType = Domain.Enums.TagGroupTypes.Family,
+            TenantId = tenantId,
+            CreatedById = _creationBy,
+            CreationTime = _creationTime,
+            Tags = group.Tags.Select((title, t) => new Tag
+            {
+                Title = title,
+                Priority = (short)(t + 1),
+                TenantId = tenantId,
+                CreatedById = _creationBy,
+                CreationTime = _creationTime
+            }).ToList()
+        });
     }
 
     private Item[] GetDesignerSteps()

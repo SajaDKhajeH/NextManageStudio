@@ -564,6 +564,7 @@ public sealed class MinutelySmsSenderWorker(
                                         }).ToArrayAsync(ct);
                                     beneficiaryPersons = beneficiaryPersons
                                         .Where(x => x.Mobile.IsValidMobile())
+                                        .DistinctBy(x => x.Id) // two roles on the time, one SMS
                                         .ToArray();
 
                                     var projectType = string.Join(",", await _uow.Items
@@ -1373,6 +1374,7 @@ public sealed class MinutelySmsSenderWorker(
                                         }).ToArrayAsync(ct);
                                     beneficiaryPersons = beneficiaryPersons
                                         .Where(x => x.Mobile.IsValidMobile())
+                                        .DistinctBy(x => x.Id) // two roles on the time, one SMS
                                         .ToArray();
 
                                     var projectType = string.Join(",", await _uow.Items

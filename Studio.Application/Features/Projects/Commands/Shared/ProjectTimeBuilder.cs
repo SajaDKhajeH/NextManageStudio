@@ -81,7 +81,8 @@ public static class ProjectTimeBuilder
                         TenantId: tenantId,
                         ProjectTimeId: t.Id ?? 0,
                         StaffUserRoleId: userRoles.Single(x => x.UserId == s.Beneficiary.Id && x.RoleId == s.Role.Id).Id,
-                        Fee: new IranianMoney(s.Fee, isToman)
+                        Fee: new IranianMoney(s.NoPay == true ? 0 : s.Fee ?? 0, isToman),
+                        NoPay: s.NoPay == true
                     ));
                     pt.Staffs.Add(st);
                 }
@@ -136,6 +137,9 @@ public static class ProjectTimeBuilder
                 {
                     var al = ProjectAlbum.Create(new CreateProjectAlbumDto
                     (
+                        album.Id ?? 0,
+                        tenantId,
+                        t.Id ?? 0,
                         album.Designer?.Id,
                         album.Size?.Id,
                         album.Type?.Id,

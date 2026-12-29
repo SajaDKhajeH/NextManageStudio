@@ -54,7 +54,7 @@ public sealed class AlertDirtyInterceptor(IAlertEvaluationSignal signal) : SaveC
             return;
         _relevant = context.ChangeTracker.Entries()
             .Any(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted
-                      && e.Entity is Project or Transaction or Schedule or Track or TrackDetail);
+                      && e.Entity is Project or ProjectCorrection or Transaction or Schedule or Track or TrackDetail);
     }
 
     private void Notify(DbContext context)

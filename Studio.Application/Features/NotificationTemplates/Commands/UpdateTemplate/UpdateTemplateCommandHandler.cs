@@ -1,4 +1,7 @@
-﻿namespace Studio.Application.Features.NotificationTemplates.Commands.UpdateTemplate;
+﻿using Studio.Application.Features.Families.Occasions;
+using Studio.Shared.Extentions;
+
+namespace Studio.Application.Features.NotificationTemplates.Commands.UpdateTemplate;
 
 public class UpdateTemplateCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<UpdateTemplateCommand, Result<long>>
 {
@@ -12,6 +15,10 @@ public class UpdateTemplateCommandHandler(IStudioUnitOfWork uow) : IRequestHandl
         if (tmp == null)
         {
             return Result<long>.Failed("Template not found.");
+        }
+        if (OccasionRules.AllowsLeadDays(tmp.Key) && !OccasionRules.IsValidLeadDays(request.SendDaysToEvent))
+        {
+            return Result<long>.Invalid($"تعداد روز باید بین ۰ تا {OccasionRules.MaxLeadDays.ToString().ToPersianNumber()} باشد.");
         }
         if (!string.IsNullOrEmpty(request.Title))
             tmp.Title = request.Title;

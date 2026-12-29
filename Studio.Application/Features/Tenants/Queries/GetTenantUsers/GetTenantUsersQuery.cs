@@ -8,6 +8,7 @@ public sealed record TenantUserDto(
     long Id, string FirstName, string LastName, string UserName, string Mobile, bool Active, List<string> Roles,
     List<TenantUserRoleDto> UserRoles);
 
+/// <summary>A role the support sign-in can open.</summary>
 public sealed record TenantUserRoleDto(long UserRoleId, string Title);
 
 public class GetTenantUsersQueryHandler(IStudioUnitOfWork uow)
@@ -27,7 +28,7 @@ public class GetTenantUsersQueryHandler(IStudioUnitOfWork uow)
             .OrderByDescending(x => x.Active).ThenBy(x => x.LastName).ThenBy(x => x.FirstName)
             .Select(x => new TenantUserDto(x.Id, x.FirstName, x.LastName, x.UserName, x.Mobile, x.Active,
                 x.UserRoles.Where(r => r.Active).Select(r => r.Role.Title).ToList(),
-                x.UserRoles.Where(r => r.Active).Select(r => new TenantUserRoleDto(r.Id, r.Role.Title)).ToList()))
+                x.UserRoles.Where(r => r.Active && r.RoleId < Domain.Extentions.RoleExtentions.FirstCustomId).Select(r => new TenantUserRoleDto(r.Id, r.Role.Title)).ToList()))
             .ToListAsync(ct);
 
         return Result<List<TenantUserDto>>.Ok(users);

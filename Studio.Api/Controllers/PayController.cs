@@ -8,7 +8,6 @@ using Studio.Application.Features.Cheques.Commands.DeleteCheque;
 using Studio.Application.Features.Cheques.Commands.UpdateCheque;
 using Studio.Application.Features.Cheques.Queries.GetChequeHistory;
 using Studio.Application.Features.Cheques.Queries.GetCheques;
-using Studio.Application.Features.Finance.Commands;
 using Studio.Application.Features.Transactions.Commands.CreatePayment;
 using Studio.Application.Features.Transactions.Commands.DeletePayment;
 using Studio.Application.Features.Transactions.Queries.GetPaymentBreakdown;
@@ -26,10 +25,6 @@ public class PayController : BaseController
         => await Mediator.Send(command, ct);
     [HttpDelete]
     public async Task<ActionResult<Result>> Delete([FromQuery] DeletePaymentCommand command, CancellationToken ct)
-        => await Mediator.Send(command, ct);
-    /// <summary>Finance V3: void instead of delete (Admin only, reason required). The row stays; a counter-entry cancels it.</summary>
-    [HttpPost]
-    public async Task<ActionResult<Result>> Void([FromBody] VoidPaymentCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
     [HttpGet]
     public async Task<ActionResult<PaymentListDto>> GetPayments([FromQuery] GetPaymentsQuery query, CancellationToken ct)

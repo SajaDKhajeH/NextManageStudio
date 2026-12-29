@@ -227,7 +227,7 @@ public class LoginAuditIntegrationTests
             var wrong = await login.Handle(new LoginQuery(adminName, "definitely-wrong-password", ""), default);
             var unknown = await login.Handle(new LoginQuery("no-such-user", "x", ""), default);
             var badRole = await login.Handle(new LoginQuery(adminName, "x", "NotARole"), default);
-            var verify = await new VerifyOTPCommandHandler(uow, null!, new FakeTokens(), audit)
+            var verify = await new VerifyOTPCommandHandler(uow, null!, new FakeTokens(), audit, null!, null!, TimeProvider.System)
                 .Handle(new VerifyOTPCommand("09350000001", 123456), default);
 
             Assert.True(ok.Success, ok.Message);

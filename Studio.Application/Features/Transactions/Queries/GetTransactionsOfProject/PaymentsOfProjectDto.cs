@@ -11,7 +11,7 @@ public class PaymentsOfProjectDto
     public string Creator { get; set; }
     /// <summary>Finance V3: what the payment paid: <c>[{ invoiceCode, projectCode, amount }]</c>; empty = free credit.</summary>
     public List<PaymentAllocationDto> Allocations { get; set; } = new();
-    /// <summary>Finance V3: when present the page shows «ابطال» (Pay/Void) instead of delete.</summary>
+    /// <summary>A bounced / returned cheque, or a payment voided by hand before that action was removed (2026-12-29).</summary>
     public bool IsVoided { get; set; }
     public string VoidReason { get; set; }
     /// <summary>The part of <see cref="Price"/> that belongs to the listed project; this, not <see cref="Price"/>, goes into its totals.</summary>

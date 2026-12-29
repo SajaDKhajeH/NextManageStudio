@@ -148,7 +148,7 @@ public partial class GetCustomerProfileSectionQueryHandler
                 ("شماره قرارداد", p.HasContract ? p.ContractNumber : null));
             row.Details.AddRange(sessions.SelectMany((t, i) => Fields(
                 ($"تایم {i + 1}", Join(" - ", Join(" ", t.Date, Time(t.Time)), t.Location, t.Hall)),
-                ($"تیم تایم {i + 1}", Join("، ", t.Staff.ToArray())))));
+                ($"تیم تایم {i + 1}", Join("، ", t.Staff.Distinct().ToArray())))));
             return row.OpenProject(p.Id);
         }).ToList();
 

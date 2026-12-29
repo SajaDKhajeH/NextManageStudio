@@ -3,6 +3,8 @@ using Microsoft.Extensions.Logging;
 using Studio.Application.Common;
 using Studio.Application.Features.Alerts;
 using Studio.Application.Features.CustomerBalances;
+using Studio.Application.Features.ProjectReturns;
+using Studio.Application.Features.ProjectWorker;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Alerts;
 using Studio.Domain.Entities.Projects;
@@ -20,6 +22,8 @@ namespace Studio.Infrastructure.Persistence.Repositories;
 /// (<c>IsFailed</c> = cancelled/unsuccessful); a record without a usable creation time is ignored.</item>
 /// <item><b>Status entry time</b> = the latest <see cref="ProductionTransition"/> into the current status. Projects without one
 /// (created before the history existed) are unknown and skipped — never dated by another column.</item>
+/// <item><b>Correction</b> = an open <see cref="ProjectCorrection"/>; its clock starts when the project was sent back, its owner is the
+/// one designer or editor named for the work (several = no single owner).</item>
 /// <item><b>Track</b> clock = its latest detail row (next action date/time, owner = next-action user); date-only values mean
 /// "end of that day".</item>
 /// <item><b>Schedule</b> start/deposit: Tehran wall-clock start; deposit paid = a non-voided <c>ScheduleDeposit</c> receipt linked
@@ -61,6 +65,7 @@ public sealed class AlertSourceReader(StudioDbContext db, IStudioUnitOfWork uow,
 
         await Load("finance", ["finance_debt_amount", "finance_debt_last_project"], w => ReadFinanceAsync(w, ct));
         await Load("project", ["project_stalled", "project_ready"], w => ReadProjectStatusAsync(w, ct));
+        await Load("correction", ["project_correction"], _ => ReadCorrectionsAsync(ct));
         await Load("track", ["track_overdue", "track_due", "track_inactive", "track_no_owner", "track_no_next"], w => ReadTracksAsync(w, ct));
         await Load("schedule", ["schedule_due", "schedule_no_deposit"], w => ReadSchedulesAsync(w, nowUtc, ct));
         await Load("site", ["site_request_unreviewed"], w => ReadSiteRequestsAsync(w, ct));
@@ -135,6 +140,42 @@ public sealed class AlertSourceReader(StudioDbContext db, IStudioUnitOfWork uow,
                 Context = $"وضعیت: {r.StatusTitle}",
             }).ToList();
         return data;
+    }
+
+    private async Task<Dictionary<string, List<AlertFact>>> ReadCorrectionsAsync(CancellationToken ct)
+    {
+        var rows = await db.Set<ProjectCorrection>().AsNoTracking()
+            .Where(x => x.DoneAtUtc == null && !x.ProjectReturn.Project.IsFailed && x.ProjectReturn.Project.Family != null)
+            .Select(x => new
+            {
+                x.Id, x.Work, x.ProjectReturn.AtUtc, x.ProjectReturn.Reason, x.ProjectReturn.ProjectId, x.ProjectReturn.Project.Code,
+                x.ProjectReturn.Project.StatusId, x.ProjectReturn.Project.FamilyId, Family = x.ProjectReturn.Project.Family.Title,
+                Types = x.ProjectReturn.Project.ProjectProjectTypes.Select(t => t.ProjectTypeId).ToList(),
+            }).ToListAsync(ct);
+        var ids = rows.Select(x => x.ProjectId).Distinct().ToList();
+        var people = new Dictionary<ProjectWorkKind, ILookup<long, long>>();
+        foreach (var work in rows.Select(x => x.Work).Distinct())
+            people[work] = (await ProjectWorks.All(uow, ProjectWorkKinds.Category(work)).Where(x => ids.Contains(x.ProjectId) && x.WorkerId != null)
+                .Select(x => new { x.ProjectId, x.WorkerId }).Distinct().ToListAsync(ct)).ToLookup(x => x.ProjectId, x => x.WorkerId.Value);
+        var userIds = people.Values.SelectMany(x => x).SelectMany(x => x).Distinct().ToList();
+        var names = await db.Set<User>().AsNoTracking().Where(x => userIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.FirstName + " " + x.LastName, ct);
+
+        return new Dictionary<string, List<AlertFact>>
+        {
+            ["project_correction"] = rows.Select(x =>
+            {
+                var workers = people[x.Work][x.ProjectId].ToList();
+                return new AlertFact
+                {
+                    Condition = "project_correction", SourceKind = AlertSourceKind.Project, EntityId = x.ProjectId, SourceId = x.Id,
+                    FamilyId = x.FamilyId, Customer = x.Family, StatusId = x.StatusId, ProjectTypeIds = x.Types,
+                    ReferenceUtc = DateTime.SpecifyKind(x.AtUtc, DateTimeKind.Utc), OwnerId = workers.Count == 1 ? workers[0] : null,
+                    OwnerName = workers.Count == 0 ? null : string.Join("، ", workers.Select(w => names.GetValueOrDefault(w)).Where(n => n != null)),
+                    Context = $"اصلاحیه {ProjectWorkKinds.Title(x.Work)} پروژه {x.Code}: {(x.Reason.Length > 200 ? x.Reason[..200] + "…" : x.Reason)}",
+                };
+            }).ToList()
+        };
     }
 
     private async Task<Dictionary<string, List<AlertFact>>> ReadTracksAsync(HashSet<string> wanted, CancellationToken ct)

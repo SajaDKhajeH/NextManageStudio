@@ -13,7 +13,7 @@ public class GetFamilyInfoForTrackingModalQueryHandler(IStudioUnitOfWork uow)
             .Include(x => x.Mother)
             .Include(x => x.Children)
             .Include(x => x.FamilyTags)
-                .ThenInclude(ft => ft.Tag)
+                .ThenInclude(ft => ft.Tag).ThenInclude(t => t.Group)
             .FirstOrDefaultAsync(x => x.Id == familyId, ct);
 
         if (family == null)
@@ -45,7 +45,7 @@ public class GetFamilyInfoForTrackingModalQueryHandler(IStudioUnitOfWork uow)
                 ? new List<CustomerTagForTrackingDto>()
                 : family.FamilyTags
                     .Where(ft => ft.Tag != null)
-                    .Select(ft => new CustomerTagForTrackingDto { Title = ft.Tag.Title })
+                    .Select(ft => new CustomerTagForTrackingDto { Title = ft.Tag.Title, GroupTitle = ft.Tag.Group?.Title })
                     .ToList()
         });
     }

@@ -8,7 +8,7 @@ namespace Studio.Application.Features.SupportTickets;
 
 public sealed record SupportTicketCreatedDto(long Id, string Code);
 
-/// <summary>A staff member files a report. Tenant, user and role come from the token, never from the browser.</summary>
+/// <summary>A staff member files a report or, from the FAQ, asks a question. Tenant, user and role come from the token, never from the browser.</summary>
 public sealed record CreateSupportTicketCommand(
     Guid ClientRequestId,
     string Description,
@@ -19,7 +19,9 @@ public sealed record CreateSupportTicketCommand(
     string UserAgent,
     string Viewport,
     string ContextJson,
-    IReadOnlyList<byte[]> Images) : IRequest<Result<SupportTicketCreatedDto>>;
+    IReadOnlyList<byte[]> Images,
+    SupportTicketKind Kind = SupportTicketKind.Report,
+    int? ReadFaqItemId = null) : IRequest<Result<SupportTicketCreatedDto>>;
 
 public sealed class CreateSupportTicketCommandHandler(
     IStudioUnitOfWork uow,
@@ -34,16 +36,17 @@ public sealed class CreateSupportTicketCommandHandler(
     public async Task<Result<SupportTicketCreatedDto>> Handle(CreateSupportTicketCommand request, CancellationToken ct)
     {
         var settings = options.CurrentValue;
+        var question = request.Kind == SupportTicketKind.Question;
         if (!settings.Enabled)
-            return Result<SupportTicketCreatedDto>.Forbidden("ثبت گزارش خطا فعال نیست");
+            return Result<SupportTicketCreatedDto>.Forbidden(question ? "ارسال سوال به پشتیبانی فعال نیست" : "ثبت گزارش خطا فعال نیست");
         if (currentUser.ImpersonatorUserName != null)
-            return Result<SupportTicketCreatedDto>.Forbidden("در نشست پشتیبانی گزارش ثبت نمی‌شود");
+            return Result<SupportTicketCreatedDto>.Forbidden(question ? "در نشست پشتیبانی سوال ثبت نمی‌شود" : "در نشست پشتیبانی گزارش ثبت نمی‌شود");
 
         var description = request.Description?.Trim();
         if (string.IsNullOrEmpty(description))
-            return Result<SupportTicketCreatedDto>.Invalid("شرح مشکل را بنویسید");
+            return Result<SupportTicketCreatedDto>.Invalid(question ? "سوالتان را بنویسید" : "شرح مشکل را بنویسید");
         if (description.Length > SupportTicket.TextMaxLength || request.Expected?.Length > SupportTicket.TextMaxLength)
-            return Result<SupportTicketCreatedDto>.Invalid("متن گزارش بیش از حد طولانی است");
+            return Result<SupportTicketCreatedDto>.Invalid(question ? "متن سوال بیش از حد طولانی است" : "متن گزارش بیش از حد طولانی است");
         if (!Enum.IsDefined(request.Severity))
             return Result<SupportTicketCreatedDto>.Invalid("شدت مشکل را انتخاب کنید");
         if (request.ClientRequestId == Guid.Empty)
@@ -73,15 +76,18 @@ public sealed class CreateSupportTicketCommandHandler(
             await uow.AcquireExclusiveLockAsync($"support-ticket:{tenantId}:{userId}", tct);
 
             if (await store.FindIdByClientRequestAsync(request.ClientRequestId, userId, tct) is { } existing)
-                return Created(existing);
+                return Created(existing, request.Kind);
 
             var now = time.GetUtcNow().UtcDateTime;
             if (await store.CountByUserSinceAsync(userId, now.AddMinutes(-10), tct) >= settings.ReportsPerUserPer10Minutes)
-                return Result<SupportTicketCreatedDto>.Conflict("تعداد گزارش‌های شما زیاد است؛ چند دقیقه‌ی دیگر دوباره تلاش کنید");
+                return Result<SupportTicketCreatedDto>.Conflict("تعداد پیام‌های شما زیاد است؛ چند دقیقه‌ی دیگر دوباره تلاش کنید");
 
             var ticket = new SupportTicket
             {
                 ClientRequestId = request.ClientRequestId,
+                Kind = request.Kind,
+                ReadFaqItemId = question ? request.ReadFaqItemId : null,
+                AwaitingSupport = question,
                 CreatedUtc = now,
                 ReporterName = SupportTicketRules.Limit(reporterName, SupportTicket.NameMaxLength),
                 ReporterRole = currentUser.Role.ToString(),
@@ -103,10 +109,10 @@ public sealed class CreateSupportTicketCommandHandler(
                 return saved.Failed<SupportTicketCreatedDto>();
 
             logger.LogInformation("Support ticket {SupportTicketId} filed by user {UserId}", ticket.Id, userId);
-            return Created(ticket.Id);
+            return Created(ticket.Id, ticket.Kind);
         }, ct);
     }
 
-    private static Result<SupportTicketCreatedDto> Created(long id)
-        => Result<SupportTicketCreatedDto>.Ok(new SupportTicketCreatedDto(id, $"ER-{id}"));
+    private static Result<SupportTicketCreatedDto> Created(long id, SupportTicketKind kind)
+        => Result<SupportTicketCreatedDto>.Ok(new SupportTicketCreatedDto(id, SupportTicketRules.Code(id, kind)));
 }

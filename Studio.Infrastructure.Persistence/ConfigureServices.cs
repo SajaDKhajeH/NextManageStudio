@@ -68,6 +68,8 @@ public static class ConfigureServices
         services.AddScoped<ICaptchaStore, CaptchaStore>();
         services.AddScoped<ILoginThrottleStore, LoginThrottleStore>();
         services.AddScoped<IUserSessionStore, UserSessionStore>();
+        services.AddScoped<ICustomerSessionStore, CustomerSessionStore>();
+        services.AddScoped<Studio.Application.Features.ProjectPhotos.IProjectPhotoStore, ProjectPhotoStore>();
         services.AddScoped<IImpersonationStore, ImpersonationStore>();
         services.AddScoped<ISupportTicketStore, SupportTicketStore>();
         services.AddScoped<IAuthDataCleanupStore, AuthDataCleanupStore>(); // AUTH 5
@@ -77,10 +79,12 @@ public static class ConfigureServices
         services.AddDataProtection()
             .SetApplicationName("Studio.Api")
             .PersistKeysToDbContext<StudioDbContext>();
+        services.AddScoped<Studio.Application.Features.StaffPay.IStaffPayStore, StaffPayStore>();
         services.AddScoped<Studio.Application.Features.Alerts.IAlertStore, AlertStore>(); // Alert Center V2
         services.AddScoped<Studio.Application.Features.CustomerProfile.ICustomerProfileReader, Studio.Infrastructure.Persistence.Repositories.CustomerProfileReader>();
         services.AddScoped<Studio.Application.Features.PersonnelProfile.IPersonnelProfileReader, Studio.Infrastructure.Persistence.Repositories.PersonnelProfileReader>();
         services.AddScoped<Studio.Application.Features.Alerts.IAlertSourceReader, AlertSourceReader>();
+        services.AddScoped<Studio.Application.Features.ProjectReturns.IProjectReturnStore, ProjectReturnStore>();
         services.AddScoped<Studio.Application.Features.Surveys.Runtime.ISurveyTransitionReader, SurveyTransitionReader>();
         services.AddScoped<IEntityUsageChecker, EntityUsageChecker>(); // APP-403
         services.AddScoped<IFamilyEventsReader, FamilyEventsReader>();

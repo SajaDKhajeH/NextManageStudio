@@ -43,7 +43,9 @@ public sealed class AccountQueriesHandler(
             return Result<List<MyRoleDto>>.NotFound(DisabledMessage);
 
         var user = await store.FindUserAsync(currentUser.UserId, ct);
-        return Result<List<MyRoleDto>>.Ok(user?.Roles.Select(x => new MyRoleDto(x.Name, x.Title)).ToList() ?? []);
+        return Result<List<MyRoleDto>>.Ok(user == null
+            ? []
+            : LoginRoles.Offered(user.Roles, x => x.UserRoleId == currentUser.UserRoleId).Select(x => new MyRoleDto(x.Name, x.Title)).ToList());
     }
 
     public async Task<Result<List<MySignInDto>>> Handle(GetMyRecentSignInsQuery request, CancellationToken ct)

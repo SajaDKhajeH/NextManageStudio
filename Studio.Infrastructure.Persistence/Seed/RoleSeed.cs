@@ -20,7 +20,8 @@ public static class RoleSeed
         {
             Id = ((byte)Roles.Secretary),
             Name = Roles.Secretary.ToString(),
-            Title = "منشی"
+            Title = "منشی",
+            IsTeamColumn = true
         };
     }
     public static Role[] Get()
@@ -30,9 +31,10 @@ public static class RoleSeed
             GetAdminRole(),
             new Role
             {
-                Id = ((byte)Roles.DesignSupervisor),
-                Name = Roles.DesignSupervisor.ToString(),
-                Title = "سرپرست طراحی"
+                Id = 2,
+                Name = "DesignSupervisor",
+                Title = "سرپرست طراحی",
+                Active = false
             },
             new Role
             {
@@ -44,13 +46,15 @@ public static class RoleSeed
             {
                 Id = ((byte)Roles.Photographer),
                 Name = Roles.Photographer.ToString(),
-                Title = "عکاس"
+                Title = "عکاس",
+                IsTeamColumn = true
             },
             new Role
             {
                 Id = ((byte)Roles.Videographer),
                 Name = Roles.Videographer.ToString(),
-                Title = "فیلمبردار"
+                Title = "فیلمبردار",
+                IsTeamColumn = true
             },
             new Role
             {
@@ -60,21 +64,57 @@ public static class RoleSeed
             },
             new Role
             {
-                Id = ((byte)Roles.EditorSupervisor),
-                Name = Roles.EditorSupervisor.ToString(),
-                Title = "سرپرست تدوین"
+                Id = 9,
+                Name = "EditorSupervisor",
+                Title = "سرپرست تدوین",
+                Active = false
             },
             new Role
             {
                 Id = ((byte)Roles.Helishot),
+                RequiresActivation = true,
                 Name = Roles.Helishot.ToString(),
-                Title = "هلی شات - fpv"
+                Title = "هلی شات - fpv",
+                IsTeamColumn = true
             },
             new Role
             {
                 Id = ((byte)Roles.Crane),
+                RequiresActivation = true,
                 Name = Roles.Crane.ToString(),
-                Title = "کرین"
+                Title = "کرین",
+                IsTeamColumn = true
+            },
+            new Role
+            {
+                Id = ((byte)Roles.PhotographerInHospital),
+                RequiresActivation = true,
+                Name = Roles.PhotographerInHospital.ToString(),
+                Title = "عکاس بیمارستان"
+            },
+            new Role
+            {
+                Id = ((byte)Roles.Reservation),
+                RequiresActivation = true,
+                Name = Roles.Reservation.ToString(),
+                Title = "رزرواسیون",
+                IsTeamColumn = true
+            },
+            new Role
+            {
+                Id = ((byte)Roles.Reception),
+                RequiresActivation = true,
+                Name = Roles.Reception.ToString(),
+                Title = "پذیرش",
+                IsTeamColumn = true
+            },
+            new Role
+            {
+                Id = ((byte)Roles.PhotoSelection),
+                RequiresActivation = true,
+                Name = Roles.PhotoSelection.ToString(),
+                Title = "انتخاب عکس",
+                IsTeamColumn = true
             },
             GetSecretaryRole()
         ];

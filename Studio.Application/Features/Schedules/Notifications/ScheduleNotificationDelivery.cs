@@ -97,7 +97,8 @@ public sealed class ScheduleNotificationDelivery(
         var recipients = parents.ToDictionary(x => x.PersonId.Value, x => x.Mobile);
         var text = isPayLink ? work.CustomTemplateText
             : ScheduleNotify.GenerateTextForReserv(template.TemplateText, schedule.TopicTitle, family.Title,
-                schedule.Date, schedule.Time.HasValue ? schedule.Time.Value.ToTime() : "نامشخص");
+                schedule.Date, schedule.Time.HasValue ? schedule.Time.Value.ToTime() : "نامشخص",
+                await CustomerPanelLink.ForAsync(uow, work.TenantId, template.TemplateText, ct));
         foreach (var person in recipients.Where(x => !work.PersonId.HasValue || work.PersonId == x.Key))
         {
             if (await uow.Notifications.AnyAsync(x => x.TenantId == work.TenantId && x.NotificationScheduleId == work.Id && x.PersonId == person.Key, ct))

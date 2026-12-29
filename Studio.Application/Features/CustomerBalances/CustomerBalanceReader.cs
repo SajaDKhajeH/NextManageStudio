@@ -128,7 +128,7 @@ public static class CustomerBalanceReader
         var today = DateTime.Now.ToShamsi();
 
         var tags = (await uow.FamilyTags.AsNoTracking().Where(ft => ids.Contains(ft.FamilyId))
-                .Select(ft => new { ft.FamilyId, ft.TagId, ft.Tag.Title, ft.Tag.Priority, GroupPriority = ft.Tag.Group.Priority })
+                .Select(ft => new { ft.FamilyId, ft.TagId, ft.Tag.Title, ft.Tag.Priority, GroupPriority = ft.Tag.Group.Priority, GroupTitle = ft.Tag.Group.Title })
                 .ToListAsync(ct))
             .ToLookup(x => x.FamilyId);
 
@@ -171,7 +171,7 @@ public static class CustomerBalanceReader
                 FatherMobile = string.IsNullOrWhiteSpace(r.FatherMobile) ? null : r.FatherMobile,
                 MotherMobile = string.IsNullOrWhiteSpace(r.MotherMobile) ? null : r.MotherMobile,
                 Tags = tags[r.FamilyId].OrderBy(t => t.GroupPriority).ThenBy(t => t.Priority).ThenBy(t => t.Title)
-                    .Select(t => new CustomerBalanceTagDto { Id = t.TagId, Title = t.Title }).ToList(),
+                    .Select(t => new CustomerBalanceTagDto { Id = t.TagId, Title = t.Title, GroupTitle = t.GroupTitle }).ToList(),
                 LastScheduleDate = schedules.GetValueOrDefault(r.FamilyId),
                 LastProjectDate = starts.GetValueOrDefault(r.FamilyId),
                 LastPaymentDate = last?.Date,

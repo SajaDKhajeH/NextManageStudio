@@ -52,6 +52,13 @@ public class StaffManagementRulesTests
         Assert.True(StaffManagementRules.CheckGrantRoles(true, [role]).Success);
     }
 
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, false)]
+    public void Role_change_needs_admin_or_the_personnel_page(bool admin, bool page, bool allowed)
+        => Assert.Equal(allowed, StaffManagementRules.CheckRoleChangePermission(admin, page).Success);
+
     [Fact]
     public void Secretary_grants_junior_roles()
         => Assert.True(StaffManagementRules.CheckGrantRoles(false, [Roles.Designer, Roles.Photographer, Roles.Editor]).Success);

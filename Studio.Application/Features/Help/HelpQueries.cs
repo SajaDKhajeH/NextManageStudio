@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Studio.Application.Features.Help.Faq;
 using Studio.Domain.Entities.Help;
 
 namespace Studio.Application.Features.Help;
@@ -84,34 +85,51 @@ public class SearchHelpQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Sea
 {
     public async Task<Result<List<HelpSearchHitDto>>> Handle(SearchHelpQuery request, CancellationToken ct)
     {
-        var q = request.Q.Trim();
         // Published versions only; the corpus is small (one row per page), so matching in memory on plain text keeps HTML tags out of hits.
         var rows = await uow.PublishedRows(request.Audience).ToListAsync(ct);
-        var hits = new List<(int Rank, HelpSearchHitDto Hit)>();
-        foreach (var r in rows)
-        {
-            var c = HelpContentSerializer.Deserialize(r.ContentJson);
-            var parts = new List<string> { c.Summary };
-            parts.AddRange(c.Prerequisites.Select(x => x.Text));
-            parts.AddRange(c.Sections.Select(x => x.Title + " " + HelpSanitizer.ToPlainText(x.Html)));
-            parts.AddRange(c.Steps.Select(x => x.Title + " " + HelpSanitizer.ToPlainText(x.Html)));
-            parts.AddRange(c.Examples.Select(x => x.Title + " " + HelpSanitizer.ToPlainText(x.Html) + " " + x.Result));
-            parts.AddRange(c.Faq.Select(x => x.Question + " " + HelpSanitizer.ToPlainText(x.Html)));
-            parts.AddRange(c.Errors.Select(x => x.Message + " " + x.Meaning + " " + x.Fix));
-            var inTitle = r.Title.Contains(q, StringComparison.OrdinalIgnoreCase);
-            var part = parts.FirstOrDefault(p => !string.IsNullOrEmpty(p) && p.Contains(q, StringComparison.OrdinalIgnoreCase));
-            if (!inTitle && part == null)
-                continue;
-            hits.Add((inTitle ? 0 : 1, new HelpSearchHitDto(r.PageKey, r.Title, r.Category, Snippet(part ?? c.Summary, q))));
-        }
-        return Result<List<HelpSearchHitDto>>.Ok(hits.OrderBy(x => x.Rank).ThenBy(x => x.Hit.Title).Take(30).Select(x => x.Hit).ToList());
+        var parts = rows.Select(Parts).ToList();
+
+        // A question in everyday words («چطور فاکتور ثبت کنم») rarely stands literally in a tutorial, so words are matched, not the phrase.
+        var ranked = PersianSearch.Rank(request.Q, parts.Select(p => (IReadOnlyList<SearchField>)p).ToList());
+
+        // Pages that hold the exact words typed are kept even when every word of them is a common one.
+        var q = PersianSearch.Normalize(request.Q);
+        var found = ranked.Select(x => x.Index).ToHashSet();
+        var literal = q.Length < 2 ? [] : Enumerable.Range(0, rows.Count).Where(i => !found.Contains(i))
+            .Select(i => (Index: i, Part: parts[i].FindIndex(p => PersianSearch.Normalize(p.Text).Contains(q, StringComparison.Ordinal))))
+            .Where(x => x.Part >= 0);
+
+        var hits = ranked.Select(x => (x.Index, Part: x.BestField)).Concat(literal).Take(30)
+            .Select(x => new HelpSearchHitDto(rows[x.Index].PageKey, rows[x.Index].Title, rows[x.Index].Category, Snippet(parts[x.Index], x.Part, request.Q)))
+            .ToList();
+        return Result<List<HelpSearchHitDto>>.Ok(hits);
     }
 
-    private static string Snippet(string text, string q)
+    /// <summary>Title first, summary second; the title and the questions of a tutorial say more about the page than its body.</summary>
+    private static List<SearchField> Parts(PublishedHelpRow r)
     {
-        if (string.IsNullOrEmpty(text))
-            return "";
-        var i = text.IndexOf(q, StringComparison.OrdinalIgnoreCase);
+        var c = HelpContentSerializer.Deserialize(r.ContentJson);
+        var parts = new List<SearchField> { new(r.Title, 1), new(c.Summary ?? "", 0.7) };
+        void Add(string head, string body, double weight)
+        {
+            var text = (head + " " + body).Trim();
+            if (text.Length > 0)
+                parts.Add(new SearchField(text, weight));
+        }
+        foreach (var x in c.Faq) Add(x.Question, HelpSanitizer.ToPlainText(x.Html), 0.8);
+        foreach (var x in c.Steps) Add(x.Title, HelpSanitizer.ToPlainText(x.Html), 0.75);
+        foreach (var x in c.Sections) Add(x.Title, HelpSanitizer.ToPlainText(x.Html), 0.6);
+        foreach (var x in c.Examples) Add(x.Title, HelpSanitizer.ToPlainText(x.Html) + " " + x.Result, 0.5);
+        foreach (var x in c.Errors) Add(x.Message, x.Meaning + " " + x.Fix, 0.6);
+        foreach (var x in c.Prerequisites) Add(x.Text, "", 0.4);
+        return parts;
+    }
+
+    /// <summary>The matching part around the typed words; a match in the title shows the summary instead.</summary>
+    private static string Snippet(List<SearchField> parts, int part, string q)
+    {
+        var text = parts[part == 0 ? 1 : part].Text;
+        var i = Math.Max(0, text.IndexOf(q.Trim(), StringComparison.OrdinalIgnoreCase));
         var start = Math.Max(0, i - 40);
         var s = text.Substring(start, Math.Min(140, text.Length - start));
         return (start > 0 ? "…" : "") + s + (start + s.Length < text.Length ? "…" : "");

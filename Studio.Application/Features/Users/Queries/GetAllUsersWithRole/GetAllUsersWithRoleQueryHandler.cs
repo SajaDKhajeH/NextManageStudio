@@ -4,8 +4,10 @@ public class GetAllUsersWithRoleQueryHandler(IStudioUnitOfWork uow) : IRequestHa
 {
     public async Task<List<GetAllUsersWithRoleDto>> Handle(GetAllUsersWithRoleQuery request, CancellationToken ct)
     {
+        // The shift picker: people who work here now, in the roles the studio has.
+        var available = (await Roles.RoleActivation.AvailableAsync(uow, ct)).Select(x => x.Id).ToList();
         return await uow.UserRoles
-            .Include(x => x.User)
+            .Where(x => x.Active && x.User.Active && available.Contains(x.RoleId))
             .Select(x => new GetAllUsersWithRoleDto
             (
                 x.Id,
@@ -13,6 +15,5 @@ public class GetAllUsersWithRoleQueryHandler(IStudioUnitOfWork uow) : IRequestHa
                 $"{x.User.FirstName} {x.User.LastName}",
                 new Role(x.RoleId, x.Role.Title)
              )).ToListAsync(ct);
-
     }
 }

@@ -59,6 +59,10 @@ public static class ConfigureServices
             .Validate(o => o.IdleMinutes > o.AccessTokenMinutes,
                 "Authentication:Sessions:IdleMinutes must be greater than AccessTokenMinutes.")
             .ValidateOnStart();
+        services.AddOptions<Studio.Application.Features.Authentication.CustomerSessionOptions>()
+            .BindConfiguration(Studio.Application.Features.Authentication.CustomerSessionOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
         services.AddOptions<Studio.Application.Features.Authentication.TwoFactorOptions>()
             .BindConfiguration(Studio.Application.Features.Authentication.TwoFactorOptions.SectionName)
             .ValidateDataAnnotations()
@@ -102,6 +106,7 @@ public static class ConfigureServices
     {
         services.AddOptions<ApiResponseOptions>().BindConfiguration(ApiResponseOptions.SectionName);
         services.Configure<MvcOptions>(options => options.Filters.Add<ResultHttpStatusFilter>());
+        services.Configure<MvcOptions>(options => options.Filters.Add<LimitedAccessFilter>());
     }
 
     private static void AddTenantCors(IServiceCollection services)

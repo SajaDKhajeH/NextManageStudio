@@ -20,8 +20,17 @@ public sealed class AlertStore(StudioDbContext db) : IAlertStore
         var settings = await GetSettingsAsync(ct);
         if (settings != null)
             return settings;
-        settings = new AlertSettings { UpdatedAtUtc = DateTime.UtcNow }; // global switch off, categories on, no rules
+        settings = new AlertSettings { UpdatedAtUtc = DateTime.UtcNow }; // global switch off, categories on
         db.Add(settings);
+        // Corrections are watched from the start; the studio can change or switch off the rule like any other.
+        // The studios that already had settings got the same rule from the migration ProjectReturns.
+        if (!await db.Set<AlertRule>().AnyAsync(x => x.Condition == "project_correction", ct))
+            db.Add(new AlertRule
+            {
+                Title = "پروژه برگشته برای اصلاح", Condition = "project_correction", Category = AlertCategory.Project, Enabled = true,
+                Priority = AlertPriority.Important, Recipients = AlertRecipients.Admin | AlertRecipients.Secretary,
+                CreatedAtUtc = DateTime.UtcNow, UpdatedAtUtc = DateTime.UtcNow
+            });
         return settings;
     }
 

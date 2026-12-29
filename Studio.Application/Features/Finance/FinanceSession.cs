@@ -254,14 +254,14 @@ public sealed class FinanceSession
 
     /// <summary>
     /// Releases every allocation of a payment that no longer counts (voided, deleted, cheque bounced/returned/deleted).
-    /// <paramref name="allowRefunded"/>: false = refuse when part of the payment was refunded (void the refund first);
+    /// <paramref name="allowRefunded"/>: false = refuse when part of the payment was refunded (delete the refund first);
     /// a cheque bounce passes true — the money was never received, so the refund becomes the customer's debt.
     /// </summary>
     public async Task<Result> ReleasePaymentAsync(long paymentId, bool allowRefunded, CancellationToken ct)
     {
         var rows = await _uow.PaymentAllocations.Where(a => a.PaymentId == paymentId).ToListAsync(ct);
         if (!allowRefunded && rows.Any(r => r.RefundTransactionId != null))
-            return Result.Conflict("بخشی از این پرداخت به مشتری برگشت داده شده است؛ ابتدا برگشت وجه مربوط را باطل کنید");
+            return Result.Conflict("بخشی از این پرداخت به مشتری برگشت داده شده است؛ ابتدا سند عودت وجه مربوط را حذف کنید");
         foreach (var row in rows)
         {
             _uow.PaymentAllocations.Remove(row);
@@ -270,7 +270,7 @@ public sealed class FinanceSession
         return Result.Ok();
     }
 
-    /// <summary>Releases the source allocations of a refund (refund voided/deleted): the credit returns to its payments.</summary>
+    /// <summary>Releases the source allocations of a refund (refund deleted): the credit returns to its payments.</summary>
     public async Task ReleaseRefundAsync(long refundId, CancellationToken ct)
     {
         var rows = await _uow.PaymentAllocations.Where(a => a.RefundTransactionId == refundId).ToListAsync(ct);

@@ -3,8 +3,10 @@
 public enum Pages : short
 {
     Dashboard = 1,
+    Personnel = 2,
     Family = 3,
     ManageInvoice = 4,
+    BasicData = 11,
     AddEditInvoice = 13,
     ManageProject = 15,
     DesignerSteps = 16,
@@ -15,8 +17,9 @@ public enum Pages : short
     AlertSettings = 39,
     CustomerProfile = 40,
     PersonnelPerformance = 41,
-    CommissionRules = 42,
-    CommissionCalculation = 43,
+    StaffPayRates = 42,
+    StaffPay = 43,
+    /// <summary>Never built; the row stays because permissions may point to it.</summary>
     CommissionSettlements = 44,
     ContractTemplateEditor = 45,
     InvoiceTemplateEditor = 46,

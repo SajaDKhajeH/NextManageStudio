@@ -2497,3 +2497,36 @@ Counterpart of the frontend `[FEATURE] In-app help system` section. Plan and ope
 - [x] **[BE-HELP-06]** Unit tests (sanitizer, versioning/restore, import) and a release-note migration `ReleaseNotes_<date>_Help`. — DONE: tests (988+ pass) and migration ReleaseNotes_20261219_HelpDrawer.
 
 - [ ] **[BE-DEAD-REFUND]** Review/remove legacy `Finance/RefundCredit` (and its command/handler/tests) — owner says unused; do not document in tutorials; delete only after a separate review.
+
+## نقش‌های کاربری به‌جای نقش‌های اجرایی، مرحله ۱ – 2026-12-28 (انجام شد، منتظر stage)
+- [x] **تغییر API (سازگار):** `ProjectTimes[].removedTeamIds` در `Project/Update`. اگر بیاید فقط همان ردیف‌های تیم حذف می‌شوند؛ اگر نیاید (صفحه قدیمی) ردیف فرد غیرفعال، حذف‌شده یا نقشِ بدون ستون حفظ می‌شود (`ProjectTeamRetention`).
+- [x] `LoginScope` (Full/Limited/None) در کد؛ `LoginRoles.Offered` در ورود، انتخاب نقش، ورود دومرحله‌ای، refresh، تعویض نقش و `Session/Roles`. کسی که فقط نقش None دارد هنوز رد نمی‌شود (مرحله ۴).
+- [x] تغییر نقش پرسنل توسط منشی، صفحه «مدیریت پرسنل» (`Pages.Personnel`) را لازم دارد؛ بررسی در `StaffManagementGuard`.
+- [x] پیامک عوامل پروژه: یک پیام برای هر فرد در هر تایم، حتی با دو نقش.
+- تست: `dotnet test` بدون دیتابیس 1246 پاس؛ تست‌های Integration مربوط (34 مورد) روی SQL Server 2022 پاس.
+- [x] نقش‌های `Reservation`، `Reception`، `PhotoSelection` با `Role.IsTeamColumn` و `RequiresActivation`؛ فعال‌سازی هر آتلیه با `TenantFeatureCatalog` (`role.<name>`). مهاجرت `StaffRolesV2` هر نقشِ در حال استفاده را فعال می‌کند و سرپرست‌ها را به طراح/تدوینگر تبدیل می‌کند (ردیف‌ها غیرفعال می‌شوند، حذف نمی‌شوند).
+- [x] بازنشستگی ExecutionRole: مهاجرت `ExecutionRolesToStaffRoles` (دستمزد ۰، بدون پیامک). مسئول رزرواسیونِ نوبت از نقش `Reservation` می‌آید (`ReservationPerformer`). نقش‌های سفارشی، سابقه و گزارش عملکرد فقط‌خواندنی مانده‌اند.
+- [x] دسترسی محدود: `LimitedAccess` + `LimitedAccessFilter` (همه‌چیز بسته مگر فهرست مجاز) و `MyDesk/Week|Followups|CompleteFollowup`. هیچ مبلغ، شماره تماس، یادداشت دفتر یا عنوان آزاد پروژه برگردانده نمی‌شود (`MyDeskText`، تست `MyDeskTextTests`). `Week` در هر شیفت سالنِ فرد، نوبت‌های کنسل‌نشده همان سالن و ساعت را هم برمی‌گرداند (`shifts[].appointments`).
+- [x] ویرایش نوبت تیم تایم را فقط وقتی از شیفت بازسازی می‌کند که تاریخ، ساعت، سالن یا مدت عوض شده باشد (قبلا با هر ویرایش تیم و دستمزد پاک می‌شد).
+- **تغییر API (ناسازگار، با فرانت هم‌زمان منتشر شود):** حذف `ExecutionRole/*`، `ExecutionPerformance/Correct` و فیلدهای `executionAssignments` و `executionAssignmentSuggestions`. `User/GetAllDesignSupervisors` و `GetAllEditorSupervisors` یک نسخه لیست خالی می‌دهند و `Project/PrepareStatusTransition` برای صفحه‌های از قبل باز، پاسخ خالی می‌دهد؛ نسخه بعد حذف شوند. جدید: `User/GetByRole?role=`، `isTeamColumn` و `available` در `Role/GetAllRoles`.
+- تست نهایی: 1266 تست واحد پاس؛ تست‌های Integration مربوط روی SQL Server 2022 پاس؛ همه مهاجرت‌ها از صفر اجرا شدند.
+- [ ] مرحله ۴ (رد ورود کسی که فقط نقش None دارد) و پورسانت: عمدا انجام نشده.
+
+## حقوق و پورسانت پرسنل، مرحله ۱ و ۲ – 2026-12-28 (منتظر stage)
+- [x] مبلغ حق‌الزحمهٔ تیم در `Project/Get` فقط برای مدیر و منشی برمی‌گردد و ذخیرهٔ دیگران آن را عوض نمی‌کند. `noPay` اضافه شد (صفر عمدی). شناسهٔ آلبوم با ذخیره ثابت می‌ماند.
+- [x] امکان `staff-pay` برای هر آتلیه، صفحه‌های ۴۲ و ۴۳، `StaffPayController` (فقط مدیر): تاریخ شروع، مرحلهٔ پایان، نرخ نقش/شخص/نوع پروژه با تاریخ، پله، درصد، حقوق ثابت، حساب زندهٔ ماه، فهرست کارهای ناقص، خروجی اکسل.
+- [x] کنترلرها و کدهای قبلی Commission حذف شد (پوسته‌های وابسته به نقش‌های اجرایی). جدول‌ها دست نخورده‌اند.
+- **تغییر API:** `fee` برای نقش‌های غیر از مدیر و منشی `null` است؛ `Commission*` حذف شد. فرانت هم‌زمان منتشر شود، اول بک‌اند.
+- [ ] مرحله ۳: تأیید و قفل ماه، اصلاحیه، مساعده، ثبت پرداخت در هزینه‌ها، «حساب من» (میز کار من و MyDesk).
+- [ ] مرحله ۴ (فقط اگر مدیر محصول بخواهد): کسر بابت کار برگشتی.
+
+## نقش‌های قابل افزودن توسط مدیر سامانه – 2026-12-29 (منتظر stage)
+- [x] ستون `Role.RequiresActivation` (مهاجرت `PlatformRoles`)؛ فهرست نقش‌ها، ستون تیم و فعال‌سازی از جدول خوانده می‌شود، نه از enum.
+- [x] `PlatformRole/List|Save|Delete|OfTenant|SetForTenant` (فقط مدیر سامانه): ساخت نقش، همه یا مشتری‌های انتخابی، کنار گذاشتن. نقش استفاده‌شده حذف نمی‌شود.
+- [x] نقش افزوده‌شده ورود ندارد (`LoginRoles.CanOpen`) و در ورود پشتیبانی هم نمی‌آید؛ حقوق آن کارت `Time` با واحد «هر کار» یا درصد است.
+- **تغییر API:** `Tenant/GetFeatures` و `SetFeature` دیگر نقش‌ها (`role.*`) را ندارند؛ `User/GetByRole?role=` نام نقش را می‌گیرد (نام‌های قبلی همان‌اند)؛ `Role/GetAllRoles` فیلد `isCustom` دارد. اول بک‌اند منتشر شود.
+
+## حذف «ابطال پرداخت» – 2026-12-29 (منتظر stage)
+- [x] تصمیم مدیر محصول: پرداخت فقط «عودت» یا «حذف» دارد. `VoidPaymentCommand`، `VoidRules` و `Transaction.BuildVoid` حذف شد. دکمهٔ آن از 2026-12-11 در فرانت نبود.
+- **تغییر API (ناسازگار):** `POST /Pay/Void` حذف شد؛ هیچ صفحه‌ای آن را صدا نمی‌زد.
+- ستون‌های `IsVoided`، `VoidReason` و `VoidOfTransactionId` می‌مانند: برگشت چک همچنان با آن‌ها ثبت می‌شود و ردیف‌هایی که قبلا دستی باطل شده‌اند با همان وضعیت دیده می‌شوند.

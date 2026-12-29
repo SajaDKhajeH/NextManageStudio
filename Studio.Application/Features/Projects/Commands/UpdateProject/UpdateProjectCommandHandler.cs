@@ -135,7 +135,6 @@ public class UpdateProjectCommandHandler(
 
         #region ProjectTimes
         var lockEnabled = false;
-        var executionTimes = new List<ExecutionTimeInput>();
         var hadLinkedTimes = project.ProjectTimes.Any(x => x.ScheduleId != null);
         if (request.ProjectTimes?.Any() ?? false)
         {
@@ -151,6 +150,19 @@ public class UpdateProjectCommandHandler(
                 request.ProjectTimes,
                 teamUserRoles,
                 isToman);
+
+            var shownUserRoleIds = await ProjectTeamRetention.ShownUserRoleIdsAsync(uow, project.ProjectTimes, ct);
+            foreach (var (model, newTime) in request.ProjectTimes.Zip(newTimes))
+                if (newTime.Id != 0 && project.ProjectTimes.FirstOrDefault(x => x.Id == newTime.Id) is { } stored)
+                {
+                    ProjectFeeAccess.Apply(currentUserService, model, stored, newTime);
+                    ProjectTeamRetention.KeepUnsent(stored, newTime, model.RemovedTeamIds, shownUserRoleIds);
+                    ProjectAlbumIdentity.Match(stored, newTime);
+                }
+                else
+                {
+                    ProjectFeeAccess.Apply(currentUserService, model, stored: null, newTime);
+                }
 
             // Lock rule: checked against the persisted values before anything tracked is changed.
             lockEnabled = await ScheduleLinkedTimeLock.IsEnabledAsync(uow, project.TenantId, ct);
@@ -201,10 +213,6 @@ public class UpdateProjectCommandHandler(
                     }
                 }
             }
-
-            // Request order = build order; new times receive their ids in the save below.
-            executionTimes = request.ProjectTimes
-                .Zip(newTimes, (model, time) => new ExecutionTimeInput(model.ExecutionAssignments, time)).ToList();
         }
         #endregion
 
@@ -221,10 +229,6 @@ public class UpdateProjectCommandHandler(
             var saved = await uow.SaveChangesAsync(txCt);
             if (!saved.Success)
                 return saved;
-            var assigned = await ExecutionAssignments.ApplyAsync(uow, project.TenantId, currentUserService.Role,
-                request.ProjectTypeIds ?? [], executionTimes, txCt);
-            if (!assigned.Success)
-                return assigned;
             await projectNotifications.StageAsync(project, teamBefore, txCt);
             return await uow.SaveChangesAsync(txCt);
         }, ct);
