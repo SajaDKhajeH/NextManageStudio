@@ -249,6 +249,36 @@ public class WorkerBoardIntegrationTests
                 Assert.True((await new GetWorkerProjectTimesQueryHandler(uow, user, new ProjectAccessService(uow, user))
                     .Handle(new() { ProjectId = p6.Id, Category = category }, default)).Success);
             }
+
+            // The album card carries what was entered about each album, by day; a designer gets their own and the unassigned.
+            var albumType = NewItem(Categories.AlbumType, "لاکچری");
+            var albumSize = NewItem(Categories.AlbumSize, "30x30");
+            db.AddRange(albumType, albumSize);
+            await db.SaveChangesAsync();
+            var p7 = NewProject("7", albumReady, 7, admin.Id, Time("1405/04/02", null), Time("1405/04/01", null), Time("1405/04/03", null));
+            var albumTimes = p7.ProjectTimes.ToList();
+            ProjectAlbum Album(long? designerId) => new() { DesignerId = designerId, CreatedById = admin.Id, TenantId = tenantId };
+            var full = Album(worker.Id);
+            (full.TypeId, full.SizeId, full.PageCount, full.ExtraPageCount, full.Description) = (albumType.Id, albumSize.Id, 20, 3, "جلد چرم");
+            albumTimes[0].Albums.Add(full);
+            albumTimes[1].Albums.Add(Album(admin.Id));
+            albumTimes[2].Albums.Add(Album(worker.Id));
+            albumTimes[2].AlbumActive = false; // switched off, so it is not on the board
+            db.Add(p7);
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+
+            async Task<List<BoardAlbumDto>> Albums(string code)
+                => (await Run(new() { Category = CheckListCategories.ProjectAlbumStep })).Single(x => x.Code == code).Albums;
+            var albums = await Albums("7");
+            Assert.Equal(["1405/04/01", "1405/04/02"], albums.Select(x => x.Date));
+            Assert.Equal((null, null, null, null, null), (albums[0].Type, albums[0].Size, albums[0].PageCount, albums[0].ExtraPageCount, albums[0].Description));
+            Assert.Equal(("لاکچری", "30x30", 20, 3, "worker کارمند", "جلد چرم"),
+                (albums[1].Type, albums[1].Size, albums[1].PageCount, albums[1].ExtraPageCount, albums[1].Designer, albums[1].Description));
+            Assert.Empty(await Albums("5")); // no album entered
+            Assert.All(await Run(Designer()), x => Assert.Null(x.Albums));
+            (user.Role, user.IsStaffTeam, user.UserId, user.UserRoleId) = (Roles.Designer, false, worker.Id, workerRole.Id);
+            Assert.Equal(full.Id, Assert.Single(await Albums("7")).Id);
         }
         finally
         {

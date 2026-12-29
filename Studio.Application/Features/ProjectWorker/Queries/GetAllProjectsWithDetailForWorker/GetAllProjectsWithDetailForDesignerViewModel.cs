@@ -35,6 +35,8 @@ public class GetAllProjectsWithDetailForWorkerVM
     public int? SelectedPhotoCount { get; set; }
     /// <summary>Null when the project never went back. A waiting correction puts the card at the top of its step.</summary>
     public ProjectReturnMarkDto Returns { get; set; }
+    /// <summary>Album board only: the albums of those times, by day like the panel of the card; null on the other boards.</summary>
+    public List<BoardAlbumDto> Albums { get; set; }
     //public int RemindDays => EndDateMiladi is DateTime endDate
     //    ? Math.Max(0, (endDate.Date - DateTime.Today).Days)
     //    : 0;
@@ -45,3 +47,7 @@ public class GetAllProjectsWithDetailForWorkerVM
     internal DateTime CreationDateTime { get; set; }
 
 }
+
+/// <summary>One album as the card of the album board shows it; what was not entered stays null.</summary>
+public sealed record BoardAlbumDto(
+    long Id, long TimeId, string Date, string Type, string Size, int? PageCount, int? ExtraPageCount, string Designer, string Description);
