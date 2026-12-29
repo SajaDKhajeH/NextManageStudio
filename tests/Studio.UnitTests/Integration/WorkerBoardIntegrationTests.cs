@@ -250,7 +250,7 @@ public class WorkerBoardIntegrationTests
                     .Handle(new() { ProjectId = p6.Id, Category = category }, default)).Success);
             }
 
-            // The album card carries what was entered about each album, by day; a designer gets their own and the unassigned.
+            // The card carries every time with its own work, by day; a designer gets their own and the unassigned.
             var albumType = NewItem(Categories.AlbumType, "لاکچری");
             var albumSize = NewItem(Categories.AlbumSize, "30x30");
             db.AddRange(albumType, albumSize);
@@ -268,17 +268,28 @@ public class WorkerBoardIntegrationTests
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
 
-            async Task<List<BoardAlbumDto>> Albums(string code)
-                => (await Run(new() { Category = CheckListCategories.ProjectAlbumStep })).Single(x => x.Code == code).Albums;
-            var albums = await Albums("7");
-            Assert.Equal(["1405/04/01", "1405/04/02"], albums.Select(x => x.Date));
-            Assert.Equal((null, null, null, null, null), (albums[0].Type, albums[0].Size, albums[0].PageCount, albums[0].ExtraPageCount, albums[0].Description));
+            async Task<GetAllProjectsWithDetailForWorkerVM> AlbumCard(string code)
+                => (await Run(new() { Category = CheckListCategories.ProjectAlbumStep })).Single(x => x.Code == code);
+            var seven = await AlbumCard("7");
+            Assert.Equal(["1405/04/01", "1405/04/02"], seven.Times.Select(x => x.Date));
+            Assert.Equal(("لوکیشن", "سالن", 0), (seven.Times[0].Location, seven.Times[0].Hall, seven.OtherTimes));
+            Assert.Equal("نوزادی", Assert.Single(seven.Types).Title);
+            var empty = Assert.Single(seven.Times[0].Works);
+            Assert.Equal((null, null, null, null, null), (empty.AlbumType, empty.AlbumSize, empty.PageCount, empty.ExtraPageCount, empty.Description));
+            var entered = Assert.Single(seven.Times[1].Works);
             Assert.Equal(("لاکچری", "30x30", 20, 3, "worker کارمند", "جلد چرم"),
-                (albums[1].Type, albums[1].Size, albums[1].PageCount, albums[1].ExtraPageCount, albums[1].Designer, albums[1].Description));
-            Assert.Empty(await Albums("5")); // no album entered
-            Assert.All(await Run(Designer()), x => Assert.Null(x.Albums));
+                (entered.AlbumType, entered.AlbumSize, entered.PageCount, entered.ExtraPageCount, entered.WorkerName, entered.Description));
+            // An album was asked for but nothing is entered: the time is there, without work and not counted as finished.
+            var five = await AlbumCard("5");
+            Assert.Empty(Assert.Single(five.Times).Works);
+            Assert.Equal((0, 0), (five.TimeCount, five.DoneTimeCount));
+            // The photo board shows the photos of each time, and nothing for a project without times.
+            var photoCards = await Run(Designer());
+            Assert.Equal(["001", "002"], photoCards.Single(x => x.Code == "6").Times[1].Works.Single().Codes);
+            Assert.Empty(photoCards.Single(x => x.Code == "3").Times);
             (user.Role, user.IsStaffTeam, user.UserId, user.UserRoleId) = (Roles.Designer, false, worker.Id, workerRole.Id);
-            Assert.Equal(full.Id, Assert.Single(await Albums("7")).Id);
+            seven = await AlbumCard("7");
+            Assert.Equal((full.Id, 1), (Assert.Single(Assert.Single(seven.Times).Works).Id, seven.OtherTimes));
         }
         finally
         {
