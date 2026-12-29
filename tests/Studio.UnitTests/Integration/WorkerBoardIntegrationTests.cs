@@ -14,6 +14,7 @@ using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
 using Studio.Infrastructure.Persistence;
 using Studio.Infrastructure.Persistence.Context;
+using Studio.Infrastructure.Persistence.Repositories;
 using Studio.Infrastructure.Services.Security;
 using Studio.UnitTests.Tenancy;
 
@@ -144,7 +145,7 @@ public class WorkerBoardIntegrationTests
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
 
-            var handler = new GetAllProjectsWithDetailForWorkerQueryHandler(uow, user);
+            var handler = new GetAllProjectsWithDetailForWorkerQueryHandler(uow, user, new ProjectReturnStore(db));
             async Task<List<GetAllProjectsWithDetailForWorkerVM>> Run(GetAllProjectsWithDetailForWorkerQuery query)
             {
                 var result = await handler.Handle(query, default);

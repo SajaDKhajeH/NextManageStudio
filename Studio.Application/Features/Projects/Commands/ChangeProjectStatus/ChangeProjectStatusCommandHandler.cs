@@ -1,5 +1,6 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
+using Studio.Application.Features.ProjectReturns;
 using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Projects.Commands.ChangeProjectStatus;
@@ -8,7 +9,8 @@ public class ChangeProjectStatusCommandHandler(
     IStudioUnitOfWork uow,
     IProjectActivityLogger activityLogger,
     Features.Projects.IProjectAccessService projectAccess,
-    ICurrentTenantService tenantService
+    ICurrentTenantService tenantService,
+    ProjectReturnRecorder returns
 ) : IRequestHandler<ChangeProjectStatusCommand, Result>
 {
     public async Task<Result> Handle(ChangeProjectStatusCommand request, CancellationToken ct)
@@ -49,6 +51,9 @@ public class ChangeProjectStatusCommandHandler(
             var transitionError = project.ChangeStatus(status);
             if (transitionError != null)
                 return Result.Invalid(transitionError);
+
+            if (status.StepKey == Domain.Enums.ProjectStatuses.SuccessFinished)
+                await returns.ProjectFinishedAsync(project.Id, txCt);
 
             return await uow.SaveChangesAsync(txCt);
         }, ct);

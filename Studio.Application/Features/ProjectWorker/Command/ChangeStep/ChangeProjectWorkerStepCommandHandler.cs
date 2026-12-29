@@ -1,5 +1,6 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Common.Interfaces.Logging;
+using Studio.Application.Features.ProjectReturns;
 using Studio.Application.Features.Projects.Dtos;
 using Studio.Application.Features.ProjectWorker.Queries.GetWorkerSteps;
 using Studio.Domain.Entities.Projects;
@@ -11,7 +12,8 @@ public class ChangeProjectWorkerStepCommandHandler(
     IStudioUnitOfWork uow,
     ICurrentUserService currentUserService,
     IProjectActivityLogger activityLogger,
-    ISender mediator)
+    ISender mediator,
+    ProjectReturnRecorder returns)
     : IRequestHandler<ChangeProjectWorkerStepCommand, Result<ChangeProjectWorkerStepResult>>
 {
     private LogTypes _logType;
@@ -248,6 +250,21 @@ public class ChangeProjectWorkerStepCommandHandler(
             }
         }
 
+        string returnText = null;
+        var board = ProjectWorkKinds.Board(ProjectWorkKinds.Of(request.Category) ?? ProjectWorkKind.Photo);
+        if (currentStep != null && targetStep.Priority < currentStep.Priority)
+        {
+            if (request.Return != null)
+            {
+                var added = await returns.AddAsync(project.Id, board, Stage(currentStep), Stage(targetStep), request.Return, ct);
+                if (!added.Success)
+                    return Result<ChangeProjectWorkerStepResult>.Failed(added.ErrorType, added.Message);
+                returnText = added.Data;
+            }
+        }
+        else
+            await returns.MovedForwardAsync(project.Id, board, targetStep.Priority, steps.All(x => x.Priority <= targetStep.Priority), ct);
+
         // تغییر مرحله موفق
         if (request.Category == CheckListCategories.ProjectDesignerStep)
         {
@@ -277,10 +294,15 @@ public class ChangeProjectWorkerStepCommandHandler(
             return Result<ChangeProjectWorkerStepResult>.Failed(result.Message);
         }
 
-        await LogAsync(project.Id, $"مرحله پروژه تغییر کرد به {targetStep.Title}", true, ct);
+        if (returnText != null)
+            await activityLogger.LogAsync(project.Id, returnText, LogTypes.StageReturn, true, ct);
+        else
+            await LogAsync(project.Id, $"مرحله پروژه تغییر کرد به {targetStep.Title}", true, ct);
         return Result<ChangeProjectWorkerStepResult>.Ok(
             new ChangeProjectWorkerStepResult { HasUnDoneCheckList = false });
     }
+
+    private static ReturnStage Stage(GetWorkerStepsDto step) => new(step.Id, step.Title, step.Priority);
 
     private LogTypes GetLogType(CheckListCategories? category)
     {
@@ -307,6 +329,34 @@ public class ChangeProjectWorkerStepCommandHandler(
         ChangeProjectWorkerStepCommand request,
         CancellationToken ct)
     {
+        string returnText = null;
+        if (ProjectWorkKinds.Of(request.Category) is { } work)
+        {
+            var assigned = await ProjectStepTransition.AssignedWorkerIdsAsync(uow, project.Id, request.Category, ct);
+            if (!ProjectStepTransition.MayWorkOn(assigned, currentUserService.UserId, currentUserService.IsStaffTeam))
+                return Result<ChangeProjectWorkerStepResult>.Forbidden("شخص دیگری به عنوان مسئول کار بر روی این پروژه انتخاب شده");
+
+            if (request.Return != null)
+            {
+                // A card without a step stands in the first step the user may see.
+                var currentId = ProjectStepCheckList.CurrentStepOf(project, request.Category);
+                if (currentId == null)
+                {
+                    var first = await StepHelper.GetFirstStepAsync(currentUserService.UserRoleId, currentUserService.Role == Domain.Enums.Roles.Admin,
+                        request.Category.Value, uow, ct);
+                    if (!first.Success)
+                        return Result<ChangeProjectWorkerStepResult>.Failed(first.Message);
+                    currentId = first.Data;
+                }
+                var current = await uow.Items.AsNoTracking().Where(x => x.Id == currentId).Select(x => new { x.Title, x.Priority }).SingleOrDefaultAsync(ct);
+                var added = await returns.AddAsync(project.Id, ProjectWorkKinds.Board(work), new(currentId, current?.Title, current?.Priority ?? 0),
+                    new(null, "پروژه‌های آزاد", 0), request.Return, ct);
+                if (!added.Success)
+                    return Result<ChangeProjectWorkerStepResult>.Failed(added.ErrorType, added.Message);
+                returnText = added.Data;
+            }
+        }
+
         if (request.Category == CheckListCategories.ProjectDesignerStep)
         {
             project.DesignerStepId = null;
@@ -331,7 +381,10 @@ public class ChangeProjectWorkerStepCommandHandler(
         }
 
         // APP-001: logged only after the removal was saved (was logged before it ran).
-        await LogAsync(project.Id, "حذف مسئول از پروژه", true, ct);
+        if (returnText != null)
+            await activityLogger.LogAsync(project.Id, returnText, LogTypes.StageReturn, true, ct);
+        else
+            await LogAsync(project.Id, "حذف مسئول از پروژه", true, ct);
 
         return Result<ChangeProjectWorkerStepResult>.Ok(
             new ChangeProjectWorkerStepResult { HasUnDoneCheckList = false });
