@@ -3,8 +3,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Roles.Commands.AssignRole;
+using Studio.Application.Features.Roles.Platform;
 using Studio.Application.Features.Roles.Query.GetAllRoles;
 using Studio.Application.Features.Tenants.Commands.CreateTenant;
+using Studio.Application.Features.Users.Queries.GetAllUsers;
+using Studio.Application.Features.Users.Queries.GetUsersByRole;
 using Studio.Application.Features.Users.StaffManagement;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Permissions;
@@ -14,6 +17,7 @@ using Studio.Domain.Enums;
 using Studio.Domain.ValueObjects;
 using Studio.Infrastructure.Persistence;
 using Studio.Infrastructure.Persistence.Context;
+using Studio.Infrastructure.Persistence.Repositories;
 using StaffRolesV2 = Studio.Infrastructure.Persistence.Migrations.StaffRolesV2;
 using Studio.Infrastructure.Services.Security;
 using Studio.Shared.Constants;
@@ -177,4 +181,107 @@ public class StaffRolesIntegrationTests
         Assert.True((await Assign(Roles.Photographer)).Success);
         Assert.False((await Assign(Roles.Photographer, Roles.Crane)).Success);
     });
+
+    [Fact]
+    public Task A_role_the_platform_admin_adds_reaches_the_chosen_studios_only_and_is_retired_once_used() => RunAsync(async (db, uow, user) =>
+    {
+        var person = NewUser("person");
+        db.Add(NewRole(person, (byte)Roles.Secretary));
+        await db.SaveChangesAsync();
+        var studio = db.CurrentTenantId;
+        var other = (await new CreateTenantCommandHandler(uow, new Pbkdf2PasswordHasher()).Handle(
+            new CreateTenantCommand("role test 2", "09120000001", $"rol-{Guid.NewGuid():N}"[..20] + ".test", "role test 2", ""), default)).Data.TenantId;
+        uow.UseTenant(studio);
+        var store = new StaffPayStore(db);
+        var title = $"چهره‌پرداز {Guid.NewGuid():N}"[..30];
+
+        async Task<Result<byte>> Save(byte? id, bool forAll, bool active, params int[] tenants)
+        {
+            db.ChangeTracker.Clear();
+            var result = await new SavePlatformRoleCommandHandler(uow, NullLogger<SavePlatformRoleCommandHandler>.Instance)
+                .Handle(new SavePlatformRoleCommand(id, title, true, forAll, active, [.. tenants]), default);
+            uow.UseTenant(studio);
+            return result;
+        }
+        async Task<Result> Delete(byte id)
+        {
+            db.ChangeTracker.Clear();
+            var result = await new DeletePlatformRoleCommandHandler(uow, store, NullLogger<DeletePlatformRoleCommandHandler>.Instance).Handle(new(id), default);
+            uow.UseTenant(studio);
+            return result;
+        }
+        Task<Result> Assign(params string[] names)
+        {
+            db.ChangeTracker.Clear();
+            return new AssignRoleCommandHandler(uow, new StaffManagementGuard(uow, user)).Handle(new AssignRoleCommand(person.Id, names), default);
+        }
+        async Task<GetAllRolesDto?> Listed(byte id)
+            => (await new GetAllRolesQueryHandler(uow).Handle(new GetAllRolesQuery(person.Id), default)).SingleOrDefault(x => x.Id == id);
+        async Task<PlatformRoleDto> OnPage(byte id)
+            => (await new GetPlatformRolesQueryHandler(uow, store).Handle(new(), default)).Data.Roles.Single(x => x.Id == id);
+
+        // Added for another studio only: this one does not see it and cannot give it.
+        var created = await Save(null, forAll: false, active: true, other);
+        Assert.True(created.Success, created.Message);
+        var id = created.Data;
+        var name = $"custom{id}";
+        Assert.Equal(ErrorType.Conflict, (await Save(null, true, true)).ErrorType); // the same title again
+        Assert.Null(await Listed(id));
+        Assert.Equal(ErrorType.Validation, (await Assign("Secretary", name)).ErrorType);
+        Assert.Equal([other], (await OnPage(id)).TenantIds);
+
+        // Given here too, and used.
+        Assert.True((await Save(id, false, true, other, studio)).Success);
+        var listed = await Listed(id);
+        Assert.True(listed is { Available: true, IsCustom: true, IsTeamColumn: true });
+        Assert.True((await OnPage(id)).CanDelete);
+        Assert.True((await Assign("Secretary", name)).Success);
+        var sender = new UsersOnly(new GetAllUsersQueryHandler(uow));
+        Assert.Equal(person.Id, Assert.Single(await new GetUsersByRoleQueryHandler(uow, sender).Handle(new GetUsersByRoleQuery(name), default)).Id);
+        var page = await OnPage(id);
+        Assert.Equal((1, false), (page.People, page.CanDelete));
+        Assert.Equal([studio], page.UsedByTenantIds);
+        Assert.Equal(ErrorType.Conflict, (await Delete(id)).ErrorType);
+
+        // Retired: the person keeps it on the next save, nobody new gets it.
+        Assert.True((await Save(id, false, false, other, studio)).Success);
+        Assert.True(await Listed(id) is { Available: false, HasRole: true });
+        Assert.True((await Assign("Secretary", name)).Success);
+        Assert.True((await Assign("Secretary")).Success);
+        Assert.Equal(ErrorType.Validation, (await Assign("Secretary", name)).ErrorType);
+
+        // For all: no activation needed. A built-in public role cannot be changed.
+        Assert.True((await Save(id, true, true)).Success);
+        Assert.True(await Listed(id) is { Available: true });
+        Assert.Equal(ErrorType.Validation, (await Save((byte)Roles.Photographer, true, true)).ErrorType);
+
+        // The window of one studio.
+        async Task<Result> Set(byte role, bool enabled)
+        {
+            db.ChangeTracker.Clear();
+            return await new SetTenantRoleCommandHandler(uow, NullLogger<SetTenantRoleCommandHandler>.Instance).Handle(new(studio, role, enabled), default);
+        }
+        async Task<TenantRoleDto> InWindow(byte role)
+            => (await new GetTenantRolesQueryHandler(uow).Handle(new(studio), default)).Data.Single(x => x.Id == role);
+        Assert.False((await InWindow((byte)Roles.Crane)).Enabled);
+        Assert.True((await Set((byte)Roles.Crane, true)).Success);
+        Assert.True((await InWindow((byte)Roles.Crane)).Enabled);
+        Assert.Equal(ErrorType.Validation, (await Set(id, false)).ErrorType);
+
+        // Never used: deleted with its activation rows.
+        title = "نقش موقت " + title[..10];
+        var unused = (await Save(null, false, true, other, studio)).Data;
+        Assert.True((await Delete(unused)).Success);
+        Assert.False(await db.Set<TenantFeature>().IgnoreQueryFilters().AnyAsync(x => x.Key == $"role.custom{unused}"));
+    });
+
+    private sealed class UsersOnly(GetAllUsersQueryHandler handler) : MediatR.ISender
+    {
+        public async Task<TResponse> Send<TResponse>(MediatR.IRequest<TResponse> request, CancellationToken ct = default)
+            => (TResponse)(object)await handler.Handle((GetAllUsersQuery)(object)request, ct);
+        public Task Send<TRequest>(TRequest request, CancellationToken ct = default) where TRequest : MediatR.IRequest => throw new NotSupportedException();
+        public Task<object?> Send(object request, CancellationToken ct = default) => throw new NotSupportedException();
+        public IAsyncEnumerable<TResponse> CreateStream<TResponse>(MediatR.IStreamRequest<TResponse> request, CancellationToken ct = default) => throw new NotSupportedException();
+        public IAsyncEnumerable<object?> CreateStream(object request, CancellationToken ct = default) => throw new NotSupportedException();
+    }
 }

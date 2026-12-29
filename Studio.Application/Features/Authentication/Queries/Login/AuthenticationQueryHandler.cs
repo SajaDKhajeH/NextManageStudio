@@ -33,6 +33,8 @@ public class AuthenticationQueryHandler(
 {
     private const string InvalidCredentials = "نام کاربری یا کلمه عبور اشتباه است!";
 
+    internal const string NoLoginRole = "نقش شما ورود به پنل ندارد. از مدیر مجموعه بخواهید در صورت نیاز نقش دیگری هم به شما بدهد.";
+
     internal const string ReloadForTwoFactor =
         "برای ورود دومرحله‌ای صفحه را تازه‌سازی کنید (Ctrl+F5) و دوباره وارد شوید.";
 
@@ -112,7 +114,8 @@ public class AuthenticationQueryHandler(
 
         var roles = LoginRoles.Offered(user.Roles, x => x.Id == selectedRole).Where(x => selectedRole == 0 || x.Id == selectedRole).ToList();
         if (roles.Count == 0)
-            return await Audit(Result<LoginUserDto>.Forbidden("هیچ سمتی برای شما در سیستم تعریف نشده!"),
+            return await Audit(Result<LoginUserDto>.Forbidden(
+                    user.Roles.Count > 0 && !user.Roles.Any(x => LoginRoles.CanOpen(x.Id)) ? NoLoginRole : "هیچ سمتی برای شما در سیستم تعریف نشده!"),
                 LoginOutcomes.NoActiveRole, request, user.Id, requestedRole, cancellationToken);
 
         // AUTH 3: before the second factor and the role choice, so no token or ticket exists for the old password.

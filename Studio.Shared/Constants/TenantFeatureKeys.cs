@@ -11,6 +11,6 @@ public static class TenantFeatureKeys
     public const string BookingWebsite = "booking-website";
     public const string StaffPay = "staff-pay";
 
-    /// <summary>Activation of one staff role; <paramref name="roleName"/> is its <c>Roles</c> enum name.</summary>
+    /// <summary>Activation of one staff role; <paramref name="roleName"/> is <c>Role.Name</c>.</summary>
     public static string ForRole(string roleName) => "role." + roleName.ToLowerInvariant();
 }

@@ -1,5 +1,6 @@
 using Studio.Application.Features.Roles;
 using Studio.Application.Features.Roles.Commands.AssignRole;
+using Studio.Application.Features.StaffPay;
 using Studio.Application.Features.TenantFeatures;
 using Studio.Domain.Enums;
 using Studio.Domain.Extentions;
@@ -35,22 +36,37 @@ public class StaffRoleTests
     [Fact]
     public void Every_role_that_needs_activation_can_be_switched_by_the_platform_admin()
     {
+        var seed = RoleSeed.Get();
         Assert.Equal(Activated.Order(), Enum.GetValues<Roles>().Where(x => x.RequiresActivation()).Order());
-        Assert.All(Activated, x =>
+        Assert.Equal(Activated.Order(), seed.Where(x => x.RequiresActivation).Select(x => (Roles)x.Id).Order());
+        Assert.All(seed.Where(x => x.RequiresActivation), x =>
         {
-            var key = TenantFeatureKeys.ForRole(x.ToString());
-            Assert.True(TenantFeatureCatalog.Contains(key));
+            var key = TenantFeatureKeys.ForRole(x.Name);
             Assert.True(key.Length <= 50); // the column's length
             Assert.False(RoleActivation.IsAvailable(x, []));
             Assert.True(RoleActivation.IsAvailable(x, [key]));
         });
+        Assert.DoesNotContain(TenantFeatureCatalog.All, x => x.Key.StartsWith("role.")); // they have their own window
     }
 
     [Theory]
     [InlineData(Roles.Secretary, true)]
-    [InlineData(Roles.Unknown, false)]
     [InlineData(Roles.DesignSupervisor, false)]
     [InlineData(Roles.EditorSupervisor, false)]
     public void Public_roles_need_nothing_and_retired_ones_are_never_available(Roles role, bool available)
-        => Assert.Equal(available, RoleActivation.IsAvailable(role, []));
+        => Assert.Equal(available, RoleActivation.IsAvailable(RoleSeed.Get().Single(x => x.Id == (byte)role), []));
+
+    [Fact]
+    public void An_added_role_is_a_name_with_a_team_column_and_the_simple_pay()
+    {
+        const Roles added = (Roles)RoleExtentions.FirstCustomId;
+        Assert.True(added.IsCustom());
+        Assert.DoesNotContain(Enum.GetValues<Roles>(), x => x.IsCustom());
+        var card = Assert.Single(StaffPayCatalog.CardsOf(added));
+        Assert.Equal((StaffPayWork.Time, StaffPayUnit.Job), (card.Work, Assert.Single(card.Units)));
+        var validator = new AssignRoleCommandValidator(null!);
+        Assert.True(validator.Validate(new AssignRoleCommand(1, ["custom100"])).IsValid);
+        Assert.False(validator.Validate(new AssignRoleCommand(1, ["custom"])).IsValid);
+        Assert.False(validator.Validate(new AssignRoleCommand(1, ["100"])).IsValid);
+    }
 }

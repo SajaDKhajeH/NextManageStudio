@@ -13,6 +13,8 @@ public interface IStaffPayStore
     Task<List<StaffPaySalaryRole>> SalaryRolesAsync(CancellationToken ct);
     Task<List<StaffPaySalary>> SalariesAsync(CancellationToken ct);
     Task<StaffPayManualAmount> ManualAmountAsync(StaffPayWork work, long sourceId, byte roleId, long userId, CancellationToken ct);
+    /// <summary>Whether any studio has a rate, salary or typed amount for the role, removed ones included.</summary>
+    Task<bool> IsRoleUsedInAnyStudioAsync(byte roleId, CancellationToken ct);
     void Add(object row);
     void Delete(StaffPaySalaryRole row);
     /// <summary>The work, projects and invoices from the start date on, with money in the studio's unit.</summary>
