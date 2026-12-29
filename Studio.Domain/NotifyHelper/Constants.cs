@@ -10,6 +10,8 @@ public static class Constants
         public const string Time = "{{ساعت}}";
         public const string Price = "{{مبلغ}}";
         public const string Url = "{{لینک}}";
+        /// <summary>Address of the studio's customer panel (sign-in by mobile).</summary>
+        public const string CustomerPanel = "{{لینک پنل مشتری}}";
         public const string MotherName = "{{نام بانو}}";
         public const string FatherName = "{{نام مرد}}";
         public static class Schedule

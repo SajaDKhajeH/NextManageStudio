@@ -1,5 +1,6 @@
 ﻿using Studio.Application.Common.Interfaces;
 using Studio.Application.Dtos;
+using Studio.Application.Features.Authentication;
 using Studio.Domain.Repositories;
 
 namespace Studio.Application.Features.Projects.Queries.GetCustomerProjects;
@@ -13,10 +14,8 @@ public class GetCustomerProjectsQueryHandler(
     public async Task<Result<CustomerPanelViewModel>> Handle(GetCustomerProjectsQuery request, CancellationToken ct)
     {
         var customerId = currentUserService.UserId;
-        var family = await uow.Families
-            .AsNoTracking()
+        var family = await CustomerFamily.Of(uow, customerId)
             .Include(x => x.Transactions)
-            .Where(x => (x.FatherId ?? 0) == customerId || (x.MotherId ?? 0) == customerId)
             .FirstOrDefaultAsync(ct);
 
         if (family == null)

@@ -60,6 +60,8 @@ public class ControllerAuthorizationInventoryTests
 
     private static readonly string[] ExpectedCustomerReachable =
     [
+        "CustomerPanel.Logout",
+        "CustomerPanel.Overview",
         "PaymentGateway.CreateCustomerPayment",
         "Project.GetCustomerProjects",
         "Project.SaveCustomerReactions",

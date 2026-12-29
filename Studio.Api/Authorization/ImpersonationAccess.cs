@@ -25,6 +25,7 @@ public static class ImpersonationAccess
     Cost.GetCost Cost.GetCosts
     CustomerBalance.Customers CustomerBalance.Get CustomerBalance.Search
     CustomerBalance.Select
+    CustomerPanel.Overview
     CustomerProfile.Get CustomerProfile.Section
     Dashboard.DayCounts Dashboard.DaySchedules Dashboard.GetScheduleFamilyInfo Dashboard.Halls
     Dashboard.Locations
@@ -154,6 +155,7 @@ public static class ImpersonationAccess
     Authentication.ValidateCaptcha Authentication.VerifyOTP Authentication.VerifyTwoFactor
     DataPermission.AssignAlbumSteps DataPermission.AssignDesignerSteps DataPermission.AssignEditorSteps
     DataPermission.AssignProjectStatus DataPermission.AssignProjectTypes
+    CustomerPanel.Logout
     PaymentGateway.Create PaymentGateway.CreateCustomerPayment PaymentGateway.Result
     Permission.CreatePermission
     Faq.Ask Faq.DeleteCategory Faq.DeleteItem Faq.Manage Faq.ReorderCategories Faq.ReorderItems Faq.SaveCategory Faq.SaveItem

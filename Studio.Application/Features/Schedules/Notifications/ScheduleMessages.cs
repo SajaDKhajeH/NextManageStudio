@@ -28,10 +28,10 @@ public static class ScheduleMessageCatalog
 
     public static readonly IReadOnlyList<ScheduleMessageDefinition> All =
     [
-        new(NotificationTemplateKeys.ScheduleReminder, "یادآوری نوبت", ScheduleReminder.Keys.GetAllKeys,
+        new(NotificationTemplateKeys.ScheduleReminder, "یادآوری نوبت", ScheduleReminder.Keys.GetAllKeys + CustomerPanelLink.Keyword,
             "سلام {{عنوان خانواده}} عزیز! 🌺  دوست داشتیم یادآوری کنیم که نوبت شما در آتلیه ما در تاریخ {{تاریخ نوبت}} و ساعت {{ساعت نوبت}} تنظیم شده است.  لطفاً ۱۰ دقیقه زودتر به آتلیه تشریف بیارید تا همه چیز به بهترین شکل ممکن آماده باشه.  خیلی منتظریم که شما رو ببینیم و لحظات خاصی رو ثبت کنیم! 🚀",
             DefaultHours: DefaultReminderHours),
-        new(NotificationTemplateKeys.AfterReservSchedule, "پس از رزرو نوبت", ScheduleNotify.Keys.GetAllKeysForReserv,
+        new(NotificationTemplateKeys.AfterReservSchedule, "پس از رزرو نوبت", ScheduleNotify.Keys.GetAllKeysForReserv + CustomerPanelLink.Keyword,
             "سلام {{عنوان خانواده}} عزیز! 🌟  نوبت شما با موفقیت ثبت شد.  اطلاعات نوبت: - تاریخ: {{تاریخ نوبت}} - ساعت: {{ساعت نوبت}}  ممنون که به ما اعتماد کردید. خیلی منتظریم روز نوبت ببینیمتون و بهترین لحظات رو کنار هم رقم بزنیم.   هر سوالی هم داشتید با ما در تماس باشید! 📞"),
         new(NotificationTemplateKeys.DepositPaymentReminder, "یادآور پرداخت بیعانه", PayUrl.Keys.GetAllPayScheduleUrlKeys,
             "سلام {{عنوان خانواده}} عزیز  لطفا برای تایید نهایی نوبت از طریق لینک زیر مبلغ {{مبلغ}} را پرداخت کنید {{لینک}}  با تشکر",
@@ -39,9 +39,9 @@ public static class ScheduleMessageCatalog
         new(NotificationTemplateKeys.DepositPaymentExpired, "لغو نوبت و منقضی شدن لینک پرداخت بیعانه", ScheduleNotify.Keys.GetAllKeysForReserv,
             "سلام {{عنوان خانواده}} عزیز، به دلیل عدم پرداخت بیعانه، نوبت شما در تاریخ {{تاریخ نوبت}} ساعت {{ساعت نوبت}} لغو شد.",
             TextOnly: true),
-        new(ScheduleReminder.ScheduleTimeChangedKey, "تغییر زمان نوبت", ScheduleReminder.Keys.GetAllKeys,
+        new(ScheduleReminder.ScheduleTimeChangedKey, "تغییر زمان نوبت", ScheduleReminder.Keys.GetAllKeys + CustomerPanelLink.Keyword,
             "سلام {{عنوان خانواده}} عزیز\r\nزمان نوبت شما به تاریخ {{تاریخ نوبت}} و ساعت {{ساعت نوبت}} تغییر کرد"),
-        new(ScheduleReminder.ScheduleFinalizedKey, "قطعی شدن نوبت", ScheduleReminder.Keys.GetAllKeys,
+        new(ScheduleReminder.ScheduleFinalizedKey, "قطعی شدن نوبت", ScheduleReminder.Keys.GetAllKeys + CustomerPanelLink.Keyword,
             "سلام {{عنوان خانواده}} عزیز\r\nنوبت شما در تاریخ {{تاریخ نوبت}} و ساعت {{ساعت نوبت}} قطعی شد")
     ];
 

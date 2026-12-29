@@ -151,7 +151,8 @@ public class GetNotificationSchedulePreviewQueryHandler(
 
         var text = isPayLink ? n.CustomTemplateText
             : ScheduleNotify.GenerateTextForReserv(template!.TemplateText, schedule.TopicTitle, family.Title,
-                schedule.Date, schedule.Time.HasValue ? schedule.Time.Value.ToTime() : "نامشخص");
+                schedule.Date, schedule.Time.HasValue ? schedule.Time.Value.ToTime() : "نامشخص",
+                await CustomerPanelLink.ForAsync(uow, n.TenantId, template.TemplateText, ct));
         var parents = ParentRecipientResolver.Resolve(isPayLink || template!.SendToFather, isPayLink || template!.SendToMother,
             new ParentRecipientResolver.Parent(family.FatherId, family.FatherMobile, family.FatherTenant == n.TenantId),
             new ParentRecipientResolver.Parent(family.MotherId, family.MotherMobile, family.MotherTenant == n.TenantId));
