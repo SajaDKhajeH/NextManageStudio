@@ -68,6 +68,8 @@ public sealed class AlertDto
 
 public sealed class AlertSummaryDto
 {
+    /// <summary>The studio has switched its Alert Center on (only filled by GET /Alert/Summary).</summary>
+    public bool Enabled { get; set; }
     public int ActiveCount { get; set; }
     public int CriticalCount { get; set; }
     public int ImportantCount { get; set; }

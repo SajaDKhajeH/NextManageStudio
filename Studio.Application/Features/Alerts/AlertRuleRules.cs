@@ -78,8 +78,14 @@ public static class AlertRuleRules
     /// (not "resolved"): the problem may still exist, it is just no longer this rule's problem.
     /// </summary>
     public static string Fingerprint(AlertRule rule, AlertScope scope)
-        => string.Join('|', rule.Condition, rule.ThresholdHours, rule.MinDebtAmount?.ToString() ?? "-",
+    {
+        var text = string.Join('|', rule.Condition, rule.ThresholdHours, rule.MinDebtAmount?.ToString() ?? "-",
             string.Join(',', ScopeKinds.Select(k => string.Join('.', scope.Of(k).OrderBy(x => x)))));
+        // Many selected ids do not fit the column; short ones keep their readable form (alerts that exist compare against it).
+        return text.Length <= Alert.FingerprintMaxLength
+            ? text
+            : "sha256:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)));
+    }
 
     public sealed record Input(
         string Title, string Condition, string Category, int ThresholdHours, long? MinDebtAmount, AlertScope Scope,
@@ -125,6 +131,11 @@ public static class AlertRuleRules
             return "فیلتر نوع یا وضعیت پیگیری برای این شرط قابل استفاده نیست";
         if (info.StatusRequired && r.Scope.StatusIds.Count == 0)
             return "برای این شرط باید دست‌کم یک وضعیت پروژه انتخاب شود";
+        // Ready-made rules wait for the manager's choice, so a rule without it may be stored, only not switched on.
+        if (r.Enabled && info.TypeRequired && r.Scope.ProjectTypeIds.Count == 0)
+            return "برای روشن کردن این هشدار، دست‌کم یک نوع پروژه را انتخاب کنید";
+        if (r.Enabled && info.StageRequired && r.Scope.StageIds.Count == 0)
+            return "برای روشن کردن این هشدار، مرحلهٔ «آمادهٔ تحویل» را انتخاب کنید";
         foreach (var kind in ScopeKinds)
             if (r.Scope.Of(kind).Any(x => x <= 0))
                 return "شناسه انتخاب‌شده در فیلترها معتبر نیست";

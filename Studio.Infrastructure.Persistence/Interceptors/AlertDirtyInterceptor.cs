@@ -2,13 +2,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Studio.Application.Features.Alerts;
 using Studio.Domain.Entities;
+using Studio.Domain.Entities.Cheques;
 using Studio.Domain.Entities.Projects;
 
 namespace Studio.Infrastructure.Persistence.Interceptors;
 
 /// <summary>
-/// Hints the alert worker after a save that touched data alerts are computed from (projects, payments, appointments,
-/// follow-ups). It only sends a "tenant is dirty" hint AFTER a successful commit — no evaluation, no business decision, and
+/// Hints the alert worker after a save that touched data alerts are computed from (projects and their times, payments, cheques,
+/// appointments, follow-ups). It only sends a "tenant is dirty" hint AFTER a successful commit — no evaluation, no business decision, and
 /// alert tables themselves never trigger it (no feedback loop).
 /// </summary>
 public sealed class AlertDirtyInterceptor(IAlertEvaluationSignal signal) : SaveChangesInterceptor
@@ -54,7 +55,8 @@ public sealed class AlertDirtyInterceptor(IAlertEvaluationSignal signal) : SaveC
             return;
         _relevant = context.ChangeTracker.Entries()
             .Any(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted
-                      && e.Entity is Project or ProjectCorrection or Transaction or Schedule or Track or TrackDetail);
+                      && e.Entity is Project or ProjectTime or ProjectPhoto or ProjectVideo or ProjectAlbum or ProjectStaff or ProjectProjectType
+                          or ProjectCorrection or Transaction or Cheque or Schedule or Track or TrackDetail or BookingRequest);
     }
 
     private void Notify(DbContext context)

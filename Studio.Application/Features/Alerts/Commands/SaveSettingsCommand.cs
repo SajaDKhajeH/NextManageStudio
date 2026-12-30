@@ -32,6 +32,8 @@ public sealed class SaveSettingsCommandHandler(IStudioUnitOfWork uow, IAlertStor
             if (!string.IsNullOrEmpty(request.Version) && !store.TrySetExpectedVersion(settings, request.Version))
                 return Result<AlertSettingsDto>.Failed(ErrorType.Conflict, "نسخه تنظیمات معتبر نیست؛ صفحه را بارگذاری مجدد کنید");
 
+            await store.AddReadyRulesAsync(settings, token); // before the switch changes: see AlertReadyRules
+
             var wasEnabled = settings.Enabled;
             var before = categories.Where(settings.IsCategoryEnabled).ToHashSet();
 

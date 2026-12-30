@@ -4,7 +4,8 @@ using Studio.Domain.Enums;
 namespace Studio.Application.Features.Alerts;
 
 /// <summary>Who is looking: decides which alerts and counts are visible.</summary>
-public sealed record AlertViewer(long UserId, bool IsAdmin, bool CanSeeFinance, bool CanManage);
+/// <param name="OwnOnly">A designer or editor: only alerts of their own work, and only of rules that name the person of the work.</param>
+public sealed record AlertViewer(long UserId, bool IsAdmin, bool CanSeeFinance, bool CanManage, bool OwnOnly = false);
 
 public sealed record AlertListFilter(
     string Tab, string Category, string Priority, string Read, string Search, int PageIndex, int PageSize);
@@ -18,6 +19,11 @@ public interface IAlertStore
     Task<AlertSettings> GetSettingsAsync(CancellationToken ct);
     /// <summary>The tenant's settings row, created (everything off) when missing.</summary>
     Task<AlertSettings> GetOrCreateSettingsAsync(CancellationToken ct);
+
+    /// <summary>Whether every rule of <see cref="AlertReadyRules"/> is there (untracked).</summary>
+    Task<bool> HasReadyRulesAsync(CancellationToken ct);
+    /// <summary>Adds the ready-made rules the studio does not have yet. Call it under the tenant lock.</summary>
+    Task AddReadyRulesAsync(AlertSettings settings, CancellationToken ct);
 
     Task<List<AlertRule>> GetRulesAsync(CancellationToken ct);
 

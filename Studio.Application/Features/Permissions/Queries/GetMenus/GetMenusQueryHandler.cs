@@ -4,7 +4,7 @@ using Studio.Domain.Extentions;
 
 namespace Studio.Application.Features.Permissions.Queries.GetMenus
 {
-    public class GetMenusHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService) :
+    public class GetMenusHandler(IStudioUnitOfWork uow, ICurrentUserService currentUserService, Alerts.IAlertStore alerts) :
         IRequestHandler<GetMenusQuery, List<MenusDto>>
     {
         public async Task<List<MenusDto>> Handle(GetMenusQuery request, CancellationToken ct)
@@ -26,6 +26,13 @@ namespace Studio.Application.Features.Permissions.Queries.GetMenus
                         .ToListAsync(ct);
 
                 }
+            }
+            // Designers and editors see the alerts of their own work without a permission, once the studio uses the Alert Center.
+            if (currentUserService.Role is Domain.Enums.Roles.Designer or Domain.Enums.Roles.Editor)
+            {
+                pages = pages.Where(x => x.Id != (short)Pages.AlertCenter).ToList();
+                if ((await alerts.PeekSettingsAsync(ct))?.Enabled == true)
+                    pages.AddRange(await uow.Pages.Where(x => x.Id == (short)Pages.AlertCenter).ToListAsync(ct));
             }
             // The website pages exist for every studio but are only shown to those the platform gave the website.
             if (!await TenantFeatures.TenantFeatureStore.IsEnabledAsync(uow, Studio.Shared.Constants.TenantFeatureKeys.BookingWebsite, ct))

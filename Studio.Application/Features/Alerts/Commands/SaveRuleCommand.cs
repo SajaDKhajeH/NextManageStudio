@@ -125,7 +125,10 @@ public sealed class SaveRuleCommandHandler(
         var lookups = await store.GetLookupsAsync(ct);
         var info = AlertCatalog.Find(rule.Condition);
 
-        var stagePool = lookups.Stages.TryGetValue(AlertCatalog.CategoryName(info.Category), out var stages) ? stages : [];
+        // «Ready» may be a step of any of the three boards; the conditions of one board take that board's steps only.
+        var stagePool = info.Category == AlertCategory.Project
+            ? lookups.Stages.Values.SelectMany(x => x)
+            : lookups.Stages.TryGetValue(AlertCatalog.CategoryName(info.Category), out var stages) ? stages : [];
         var pools = new Dictionary<AlertScopeKind, HashSet<long>>
         {
             [AlertScopeKind.Stage] = stagePool.Select(x => x.Id).ToHashSet(),

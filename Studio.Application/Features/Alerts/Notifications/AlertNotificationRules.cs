@@ -3,8 +3,9 @@ using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Alerts.Notifications;
 
-/// <summary>An active staff account that may be an alert recipient (Admin or Secretary).</summary>
-public sealed record AlertStaff(long UserId, bool IsAdmin, string Mobile, bool CanView, bool CanSeeFinance);
+/// <summary>An active staff account that may be an alert recipient.</summary>
+/// <param name="OwnOnly">A designer or editor (without a secretary role that may view): only alerts of their own work.</param>
+public sealed record AlertStaff(long UserId, bool IsAdmin, string Mobile, bool CanView, bool CanSeeFinance, bool OwnOnly = false);
 
 /// <summary>Pure rules: who is notified, and when a text may go out.</summary>
 public static class AlertNotificationRules
@@ -18,6 +19,8 @@ public static class AlertNotificationRules
     public static List<AlertStaff> Recipients(Alert alert, AlertRule rule, IEnumerable<AlertStaff> staff)
     {
         var flags = rule.Recipients;
+        bool Owns(AlertStaff s) => flags.HasFlag(AlertRecipients.Owner)
+                                   && (alert.OwnerUserId == s.UserId || alert.OwnerUserIds?.Contains($",{s.UserId},") == true);
         var result = new List<AlertStaff>();
         foreach (var s in staff)
         {
@@ -26,9 +29,8 @@ public static class AlertNotificationRules
             var allowed = s.IsAdmin
                 ? flags.HasFlag(AlertRecipients.Admin) || alert.Escalated
                 : s.CanView && (alert.Category != AlertCategory.Finance || s.CanSeeFinance)
-                  && (flags.HasFlag(AlertRecipients.Secretary)
-                      || (flags.HasFlag(AlertRecipients.Owner) && alert.OwnerUserId == s.UserId));
-            if (s.IsAdmin && flags.HasFlag(AlertRecipients.Owner) && alert.OwnerUserId == s.UserId)
+                  && ((flags.HasFlag(AlertRecipients.Secretary) && !s.OwnOnly) || Owns(s));
+            if (s.IsAdmin && Owns(s))
                 allowed = true;
             if (allowed)
                 result.Add(s);
