@@ -22,7 +22,7 @@ public static class ImpersonationAccess
     BasicData.ProjectMaterials BasicData.ProjectTypes BasicData.TrackFailureReasons BasicData.TrackTypes
     Contract.Availability Contract.File Contract.ManualFields Contract.TemplatesForProject
     ContractTemplate.Download ContractTemplate.Fields ContractTemplate.Get ContractTemplate.List
-    Cost.GetCost Cost.GetCosts
+    Cost.GetCost Cost.GetCosts Cost.Projects
     CustomerBalance.Customers CustomerBalance.Get CustomerBalance.Search
     CustomerBalance.Select
     CustomerPanel.Overview CustomerPanel.Photo CustomerPanel.Photos
@@ -63,8 +63,8 @@ public static class ImpersonationAccess
     ReleaseNote.Mode ReleaseNote.Published
     Help.Image Help.Page Help.Search Help.Toc
     Faq.List Faq.Search
-    Report.Appointments Report.Cheques Report.Expenses Report.Invoices Report.Lookups Report.Payments
-    Report.Production Report.Tracking
+    Report.Appointments Report.Export Report.Finance Report.Options Report.ProjectProfit Report.Projects Report.Rows
+    Report.Staff Report.Summary
     Role.GetAllRoles
     Schedule.GetAllSchedules Schedule.GetScheduleDepositState
     SiteRequests.Count SiteRequests.Get SiteRequests.List SiteRequests.Sample SiteAdmin.Media

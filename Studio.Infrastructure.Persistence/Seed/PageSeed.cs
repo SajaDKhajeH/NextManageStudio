@@ -166,6 +166,7 @@ internal static class PageSeed
             ,
             CustomerBalancesPage(),
             CustomerProfilePage(),
+            ManagementReportsPage(),
             .. AlertPages(),
             .. SitePages(),
             .. SurveyPages(),
@@ -232,6 +233,13 @@ internal static class PageSeed
         Priority = 22,
         ShowOnMenu = false,
         Icon = "<span class='menu-icon'><i class='fas fa-id-card'></i></span>"
+    };
+
+    /// <summary>All management reports. Admin always; anyone else sees all of it once the page is granted to them.</summary>
+    private static Page ManagementReportsPage() => new()
+    {
+        Id = (short)Pages.ManagementReports, Title = "گزارش‌های مدیریتی", Name = "ManagementReports.aspx", Priority = 56, ShowOnMenu = true,
+        Icon = "<span class='menu-icon'><i class='fas fa-chart-bar'></i></span>"
     };
 
     /// <summary>Customer debtors and creditors (Finance &amp; Accounting menu). Id 37 follows the Survey block 30–36.</summary>

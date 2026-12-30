@@ -1,58 +1,50 @@
 using Microsoft.AspNetCore.Mvc;
-using Studio.Api.Constants.Authentication;
+using Studio.Api.Filter;
 using Studio.Application.Common;
 using Studio.Application.Features.Reports;
-using Studio.Application.Features.Reports.Queries.GetAppointmentsReport;
-using Studio.Application.Features.Reports.Queries.GetChequesReport;
-using Studio.Application.Features.Reports.Queries.GetExpensesReport;
-using Studio.Application.Features.Reports.Queries.GetInvoicesReport;
-using Studio.Application.Features.Reports.Queries.GetPaymentsReport;
-using Studio.Application.Features.Reports.Queries.GetProductionReport;
-using Studio.Application.Features.Reports.Queries.GetReportLookups;
-using Studio.Application.Features.Reports.Queries.GetTrackingReport;
+using Studio.Domain.Enums;
 
 namespace Studio.Api.Controllers;
 
 /// <summary>
-/// Management reports (ManagementReports.aspx) — read-only. Every report answers <c>Result&lt;ReportPayloadDto&gt;</c> for a
-/// Jalali year (+ optional month): keyed KPIs, a trend over the whole period, a category breakdown and one page of rows.
-/// Admin + Secretary may read them; the financial ones that the page marks <c>restricted</c> (expenses, cheques) are Admin only.
+/// Management reports (ManagementReports.aspx), read-only. Whoever was granted the page sees all of it, wages and names included
+/// (owner's decision, 2026-12-30): there is no second access inside it, so none may be added to a single action.
 /// </summary>
-[Authorize(Roles = AuthRolesConstants.CoreStaffs)]
+[Authorize(Policy = StudioPolicies.Staff)]
+[RequirePage(Pages.ManagementReports)]
 public class ReportController : BaseController
 {
     [HttpGet]
-    public async Task<ActionResult<Result<ReportPayloadDto>>> Invoices([FromQuery] GetInvoicesReportQuery query, CancellationToken ct)
-        => await Mediator.Send(query, ct);
+    public async Task<ActionResult<Result<ReportOptionsDto>>> Options(CancellationToken ct) => await Mediator.Send(new GetReportOptionsQuery(), ct);
 
     [HttpGet]
-    public async Task<ActionResult<Result<ReportPayloadDto>>> Payments([FromQuery] GetPaymentsReportQuery query, CancellationToken ct)
-        => await Mediator.Send(query, ct);
+    public async Task<ActionResult<Result<ReportSummaryDto>>> Summary([FromQuery] GetReportSummaryQuery query, CancellationToken ct) => await Mediator.Send(query, ct);
 
     [HttpGet]
-    [Authorize(Policy = StudioPolicies.Admin)]
-    public async Task<ActionResult<Result<ReportPayloadDto>>> Expenses([FromQuery] GetExpensesReportQuery query, CancellationToken ct)
-        => await Mediator.Send(query, ct);
+    public async Task<ActionResult<Result<ReportFinanceDto>>> Finance([FromQuery] GetReportFinanceQuery query, CancellationToken ct) => await Mediator.Send(query, ct);
 
     [HttpGet]
-    public async Task<ActionResult<Result<ReportPayloadDto>>> Appointments([FromQuery] GetAppointmentsReportQuery query, CancellationToken ct)
-        => await Mediator.Send(query, ct);
+    public async Task<ActionResult<Result<ReportProjectsDto>>> Projects([FromQuery] GetReportProjectsQuery query, CancellationToken ct) => await Mediator.Send(query, ct);
 
     [HttpGet]
-    public async Task<ActionResult<Result<ReportPayloadDto>>> Production([FromQuery] GetProductionReportQuery query, CancellationToken ct)
-        => await Mediator.Send(query, ct);
+    public async Task<ActionResult<Result<ReportAppointmentsDto>>> Appointments([FromQuery] GetReportAppointmentsQuery query, CancellationToken ct) => await Mediator.Send(query, ct);
 
     [HttpGet]
-    [Authorize(Policy = StudioPolicies.Admin)]
-    public async Task<ActionResult<Result<ReportPayloadDto>>> Cheques([FromQuery] GetChequesReportQuery query, CancellationToken ct)
-        => await Mediator.Send(query, ct);
+    public async Task<ActionResult<Result<ReportStaffDto>>> Staff([FromQuery] GetReportStaffQuery query, CancellationToken ct) => await Mediator.Send(query, ct);
+
+    /// <summary>One page of the list behind a figure.</summary>
+    [HttpGet]
+    public async Task<ActionResult<Result<ReportRowsDto>>> Rows([FromQuery] GetReportRowsQuery query, CancellationToken ct) => await Mediator.Send(query, ct);
 
     [HttpGet]
-    public async Task<ActionResult<Result<ReportPayloadDto>>> Tracking([FromQuery] GetTrackingReportQuery query, CancellationToken ct)
-        => await Mediator.Send(query, ct);
+    public async Task<ActionResult<Result<ReportProfitDetailDto>>> ProjectProfit([FromQuery] long id, CancellationToken ct) => await Mediator.Send(new GetProjectProfitQuery(id), ct);
 
-    /// <summary>Dynamic filter options of one report (items, users, banks).</summary>
     [HttpGet]
-    public async Task<ActionResult<Result<Dictionary<string, List<ReportLookupItemDto>>>>> Lookups([FromQuery] string reportId, CancellationToken ct)
-        => await Mediator.Send(new GetReportLookupsQuery(reportId), ct);
+    public async Task<IActionResult> Export([FromQuery] ExportReportQuery query, CancellationToken ct)
+    {
+        var result = await Mediator.Send(query, ct);
+        return result.Success
+            ? File(result.Data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Reports.xlsx")
+            : Ok(new Result(false, result.Message) { ErrorType = result.ErrorType });
+    }
 }

@@ -12,4 +12,5 @@ public class GetCostsQuery : PaginatedRequestBase, IRequest<PaginatedResultDto<C
     public long? PayTypeId { get; set; }
     public string FromDate { get; set; }
     public string ToDate { get; set; }
+    public long? ProjectId { get; set; }
 }

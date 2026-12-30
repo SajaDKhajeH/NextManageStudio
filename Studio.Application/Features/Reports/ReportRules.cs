@@ -1,178 +1,88 @@
+using Studio.Application.Features.Execution;
+using Studio.Application.Features.StaffPay;
 using Studio.Shared.Extentions;
 using System.Globalization;
 
 namespace Studio.Application.Features.Reports;
 
-/// <summary>
-/// Literals and period maths shared by the report queries. The Persian filter values below are <b>exactly</b> the option
-/// texts of <c>ManagementReports.aspx</c> (<c>studio-reports-v1.js</c>), including the zero-width non-joiner (U+200C);
-/// a unit test compares them with the frontend file, so change both together.
-/// </summary>
 public static class ReportRules
 {
-    public const int MaxPageSize = 500;   // 500 = one export page
-    public const int MinYear = 1300;
-    public const int MaxYear = 1500;
-    public const int TopBreakdownItems = 6;
-    public const string OtherLabel = "سایر";
+    /// <summary>Longest period of one report.</summary>
+    public const int MaxDays = 1100;
+    public const int MaxPageSize = 100;
+    /// <summary>Rows of one sheet of the Excel file.</summary>
+    public const int MaxExportRows = 5000;
+    /// <summary>Months of the chart of the summary.</summary>
+    public const int ChartMonths = 6;
+    /// <summary>Rows a section shows of a longer list; the whole list opens on its own.</summary>
+    public const int TopRows = 5;
+    /// <summary>Returns and corrections are recorded since this day (the feature did not exist before).</summary>
+    public const string ReturnsRecordedSince = "1405/10/08";
+    public const string NotSet = "ثبت‌نشده";
 
-    // invoices
-    public const string PaidOff = "تسویه";
-    public const string Debtor = "بدهکار";
-    // appointments
-    public const string Registered = "ثبت‌شده";
-    public const string Canceled = "کنسل‌شده";
-    // production
-    public const string TypePhoto = "عکس";
-    public const string TypeVideo = "فیلم";
-    public const string TypeAlbum = "آلبوم";
-    public const string StageWaiting = "در انتظار";
-    public const string StageOngoing = "در حال انجام";
-    public const string StageReady = "آماده نمایش";
-    public const string StageDelivered = "تحویل شده";
-    // cheques
-    public const string ChequePending = "در انتظار وصول";
-    public const string ChequeCleared = "پاس شده";
-    public const string ChequeOverdue = "سررسید گذشته";
-    public const string ChequeBounced = "برگشت خورده";
-    public const string ChequeReturned = "عودت داده شده";
-    // tracking
-    public const string TrackOpen = "باز";
-    public const string TrackClosed = "بسته شده";
-    public const string TrackSuccess = "موفق";
-    public const string TrackFailed = "ناموفق";
-
-    public static readonly string[] PaymentStatuses = [PaidOff, Debtor];
-    public static readonly string[] AppointmentStatuses = [Registered, Canceled];
-    public static readonly string[] ProductionTypes = [TypePhoto, TypeVideo, TypeAlbum];
-    public static readonly string[] ProductionStages = [StageWaiting, StageOngoing, StageReady, StageDelivered];
-    public static readonly string[] ChequeStatuses = [ChequePending, ChequeCleared, ChequeOverdue, ChequeBounced, ChequeReturned];
-    public static readonly string[] TrackStatuses = [TrackOpen, TrackClosed];
-    public static readonly string[] TrackResults = [TrackSuccess, TrackFailed];
-
-    /// <summary>Reports only an Admin may open (financial / staff-sensitive data). Mirrors <c>restricted</c> in the page.</summary>
-    public static bool IsRestricted(string reportKey) => reportKey is "expenses" or "cheques";
-
-    public static readonly string[] MonthNames =
-        ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
-
-    /// <summary>Clamps the requested 0-based page.</summary>
-    public static (int PageIndex, int PageSize) NormalizePaging(int pageIndex, int pageSize)
-        => (Math.Max(0, pageIndex), Math.Clamp(pageSize, 1, MaxPageSize));
-
-    /// <summary>Jalali "today" (yyyy/MM/dd), the same calendar the date columns use.</summary>
-    public static string TodayJalali() => DateTime.Now.ToShamsi();
+    /// <summary>The Persian day it is now in Iran.</summary>
+    public static string Today() => ExecutionRules.Day(DateTime.UtcNow);
 }
+
+/// <summary>What the figures are compared with.</summary>
+public enum ReportCompare : byte { None = 0, Previous = 1, LastYear = 2 }
 
 /// <summary>
-/// The Jalali period a report covers, as the three forms the data needs: Jalali date strings (tables that only store
-/// <c>yyyy/MM/dd</c> text compare lexicographically), and a half-open Gregorian range (tables that store a real
-/// <see cref="DateTime"/>). Built on the same <see cref="PersianCalendar"/> as <c>ToShamsi()</c>/<c>ToMiladi()</c>.
+/// The days a report covers, both included, as "1405/10/01": the date columns hold this text, so comparing text compares
+/// days. Columns with a real time are read through the bounds below.
 /// </summary>
-public sealed class ReportPeriod
+public sealed record ReportPeriod(string From, string To)
 {
     private static readonly PersianCalendar Calendar = new();
+    private static readonly TimeSpan Tehran = TimeSpan.FromMinutes(210);
 
-    private ReportPeriod() { }
+    /// <summary>For columns the server fills with its own clock (<c>GETDATE()</c>), which runs on Iran's time.</summary>
+    public DateTime LocalFrom => From.ToMiladi();
+    public DateTime LocalToExclusive => To.ToMiladi().AddDays(1);
+    /// <summary>For the <c>…Utc</c> columns.</summary>
+    public DateTime UtcFrom => LocalFrom - Tehran;
+    public DateTime UtcToExclusive => LocalToExclusive - Tehran;
 
-    public int Year { get; private init; }
-    public int? Month { get; private init; }
-    /// <summary>True when a single month is reported: the trend is then one point per day instead of per month.</summary>
-    public bool Daily => Month.HasValue;
-    public string FromJalali { get; private init; }
-    public string ToJalali { get; private init; }
-    public DateTime FromGregorian { get; private init; }
-    /// <summary>Exclusive upper bound (midnight after the last day).</summary>
-    public DateTime ToGregorianExclusive { get; private init; }
-    public int DaysInPeriodMonth { get; private init; }
+    public int Days => (LocalToExclusive - LocalFrom).Days;
+    public bool WholeMonths => From.EndsWith("/01", StringComparison.Ordinal) && To == StaffPayText.LastDay(To[..7]);
+    public int Months => Index(To) - Index(From) + 1;
 
-    public static ReportPeriod Create(int year, int? month)
-    {
-        var firstMonth = month ?? 1;
-        var lastMonth = month ?? 12;
-        var lastDay = Calendar.GetDaysInMonth(year, lastMonth);
-        var from = $"{year}/{firstMonth:00}/01";
-        var to = $"{year}/{lastMonth:00}/{lastDay:00}";
-        return new ReportPeriod
-        {
-            Year = year,
-            Month = month,
-            FromJalali = from,
-            ToJalali = to,
-            FromGregorian = from.ToMiladi(),
-            ToGregorianExclusive = to.ToMiladi().AddDays(1),
-            DaysInPeriodMonth = month.HasValue ? lastDay : 0
-        };
-    }
-
-    /// <summary>Jalali (year, month, day) of a Gregorian date, with the .NET calendar the rest of the app uses.</summary>
-    public static (int Year, int Month, int Day) JalaliParts(DateTime date)
-        => (Calendar.GetYear(date), Calendar.GetMonth(date), Calendar.GetDayOfMonth(date));
-
-    private ReportTrendDto EmptyTrend(string label)
-    {
-        var trend = new ReportTrendDto { Label = label };
-        if (Daily)
-        {
-            for (var day = 1; day <= DaysInPeriodMonth; day++)
-            {
-                trend.Labels.Add(day.ToString(CultureInfo.InvariantCulture));
-                trend.Values.Add(0);
-            }
-        }
-        else
-        {
-            trend.Labels.AddRange(ReportRules.MonthNames);
-            trend.Values.AddRange(Enumerable.Repeat(0m, 12));
-        }
-        return trend;
-    }
+    /// <summary>The part that has already come; null when the whole period is ahead.</summary>
+    public ReportPeriod UpTo(string today)
+        => string.CompareOrdinal(From, today) > 0 ? null : string.CompareOrdinal(To, today) > 0 ? this with { To = today } : this;
 
     /// <summary>
-    /// Folds grouped sums keyed by Jalali month ("01"–"12") — or by day ("01"–"31") for a single-month period — into the
-    /// full series (a point for every month/day, zero when quiet).
+    /// The period to compare with. A month, season or year is compared with the one before it (or the same one of last year);
+    /// while it is still running, only with the same number of days of it, so an unfinished month never looks like a bad one.
     /// </summary>
-    public ReportTrendDto BuildTrend(IEnumerable<(string Key, decimal Value)> points, string label)
+    public ReportPeriod Comparison(ReportCompare compare, string today)
     {
-        var trend = EmptyTrend(label);
-        foreach (var (key, value) in points)
+        if (compare == ReportCompare.None)
+            return null;
+        var running = WholeMonths && string.CompareOrdinal(From, today) <= 0 && string.CompareOrdinal(today, To) < 0;
+        if (compare == ReportCompare.Previous && !WholeMonths)
         {
-            if (!int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out var index) || index < 1 || index > trend.Values.Count)
-                continue;
-            trend.Values[index - 1] += value;
+            var end = LocalFrom.AddDays(-1);
+            return new ReportPeriod(end.AddDays(1 - Days).ToShamsi(), end.ToShamsi());
         }
-        return trend;
+        var months = compare == ReportCompare.LastYear ? 12 : Months;
+        return new ReportPeriod(Shift(From, -months, false), Shift(running ? today : To, -months, !running && WholeMonths));
     }
 
-    /// <summary>Same, for rows that only have a Gregorian date (converted day by day to Jalali; days outside the period are ignored).</summary>
-    public ReportTrendDto BuildTrendFromDays(IEnumerable<(DateTime Day, decimal Value)> points, string label)
-    {
-        var (jy, _, _) = JalaliParts(FromGregorian);
-        return BuildTrend(points.Select(p =>
-        {
-            var (y, m, d) = JalaliParts(p.Day);
-            var key = y != jy ? "0" : (Daily ? d : m).ToString("00", CultureInfo.InvariantCulture);
-            return (key, p.Value);
-        }), label);
-    }
+    /// <summary>"1405/08" … the month of <paramref name="day"/>, oldest first.</summary>
+    public static List<string> MonthsUntil(string day, int count)
+        => [.. Enumerable.Range(0, count).Select(x => Shift(day, x - count + 1, false)[..7])];
 
-    /// <summary>Top categories by value, the rest folded into "سایر"; empty categories become "سایر" too.</summary>
-    public static List<ReportBreakdownDto> BuildBreakdown(IEnumerable<(string Label, decimal Value)> groups)
-    {
-        var merged = groups
-            .GroupBy(g => string.IsNullOrWhiteSpace(g.Label) ? ReportRules.OtherLabel : g.Label)
-            .Select(g => new ReportBreakdownDto { Label = g.Key, Value = g.Sum(x => x.Value) })
-            .Where(x => x.Value != 0)
-            .OrderByDescending(x => x.Value).ThenBy(x => x.Label)
-            .ToList();
-        if (merged.Count <= ReportRules.TopBreakdownItems)
-            return merged;
+    private static int Index(string day) => int.Parse(day[..4]) * 12 + int.Parse(day[5..7]) - 1;
 
-        var top = merged.Take(ReportRules.TopBreakdownItems - 1).ToList();
-        var rest = merged.Skip(ReportRules.TopBreakdownItems - 1).Sum(x => x.Value);
-        var other = top.FirstOrDefault(x => x.Label == ReportRules.OtherLabel);
-        if (other != null) other.Value += rest;
-        else top.Add(new ReportBreakdownDto { Label = ReportRules.OtherLabel, Value = rest });
-        return top;
+    private static string Shift(string day, int months, bool lastDay)
+    {
+        var index = Index(day) + months;
+        var month = $"{index / 12:0000}/{index % 12 + 1:00}";
+        var last = Calendar.GetDaysInMonth(index / 12, index % 12 + 1);
+        return $"{month}/{(lastDay ? last : Math.Min(last, int.Parse(day[8..]))):00}";
     }
 }
+
+/// <param name="LocationId">Only what belongs to an appointment or project of this location; null = everything.</param>
+public sealed record ReportScope(ReportPeriod Period, long? LocationId);

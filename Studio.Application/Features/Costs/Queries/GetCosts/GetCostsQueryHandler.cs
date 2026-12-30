@@ -36,6 +36,11 @@ public class GetCostsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetCo
             costsQuery = costsQuery.Where(x => x.PayToId == request.PayToId.Value);
         }
 
+        if (request.ProjectId.HasValue)
+        {
+            costsQuery = costsQuery.Where(x => x.ProjectId == request.ProjectId.Value);
+        }
+
         var fromDate = new PersianDate(request.FromDate);
         if (fromDate.HasDate && fromDate.IsValidDate)
         {
@@ -65,8 +70,13 @@ public class GetCostsQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetCo
             PayTo = $"{x.PayTo.FirstName} {x.PayTo.LastName}",
             PayType = x.PayType.Title,
             Price = x.Price,
-            TrackingCode = x.TrackingCode
+            TrackingCode = x.TrackingCode,
+            ProjectId = x.ProjectId
         }).ToListAsync(ct);
+
+        var titles = await CostProjects.TitlesAsync(uow, [.. costs.Where(x => x.ProjectId != null).Select(x => x.ProjectId.Value).Distinct()], ct);
+        foreach (var cost in costs.Where(x => x.ProjectId != null))
+            cost.Project = titles.GetValueOrDefault(cost.ProjectId.Value);
 
         return new PaginatedResultDto<CostDto>
         {

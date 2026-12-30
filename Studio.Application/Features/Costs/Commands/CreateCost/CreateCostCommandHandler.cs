@@ -7,6 +7,9 @@ public class CreateCostCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
 {
     public async Task<Result<long>> Handle(CreateCostCommand request, CancellationToken ct)
     {
+        if (!await CostProjects.ExistsAsync(uow, request.ProjectId, ct))
+            return Result<long>.Invalid(CostProjects.NotFoundMessage);
+
         var cost = new Cost
         {
             ExpenseTypeId = request.ExpenseTypeId,
@@ -16,7 +19,8 @@ public class CreateCostCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<C
             TrackingCode = request.TrackingCode,
             PayFromId = request.PayFromId,
             PayToId = request.PayToId,
-            Description = request.Desc
+            Description = request.Desc,
+            ProjectId = request.ProjectId
         };
 
         uow.Costs.Add(cost);

@@ -13,6 +13,10 @@ public class UpdateCostCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<U
             return Result<long>.Failed("Cost entity not found.");
         }
 
+        // An expense keeps the project it already had, whatever became of that project.
+        if (request.ProjectId != cost.ProjectId && !await CostProjects.ExistsAsync(uow, request.ProjectId, cancellationToken))
+            return Result<long>.Invalid(CostProjects.NotFoundMessage);
+
         cost.ExpenseTypeId = request.ExpenseTypeId;
         cost.Price = request.Price;
         cost.Date = new PersianDate(request.Date).Date;
@@ -21,6 +25,7 @@ public class UpdateCostCommandHandler(IStudioUnitOfWork uow) : IRequestHandler<U
         cost.PayFromId = request.PayFromId;
         cost.PayToId = request.PayToId;
         cost.Description = request.Desc;
+        cost.ProjectId = request.ProjectId;
 
         var result = await uow.SaveChangesAsync(cancellationToken);
         if (!result.Success)
