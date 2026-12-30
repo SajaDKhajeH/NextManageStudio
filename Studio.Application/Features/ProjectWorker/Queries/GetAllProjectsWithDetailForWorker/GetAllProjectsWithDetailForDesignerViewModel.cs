@@ -39,6 +39,8 @@ public class GetAllProjectsWithDetailForWorkerVM
     /// <summary>Those times with the details of their work, by day, and the number of times that belong to somebody else.</summary>
     public List<WorkerTimeDto> Times { get; set; }
     public int OtherTimes { get; set; }
+    /// <summary>Notes written about the project on the boards (<c>GetAllWorkerDesc</c>).</summary>
+    public int NoteCount { get; set; }
     //public int RemindDays => EndDateMiladi is DateTime endDate
     //    ? Math.Max(0, (endDate.Date - DateTime.Today).Days)
     //    : 0;
