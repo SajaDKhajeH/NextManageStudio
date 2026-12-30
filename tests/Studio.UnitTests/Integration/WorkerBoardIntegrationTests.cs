@@ -168,7 +168,7 @@ public class WorkerBoardIntegrationTests
             Assert.Equal("leaver کارمند", all.Single(x => x.Code == "4").Creator);
             Assert.Equal(300, all.Single(x => x.Code == "2").DebtAmount);
             Assert.Equal("خانواده(نوزادی-عروسی)", all.Single(x => x.Code == "2").Title);
-            Assert.Equal((0, 0), (all.Single(x => x.Code == "3").TimeCount, all.Single(x => x.Code == "3").NoteCount));
+            Assert.Equal(0, all.Single(x => x.Code == "3").TimeCount);
             Assert.All(all, x => Assert.Equal(x.StatusId == first ? 3 : 1, x.StepTotal));
 
             var paged = await Run(new() { Category = CheckListCategories.ProjectDesignerStep, TakePerStep = 2 });
@@ -290,7 +290,7 @@ public class WorkerBoardIntegrationTests
             Assert.Equal(["001", "002"], photoCards.Single(x => x.Code == "6").Times[1].Works.Single().Codes);
             Assert.Empty(Assert.Single(photoCards.Single(x => x.Code == "3").Times).Works);
 
-            // One time with photos (or film) switched on is enough for the board; none, or no time at all, keeps the project off it.
+            // One time with photos (film, an album) switched on is enough for the board; none, or no time at all, keeps the project off it.
             var none = NewProject("20", working, 8, admin.Id);
             var filmOnly = NewProject("21", working, 9, admin.Id, Time("1405/05/01", null), Time("1405/05/02", null));
             var photoOnly = NewProject("22", working, 10, admin.Id, Time("1405/05/03", null), Time("1405/05/04", null));
@@ -300,9 +300,12 @@ public class WorkerBoardIntegrationTests
             foreach (var time in photoOnly.ProjectTimes)
                 time.VideosActive = false;
             photoOnly.ProjectTimes.First().PhotosActive = false;
-            db.AddRange(none, filmOnly, photoOnly);
+            var noAlbum = NewProject("23", albumReady, 11, admin.Id, Time("1405/05/05", null));
+            noAlbum.ProjectTimes.Single().AlbumActive = false;
+            var oneAlbum = NewProject("24", albumReady, 12, admin.Id, Time("1405/05/06", null), Time("1405/05/07", null));
+            oneAlbum.ProjectTimes.First().AlbumActive = false;
+            db.AddRange(none, filmOnly, photoOnly, noAlbum, oneAlbum);
             await db.SaveChangesAsync();
-            db.Add(new ProjectDesc(photoOnly.Id, "رنگ گرم") { CreatedById = admin.Id });
             var back = new ProjectReturn
             {
                 ProjectId = filmOnly.Id, Kind = ProjectWorkKinds.Board(ProjectWorkKind.Photo), FromTitle = "d2", ToTitle = "d1", Reason = "نور", IsCorrection = true,
@@ -313,7 +316,7 @@ public class WorkerBoardIntegrationTests
             async Task<string[]> New(CheckListCategories category) => [.. (await Run(new() { Category = category })).Select(x => x.Code).Where(x => x.StartsWith('2') && x.Length == 2).Order()];
             Assert.Equal(["22"], await New(CheckListCategories.ProjectDesignerStep));
             Assert.Equal(["21"], await New(CheckListCategories.ProjectEditorStep));
-            Assert.Equal(1, (await Run(Designer())).Single(x => x.Code == "22").NoteCount);
+            Assert.Equal(["24"], await New(CheckListCategories.ProjectAlbumStep));
             // A correction that still waits stays on the board, so it can be closed.
             db.Add(back);
             await db.SaveChangesAsync();

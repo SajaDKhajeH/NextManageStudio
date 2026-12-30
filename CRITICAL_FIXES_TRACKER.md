@@ -518,9 +518,8 @@ logging and the login report use the new columns.
   Not verified: stage, a real SMS.
 - Open: the manual button «ارسال پیامک به این مرحله» above the board columns is a debt SMS and sends the step id as `projectStatusId`; it was not part of this.
 
-## Which projects the photo and film boards list (2026-12-30)
-- `ProjectWorker/GetAllProjectsWithDetailForDesigner|ForEditor` list a project only when at least one of its times has photos (film) switched on: owner's decision. Before, the office saw every project in the
-  status «ready for work». A project with an open correction of that work stays listed, else the correction could not be closed. The album board is unchanged: the office sees every project in its status.
-- Projects made from appointments have no photo or film switched on (`ScheduleProjectLinker.NewTime`), so they reach the boards once the office switches it on in the project.
-- Rows carry `noteCount` (additive): the notes that `GetAllWorkerDesc` returns.
+## Which projects the preparation boards list (2026-12-30)
+- `ProjectWorker/GetAllProjectsWithDetailForDesigner|ForEditor|ForAlbumDesigner` list a project only when at least one of its times has photos (film, an album) switched on: owner's decision. Before, the office saw every project in the
+  board's status. A project with an open correction of that work stays listed, else the correction could not be closed.
+- Projects made from appointments have no photo, film or album switched on (`ScheduleProjectLinker.NewTime`), so they reach the boards once the office switches it on in the project.
 - **Verified:** unit tests; `WorkerBoardIntegrationTests` on SQL Server 2022. Not verified: stage.

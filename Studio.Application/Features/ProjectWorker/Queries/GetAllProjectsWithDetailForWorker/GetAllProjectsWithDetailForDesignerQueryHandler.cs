@@ -51,12 +51,14 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
         // A project of a deleted family is not listed, so it must not be counted either.
         var projectsQuery = uow.Projects
             .Where(x => (readyForDesignStatusIds.Contains(x.StatusId) || (correctionIds.Contains(x.Id) && !x.IsFailed)) && x.Family != null);
-        // The photo and film boards list a project only when one of its times has that work switched on (owner's decision). An open
-        // correction stays listed, else it could not be closed any more. The album board lists by status alone.
-        if (request.Category == CheckListCategories.ProjectDesignerStep)
-            projectsQuery = projectsQuery.Where(x => x.ProjectTimes.Any(t => t.PhotosActive) || correctionIds.Contains(x.Id));
-        else if (request.Category == CheckListCategories.ProjectEditorStep)
-            projectsQuery = projectsQuery.Where(x => x.ProjectTimes.Any(t => t.VideosActive) || correctionIds.Contains(x.Id));
+        // A board lists a project only when one of its times has that work switched on (owner's decision). An open correction
+        // stays listed, else it could not be closed any more.
+        projectsQuery = request.Category switch
+        {
+            CheckListCategories.ProjectDesignerStep => projectsQuery.Where(x => x.ProjectTimes.Any(t => t.PhotosActive) || correctionIds.Contains(x.Id)),
+            CheckListCategories.ProjectAlbumStep => projectsQuery.Where(x => x.ProjectTimes.Any(t => t.AlbumActive) || correctionIds.Contains(x.Id)),
+            _ => projectsQuery.Where(x => x.ProjectTimes.Any(t => t.VideosActive) || correctionIds.Contains(x.Id))
+        };
 
         var userId = currentUserService.UserId;
         var userRoleId = currentUserService.UserRoleId;
@@ -323,11 +325,6 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
                 .Where(x => ids.Contains(x.ProjectId)).ToListAsync(ct))
             .ToLookup(x => x.ProjectId);
         var marks = await returns.MarksAsync(ids, ProjectWorkKinds.Of(category).Value, ct);
-        // Joined like the list of the notes, which leaves out the notes of deleted users.
-        var notes = await uow.ProjectDescs.AsNoTracking().Where(x => ids.Contains(x.ProjectId))
-            .Join(uow.Users, x => x.CreatedById, u => u.Id, (x, u) => x.ProjectId)
-            .GroupBy(x => x).Select(g => new { ProjectId = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.ProjectId, x => x.Count, ct);
         var timesOf = await WorkerTimesReader.ReadAsync(uow, currentUserService, category, ids, ct);
 
         return page.Where(x => details.ContainsKey(x.Row.Id)).Select(entry =>
@@ -358,7 +355,6 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
                 Overdue = row.StepId != lastStep && IsPast(delivery, today),
                 SelectedPhotoCount = mine.Any(w => w.SelectCount != null) ? mine.Sum(w => w.SelectCount ?? 0) : null,
                 Returns = marks.GetValueOrDefault(row.Id),
-                NoteCount = notes.GetValueOrDefault(row.Id),
                 Times = timesOf[row.Id].Times,
                 OtherTimes = timesOf[row.Id].OtherTimes
             };
