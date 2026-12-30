@@ -1,4 +1,6 @@
-﻿namespace Studio.Domain.Entities;
+﻿using Studio.Domain.Entities.Projects;
+
+namespace Studio.Domain.Entities;
 
 public class Cost : BaseEntity
 {
@@ -14,4 +16,7 @@ public class Cost : BaseEntity
     public long? PayToId { get; set; }
     public User PayTo { get; set; }
     public string Description { get; set; }
+    /// <summary>The project the money was spent on; null = a general expense. It lowers the profit of that project in the reports.</summary>
+    public long? ProjectId { get; set; }
+    public Project Project { get; set; }
 }

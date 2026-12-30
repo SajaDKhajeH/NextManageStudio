@@ -2330,7 +2330,8 @@ Scope agreed with the owner: **read-only GET API for the 7 «گزارش‌های
   - **Production** — one row per (project, photo/video/album) for projects with an active part; period = project creation date; failed projects excluded; stage: finished-successfully ⇒ «تحویل شده», no step ⇒ «در انتظار», step needing customer agreement ⇒ «آماده نمایش», other step ⇒ «در حال انجام»; due = earliest delivery date; overdue = past due and not delivered.
   - Trend legends carry **no currency** (the tenant unit is the page's business: `IsToman`).
 - [x] Tests: `tests/Studio.UnitTests/Reports/ReportsTests.cs` (period incl. leap Esfand, trend/breakdown folding, validators, stage/status labels, **filter literals compared with the page script**, JSON property names the page reads, authorization: staff-only / Admin-only expenses+cheques / no write endpoints) and opt-in `Integration/ReportsIntegrationTests.cs` — on a real SQL Server it creates a tenant, seeds a hand-computable data set in a rolled-back transaction and asserts **every report's SQL translation and figures** (totals, KPIs, trend, breakdown, rows, paging, each filter, month → daily series, empty periods, role-restricted lookups, tenant isolation). Ran 3× on a fresh migrated database: 3/3 each; nothing left behind. `dotnet build` 0 errors, no warnings in the new code, 398/398 tests.
-- [ ] **[RPT-04] Deferred:** the 9 Excel-rule reports need the **owner's definitions first** (photographer / hall attribution of an invoice, «selected photos», conversion ratio, wage and commission tiers) — none exist in the data model; export is assembled in the browser from API pages (cap 20 000 rows) — a server-side XLSX endpoint is the follow-up if tenants exceed that; a `base.Page` seed for `ManagementReports.aspx` would replace the client-side menu shortcut.
+- [x] **Superseded 2026-12-30** by the section «گزارش‌های مدیریتی، بازنویسی» at the end of this file: RPT-01…04 and their endpoints are gone.
+- [x] **[RPT-04] Closed (was deferred):** the 9 Excel-rule reports need the **owner's definitions first** (photographer / hall attribution of an invoice, «selected photos», conversion ratio, wage and commission tiers) — none exist in the data model; export is assembled in the browser from API pages (cap 20 000 rows) — a server-side XLSX endpoint is the follow-up if tenants exceed that; a `base.Page` seed for `ManagementReports.aspx` would replace the client-side menu shortcut.
 
 ## [BUGFIX] Cheque payment is recorded at receipt (2026-11-23)
 
@@ -2530,3 +2531,13 @@ Counterpart of the frontend `[FEATURE] In-app help system` section. Plan and ope
 - [x] تصمیم مدیر محصول: پرداخت فقط «عودت» یا «حذف» دارد. `VoidPaymentCommand`، `VoidRules` و `Transaction.BuildVoid` حذف شد. دکمهٔ آن از 2026-12-11 در فرانت نبود.
 - **تغییر API (ناسازگار):** `POST /Pay/Void` حذف شد؛ هیچ صفحه‌ای آن را صدا نمی‌زد.
 - ستون‌های `IsVoided`، `VoidReason` و `VoidOfTransactionId` می‌مانند: برگشت چک همچنان با آن‌ها ثبت می‌شود و ردیف‌هایی که قبلا دستی باطل شده‌اند با همان وضعیت دیده می‌شوند.
+
+## گزارش‌های مدیریتی، بازنویسی – 2026-12-30 (منتظر stage)
+تصمیم مالک: یک صفحه با خلاصه، مالی، پروژه‌ها، نوبت‌ها و پرسنل؛ دسترسی فقط با تیک صفحه در «دسترسی منوها»؛ هر کس صفحه را دارد همه‌چیز را می‌بیند.
+- [x] مسیرهای قبلی `/Report/{Invoices|Payments|Expenses|Appointments|Production|Cheques|Tracking|Lookups}` حذف شدند (**تغییر ناسازگار API**؛ فقط همین صفحه از آن‌ها استفاده می‌کرد). مسیرهای تازه: `Options, Summary, Finance, Projects, Appointments, Staff, Rows, ProjectProfit, Export`.
+- [x] `Cost.ProjectId` (اختیاری) با migration `CostProjectAndReportsPage`؛ `GET /Cost/Projects?search=`. پروژه‌ای که هزینه دارد تا خالی شدن پروژهٔ آن هزینه پاک نمی‌شود.
+- [x] صفحهٔ 49 `ManagementReports.aspx` در `base.Page`؛ به هیچ منشی از پیش داده نمی‌شود.
+- [x] سود پروژه: فاکتورها منهای دستمزد (نرخ‌های حقوق، وگرنه مبلغ تیم پروژه)، تجهیزات و هزینه‌های وصل‌شده. کمبودها با متن گفته می‌شود.
+- بررسی: تست واحد، تست یکپارچه روی SQL Server واقعی (همهٔ عددها و فهرست‌ها، جدایی مجموعه‌ها) و صفحهٔ واقعی با API واقعی در مرورگر.
+- [ ] گزارش مشترک همهٔ مجموعه‌ها برای مالک سامانه (بعد از تأیید این مرحله).
+- [ ] سرعت روی دادهٔ بزرگ یک مجموعهٔ واقعی سنجیده نشده است.

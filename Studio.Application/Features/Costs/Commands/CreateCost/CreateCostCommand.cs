@@ -10,4 +10,6 @@ public class CreateCostCommand : IRequest<Result<long>>
     public string TrackingCode { get; set; }
     public long? PayToId { get; set; }
     public string Desc { get; set; }
+    /// <summary>Optional: the project this expense belongs to.</summary>
+    public long? ProjectId { get; set; }
 }

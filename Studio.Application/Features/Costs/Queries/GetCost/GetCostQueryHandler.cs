@@ -19,13 +19,17 @@ public class GetCostQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<GetCos
                 ExpenseTitle = x.ExpenseType.Title,
                 PayToId = x.PayToId,
                 Price = x.Price,
-                TrackingCode = x.TrackingCode
+                TrackingCode = x.TrackingCode,
+                ProjectId = x.ProjectId
             }).FirstOrDefaultAsync(cancellationToken);
 
         if (cost == null)
         {
             return Result<GetCostDto>.Failed("Cost with ID {request.CostId} not found.");
         }
+
+        if (cost.ProjectId != null)
+            cost.Project = (await CostProjects.TitlesAsync(uow, [cost.ProjectId.Value], cancellationToken)).GetValueOrDefault(cost.ProjectId.Value);
 
         return Result<GetCostDto>.Ok(cost);
     }

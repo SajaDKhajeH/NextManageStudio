@@ -1799,6 +1799,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<long?>("ProjectId")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
@@ -1817,6 +1820,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("PayToId");
 
                     b.HasIndex("PayTypeId");
+
+                    b.HasIndex("ProjectId");
 
                     b.ToTable("Cost", "base");
                 });
@@ -4610,6 +4615,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Priority = 22,
                             ShowOnMenu = false,
                             Title = "پرونده مشتری"
+                        },
+                        new
+                        {
+                            Id = (short)49,
+                            Icon = "<span class='menu-icon'><i class='fas fa-chart-bar'></i></span>",
+                            Name = "ManagementReports.aspx",
+                            Priority = 56,
+                            ShowOnMenu = true,
+                            Title = "گزارش‌های مدیریتی"
                         },
                         new
                         {
@@ -9680,6 +9694,12 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("FK_Cost_Item_PayTypeId");
 
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_Cost_Project_ProjectId");
+
                     b.Navigation("CreatedBy");
 
                     b.Navigation("ExpenseType");
@@ -9689,6 +9709,8 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("PayTo");
 
                     b.Navigation("PayType");
+
+                    b.Navigation("Project");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.CustomerBalanceOperation", b =>

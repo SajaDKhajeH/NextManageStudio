@@ -12,4 +12,6 @@ public class GetCostDto
     public string TrackingCode { get; set; }
     public long? PayToId { get; set; }
     public string Desc { get; set; }
+    public long? ProjectId { get; set; }
+    public string Project { get; set; }
 }

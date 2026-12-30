@@ -28,6 +28,9 @@ public class DeleteProjectCommandHandler(
             return Result.Failed("برای این پروژه تراکنش ثبت شده است اجازه حذف وجود ندارد");
         }
 
+        if (await uow.Costs.AnyAsync(x => x.ProjectId == request.Id, ct))
+            return Result.Failed("برای این پروژه هزینه ثبت شده است. اول در صفحهٔ هزینه‌ها پروژهٔ آن هزینه را خالی کنید");
+
         // The files are on the studio's own host and count against its space.
         if (await photoStore.AnyOfProjectAsync(request.Id, ct))
             return Result.Failed("این پروژه عکس آپلودشده دارد. اول عکس‌های آن را حذف کنید");

@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Studio.Api.Constants.Authentication;
 using Studio.Application.Common;
+using Studio.Application.Features.Costs;
 using Studio.Application.Features.Costs.Commands.CreateCost;
 using Studio.Application.Features.Costs.Commands.DeleteCost;
 using Studio.Application.Features.Costs.Commands.UpdateCost;
@@ -34,4 +35,9 @@ public class CostController : BaseController
     [HttpGet]
     public async Task<ActionResult<PaginatedResultDto<CostDto>>> GetCosts([FromQuery] GetCostsQuery query, CancellationToken ct)
     => await Mediator.Send(query, ct);
+
+    /// <summary>Projects to choose from in the expense form, found by the customer's name or the project code.</summary>
+    [HttpGet]
+    public async Task<ActionResult<Result<List<CostProjectDto>>>> Projects([FromQuery] string? search, CancellationToken ct)
+        => await Mediator.Send(new FindCostProjectsQuery(search), ct);
 }
