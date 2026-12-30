@@ -504,3 +504,16 @@ logging and the login report use the new columns.
 - One reader for the list and for one project: `WorkerTimesReader`. Who sees which work is unchanged (`ProjectWorks.VisibleTo`).
 - A time that has the kind of work switched on but nothing entered yet (a time with film and no film named) is returned with an empty `works`; `timeCount` and `doneTimeCount` do not count it.
 - **Verified:** unit tests; `WorkerBoardIntegrationTests` on SQL Server 2022. Not verified: stage.
+
+## Customer SMS when a project enters a preparation step (2026-12-30)
+- Until now the step templates (`DesignerStepChange`, `EditorStepChange`, `AlbumStepChange`) could be switched on in the basic data and nothing ever read them. Code: `Application/Features/ProjectWorker/StepSms`.
+- **Rules (owner's decisions):** a move forward queues the SMS of the step it enters, sent about 10 minutes later (`StepSmsRules.DelayMinutes`); leaving the step before that cancels it; at most one waits per
+  project and step (also the filtered unique index on `NotificationSchedule`). A move back queues nothing. A step sends once per project unless `NotificationTemplate.RepeatOnReentry`. The first active step of a
+  board never sends and has no settings.
+- The row is staged in the save of the move (`StepSmsStager`); settings, text and recipients are read when it is due (`StepSmsDelivery`, shared by both copies of `MinutelySmsSenderWorker` and the queue preview).
+- **Migration `StepSms`:** `NotificationTemplate.RepeatOnReentry`, `NotificationSchedule.StepId`, the index, and every step template is switched **off** (texts stay), so nobody is surprised by an SMS that never went before.
+- **Contract:** new `GET NotificationTemplate/GetStepSms?stepId=` and `PUT NotificationTemplate/SaveStepSms` (page access `BasicData`); rows of `BasicData/GetItems` carry `isFirstStep`. **Breaking:**
+  `NotificationTemplate/Update` refuses the step templates, because steps may share one; `SaveStepSms` gives the step a template of its own first. Deploy the backend before the frontend.
+- **Verified:** unit tests; `StepSmsIntegrationTests` on SQL Server 2022; the migration with templates that were on; the real API and worker (debug build, no real SMS) from the settings window to the sent row.
+  Not verified: stage, a real SMS.
+- Open: the manual button «ارسال پیامک به این مرحله» above the board columns is a debt SMS and sends the step id as `projectStatusId`; it was not part of this.

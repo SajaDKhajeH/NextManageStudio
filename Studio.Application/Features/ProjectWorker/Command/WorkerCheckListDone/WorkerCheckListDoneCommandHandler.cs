@@ -2,6 +2,7 @@
 using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.ProjectReturns;
 using Studio.Application.Features.ProjectWorker.Queries.GetWorkerSteps;
+using Studio.Application.Features.ProjectWorker.StepSms;
 using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.ProjectWorker.Command.WorkerCheckListDone;
@@ -16,7 +17,8 @@ public class WorkerCheckListDoneCommandHandler(
     ICurrentUserService currentUserService,
     IProjectActivityLogger activityLogger,
     ISender mediator,
-    ProjectReturnRecorder returns
+    ProjectReturnRecorder returns,
+    StepSmsStager stepSms
 ) : IRequestHandler<WorkerCheckListDoneCommand, Result>
 {
     public async Task<Result> Handle(WorkerCheckListDoneCommand request, CancellationToken ct)
@@ -99,6 +101,7 @@ public class WorkerCheckListDoneCommandHandler(
 
             await returns.MovedForwardAsync(project.Id, ProjectWorkKinds.Board(ProjectWorkKinds.Of(category).Value), targetStep.Priority,
                 steps.All(x => x.Priority <= targetStep.Priority), ct);
+            await stepSms.MovedAsync(project, category, targetStep.Id, forward: true, ct);
         }
 
         var result = await uow.SaveChangesAsync(ct);

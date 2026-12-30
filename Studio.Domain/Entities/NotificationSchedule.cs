@@ -31,6 +31,11 @@ public class NotificationSchedule : BaseEntity
     public NotificationTemplate Template { get; set; }
     /// <summary>Message kind of an appointment row (e.g. <c>ScheduleTimeChanged</c>); <c>null</c> for other rows.</summary>
     public string TemplateKey { get; set; }
+    /// <summary>
+    /// The preparation step (<see cref="Item"/>) whose customer SMS this is; <c>null</c> for every other row. Not a foreign key:
+    /// a queue row must not keep a step from being deleted.
+    /// </summary>
+    public long? StepId { get; set; }
     public string CustomTemplateText { get; set; }
     public DateTime SendAt { get; set; }
     public DateTime? SentAt { get; set; }

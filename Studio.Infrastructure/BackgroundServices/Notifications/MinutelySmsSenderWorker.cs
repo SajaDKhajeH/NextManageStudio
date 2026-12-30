@@ -9,6 +9,7 @@ using Studio.Application.Constants;
 using Studio.Application.Dtos;
 using Studio.Application.Features.Notification;
 using Studio.Application.Features.Projects.Notifications;
+using Studio.Application.Features.ProjectWorker.StepSms;
 using Studio.Application.Features.Schedules.Notifications;
 using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
@@ -484,6 +485,26 @@ public sealed class MinutelySmsSenderWorker(
                                 invoiceId: null,
                                 scheduleId: null,
                                 [.. plan.Persons]);
+                        }
+                        else if (n.StepId.HasValue)
+                        {
+                            // Customer SMS of a preparation step staged by StepSmsStager.
+                            var (plan, cancelReason) = await StepSmsDelivery.ResolveAsync(_uow, n, ct);
+                            if (plan == null)
+                            {
+                                await SetCanceledAsync(n, cancelReason, ct);
+                                continue;
+                            }
+                            await SendNotificationsAsync(
+                                plan.TemplateId,
+                                plan.Text,
+                                ct,
+                                notificationScheduleId: n.Id,
+                                createdById: n.CreatedById,
+                                projectId: plan.ProjectId,
+                                invoiceId: null,
+                                scheduleId: null,
+                                [.. plan.Persons.Select(x => x.Person)]);
                         }
                         else if (n.EntityName == nameof(Project))
                         {
@@ -1294,6 +1315,26 @@ public sealed class MinutelySmsSenderWorker(
                                 invoiceId: null,
                                 scheduleId: null,
                                 [.. plan.Persons]);
+                        }
+                        else if (n.StepId.HasValue)
+                        {
+                            // Customer SMS of a preparation step staged by StepSmsStager.
+                            var (plan, cancelReason) = await StepSmsDelivery.ResolveAsync(_uow, n, ct);
+                            if (plan == null)
+                            {
+                                await SetCanceledAsync(n, cancelReason, ct);
+                                continue;
+                            }
+                            await SendNotificationsAsync(
+                                plan.TemplateId,
+                                plan.Text,
+                                ct,
+                                notificationScheduleId: n.Id,
+                                createdById: n.CreatedById,
+                                projectId: plan.ProjectId,
+                                invoiceId: null,
+                                scheduleId: null,
+                                [.. plan.Persons.Select(x => x.Person)]);
                         }
                         else if (n.EntityName == nameof(Project))
                         {
