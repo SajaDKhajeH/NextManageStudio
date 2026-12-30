@@ -51,6 +51,14 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
         // A project of a deleted family is not listed, so it must not be counted either.
         var projectsQuery = uow.Projects
             .Where(x => (readyForDesignStatusIds.Contains(x.StatusId) || (correctionIds.Contains(x.Id) && !x.IsFailed)) && x.Family != null);
+        // A board lists a project only when one of its times has that work switched on (owner's decision). An open correction
+        // stays listed, else it could not be closed any more.
+        projectsQuery = request.Category switch
+        {
+            CheckListCategories.ProjectDesignerStep => projectsQuery.Where(x => x.ProjectTimes.Any(t => t.PhotosActive) || correctionIds.Contains(x.Id)),
+            CheckListCategories.ProjectAlbumStep => projectsQuery.Where(x => x.ProjectTimes.Any(t => t.AlbumActive) || correctionIds.Contains(x.Id)),
+            _ => projectsQuery.Where(x => x.ProjectTimes.Any(t => t.VideosActive) || correctionIds.Contains(x.Id))
+        };
 
         var userId = currentUserService.UserId;
         var userRoleId = currentUserService.UserRoleId;
