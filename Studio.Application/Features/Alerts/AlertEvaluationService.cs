@@ -118,7 +118,7 @@ public sealed class AlertEvaluationService(
             var stamp = long.Parse(today.ToString("yyyyMMdd"));
             // "Once per studio-local date": the date is recorded in the same transaction as the queued rows.
             settings.LastDigestLocalDate = today;
-            rows.AddRange(staff.Where(s => s.CanView && !string.IsNullOrWhiteSpace(s.Mobile)).Select(s => new AlertOutbox
+            rows.AddRange(staff.Where(s => s.CanView && !s.OwnOnly && !string.IsNullOrWhiteSpace(s.Mobile)).Select(s => new AlertOutbox
             {
                 UserId = s.UserId, Kind = AlertOutboxKind.Digest, Status = AlertOutboxStatus.Pending, DueAtUtc = now,
                 IdempotencyKey = AlertNotificationRules.Key(AlertOutboxKind.Digest, 0, s.UserId, stamp),

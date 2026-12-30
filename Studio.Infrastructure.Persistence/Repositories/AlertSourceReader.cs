@@ -23,7 +23,7 @@ namespace Studio.Infrastructure.Persistence.Repositories;
 /// <item><b>Status entry time</b> = the latest <see cref="ProductionTransition"/> into the current status. Projects without one
 /// (created before the history existed) are unknown and skipped — never dated by another column.</item>
 /// <item><b>Correction</b> = an open <see cref="ProjectCorrection"/>; its clock starts when the project was sent back, its owner is the
-/// one designer or editor named for the work (several = no single owner).</item>
+/// designer or editor named for the work, or all of them.</item>
 /// <item><b>Track</b> clock = its latest detail row (next action date/time, owner = next-action user); date-only values mean
 /// "end of that day".</item>
 /// <item><b>Schedule</b> start/deposit: Tehran wall-clock start; deposit paid = a non-voided <c>ScheduleDeposit</c> receipt linked
@@ -66,6 +66,13 @@ public sealed class AlertSourceReader(StudioDbContext db, IStudioUnitOfWork uow,
         await Load("finance", ["finance_debt_amount", "finance_debt_last_project"], w => ReadFinanceAsync(w, ct));
         await Load("project", ["project_stalled", "project_ready"], w => ReadProjectStatusAsync(w, ct));
         await Load("correction", ["project_correction"], _ => ReadCorrectionsAsync(ct));
+        // Delivery dates, teams, the «ready» step and cheques: each its own group, so one that fails leaves the others readable.
+        var production = new AlertProductionReader(db, uow);
+        await Load("delivery", ["photo_due", "photo_overdue", "video_due", "video_overdue", "album_due", "album_overdue"], w => production.DeliveriesAsync(w, ct));
+        await Load("no delivery date", ["project_no_due"], _ => production.NoDeliveryDateAsync(ct));
+        await Load("team", ["project_no_team"], _ => production.TeamsAsync(nowUtc, ct));
+        await Load("ready step", ["project_ready_step"], _ => production.ReadyStepsAsync(ct));
+        await Load("cheque", ["finance_cheque_due", "finance_cheque_overdue", "finance_cheque_bounced"], w => production.ChequesAsync(w, ct));
         await Load("track", ["track_overdue", "track_due", "track_inactive", "track_no_owner", "track_no_next"], w => ReadTracksAsync(w, ct));
         await Load("schedule", ["schedule_due", "schedule_no_deposit"], w => ReadSchedulesAsync(w, nowUtc, ct));
         await Load("site", ["site_request_unreviewed"], w => ReadSiteRequestsAsync(w, ct));
@@ -171,6 +178,7 @@ public sealed class AlertSourceReader(StudioDbContext db, IStudioUnitOfWork uow,
                     Condition = "project_correction", SourceKind = AlertSourceKind.Project, EntityId = x.ProjectId, SourceId = x.Id,
                     FamilyId = x.FamilyId, Customer = x.Family, StatusId = x.StatusId, ProjectTypeIds = x.Types,
                     ReferenceUtc = DateTime.SpecifyKind(x.AtUtc, DateTimeKind.Utc), OwnerId = workers.Count == 1 ? workers[0] : null,
+                    OwnerIds = workers.Count > 1 ? workers : [],
                     OwnerName = workers.Count == 0 ? null : string.Join("، ", workers.Select(w => names.GetValueOrDefault(w)).Where(n => n != null)),
                     Context = $"اصلاحیه {ProjectWorkKinds.Title(x.Work)} پروژه {x.Code}: {(x.Reason.Length > 200 ? x.Reason[..200] + "…" : x.Reason)}",
                 };

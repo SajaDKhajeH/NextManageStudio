@@ -124,6 +124,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long?>("OwnerUserId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("OwnerUserIds")
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
+
                     b.Property<byte>("Priority")
                         .HasColumnType("tinyint");
 

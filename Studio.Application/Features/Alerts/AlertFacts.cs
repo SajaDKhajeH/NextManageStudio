@@ -18,6 +18,8 @@ public sealed class AlertFact
     public long? FamilyId { get; init; }
     public string Customer { get; init; }
     public long? OwnerId { get; init; }
+    /// <summary>Everybody the source belongs to when there is more than one; <see cref="OwnerId"/> is then null.</summary>
+    public IReadOnlyCollection<long> OwnerIds { get; init; } = [];
     public string OwnerName { get; init; }
 
     // Scope attributes (what rule scopes are matched against).
@@ -27,10 +29,13 @@ public sealed class AlertFact
     public long? TrackTypeId { get; init; }
     public long? TrackStatusId { get; init; }
 
-    /// <summary>The instant the condition's clock refers to: entry / last action / due / start / registration. Null = no clock.</summary>
+    /// <summary>The instant the condition's clock refers to: entry / last action / due / start / registration. Null = no clock.
+    /// Day-based conditions: the START of the calendar day in Tehran.</summary>
     public DateTime? ReferenceUtc { get; init; }
-    /// <summary>Net debt in the tenant's canonical unit (money conditions).</summary>
+    /// <summary>Net debt in the tenant's canonical unit (money conditions), or the amount of a cheque.</summary>
     public decimal? Amount { get; init; }
+    /// <summary>What the calendar day of a day-based condition is («تحویل», «سررسید», «تایم»).</summary>
+    public string DayLabel { get; init; }
     /// <summary>Plain-text context shown in the alert (status/stage title, …); never HTML.</summary>
     public string Context { get; init; }
 

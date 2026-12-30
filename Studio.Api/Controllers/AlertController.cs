@@ -8,10 +8,10 @@ using Studio.Application.Features.Alerts.Queries;
 namespace Studio.Api.Controllers;
 
 /// <summary>
-/// Alert Center V2. The role gate here only keeps customers and production staff out; the handlers do the real checks
-/// (page permission «مرکز هشدارها» to view/act, «مدیریت قوانین و تنظیمات هشدار» to manage; Admin always).
+/// Alert Center V2. The role gate here only keeps customers out; the handlers do the real checks
+/// (a designer or editor sees the alerts of their own work only; page permission «مرکز هشدارها» to view/act, «مدیریت قوانین و تنظیمات هشدار» to manage; Admin always).
 /// </summary>
-[Authorize(Roles = AuthRolesConstants.CoreStaffs)]
+[Authorize(Roles = AuthRolesConstants.AllStaffs)]
 public class AlertController : BaseController
 {
     [HttpGet]
