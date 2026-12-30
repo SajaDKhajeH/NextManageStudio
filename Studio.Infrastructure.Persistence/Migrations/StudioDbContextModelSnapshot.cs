@@ -3966,6 +3966,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("SentAt")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<long?>("StepId")
+                        .HasColumnType("bigint");
+
                     b.Property<long?>("TemplateId")
                         .HasColumnType("bigint");
 
@@ -3984,6 +3987,10 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedById");
 
                     b.HasIndex("TemplateId");
+
+                    b.HasIndex("TenantId", "EntityId", "StepId")
+                        .IsUnique()
+                        .HasFilter("[StepId] IS NOT NULL AND [SentAt] IS NULL AND [Canceled] = 0 AND [Deleted] = 0");
 
                     b.HasIndex("TenantId", "OperationId", "EntityName", "EntityId", "TemplateId", "TemplateKey")
                         .IsUnique()
@@ -4049,6 +4056,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValue(0);
+
+                    b.Property<bool>("RepeatOnReentry")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<int>("SendDaysToEvent")
                         .HasColumnType("int");

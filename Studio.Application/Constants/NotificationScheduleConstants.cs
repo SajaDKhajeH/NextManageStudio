@@ -7,6 +7,7 @@ public class NotificationScheduleConstants
     public static readonly string[] TemplateKeys =
         [
             NotificationTemplateKeys.ProjectBeneficiaryCreateProject,
-            NotificationTemplateKeys.ProjectBeneficiaryReminder
+            NotificationTemplateKeys.ProjectBeneficiaryReminder,
+            .. Features.ProjectWorker.StepSms.StepSmsRules.TemplateKeys
         ];
 }

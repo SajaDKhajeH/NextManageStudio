@@ -2,6 +2,7 @@
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.NotificationTemplates;
 using Studio.Application.Features.Projects.Notifications;
+using Studio.Application.Features.ProjectWorker.StepSms;
 using Studio.Application.Features.Schedules.Notifications;
 using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
@@ -93,6 +94,8 @@ public class GetNotificationSchedulePreviewQueryHandler(
             return await InvoiceAsync(n, template, dto, ct);
         if (n.EntityName == nameof(ProjectTime))
             return await ProjectTimeAsync(n, template, dto, ct);
+        if (n.StepId.HasValue)
+            return await StepAsync(n, dto, ct);
         if (n.EntityName == nameof(Project))
             return await ProjectAsync(n, template, dto, ct);
 
@@ -287,6 +290,21 @@ public class GetNotificationSchedulePreviewQueryHandler(
                 Text = Render(plan.Text, p.FamilyTitle, p.PersonTitle?.Trim())
             });
         return await FinishAsync(n, dto, [.. plan.Persons.Select(x => x.Id)], ct);
+    }
+
+    /// <summary>Mirrors the worker's step branch (customer SMS of a preparation step).</summary>
+    private async Task<Result<NotificationSchedulePreviewDto>> StepAsync(NotificationSchedule n, NotificationSchedulePreviewDto dto, CancellationToken ct)
+    {
+        var (plan, cancelReason) = await StepSmsDelivery.ResolveAsync(uow, n, ct);
+        if (plan == null)
+            return Done(dto, S.WillCancel, cancelReason + ".");
+        foreach (var p in plan.Persons)
+            dto.Recipients.Add(new NotificationSchedulePreviewRecipientDto
+            {
+                PersonTitle = p.Name, Relation = p.IsFather ? Father : Mother, Mobile = p.Person.Mobile,
+                Text = Render(plan.Text, p.Person.FamilyTitle, null)
+            });
+        return await FinishAsync(n, dto, [.. plan.Persons.Select(x => x.Person.Id)], ct);
     }
 
     /// <summary>Mirrors the worker's Project branch (project staff reminders).</summary>
