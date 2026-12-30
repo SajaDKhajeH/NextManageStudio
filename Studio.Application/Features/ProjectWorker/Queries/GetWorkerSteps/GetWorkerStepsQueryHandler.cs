@@ -72,26 +72,8 @@ public class GetWorkerStepsQueryHandler(IStudioUnitOfWork uow, ICurrentUserServi
         }
 
         bool isAdmin = role == Domain.Enums.Roles.Admin;
-        var permissionCategory =
-            request.Category == CheckListCategories.ProjectDesignerStep ? DataPermissionCategories.DesignerSteps :
-            request.Category == CheckListCategories.ProjectEditorStep ? DataPermissionCategories.EditorSteps :
-            request.Category == CheckListCategories.ProjectAlbumStep ? DataPermissionCategories.AlbumSteps :
-            throw new Exception("invalid request.Category");
-
-        var userPermissions = await uow.DataPermissions
-                .Where(x =>
-                    (x.UserRoleId == currentUserService.UserRoleId && x.Category == permissionCategory)
-                    || isAdmin)
-                .AsNoTracking()
-                .Select(x => new
-                {
-                    x.Id,
-                    x.RowId,
-                    CanGoNext = isAdmin ? true : x.CanGoNext,
-                    CanGoPre = isAdmin ? true : x.CanGoPre,
-                    CanView = isAdmin ? true : x.CanView,
-                }).ToListAsync(ct);
-
+        var visible = (await StepAccess.VisibleAsync(uow, currentUserService.UserRoleId, isAdmin, request.Category.Value,
+            items.Select(x => x.Id).ToList(), ct)).ToHashSet();
 
         var data = new List<GetWorkerStepsDto>();
         if (currentUserService.Role == Domain.Enums.Roles.Admin || currentUserService.Role == Domain.Enums.Roles.Secretary)
@@ -105,41 +87,17 @@ public class GetWorkerStepsQueryHandler(IStudioUnitOfWork uow, ICurrentUserServi
             {
                 Id = 0,
                 Title = "پروژه های آزاد",
-                CanGoNext = true,
                 Color = "#ffff"
             });
         }
 
-        foreach (var item in items)
+        data.AddRange(items.Where(x => visible.Contains(x.Id)).Select(x => new GetWorkerStepsDto
         {
-            var d = new GetWorkerStepsDto
-            {
-                Id = item.Id,
-                Title = item.Title,
-                Color = item.Color,
-                Priority = item.Priority,
-                CanGoNext = isAdmin,
-                CanGoPre = isAdmin
-            };
-            if (!isAdmin)
-            {
-                var userPermission = userPermissions.SingleOrDefault(x => x.RowId == item.Id);
-                if (userPermission != null)
-                {
-                    if (userPermission.CanView)
-                    {
-                        d.Id = userPermission.RowId;
-                        d.CanGoNext = userPermission.CanGoNext;
-                        d.CanGoPre = userPermission.CanGoPre;
-                    }
-                    else
-                    {
-                        continue;
-                    }
-                }
-            }
-            data.Add(d);
-        }
+            Id = x.Id,
+            Title = x.Title,
+            Color = x.Color,
+            Priority = x.Priority
+        }));
         return Result<List<GetWorkerStepsDto>>.Ok(data);
     }
 }

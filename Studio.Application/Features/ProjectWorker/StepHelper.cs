@@ -29,32 +29,10 @@ internal class StepHelper
             return Result<long>.Failed($"ابتدا مراحل آماده سازی {objectTitle} را از اطلاعات پایه ثبت کنید");
         }
 
-        var permissionCategory =
-            category == CheckListCategories.ProjectDesignerStep ? DataPermissionCategories.DesignerSteps :
-            category == CheckListCategories.ProjectAlbumStep ? DataPermissionCategories.AlbumSteps :
-            DataPermissionCategories.EditorSteps;
+        var visible = await StepAccess.VisibleAsync(uow, userRoleId, isAdmin, category, setps, cancellationToken);
+        if (visible.Count == 0)
+            return Result<long>.Failed("شما به هیچ مرحله ای دسترسی ندارید!");
 
-        // One query for all permitted steps (was one blocking query per step).
-        var permittedSteps = (await uow.DataPermissions
-                .Where(x => setps.Contains(x.RowId) && x.Category == permissionCategory && x.UserRoleId == userRoleId && x.CanView)
-                .Select(x => x.RowId)
-                .ToListAsync(cancellationToken))
-            .ToHashSet();
-
-        // First permitted step in priority order.
-        long firstStep = setps.FirstOrDefault(permittedSteps.Contains);
-        if (firstStep == 0)
-        {
-            if (isAdmin)
-            {
-                firstStep = setps.First();
-            }
-            if (firstStep == 0)
-            {
-                return Result<long>.Failed("شما به هیچ مرحله ای دسترسی ندارید!");
-            }
-        }
-
-        return Result<long>.Ok(firstStep);
+        return Result<long>.Ok(visible[0]);
     }
 }

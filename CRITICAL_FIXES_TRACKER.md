@@ -523,3 +523,15 @@ logging and the login report use the new columns.
   board's status. A project with an open correction of that work stays listed, else the correction could not be closed.
 - Projects made from appointments have no photo, film or album switched on (`ScheduleProjectLinker.NewTime`), so they reach the boards once the office switches it on in the project.
 - **Verified:** unit tests; `WorkerBoardIntegrationTests` on SQL Server 2022. Not verified: stage.
+
+## One tick per step on the preparation boards (2026-12-30)
+- Owner's decision: «مشاهده» of a step is the only access. Who sees a step moves cards out of it, forward and back; the target must be visible too. One rule for the boards, the checklist and the access window:
+  `Application/Features/ProjectWorker/StepAccess`. There is no "see but not move" any more: who had only «مشاهده» can move from now on.
+- A step without a stored tick (added after the access was set) is open to who has at least one step of that board, and `User/GetDesignerSteps|GetAlbumSteps|GetEditorSteps` return it with `canView: true`. Who has none has no board.
+- A card without a step can be moved on by everyone who may work on it (before: only an assigned worker or an Admin), still one step at a time.
+- A target or current step outside the user's steps is answered with a message instead of HTTP 500.
+- `DataPermission.CanGoNext/CanGoPre` are neither read nor written; columns and old values stay. **Contract:** `canGoNext`/`canGoPre` are gone from the access window's rows and from `DataPermission/Assign*`;
+  the board steps still return them, always `true`, for pages opened before the deploy.
+- The tab «وضعیت پروژه» of the access window is gone, because nothing ever read its ticks. For a later release: remove `User/GetProjectStatuses`, `DataPermission/AssignProjectStatus` and the two fields above.
+- Migration: the release note only.
+- **Verified:** unit tests; `StepAccessIntegrationTests` on SQL Server 2022. Not verified: stage.

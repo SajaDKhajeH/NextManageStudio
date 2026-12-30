@@ -41,7 +41,7 @@ public static class ProjectStepTransition
 
     /// <summary>
     /// A forward move from <paramref name="currentStepId"/> to <paramref name="targetStepId"/> within the steps the
-    /// user may use: the target must be later, and the current step and every skipped step must allow "go next".
+    /// user may use (<see cref="StepAccess"/>): both must be among them and the target must be later.
     /// </summary>
     public static Result CheckForwardMove(IReadOnlyList<GetWorkerStepsDto> steps, long currentStepId, long targetStepId)
     {
@@ -56,14 +56,6 @@ public static class ProjectStepTransition
         if (target.Priority <= current.Priority)
             return Result.Invalid("ثبت چک لیست فقط برای رفتن به مرحله بعد است");
 
-        if (!current.CanGoNext)
-            return Result.Forbidden("شما مجوز رفتن به مرحله بعد را ندارید");
-
-        var blocked = steps
-            .Where(x => x.Priority > current.Priority && x.Priority < target.Priority)
-            .FirstOrDefault(x => !x.CanGoNext);
-        return blocked == null
-            ? Result.Ok()
-            : Result.Forbidden($"شما مجوز رفتن به مرحله بعد از {blocked.Title} را ندارید");
+        return Result.Ok();
     }
 }

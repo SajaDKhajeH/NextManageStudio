@@ -7,8 +7,8 @@ namespace Studio.UnitTests.Security;
 /// <summary>SEC-F03: the checklist path enforces the same transition rules as the step board.</summary>
 public class ProjectStepTransitionTests
 {
-    private static GetWorkerStepsDto Step(long id, int priority, bool canGoNext = true)
-        => new() { Id = id, Priority = priority, Title = $"step {id}", CanGoNext = canGoNext, CanGoPre = true };
+    private static GetWorkerStepsDto Step(long id, int priority)
+        => new() { Id = id, Priority = priority, Title = $"step {id}" };
 
     private static readonly List<GetWorkerStepsDto> Steps = [Step(1, 10), Step(2, 20), Step(3, 30), Step(4, 40)];
 
@@ -30,20 +30,17 @@ public class ProjectStepTransitionTests
     public void Checklists_only_move_forward(long current, long target)
         => Assert.Equal(ErrorType.Validation, ProjectStepTransition.CheckForwardMove(Steps, current, target).ErrorType);
 
-    [Fact]
-    public void Current_step_without_go_next_permission_is_forbidden()
-    {
-        List<GetWorkerStepsDto> steps = [Step(1, 10, canGoNext: false), Step(2, 20)];
-        Assert.Equal(ErrorType.Forbidden, ProjectStepTransition.CheckForwardMove(steps, 1, 2).ErrorType);
-    }
-
-    [Fact]
-    public void A_skipped_step_without_go_next_permission_blocks_the_jump()
-    {
-        List<GetWorkerStepsDto> steps = [Step(1, 10), Step(2, 20, canGoNext: false), Step(3, 30)];
-        Assert.Equal(ErrorType.Forbidden, ProjectStepTransition.CheckForwardMove(steps, 1, 3).ErrorType);
-        Assert.True(ProjectStepTransition.CheckForwardMove(steps, 1, 2).Success); // landing on it is fine
-    }
+    /// <summary>The one tick of the access window: seeing a step is using it.</summary>
+    [Theory]
+    [InlineData("1+ 2- 3+ 4+", new long[] { 1, 3, 4 })]
+    [InlineData("1+ 2+", new long[] { 1, 2, 3, 4 })]    // 3 and 4 were added after the access was set
+    [InlineData("1- 2+", new long[] { 2, 3, 4 })]
+    [InlineData("1- 2-", new long[0])]                  // no step of this board, so not the new ones either
+    [InlineData("9+", new long[0])]                     // a step that is not active any more
+    [InlineData("", new long[0])]
+    public void Steps_a_user_sees(string ticks, long[] expected)
+        => Assert.Equal(expected, StepAccess.Visible([1, 2, 3, 4],
+            ticks.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToDictionary(x => long.Parse(x[..^1]), x => x[^1] == '+')));
 
     [Theory]
     [InlineData(new long[0], 5, false, true)]     // unassigned project
