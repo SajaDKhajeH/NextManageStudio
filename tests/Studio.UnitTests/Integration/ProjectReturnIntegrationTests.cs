@@ -10,6 +10,7 @@ using Studio.Application.Features.Projects.Commands.ChangeProjectStatus;
 using Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailForWorker;
 using Studio.Application.Features.ProjectWorker.Command.ChangeStep;
 using Studio.Application.Features.ProjectWorker.Queries.GetWorkerSteps;
+using Studio.Application.Features.ProjectWorker.StepSms;
 using Studio.Application.Features.Tenants.Commands.CreateTenant;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Permissions;
@@ -162,7 +163,7 @@ public class ProjectReturnIntegrationTests
             async Task<Result<ChangeProjectWorkerStepResult>> Step(Project project, Item? target, ProjectReturnInput? why, CheckListCategories category = CheckListCategories.ProjectDesignerStep)
             {
                 db.ChangeTracker.Clear();
-                return await new ChangeProjectWorkerStepCommandHandler(uow, user, log, new Steps(uow, user), recorder)
+                return await new ChangeProjectWorkerStepCommandHandler(uow, user, log, new Steps(uow, user), recorder, new StepSmsStager(uow))
                     .Handle(new() { Id = project.Id, TargetStepId = target?.Id ?? 0, Category = category, Return = why }, default);
             }
             async Task<Result> Status(Project project, ProjectStatus target)

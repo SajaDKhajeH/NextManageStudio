@@ -46,7 +46,7 @@ public static class ImpersonationAccess
     Notification.GetNotifications
     NotificationSchedule.GetNotificationSchedules NotificationSchedule.GetPreview
     NotificationTemplate.Get NotificationTemplate.GetAllForNotificationSchedule
-    NotificationTemplate.GetProjectTypeTemplates NotificationTemplate.GetTemplates
+    NotificationTemplate.GetProjectTypeTemplates NotificationTemplate.GetStepSms NotificationTemplate.GetTemplates
     Onboarding.Status
     Pay.GetChequeHistory Pay.GetCheques Pay.GetPaymentBreakdown Pay.GetPayments Pay.PaymentsOfProject
     Permission.GetMenus Permission.GetPermissions
@@ -109,7 +109,7 @@ public static class ImpersonationAccess
     Loyalty.AdjustBalance Loyalty.CreateCampaign Loyalty.SetCampaignActive Loyalty.Settings
     Notification.Create Notification.CreateGeneral Notification.Delete Notification.RetrySend
     NotificationSchedule.Delete NotificationSchedule.SendNow
-    NotificationTemplate.SaveProjectTypeTemplates NotificationTemplate.Update NotificationTemplate.UpdateText
+    NotificationTemplate.SaveProjectTypeTemplates NotificationTemplate.SaveStepSms NotificationTemplate.Update NotificationTemplate.UpdateText
     Onboarding.StopAutoOpen
     Pay.ChangeChequeStatus Pay.Create Pay.CreateChequeBatch Pay.Delete Pay.DeleteCheque Pay.UpdateCheque
     Product.Create Product.Delete Product.Update

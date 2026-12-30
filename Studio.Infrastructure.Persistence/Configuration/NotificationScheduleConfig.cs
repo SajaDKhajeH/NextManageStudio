@@ -22,6 +22,11 @@ public class NotificationScheduleConfig : IEntityTypeConfiguration<NotificationS
             .IsUnique()
             .HasFilter("[OperationId] IS NOT NULL");
 
+        // At most one waiting SMS per project and preparation step, also when two people move the card at once.
+        entity.HasIndex(x => new { x.TenantId, x.EntityId, x.StepId })
+            .IsUnique()
+            .HasFilter("[StepId] IS NOT NULL AND [SentAt] IS NULL AND [Canceled] = 0 AND [Deleted] = 0");
+
         entity.Property(e => e.SendAt)
             .HasColumnType("datetime2(0)")
             .HasDefaultValueSql("GETDATE()")

@@ -19,6 +19,8 @@ public class NotificationTemplate : BaseEntity
     /// </summary>
     public bool IsBaseTemplate { get; set; }
     public bool SendSms { get; set; }
+    /// <summary>Preparation steps only: send again when the project enters the step once more after the SMS was already sent.</summary>
+    public bool RepeatOnReentry { get; set; }
     public bool SendEmail { get; set; }
     public ICollection<User> Users { get; set; }
 }

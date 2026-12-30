@@ -37,6 +37,11 @@ public class NotificationTemplateConfig : IEntityTypeConfiguration<NotificationT
         .HasDefaultValue(false);
 
         entity
+        .Property(d => d.RepeatOnReentry)
+        .IsRequired()
+        .HasDefaultValue(false);
+
+        entity
         .Property(d => d.Keywords)
         .IsRequired(false)
         .HasMaxLength(511);
