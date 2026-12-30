@@ -1,4 +1,5 @@
 ﻿using Studio.Application.Dtos;
+using Studio.Application.Features.ProjectWorker;
 
 namespace Studio.Application.Features.Users.Queries.UserDataPermissions
 {
@@ -47,8 +48,6 @@ namespace Studio.Application.Features.Users.Queries.UserDataPermissions
                         x.Id,
                         x.RowId,
                         x.CanView,
-                        x.CanGoNext,
-                        x.CanGoPre,
                         x.DiscountPercent
                     }).ToListAsync(cancellationToken))
                     .GroupBy(x => x.RowId)
@@ -56,20 +55,24 @@ namespace Studio.Application.Features.Users.Queries.UserDataPermissions
                     .ToList();
             var byRow = userPermissions.ToDictionary(x => x.RowId);
 
+            // The window shows what the boards do, also for a step that has no stored tick yet.
+            var visibleSteps = StepAccess.IsStepCategory(category)
+                ? StepAccess.Visible(items.Select(x => x.Id).ToList(), byRow.ToDictionary(x => x.Key, x => x.Value.CanView)).ToHashSet()
+                : [];
+
             var data = new List<UserDataPermissionsDto>();
             foreach (var item in items)
             {
                 var d = new UserDataPermissionsDto
                 {
                     RowId = item.Id,
-                    Title = item.Title
+                    Title = item.Title,
+                    CanView = visibleSteps.Contains(item.Id)
                 };
                 if (byRow.TryGetValue(item.Id, out var userPermission))
                 {
                     d.Id = userPermission.Id;
                     d.CanView = userPermission.CanView;
-                    d.CanGoNext = userPermission.CanGoNext;
-                    d.CanGoPre = userPermission.CanGoPre;
                     d.DiscountPercent = userPermission.DiscountPercent;
                 }
                 data.Add(d);
