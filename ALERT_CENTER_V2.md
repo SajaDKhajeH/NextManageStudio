@@ -2,8 +2,35 @@
 
 Source spec: `../new-feature/Mahya_Alert_V2_Claude_EN.md` (product manager). Product answers to the open questions:
 `../new-feature/Mahya_Alert_V2_Questions_FA.md` + the decisions listed in "Product decisions" below.
-Frontend consumer: `AlertCenter.aspx`, `assets/js/alerts/*` (frontend repo, commit `d7cd1ce`). Status: backend complete for phase 1,
-**not yet activated anywhere** (frontend is `demo`/`disabled`; global switch is off for every tenant).
+Frontend consumer: `AlertCenter.aspx`, `AlertSettings.aspx`, `assets/js/alerts/*`. Status (2026-12-30): **open to every studio, off until its manager
+switches it on**. There is no switch in the tenant management and none in `web.config` (the pages are `live` by default).
+
+## Ready-made rules (owner's decisions, 2026-12-30)
+
+`AlertReadyRules` = 17 rules every studio gets, created when the rules tab is opened or before the module is first switched on
+(`IAlertStore.AddReadyRulesAsync`, once per studio, under the tenant lock; a kind of alert the studio already has a rule for is skipped). All without SMS.
+A studio whose module is already on gets the new ones switched off, so nothing starts by itself.
+
+| Condition | Default | Recipients |
+|---|---|---|
+| `photo_due`, `video_due`, `album_due` | 2 days before the delivery date | Admin, Secretary, the person of the work |
+| `photo_overdue`, `video_overdue`, `album_overdue` | from the day after it (Important, shows days late) | the same |
+| `project_no_due` | 1 day after the project was registered | Admin, Secretary |
+| `project_correction` | at once | Admin, Secretary, the person of the work |
+| `project_no_team` | 3 days before the time; off until project types are chosen; one person is enough | Admin, Secretary |
+| `project_ready_step` | 14 days in the chosen "ready" step, until `SuccessFinished`; off until a step is chosen | Admin, Secretary |
+| `track_overdue` / `schedule_no_deposit` / website request | 1 day / 1 day / 2 hours | Admin, Secretary |
+| `finance_debt_last_project` | 30 days after the last project | Admin |
+| `finance_cheque_due`, `finance_cheque_overdue`, `finance_cheque_bounced` | 3 days before / after the date / at once (Critical) | Admin |
+
+- Delivery dates are read per photo, film and album row of a time (`AlertProductionReader`). The alert ends when the row is done (`DoneAtUtc`), the project
+  reaches the last step of that board, or the date changes (counted anew: the date is part of the occurrence key).
+- Day-based conditions (`DayBased`) count studio days (Tehran), not hours. `TypeRequired`/`StageRequired`: such a rule cannot be switched on without a choice.
+- Step entry times exist since `ProductionTransition` was deployed; a project that entered its step earlier and has not moved is skipped by `project_ready_step`.
+- Not wanted by the owner: "project stays in «آماده برای طراحی و تدوین»", "work without a designer or editor".
+- **Designers and editors** (`AlertViewer.OwnOnly`) see and act on alerts of their own work only (`Alert.OwnerUserIds`, `,12,15,`), only of rules sent to
+  "the person of the work". They get the menu entry while the module is on; no rules, settings, report or digest.
+- Saving a rule or the settings hints the worker (`IAlertEvaluationSignal`), so the effect is visible within seconds.
 
 ## Commits (backend, branch `stage`)
 
@@ -42,7 +69,7 @@ Frontend consumer: `AlertCenter.aspx`, `assets/js/alerts/*` (frontend repo, comm
 
 Enums are persisted as `tinyint`: never renumber (`Studio.Domain/Enums/AlertEnums.cs`). Pages seeded: 38 `AlertCenter.aspx` (menu key `alertcenter`), 39 `AlertSettings.aspx` (no menu).
 
-## API (all under `[Authorize(Roles = CoreStaffs)]`; real checks in handlers via `IAlertAccess`)
+## API (all under `[Authorize(Roles = AllStaffs)]`; real checks in handlers via `IAlertAccess`)
 
 | Route | Notes |
 |---|---|
@@ -57,15 +84,15 @@ Failures are `Result` envelopes (`success:false`, `errorType`); HTTP mapping fol
 
 ## Evaluation
 
-- Catalog and capability flags: `Studio.Application/Features/Alerts/AlertCatalog.cs` (35 conditions, same keys as the frontend). **Supported now:**
+- Catalog and capability flags: `Studio.Application/Features/Alerts/AlertCatalog.cs` (43 conditions, same keys as the frontend). **Supported now:**
   `finance_debt_last_project`, `finance_debt_amount`, `project_stalled`, `project_ready`, `project_correction` (below), `track_overdue/due/inactive/no_owner/no_next`,
-  `schedule_due`, `schedule_no_deposit`. **Unsupported (reason returned to the UI):**
+  `schedule_due`, `schedule_no_deposit`, `site_request_unreviewed`, and those of the table above. **Unsupported (reason returned to the UI):**
   - installments (no source), `track_complaint` (no source), `schedule_no_project` (no record of a session really taking place);
-  - `project_overdue/due/inactive/no_owner/no_due`, `finance_delivered_debt` (no project due date, single owner or final-delivery instant in the model);
-  - all photo/video/album conditions (phase 2); `project_task_overdue` (legacy).
-- `project_correction`: one alert per open `ProjectCorrection` (work sent back for correction, see "Preparation work that goes back" in the tracker). Its rule is the
-  only one a studio does not have to make: it is created with the settings (`AlertStore.GetOrCreateSettingsAsync`) and by migration `ProjectReturns` for the
-  studios that had settings: Important, admin + secretary, no SMS. The studio may change or switch it off. The designer or editor named for the work gets the
+  - `project_overdue/due/inactive/no_owner`, `finance_delivered_debt` (no single due date or owner of a project or final-delivery instant in the model);
+  - the other photo/video/album conditions (stalled, inactive, no owner …); `project_task_overdue` (legacy).
+- `project_correction`: one alert per open `ProjectCorrection` (work sent back for correction, see "Preparation work that goes back" in the tracker). Its rule is
+  also created with the settings (`AlertStore.GetOrCreateSettingsAsync`) and by migration `ProjectReturns` for the studios that had settings; migration
+  `AlertReadyRules` added the person of the work to the recipients where nobody had changed them. The studio may change or switch it off. The designer or editor named for the work gets the
   notice of the page header (`ProjectReturn/OpenCorrections`), which does not depend on this module.
 - `AlertReconciler` / `AlertEvaluator` are pure. Rule choice = highest specificity (stage 8, status 4, project type 2, track status 2, track type 1)
   **before** the threshold; ties at the top rank fire nothing. Thresholds are inclusive; near-due is `0 < remaining ≤ threshold`.
@@ -95,12 +122,10 @@ provider call and the "sent" save can repeat that one text after the 10-minute c
   translation of every store/reader query, evaluation (create / repeat / resolve / cancel), actions, permissions, SMS queue → quiet hours → cap → send → retry.
   Not covered: two workers running at the same moment (only the lock + unique index protect it), `AlertDirtyInterceptor`, a real SMS provider.
 
-## Before activating on a real tenant
+## Checked, and what is left
 
-1. Deploy the backend (migrations create the tables and pages; global switch stays off). Review `Permission` rows if a secretary should get pages 38/39 (and 37).
-2. Frontend (done in the frontend working copy, not committed yet): rule/settings UI follows `Workspace.canManage`; go live per deployment with
-   web.config appSettings `AlertCenterMode=live` (or `appSettings.local.config`). Without it: demo on loopback, disabled elsewhere. Not browser-tested yet.
-3. Send one real SMS to a controlled number on a test tenant (not done yet): rule `finance_debt_amount`, SMS on, recipient Admin, outside 00:00–08:00 Tehran.
-4. Merge backend and frontend to `main` together (release notes drafted in `ReleaseNotes_20261211_AlertCenter`; the product manager publishes them on stage).
-5. Phase 2 / open items: stage history conditions (needs time to collect transitions), per-stage deadline field (answer to Q3), project due date and owner (to enable
-   the unsupported `project_*` conditions), tracking complaint source, concurrent-worker test.
+- Checked 2026-12-30 with the real API, worker and SQL Server 2022 in a browser (admin, secretary, designer, editor; 1440px and 390px; light and dark): the off state,
+  the rules, the two choices, switching on, the alerts, their links and actions; no SMS was queued. Also `AlertReadyRulesIntegrationTests`.
+- Not done: stage, real data, one real SMS to a controlled number, two workers at the same moment.
+- The first switch-on shows the backlog of old unfinished projects.
+- A deployment can still close the pages with web.config `AlertCenterMode=disabled` (or show sample data with `demo`).

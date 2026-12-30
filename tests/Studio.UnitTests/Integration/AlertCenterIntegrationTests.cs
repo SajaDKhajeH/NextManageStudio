@@ -28,6 +28,8 @@ public class AlertCenterIntegrationTests
     private static readonly string? ConnectionString = Environment.GetEnvironmentVariable("STUDIO_INTEGRATION_DB");
     private const int TenantId = 1;
 
+    private sealed class NoSignal : IAlertEvaluationSignal { public void MarkDirty(int tenantId) { } }
+
     private sealed class Tenancy : ICurrentTenantService
     {
         public TenantContext CurrentTenant => new() { TenantId = TenantId };
@@ -72,7 +74,7 @@ public class AlertCenterIntegrationTests
             // ---- settings + rules through the real handlers (as an admin)
             await using (var c = new Ctx(connection, admin))
             {
-                var settings = await new SaveSettingsCommandHandler(c.Uow, c.Store, c.Access, new Tenancy()).Handle(new SaveSettingsCommand
+                var settings = await new SaveSettingsCommandHandler(c.Uow, c.Store, c.Access, new Tenancy(), new NoSignal()).Handle(new SaveSettingsCommand
                 {
                     Enabled = true, DigestTime = "09:00",
                     CategoryEnabled = Enum.GetValues<AlertCategory>().ToDictionary(AlertCatalog.CategoryName, _ => true),
@@ -85,7 +87,7 @@ public class AlertCenterIntegrationTests
 
                 async Task<AlertRuleDto> Save(AlertRuleDto dto)
                 {
-                    var r = await new SaveRuleCommandHandler(c.Uow, c.Store, c.Access, new Tenancy())
+                    var r = await new SaveRuleCommandHandler(c.Uow, c.Store, c.Access, new Tenancy(), new NoSignal())
                         .Handle(Map(dto), default);
                     Assert.True(r.Success, r.Message);
                     return r.Data;
@@ -100,11 +102,11 @@ public class AlertCenterIntegrationTests
                 Assert.False(string.IsNullOrEmpty(debt.Version));
 
                 // overlap of the same rank is refused; a stale version is refused (no lost update)
-                var dup = await new SaveRuleCommandHandler(c.Uow, c.Store, c.Access, new Tenancy())
+                var dup = await new SaveRuleCommandHandler(c.Uow, c.Store, c.Access, new Tenancy(), new NoSignal())
                     .Handle(Map(Rule("project_stalled", "project", hours: 48, statuses: [seeded.StatusId])), default);
                 Assert.False(dup.Success);
                 debt.Version = Convert.ToBase64String(new byte[8]);
-                var stale = await new SaveRuleCommandHandler(c.Uow, c.Store, c.Access, new Tenancy()).Handle(Map(debt), default);
+                var stale = await new SaveRuleCommandHandler(c.Uow, c.Store, c.Access, new Tenancy(), new NoSignal()).Handle(Map(debt), default);
                 Assert.False(stale.Success);
             }
 
@@ -203,7 +205,7 @@ public class AlertCenterIntegrationTests
             // ---- switching the module off cancels (not resolves) and keeps the history
             await using (var c = new Ctx(connection, admin))
             {
-                var off = await new SaveSettingsCommandHandler(c.Uow, c.Store, c.Access, new Tenancy()).Handle(new SaveSettingsCommand
+                var off = await new SaveSettingsCommandHandler(c.Uow, c.Store, c.Access, new Tenancy(), new NoSignal()).Handle(new SaveSettingsCommand
                 {
                     Enabled = false, DigestTime = "09:00",
                     CategoryEnabled = Enum.GetValues<AlertCategory>().ToDictionary(AlertCatalog.CategoryName, _ => true),
@@ -261,7 +263,7 @@ public class AlertCenterIntegrationTests
 
             await using (var c = new Ctx(connection, admin))
             {
-                Assert.True((await new SaveSettingsCommandHandler(c.Uow, c.Store, c.Access, new Tenancy()).Handle(new SaveSettingsCommand
+                Assert.True((await new SaveSettingsCommandHandler(c.Uow, c.Store, c.Access, new Tenancy(), new NoSignal()).Handle(new SaveSettingsCommand
                 {
                     Enabled = true, DigestTime = "09:00",
                     CategoryEnabled = Enum.GetValues<AlertCategory>().ToDictionary(AlertCatalog.CategoryName, _ => true),
@@ -270,7 +272,7 @@ public class AlertCenterIntegrationTests
                 Assert.False(await c.Db.Set<AlertRule>().AnyAsync(x => x.Sms)); // no ready-made rule texts anybody
                 var rule = Rule("finance_debt_amount", "finance", hours: 0, amount: 100);
                 rule.Sms = true;
-                Assert.True((await new SaveRuleCommandHandler(c.Uow, c.Store, c.Access, new Tenancy()).Handle(Map(rule), default)).Success);
+                Assert.True((await new SaveRuleCommandHandler(c.Uow, c.Store, c.Access, new Tenancy(), new NoSignal()).Handle(Map(rule), default)).Success);
                 await c.Db.Set<AlertSettings>().ExecuteUpdateAsync(s => s.SetProperty(x => x.DailySmsCap, 1)); // cap of one per day
             }
 

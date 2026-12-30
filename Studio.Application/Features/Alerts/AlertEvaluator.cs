@@ -107,7 +107,8 @@ public static class AlertEvaluator
             parts.Add(info.PositiveThreshold
                 ? $"زمان باقی‌مانده: {FormatDuration(reference - nowUtc)}"
                 : $"زمان گذشته: {FormatDuration(nowUtc - reference)}");
-            parts.Add($"حد قانون: {FormatDuration(TimeSpan.FromHours(rule.ThresholdHours))}");
+            if (rule.ThresholdHours > 0) // «همان موقع» has no limit to show
+                parts.Add($"حد قانون: {FormatDuration(TimeSpan.FromHours(rule.ThresholdHours))}");
         }
         var text = string.Join(" | ", parts);
         return text.Length <= Alert.DetailMaxLength ? text : text[..Alert.DetailMaxLength];

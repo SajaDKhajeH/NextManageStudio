@@ -28,6 +28,8 @@ public class AlertReadyRulesIntegrationTests
     private static readonly string? ConnectionString = Environment.GetEnvironmentVariable("STUDIO_INTEGRATION_DB");
     private const int TenantId = 1;
 
+    private sealed class NoSignal : IAlertEvaluationSignal { public void MarkDirty(int tenantId) { } }
+
     private sealed class Tenancy : ICurrentTenantService
     {
         public TenantContext CurrentTenant => new() { TenantId = TenantId };
@@ -93,7 +95,7 @@ public class AlertReadyRulesIntegrationTests
             async Task Switch(bool on)
             {
                 await using var c = new Ctx(connection, admin);
-                var saved = await new SaveSettingsCommandHandler(c.Uow, c.Store, c.Access, new Tenancy()).Handle(new SaveSettingsCommand
+                var saved = await new SaveSettingsCommandHandler(c.Uow, c.Store, c.Access, new Tenancy(), new NoSignal()).Handle(new SaveSettingsCommand
                 {
                     Enabled = on, DigestTime = "09:00", CategoryEnabled = Enum.GetValues<AlertCategory>().ToDictionary(AlertCatalog.CategoryName, _ => true),
                 }, default);
@@ -153,7 +155,7 @@ public class AlertReadyRulesIntegrationTests
                 Assert.False(foreign.Success);
                 var own = await new AlertActionCommandHandler(c.Uow, c.Store, c.Access, designer).Handle(new AlertActionCommand { AlertId = near.Id, Action = "accept" }, default);
                 Assert.True(own.Success, own.Message);
-                Assert.False((await new SaveSettingsCommandHandler(c.Uow, c.Store, c.Access, new Tenancy()).Handle(new SaveSettingsCommand(), default)).Success);
+                Assert.False((await new SaveSettingsCommandHandler(c.Uow, c.Store, c.Access, new Tenancy(), new NoSignal()).Handle(new SaveSettingsCommand(), default)).Success);
                 var profile = new PersonnelProfileReader(c.Db);
                 Assert.Equal(2, (await profile.GetOwnedAlertsAsync(s.Designer, false, true, default)).Count);
             }
@@ -181,7 +183,7 @@ public class AlertReadyRulesIntegrationTests
                     Recipients = r.Recipients, Enabled = true, Version = r.Version, StageIds = r.StageIds, ProjectTypeIds = r.ProjectTypeIds
                 };
                 edit(command);
-                return await new SaveRuleCommandHandler(c.Uow, c.Store, c.Access, new Tenancy()).Handle(command, default);
+                return await new SaveRuleCommandHandler(c.Uow, c.Store, c.Access, new Tenancy(), new NoSignal()).Handle(command, default);
             }
             Assert.False((await Choose("project_no_team", _ => { })).Success);
             Assert.False((await Choose("project_ready_step", _ => { })).Success);

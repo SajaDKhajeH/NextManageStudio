@@ -9,7 +9,7 @@ namespace Studio.Application.Features.Alerts.Commands;
 public sealed class SaveRuleCommand : AlertRuleDto, IRequest<Result<AlertRuleDto>>;
 
 public sealed class SaveRuleCommandHandler(
-    IStudioUnitOfWork uow, IAlertStore store, IAlertAccess access, ICurrentTenantService tenant)
+    IStudioUnitOfWork uow, IAlertStore store, IAlertAccess access, ICurrentTenantService tenant, IAlertEvaluationSignal signal)
     : IRequestHandler<SaveRuleCommand, Result<AlertRuleDto>>
 {
     public async Task<Result<AlertRuleDto>> Handle(SaveRuleCommand request, CancellationToken ct)
@@ -34,7 +34,7 @@ public sealed class SaveRuleCommandHandler(
         if (error != null)
             return Invalid(error);
 
-        return await uow.ExecuteInTransactionAsync(async token =>
+        var result = await uow.ExecuteInTransactionAsync(async token =>
         {
             // The overlap check is check-then-act: serialize rule edits of the tenant.
             await uow.AcquireExclusiveLockAsync(AlertLocks.For(tenant.CurrentTenant.TenantId), token);
@@ -109,6 +109,9 @@ public sealed class SaveRuleCommandHandler(
 
             return Result<AlertRuleDto>.Ok(AlertMapper.ToDto(rule, store));
         }, ct);
+        if (result.Success)
+            signal.MarkDirty(tenant.CurrentTenant.TenantId);
+        return result;
     }
 
     private static Result<AlertRuleDto> Invalid(string message)
