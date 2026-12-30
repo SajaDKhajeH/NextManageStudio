@@ -49,120 +49,32 @@ public class ChangeProjectWorkerStepCommandHandler(
         }
 
         var steps = stepsRes.Data;
-        var targetStep = steps.Single(x => x.Id == request.TargetStepId);
-        GetWorkerStepsDto currentStep = null;
+        var targetStep = steps.FirstOrDefault(x => x.Id == request.TargetStepId);
+        if (targetStep == null)
+            return Result<ChangeProjectWorkerStepResult>.Invalid("مرحله مقصد نامعتبر است یا به آن دسترسی ندارید");
 
         // SEC-F03: shared with WorkerCheckListDone.
         List<long> workerIds = await ProjectStepTransition.AssignedWorkerIdsAsync(uow, project.Id, request.Category, ct);
 
-        if (request.Category == CheckListCategories.ProjectDesignerStep)
+        if (!ProjectStepTransition.MayWorkOn(workerIds, currentUserService.UserId, currentUserService.IsStaffTeam))
         {
-            currentStep = project.DesignerStepId == null ? null : steps.Single(x => x.Id == project.DesignerStepId);
-
-
-            if (workerIds.Any() && !workerIds.Contains(currentUserService.UserId) &&
-                !currentUserService.IsStaffTeam)
-            {
-                await LogAsync(project.Id, "تلاش ناموفق: شخص دیگری مسئول پروژه است", false, ct);
-                return Result<ChangeProjectWorkerStepResult>.Failed(
-                    "شخص دیگری به عنوان مسئول کار بر روی این پروژه انتخاب شده");
-            }
-        }
-        else if (request.Category == CheckListCategories.ProjectAlbumStep)
-        {
-            currentStep = project.AlbumDesignerStepId == null ? null : steps.Single(x => x.Id == project.AlbumDesignerStepId);
-
-            if (workerIds.Any() && !workerIds.Contains(currentUserService.UserId) &&
-                          !currentUserService.IsStaffTeam)
-            {
-                await LogAsync(project.Id, "تلاش ناموفق: شخص دیگری مسئول پروژه است", false, ct);
-                return Result<ChangeProjectWorkerStepResult>.Failed(
-                    "شخص دیگری به عنوان مسئول کار بر روی این پروژه انتخاب شده");
-            }
-        }
-        else if (request.Category == CheckListCategories.ProjectEditorStep)
-        {
-            currentStep = project.EditorStepId == null ? null : steps.Single(x => x.Id == project.EditorStepId);
-
-            if (workerIds.Any() && !workerIds.Contains(currentUserService.UserId) &&
-                                    !currentUserService.IsStaffTeam)
-            {
-                await LogAsync(project.Id, "تلاش ناموفق: شخص دیگری مسئول پروژه است", false, ct);
-                return Result<ChangeProjectWorkerStepResult>.Failed(
-                    "شخص دیگری به عنوان مسئول کار بر روی این پروژه انتخاب شده");
-            }
+            await LogAsync(project.Id, "تلاش ناموفق: شخص دیگری مسئول پروژه است", false, ct);
+            return Result<ChangeProjectWorkerStepResult>.Failed(
+                "شخص دیگری به عنوان مسئول کار بر روی این پروژه انتخاب شده");
         }
 
+        var currentStepId = ProjectStepCheckList.CurrentStepOf(project, request.Category);
+        var currentStep = steps.FirstOrDefault(x => x.Id == currentStepId);
+        if (currentStepId != null && currentStep == null)
+            return Result<ChangeProjectWorkerStepResult>.Forbidden("شما به مرحله فعلی پروژه دسترسی ندارید");
 
         // قوانین جلو رفتن یک مرحله
         if (currentStep == null)
         {
             if (steps.Any(x => x.Priority < targetStep.Priority && x.Id != 0))
             {
-                bool isAdmin = currentUserService.Role == Domain.Enums.Roles.Admin;
-                if (request.Category == CheckListCategories.ProjectDesignerStep)
-                {
-                    if (workerIds.Contains(currentUserService.UserId) || isAdmin)
-                    {
-                        var firstStepRes = await StepHelper.GetFirstStepAsync(
-                            currentUserService.UserRoleId,
-                            isAdmin,
-                            request.Category.Value,
-                            uow,
-                            ct);
-
-                        if (!firstStepRes.Success)
-                        {
-                            return Result<ChangeProjectWorkerStepResult>.Failed(firstStepRes.Message);
-                        }
-
-                        currentStep = steps.Single(x => x.Id == firstStepRes.Data);
-                    }
-                }
-                else if (request.Category == CheckListCategories.ProjectAlbumStep)
-                {
-                    if (workerIds.Contains(currentUserService.UserId) || isAdmin)
-                    {
-                        var firstStepRes = await StepHelper.GetFirstStepAsync(
-                            currentUserService.UserRoleId,
-                            isAdmin,
-                            request.Category.Value,
-                            uow,
-                            ct);
-
-                        if (!firstStepRes.Success)
-                        {
-                            return Result<ChangeProjectWorkerStepResult>.Failed(firstStepRes.Message);
-                        }
-
-                        currentStep = steps.Single(x => x.Id == firstStepRes.Data);
-                    }
-                }
-                else if (request.Category == CheckListCategories.ProjectEditorStep)
-                {
-                    if (workerIds.Contains(currentUserService.UserId) || isAdmin)
-                    {
-                        var firstStepRes = await StepHelper.GetFirstStepAsync(
-                            currentUserService.UserRoleId,
-                            isAdmin,
-                            request.Category.Value,
-                            uow,
-                            ct);
-
-                        if (!firstStepRes.Success)
-                        {
-                            return Result<ChangeProjectWorkerStepResult>.Failed(firstStepRes.Message);
-                        }
-
-                        currentStep = steps.Single(x => x.Id == firstStepRes.Data);
-                    }
-                }
-
-                if (currentStep == null)
-                {
-                    await LogAsync(project.Id, "تلاش ناموفق: پرش بیش از یک مرحله", false, ct);
-                    return Result<ChangeProjectWorkerStepResult>.Failed("لطفا مراحل را یکی یکی پیش ببرید!");
-                }
+                // A card without a step stands in the first step the user sees, for everyone who may work on it.
+                currentStep = steps.First(x => x.Id != 0);
 
                 if (steps.Any(x => x.Priority < targetStep.Priority && x.Priority > currentStep.Priority))
                 {
@@ -181,44 +93,6 @@ public class ChangeProjectWorkerStepCommandHandler(
 
 
             var isGoingNext = targetStep.Priority > currentStep.Priority;
-            var isGoingPre = !isGoingNext;
-
-
-            if (isGoingNext)
-            {
-                var jumpingSteps = steps
-                        .Where(x => x.Priority > currentStep.Priority)
-                        .Where(x => x.Priority < targetStep.Priority)
-                        .ToList();
-
-                if (!currentStep.CanGoNext)
-                {
-                    return Result<ChangeProjectWorkerStepResult>.Failed("شما مجوز رفتن به مرحله بعد را ندارید");
-                }
-                var canNotGoNextStep = jumpingSteps.FirstOrDefault(x => !x.CanGoNext);
-                if (canNotGoNextStep != null)
-                {
-                    return Result<ChangeProjectWorkerStepResult>.Failed($"شما مجوز رفتن به مرحله بعد از {canNotGoNextStep.Title} را ندارید");
-                }
-            }
-
-            if (isGoingPre)
-            {
-                var jumpingSteps = steps
-                        .Where(x => x.Priority < currentStep.Priority)
-                        .Where(x => x.Priority > targetStep.Priority)
-                        .ToList();
-                if (!currentStep.CanGoPre)
-                {
-                    return Result<ChangeProjectWorkerStepResult>.Failed("شما مجوز رفتن به مرحله قبل را ندارید");
-                }
-
-                var canNotGoPreStep = jumpingSteps.FirstOrDefault(x => !x.CanGoPre);
-                if (canNotGoPreStep != null)
-                {
-                    return Result<ChangeProjectWorkerStepResult>.Failed($"شما مجوز رفتن به مرحله قبل از {canNotGoPreStep.Title} را ندارید");
-                }
-            }
 
             if (isGoingNext)
             {

@@ -43,8 +43,6 @@ public class AssignDataPermissionCommandHandler(IStudioUnitOfWork uow, Users.Sta
             }
 
             permission.CanView = requested.CanView;
-            permission.CanGoNext = requested.CanGoNext;
-            permission.CanGoPre = requested.CanGoPre;
             permission.DiscountPercent = requested.DiscountPercent;
         }
 
