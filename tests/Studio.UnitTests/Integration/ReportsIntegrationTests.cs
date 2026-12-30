@@ -2,62 +2,45 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.CustomerBalances;
 using Studio.Application.Features.Reports;
-using Studio.Application.Features.Reports.Queries.GetAppointmentsReport;
-using Studio.Application.Features.Reports.Queries.GetChequesReport;
-using Studio.Application.Features.Reports.Queries.GetExpensesReport;
-using Studio.Application.Features.Reports.Queries.GetInvoicesReport;
-using Studio.Application.Features.Reports.Queries.GetPaymentsReport;
-using Studio.Application.Features.Reports.Queries.GetProductionReport;
-using Studio.Application.Features.Reports.Queries.GetReportLookups;
-using Studio.Application.Features.Reports.Queries.GetTrackingReport;
 using Studio.Application.Features.Tenants.Commands.CreateTenant;
 using Studio.Domain.Entities;
+using Studio.Domain.Entities.Alerts;
 using Studio.Domain.Entities.Cheques;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Projects;
+using Studio.Domain.Entities.ShiftSchedules;
 using Studio.Domain.Enums;
 using Studio.Infrastructure.Persistence;
 using Studio.Infrastructure.Persistence.Context;
+using Studio.Infrastructure.Persistence.Repositories;
+using Studio.Infrastructure.Services.Export;
 using Studio.Infrastructure.Services.Security;
 using Studio.Shared.Extentions;
+using Studio.Shared.Tenancy;
 using Studio.UnitTests.Tenancy;
 
 namespace Studio.UnitTests.Integration;
 
 /// <summary>
 /// Management reports against a real SQL Server (opt-in: <c>STUDIO_INTEGRATION_DB</c>, all migrations applied). Creates a
-/// throw-away tenant, seeds a small hand-computable data set inside the test's own transaction and rolls it back —
-/// nothing is left behind. Proves every report's SQL translates and that KPIs / trend / breakdown / rows / paging /
-/// filters / tenant isolation are right.
+/// throw-away tenant, seeds a small hand-computable data set inside the test's own transaction and rolls it back, so
+/// nothing is left behind. Proves that every query translates, that a figure agrees with its list, and tenant isolation.
 /// </summary>
 public class ReportsIntegrationTests
 {
     private static readonly string? ConnectionString = Environment.GetEnvironmentVariable("STUDIO_INTEGRATION_DB");
     private const int Year = 1405;
 
-    private sealed class AdminUser : ICurrentUserService
+    private sealed class FixedTenant(int id) : ICurrentTenantService
     {
-        public long UserId => 0;
-        public long UserRoleId => 0;
-        public Roles Role => Roles.Admin;
-        public bool IsStaffTeam => true;
-        public Task<string> GetFullNameAsync(CancellationToken ct) => Task.FromResult("admin");
+        public int TenantId { get; set; } = id;
+        public TenantContext CurrentTenant => new() { TenantId = TenantId };
     }
-
-    private static async Task<T> Value<T>(Task<Result<T>> call)
-    {
-        var result = await call;
-        Assert.True(result.Success, result.Message);
-        return result.Data;
-    }
-
-    private static decimal Kpi(ReportPayloadDto p, string key) => p.Kpis.Single(k => k.Key == key).Value;
-
-    private static IEnumerable<T> Rows<T>(ReportPayloadDto p) => p.Rows.Cast<T>();
 
     [Fact]
-    public async Task Every_report_translates_to_sql_and_returns_correct_figures()
+    public async Task Every_figure_and_the_list_behind_it_are_right()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
             return; // not configured → skipped
@@ -80,143 +63,126 @@ public class ReportsIntegrationTests
             var admin = await db.Set<User>().IgnoreQueryFilters().SingleAsync(x => x.TenantId == tenantId && x.UserName == "admin");
             var seeded = await Seed(db, tenantId, admin);
 
-            // ---------------------------------------------------------------- invoices
-            var inv = new GetInvoicesReportQueryHandler(uow);
-            var invoices = await Value(inv.Handle(new GetInvoicesReportQuery { Year = Year, PageSize = 50 }, default));
-            Assert.Equal(3, invoices.Total);
-            Assert.Equal(1700, Kpi(invoices, "invoiceValue"));
-            Assert.Equal(100, Kpi(invoices, "discount"));
-            Assert.Equal(1000, Kpi(invoices, "balance")); // F1 owes 1000 — counted once although F1 has two invoices
-            Assert.Equal(3, Kpi(invoices, "invoiceCount"));
-            Assert.Equal(12, invoices.Trend.Labels.Count);
-            Assert.Equal(1500, invoices.Trend.Values[1]);  // ordibehesht: 1000 + 500
-            Assert.Equal(200, invoices.Trend.Values[4]);   // mordad
-            Assert.Equal(["بدهکار", "تسویه"], invoices.Breakdown.Select(b => b.Label));
-            var invRows = Rows<InvoiceReportRowDto>(invoices).ToList();
-            Assert.Equal("1405/05/05", invRows[0].Date);   // newest first
-            Assert.Equal(1000, invRows.Single(r => r.Code == "1001").InvoiceValue);
-            Assert.Equal(1000, invRows.Single(r => r.Code == "1001").Balance);
-            Assert.Equal(0, invRows.Single(r => r.Code == "1002").Balance);
-            Assert.Equal(2, (await Value(inv.Handle(new GetInvoicesReportQuery { Year = Year, PaymentStatus = ReportRules.Debtor }, default))).Total);
-            Assert.Equal(1, (await Value(inv.Handle(new GetInvoicesReportQuery { Year = Year, PaymentStatus = ReportRules.PaidOff }, default))).Total);
-            Assert.Equal(1, (await Value(inv.Handle(new GetInvoicesReportQuery { Year = Year, ProjectTypeId = seeded.ProjectTypeId }, default))).Total);
-            Assert.Equal(2, (await Value(inv.Handle(new GetInvoicesReportQuery { Year = Year, SearchText = "الف" }, default))).Total);
-            Assert.Equal(1, (await Value(inv.Handle(new GetInvoicesReportQuery { Year = Year, SearchText = "1002" }, default))).Total);
-            var month2 = await Value(inv.Handle(new GetInvoicesReportQuery { Year = Year, Month = 2 }, default));
-            Assert.Equal(2, month2.Total);
-            Assert.Equal(31, month2.Trend.Labels.Count);   // single month → daily series (Ordibehesht has 31 days)
-            Assert.Equal(1000, month2.Trend.Values[9]);    // day 10
-            Assert.Equal(0, (await Value(inv.Handle(new GetInvoicesReportQuery { Year = 1406 }, default))).Total);
-            var paged = await Value(inv.Handle(new GetInvoicesReportQuery { Year = Year, PageIndex = 1, PageSize = 2 }, default));
-            Assert.Equal((3, 1), (paged.Total, paged.Rows.Count)); // total is the filtered count, rows only the page
+            var isToman = await CustomerBalanceReader.IsTomanAsync(uow, tenantId, default);
+            var tenant = new FixedTenant(tenantId);
+            var reports = new ReportBuilder(new ReportReader(db), new StaffPayStore(db), uow, tenant);
+            var scope = new ReportScope(new ReportPeriod("1405/02/01", "1405/02/31"), null);
+            var ask = new ReportAsk(scope, new ReportPeriod("1405/01/01", "1405/01/31"));
+            Task<ReportRowsDto> List(ReportList list, string? key = null, string? search = null, ReportScope? of = null, int take = 50)
+                => reports.ListAsync(new ReportListRequest(list, of ?? scope, key, search, 0, take), default);
 
-            // ---------------------------------------------------------------- payments
-            var pay = new GetPaymentsReportQueryHandler(uow);
-            var payments = await Value(pay.Handle(new GetPaymentsReportQuery { Year = Year }, default));
-            Assert.Equal(3, payments.Total);               // invoice-price ledger rows are not receipts
-            Assert.Equal(900, Kpi(payments, "amount"));
-            Assert.Equal(3, Kpi(payments, "paymentCount"));
-            Assert.Equal(900, Kpi(payments, "inPerson"));
-            Assert.Equal(0, Kpi(payments, "online"));
-            Assert.Equal(300, payments.Trend.Values[1]);
-            Assert.Equal(500, payments.Trend.Values[2]);
-            Assert.Equal("کارت", payments.Breakdown[0].Label);
-            Assert.Equal(500, payments.Breakdown[0].Value);
-            Assert.Equal("1405/04/01", Rows<PaymentReportRowDto>(payments).First().Date);
-            Assert.Equal(1, (await Value(pay.Handle(new GetPaymentsReportQuery { Year = Year, PayTypeId = seeded.CardPayTypeId }, default))).Total);
-            Assert.Equal(3, (await Value(pay.Handle(new GetPaymentsReportQuery { Year = Year, RegistrarId = admin.Id }, default))).Total);
-            Assert.Equal(0, (await Value(pay.Handle(new GetPaymentsReportQuery { Year = Year, RegistrarId = admin.Id + 999 }, default))).Total);
+            // ---------------------------------------------------------------- finance
+            var finance = await reports.FinanceAsync(ask, default);
+            Assert.Equal((1800, 3, 100), (finance.Money.Sales.Value, finance.Money.SalesCount, finance.Money.Tax)); // 1000-100, 500, 400; the archived one is out
+            Assert.Equal((300, 40, 1080, -820), (finance.Money.Received.Value, finance.Money.Refunds.Value, finance.Money.Expenses.Value, finance.Money.Net.Value));
+            Assert.Equal(0, finance.Money.Sales.Previous);
+            Assert.Equal(("نقدی", 300), (finance.Methods.Single().Label, finance.Methods.Single().Value));
+            Assert.Equal(["اجاره", "تجهیزات"], finance.ExpenseTypes.Select(x => x.Label));
+            Assert.Equal((1, 1040), (finance.DebtorCount, finance.DebtSum));
+            Assert.Equal([(1, 70), (1, 100), (0, 0), (1, 50)], finance.Cheques.Select(x => (x.Count, (int)x.Sum)));
 
-            // ---------------------------------------------------------------- expenses
-            var exp = new GetExpensesReportQueryHandler(uow);
-            var expenses = await Value(exp.Handle(new GetExpensesReportQuery { Year = Year }, default));
-            Assert.Equal(2, expenses.Total);
-            Assert.Equal((1300, 2, 650, 1000), (Kpi(expenses, "amount"), Kpi(expenses, "costCount"), Kpi(expenses, "avgCost"), Kpi(expenses, "maxCost")));
-            Assert.Equal("اجاره", expenses.Breakdown[0].Label);
-            Assert.Equal(1000, expenses.Trend.Values[1]);
-            Assert.Equal(1, (await Value(exp.Handle(new GetExpensesReportQuery { Year = Year, ExpenseTypeId = seeded.RentTypeId }, default))).Total);
-            Assert.Equal(2, (await Value(exp.Handle(new GetExpensesReportQuery { Year = Year, PayerId = admin.Id }, default))).Total);
-            var emptyExp = await Value(exp.Handle(new GetExpensesReportQuery { Year = 1406 }, default));
-            Assert.Equal((0, 0), (Kpi(emptyExp, "avgCost"), Kpi(emptyExp, "maxCost"))); // no divide-by-zero / empty max
+            var sales = await List(ReportList.Sales);
+            Assert.Equal((3, 1800), (sales.Total, sales.Sum));
+            Assert.Equal((3, 1800, 1), await Shape(List(ReportList.Sales, take: 1)));
+            Assert.Equal((1, 500, 1), await Shape(List(ReportList.Sales, search: "۱۰۰۲")));
+            Assert.Equal((2, 1300, 2), await Shape(List(ReportList.Sales, search: "الف")));
+            Assert.Equal((1, 500, 1), await Shape(List(ReportList.Sales, "none")));
+            Assert.Equal((1, 300, 1), await Shape(List(ReportList.Receipts, finance.Methods[0].Key)));
+            Assert.Equal((0, 0, 0), await Shape(List(ReportList.Receipts, "online")));
+            Assert.Equal((1, 40, 1), await Shape(List(ReportList.Refunds)));
+            Assert.Equal((1, 1000, 1), await Shape(List(ReportList.Expenses, seeded.RentTypeId.ToString())));
+            Assert.Contains("پروژهٔ خانواده الف", (await List(ReportList.Expenses)).Items.Single(x => x.ProjectId != null).Detail);
+            Assert.Equal("1405/05/05", (await List(ReportList.Debtors)).Items.Single().Date);
+            Assert.Equal((1, 100, 1), await Shape(List(ReportList.Cheques, "late")));
+
+            // ---------------------------------------------------------------- projects and profit
+            var projects = await reports.ProjectsAsync(ask, default);
+            Assert.Equal((4, 1, 2, 1), (projects.New.Value, projects.Finished.Value, projects.Active, projects.Failed.Value));
+            Assert.Equal(1, projects.WithoutProject);
+            Assert.Null(projects.WagesFrom);
+            var p1 = projects.Projects.Single(x => x.Code == "9001");
+            Assert.Equal((900, 330, 570, true, "تست-ماهور"), (p1.Invoiced, p1.Costs, p1.Profit, p1.Complete, p1.Type)); // wage 200, equipment 50, expense 80
+            var p3 = projects.Projects.Single(x => x.Code == "9003");
+            Assert.Equal((400, 0, false), (p3.Invoiced, p3.Costs, p3.Complete)); // an album without its printing cost
+            Assert.Equal((2, 1300, 200, 50, 80, 970), (projects.Total.Count, projects.Total.Invoiced, projects.Total.Wages, projects.Total.Equipment, projects.Total.Expenses, projects.Total.Profit));
+            Assert.Equal(970, projects.Profit.Value);
+            Assert.Equal((1, 1), (projects.IncompleteProjects, (await List(ReportList.IncompleteProjects)).Total));
+            var detail = await reports.ProfitDetailAsync(p1.Id, default);
+            Assert.Equal((3, 570), (detail.Lines.Count, detail.Profit));
+            Assert.Contains("سارا", detail.Lines.Single(x => x.Kind == ProjectProfit.Wage).Detail);
+            Assert.Null(await reports.ProfitDetailAsync(-1, default));
+
+            // The photo of p1 waits, the album of p3 (finished) does not; the film of p2 has reached the last step of its board.
+            Assert.Equal(("عکس، کد 9001", "1405/03/15"), (projects.Overdue.Single().Detail, projects.Overdue.Single().Date));
+            Assert.Equal((2, 1), (projects.Returns.Single(x => x.Label == "عکس").Returns, projects.Returns.Single(x => x.Label == "عکس").Corrections));
+            Assert.Equal("سارا طراح", projects.RecentReturns[0].Person);
+            Assert.Equal(ReportRules.NotSet, projects.FailReasons.Single().Label);
+            Assert.Equal(1, (await List(ReportList.FinishedProjects)).Total);
+            Assert.Equal(1, (await List(ReportList.FailedProjects, "none")).Total);
+            Assert.Equal(4, (await List(ReportList.NewProjects)).Total);
+            Assert.Equal(2, (await List(ReportList.ActiveProjects)).Total);
+            Assert.Equal(1, (await List(ReportList.ActiveProjects, search: "9001")).Total);
+            Assert.Equal(1, (await List(ReportList.Overdue, "1")).Total);
+            Assert.Equal(0, (await List(ReportList.Overdue, "3")).Total);
 
             // ---------------------------------------------------------------- appointments
-            var app = new GetAppointmentsReportQueryHandler(uow);
-            var appointments = await Value(app.Handle(new GetAppointmentsReportQuery { Year = Year }, default));
-            Assert.Equal(3, appointments.Total);           // the table lists cancelled ones too
-            Assert.Equal((2, 90, 1.5m, 1), (Kpi(appointments, "bookings"), Kpi(appointments, "minutes"), Kpi(appointments, "hours"), Kpi(appointments, "uniqueHall")));
-            Assert.Equal("سالن A", appointments.Breakdown.Single().Label);
-            Assert.Equal(2, appointments.Trend.Values[1]);
-            Assert.Contains(Rows<AppointmentReportRowDto>(appointments), r => r.AppointmentStatus == ReportRules.Canceled);
-            var canceled = await Value(app.Handle(new GetAppointmentsReportQuery { Year = Year, Status = ReportRules.Canceled }, default));
-            Assert.Equal((1, 1, 45), (canceled.Total, (int)Kpi(canceled, "bookings"), (int)Kpi(canceled, "minutes")));
-            Assert.Equal(2, (await Value(app.Handle(new GetAppointmentsReportQuery { Year = Year, Status = ReportRules.Registered }, default))).Total);
-            Assert.Equal(1, (await Value(app.Handle(new GetAppointmentsReportQuery { Year = Year, HallId = seeded.HallBId }, default))).Total);
+            var appointments = await reports.AppointmentsAsync(ask, default);
+            Assert.Equal((2, 0, 90, 480, 1, 3), (appointments.Done.Value, appointments.Remaining, appointments.BusyMinutes.Value, appointments.WorkMinutes, appointments.Canceled.Value, appointments.All));
+            var hall = appointments.Halls.Single();
+            Assert.Equal(("سالن A", 2, 90, 480), (hall.Title, hall.Count, hall.BusyMinutes, hall.WorkMinutes));
+            Assert.Equal(1, appointments.CancelCauses.Single().Count);
+            Assert.Equal(2, appointments.Methods.Single().Count);
+            Assert.Equal(2, (await List(ReportList.Appointments, hall.Key)).Total);
+            Assert.Equal("1405/02/04 10:30", (await List(ReportList.Appointments)).Items[0].Date);
+            Assert.Equal(1, (await List(ReportList.CanceledAppointments, "none")).Total);
+            Assert.Equal(0, (await List(ReportList.RemainingAppointments)).Total);
+            var all = scope with { Period = new ReportPeriod(ReportRules.Today(), ReportRules.Today()) };
+            Assert.Equal(2, (await List(ReportList.NewCustomers, of: all)).Total);
 
-            // ---------------------------------------------------------------- cheques
-            var chq = new GetChequesReportQueryHandler(uow);
-            var cheques = await Value(chq.Handle(new GetChequesReportQuery { Year = Year }, default));
-            Assert.Equal(4, cheques.Total);
-            Assert.Equal((450, 0, 100, 200), (Kpi(cheques, "amount"), Kpi(cheques, "pendingAmount"), Kpi(cheques, "overdueAmount"), Kpi(cheques, "clearedAmount")));
-            Assert.Contains(cheques.Breakdown, b => b.Label == ReportRules.ChequeOverdue && b.Value == 100);
-            Assert.Equal(ReportRules.ChequeOverdue, Rows<ChequeReportRowDto>(cheques).First().ChequeStatus); // oldest due date first
-            Assert.Equal(1, (await Value(chq.Handle(new GetChequesReportQuery { Year = Year, Status = ReportRules.ChequeOverdue }, default))).Total);
-            Assert.Equal(1, (await Value(chq.Handle(new GetChequesReportQuery { Year = Year, Status = ReportRules.ChequeCleared }, default))).Total);
-            Assert.Equal(2, (await Value(chq.Handle(new GetChequesReportQuery { Year = Year, Bank = "ملت" }, default))).Total);
-            var future = await Value(chq.Handle(new GetChequesReportQuery { Year = 1499 }, default));
-            Assert.Equal((70, 0), (Kpi(future, "pendingAmount"), Kpi(future, "overdueAmount"))); // not yet due → pending, not overdue
-            Assert.Equal(ReportRules.ChequePending, Rows<ChequeReportRowDto>(future).Single().ChequeStatus);
+            // ---------------------------------------------------------------- staff
+            var staff = await reports.StaffAsync(ask, default);
+            var designer = staff.People.Single(x => x.Name == "سارا طراح");
+            Assert.Equal((1, 0, 1, 1, 1, 2, 1), (designer.Times, designer.Photos, designer.Albums, designer.Films, designer.Overdue, designer.Returns, designer.Corrections));
+            Assert.Equal(3, (await List(ReportList.PersonWorks, designer.UserId.ToString())).Total);
+            Assert.Equal(1, (await List(ReportList.PersonOverdue, designer.UserId.ToString())).Total);
+            Assert.Equal(2, (await List(ReportList.PersonReturns, designer.UserId.ToString())).Total);
 
-            // ---------------------------------------------------------------- tracking
-            var trk = new GetTrackingReportQueryHandler(uow);
-            var tracking = await Value(trk.Handle(new GetTrackingReportQuery { Year = Year }, default));
-            Assert.Equal(3, tracking.Total);
-            Assert.Equal((3, 1, 2, 1), (Kpi(tracking, "followups"), Kpi(tracking, "openCount"), Kpi(tracking, "closedCount"), Kpi(tracking, "successCount")));
-            Assert.Equal(3, tracking.Trend.Values[1]);     // all three opened in ordibehesht
-            Assert.Equal(2, tracking.Breakdown.Single(b => b.Label == ReportRules.TrackClosed).Value);
-            var open = Rows<TrackingReportRowDto>(tracking).Single(r => r.TrackingStatus == ReportRules.TrackOpen);
-            Assert.Equal(("1405/02/12", (string?)null), (open.LastDate, open.Result));
-            Assert.False(string.IsNullOrWhiteSpace(open.Assignee)); // who logged the latest entry
-            Assert.Equal(2, (await Value(trk.Handle(new GetTrackingReportQuery { Year = Year, Status = ReportRules.TrackClosed }, default))).Total);
-            Assert.Equal(1, (await Value(trk.Handle(new GetTrackingReportQuery { Year = Year, Result = ReportRules.TrackSuccess }, default))).Total);
-            Assert.Equal(1, (await Value(trk.Handle(new GetTrackingReportQuery { Year = Year, Result = ReportRules.TrackFailed }, default))).Total);
-            Assert.Equal(2, (await Value(trk.Handle(new GetTrackingReportQuery { Year = Year, TypeId = seeded.CallTrackTypeId }, default))).Total);
+            // ---------------------------------------------------------------- summary, locations, options, Excel
+            var summary = await reports.SummaryAsync(ask, default);
+            Assert.Equal(["1404/09", "1404/10", "1404/11", "1404/12", "1405/01", "1405/02"], summary.Months.Select(x => x.Month));
+            Assert.Equal((1800, 300), (summary.Months[^1].Sales, summary.Months[^1].Received));
+            Assert.Equal((970, 1, 1, 100, 2, 1), (summary.Profit.Value, summary.IncompleteProjects, summary.OverdueChequeCount, summary.OverdueChequeSum, summary.Returns, summary.Corrections));
 
-            // ---------------------------------------------------------------- production
-            var prod = new GetProductionReportQueryHandler(uow);
-            var production = await Value(prod.Handle(new GetProductionReportQuery { Year = Year }, default));
-            Assert.Equal(3, production.Total);             // photo + video + album pipelines, one row each
-            Assert.Equal((3, 1, 2, 0), (Kpi(production, "projects"), Kpi(production, "readyCount"), Kpi(production, "overdueCount"), Kpi(production, "ongoingCount")));
-            var prodRows = Rows<ProductionReportRowDto>(production).ToList();
-            Assert.Equal(ReportRules.StageReady, prodRows.Single(r => r.ProductionType == ReportRules.TypePhoto).ProductionStage);
-            Assert.Equal(ReportRules.StageWaiting, prodRows.Single(r => r.ProductionType == ReportRules.TypeVideo).ProductionStage);
-            Assert.Equal(ReportRules.StageDelivered, prodRows.Single(r => r.ProductionType == ReportRules.TypeAlbum).ProductionStage);
-            Assert.Equal("بله", prodRows.Single(r => r.ProductionType == ReportRules.TypePhoto).IsOverdue);
-            Assert.Equal("خیر", prodRows.Single(r => r.ProductionType == ReportRules.TypeAlbum).IsOverdue); // delivered is never overdue
-            Assert.Equal("1405/03/15", prodRows.Single(r => r.ProductionType == ReportRules.TypePhoto).DueDate);
-            Assert.Equal(3, production.Breakdown.Count);
-            Assert.Equal(1, (await Value(prod.Handle(new GetProductionReportQuery { Year = Year, Type = ReportRules.TypePhoto }, default))).Total);
-            Assert.Equal(1, (await Value(prod.Handle(new GetProductionReportQuery { Year = Year, Stage = ReportRules.StageDelivered }, default))).Total);
-            Assert.Equal(0, (await Value(prod.Handle(new GetProductionReportQuery { Year = Year, Type = ReportRules.TypeAlbum, Stage = ReportRules.StageWaiting }, default))).Total);
+            // p1 alone was shot at the other location
+            var there = new ReportAsk(scope with { LocationId = seeded.LocationId }, null);
+            var ofLocation = await reports.SummaryAsync(there, default);
+            Assert.Equal((900, 300, 80, 1, null), (ofLocation.Money.Sales.Value, ofLocation.Money.Received.Value, ofLocation.Money.Expenses.Value, (int)ofLocation.NewProjects.Value, ofLocation.Money.Sales.Previous));
+            foreach (var list in Enum.GetValues<ReportList>())
+                Assert.NotNull(await List(list, of: there.Scope));
+            await reports.ProjectsAsync(there, default);
+            await reports.AppointmentsAsync(there, default);
+            await reports.StaffAsync(there, default);
 
-            // ---------------------------------------------------------------- lookups
-            var lookups = new GetReportLookupsQueryHandler(uow, new AdminUser());
-            var payLookups = await Value(lookups.Handle(new GetReportLookupsQuery("payments"), default));
-            Assert.Contains(payLookups["method"], x => x.Label == "کارت" && x.Value == seeded.CardPayTypeId.ToString());
-            Assert.Contains(payLookups["registrar"], x => x.Value == admin.Id.ToString());
-            Assert.Contains((await Value(lookups.Handle(new GetReportLookupsQuery("cheques"), default)))["bank"], x => x.Value == "ملت");
-            Assert.False((await lookups.Handle(new GetReportLookupsQuery("nope"), default)).Success);
-            var secretary = new GetReportLookupsQueryHandler(uow, new SecretaryUser());
-            Assert.Equal(ErrorType.Forbidden, (await secretary.Handle(new GetReportLookupsQuery("expenses"), default)).ErrorType);
-            Assert.True((await secretary.Handle(new GetReportLookupsQuery("invoices"), default)).Success);
+            var options = await reports.OptionsAsync(default);
+            Assert.Equal(Year, options.FirstYear);
+            Assert.Contains(options.Locations, x => x.Id == seeded.LocationId);
+            foreach (var section in Enum.GetValues<ReportSection>())
+            {
+                var file = await new ExportReportQueryHandler(reports, new ReportExporter()).Handle(new ExportReportQuery { From = "1405/02/01", To = "1405/02/31", Section = section, Compare = ReportCompare.Previous }, default);
+                Assert.True(file.Success && file.Data.Length > 2000);
+            }
+            Assert.Equal(isToman ? "تومان" : "ریال", summary.Header.Currency);
 
             // ---------------------------------------------------------------- tenant isolation
             var other = await new CreateTenantCommandHandler(uow, hasher).Handle(
                 new CreateTenantCommand("other", "09120000001", $"oth-{Guid.NewGuid():N}"[..20] + ".test", "other", ""), default);
             Assert.True(other.Success, other.Message);
             uow.UseTenant(other.Data.TenantId);
-            Assert.Equal(0, (await Value(inv.Handle(new GetInvoicesReportQuery { Year = Year }, default))).Total);
-            Assert.Equal(0, (await Value(chq.Handle(new GetChequesReportQuery { Year = Year }, default))).Total);
-            Assert.Equal(0, (await Value(prod.Handle(new GetProductionReportQuery { Year = Year }, default))).Total);
+            tenant.TenantId = other.Data.TenantId;
+            foreach (var list in Enum.GetValues<ReportList>())
+                Assert.Equal(0, (await List(list, key: list is ReportList.PersonWorks or ReportList.PersonOverdue or ReportList.PersonReturns ? designer.UserId.ToString() : null)).Total);
+            Assert.Null(await reports.ProfitDetailAsync(p1.Id, default));
+            Assert.Empty((await reports.StaffAsync(ask, default)).People);
         }
         finally
         {
@@ -224,28 +190,24 @@ public class ReportsIntegrationTests
         }
     }
 
-    private sealed class SecretaryUser : ICurrentUserService
+    private static async Task<(int Total, decimal Sum, int Rows)> Shape(Task<ReportRowsDto> list)
     {
-        public long UserId => 0;
-        public long UserRoleId => 0;
-        public Roles Role => Roles.Secretary;
-        public bool IsStaffTeam => true;
-        public Task<string> GetFullNameAsync(CancellationToken ct) => Task.FromResult("m");
+        var rows = await list;
+        return (rows.Total, rows.Sum, rows.Items.Count);
     }
 
-    private sealed record Seeded(long ProjectTypeId, long CardPayTypeId, long RentTypeId, long HallBId, long CallTrackTypeId);
+    private sealed record Seeded(long RentTypeId, long LocationId);
 
     private static DateTime G(string jalali) => jalali.ToMiladi().AddHours(10);
 
     private static async Task<Seeded> Seed(StudioDbContext db, int tenantId, User admin)
     {
         long adminId = admin.Id;
-        Item NewItem(Categories category, string title, bool agreement = false) => new()
+        Item NewItem(Categories category, string title) => new()
         {
             CategoryId = (short)category,
             Title = title,
             Active = true,
-            CustomerAgreement = agreement,
             CreatedById = adminId
         };
 
@@ -258,10 +220,13 @@ public class ReportsIntegrationTests
         var hallB = NewItem(Categories.Hall, "سالن B");
         var location = NewItem(Categories.Location, "لوکیشن");
         var topic = NewItem(Categories.ProjectType, "موضوع");
-        var call = NewItem(Categories.TrackType, "تماس");
-        var contract = NewItem(Categories.TrackType, "قرارداد");
-        var designerStep = NewItem(Categories.DesignerSteps, "نمایش به مشتری", agreement: true);
-        db.Set<Item>().AddRange(projectType, cash, card, rent, gear, hallA, hallB, location, topic, call, contract, designerStep);
+        var studio = NewItem(Categories.Location, "لوکیشن دیگر");
+        var crane = NewItem(Categories.ProjectMaterial, "کرین");
+        var start = NewItem(Categories.DesignerSteps, "در حال طراحی");
+        var end = NewItem(Categories.DesignerSteps, "تحویل طراحی");
+        var filmEnd = NewItem(Categories.EditorSteps, "تحویل فیلم");
+        end.Priority = filmEnd.Priority = 200;
+        db.Set<Item>().AddRange(projectType, cash, card, rent, gear, hallA, hallB, location, topic, studio, crane, start, end, filmEnd);
         await db.SaveChangesAsync();
 
         var f1 = new Family { Title = "خانواده الف", Active = true, Address = "", CreatedById = adminId };
@@ -270,7 +235,7 @@ public class ReportsIntegrationTests
         await db.SaveChangesAsync();
 
         // ---- ledger: F1 is billed 1300 and paid 300 (owes 1000); F2 is billed 500 and paid 500 (settled)
-        Invoice NewInvoice(Family f, int number, string date, decimal sum, decimal tax, decimal discount, Project? project = null) => new()
+        Invoice NewInvoice(Family f, int number, string date, decimal sum, decimal tax, decimal discount, Project? project = null, bool archived = false) => new()
         {
             FamilyId = f.Id,
             InvoiceNumber = number,
@@ -282,9 +247,10 @@ public class ReportsIntegrationTests
             CreatedById = adminId,
             Guid = Guid.NewGuid(),
             Description = "",
+            IsArchive = archived,
             ProjectId = project?.Id
         };
-        Transaction NewTx(Family f, PayRegards regard, string date, decimal bed, decimal bes, Item? payType = null) => new()
+        Transaction NewTx(Family f, PayRegards regard, string date, decimal bed, decimal bes, Item? payType = null, Project? project = null) => new()
         {
             FamilyId = f.Id,
             PayRegard = regard,
@@ -295,6 +261,7 @@ public class ReportsIntegrationTests
             PayTypeId = payType?.Id,
             CreatedById = adminId,
             PriceUnit = "T",
+            ProjectId = project?.Id,
             Description = ""
         };
 
@@ -311,28 +278,36 @@ public class ReportsIntegrationTests
             CreatedById = adminId,
             CreationTime = G("1405/02/10"),
             DesignerStepId = step?.Id,
+            LastStepChangeTime = G("1405/02/28"),
             Description = ""
         };
-        var p1 = NewProject(f1, "9001", Status(ProjectStatuses.ReadyForWorking), designerStep);
+        var p1 = NewProject(f1, "9001", Status(ProjectStatuses.ReadyForWorking), start);
         var p2 = NewProject(f2, "9002", Status(ProjectStatuses.ReadyForWorking));
+        p2.EditorStepId = filmEnd.Id;
         var p3 = NewProject(f1, "9003", Status(ProjectStatuses.SuccessFinished));
-        db.Set<Project>().AddRange(p1, p2, p3);
+        var p4 = NewProject(f2, "9004", Status(ProjectStatuses.FailedFinished));
+        p4.IsFailed = true;
+        db.Set<Project>().AddRange(p1, p2, p3, p4);
         await db.SaveChangesAsync();
         db.Set<ProjectProjectType>().Add(new ProjectProjectType { ProjectId = p1.Id, ProjectTypeId = projectType.Id });
 
         db.Set<Invoice>().AddRange(
             NewInvoice(f1, 1001, "1405/02/10", 1000, 100, 100, p1),
             NewInvoice(f2, 1002, "1405/02/20", 500, 0, 0),
-            NewInvoice(f1, 1003, "1405/05/05", 200, 0, 0));
+            NewInvoice(f1, 1003, "1405/05/05", 200, 0, 0),
+            NewInvoice(f1, 1004, "1405/02/25", 400, 0, 0, p3),
+            NewInvoice(f1, 1005, "1405/02/25", 7000, 0, 0, archived: true));
         db.Set<Transaction>().AddRange(
             NewTx(f1, PayRegards.InvoicePrice, "1405/02/10", 1300, 0),
             NewTx(f2, PayRegards.InvoicePrice, "1405/02/20", 500, 0),
-            NewTx(f1, PayRegards.CustomerPay, "1405/02/12", 0, 300, cash),
+            NewTx(f1, PayRegards.CustomerPay, "1405/02/12", 0, 300, cash, p1),
+            NewTx(f1, PayRegards.CreditRefund, "1405/02/14", 40, 0),
             NewTx(f2, PayRegards.CustomerPay, "1405/03/01", 0, 500, card),
             NewTx(f2, PayRegards.ScheduleDeposit, "1405/04/01", 0, 100, cash));
 
         db.Set<Cost>().AddRange(
             new Cost { ExpenseTypeId = rent.Id, Price = 1000, Date = "1405/02/01", PayTypeId = cash.Id, PayFromId = adminId, CreatedById = adminId, Description = "" },
+            new Cost { ExpenseTypeId = gear.Id, Price = 80, Date = "1405/02/20", PayTypeId = card.Id, PayFromId = adminId, CreatedById = adminId, Description = "", ProjectId = p1.Id },
             new Cost { ExpenseTypeId = gear.Id, Price = 300, Date = "1405/03/01", PayTypeId = card.Id, PayFromId = adminId, CreatedById = adminId, Description = "" });
 
         Schedule NewSchedule(Family f, string date, Item hall, int minutes, bool canceled) => new()
@@ -342,6 +317,7 @@ public class ReportsIntegrationTests
             MiladiDate = G(date),
             HallId = hall.Id,
             Duration = minutes,
+            Time = new TimeSpan(10, 30, 0),
             IsCanceled = canceled,
             PhotoTopicId = topic.Id,
             CreatedById = adminId,
@@ -379,35 +355,63 @@ public class ReportsIntegrationTests
         NewCheque(f2, "444", "ملی", 100, "1405/04/01", ChequeStatuses.Returned);  // 450 total in 1405
         NewCheque(f2, "555", "ملی", 70, "1499/01/01", ChequeStatuses.Pending);     // not yet due
 
-        var t1 = new Track { FamilyId = f1.Id, TypeId = call.Id, IsCaseClosed = false, CreatedById = adminId, CreationTime = G("1405/02/10") };
-        var t2 = new Track { FamilyId = f2.Id, TypeId = contract.Id, IsCaseClosed = true, CloseSuccess = true, ClosedById = adminId, ClosedTime = G("1405/02/15"), CreatedById = adminId, CreationTime = G("1405/02/11") };
-        var t3 = new Track { FamilyId = f1.Id, TypeId = call.Id, IsCaseClosed = true, CloseSuccess = false, ClosedById = adminId, ClosedTime = G("1405/02/16"), CreatedById = adminId, CreationTime = G("1405/02/12") };
-        db.Set<Track>().AddRange(t1, t2, t3);
+        db.Set<StudioWorkDay>().AddRange(
+            new StudioWorkDay
+            {
+                HallId = hallA.Id, Year = Year, Month = 2, Day = 3, MiladiDate = DateOnly.FromDateTime(G("1405/02/03")), CreatedById = adminId,
+                Shifts = [new StudioWorkShift { TenantId = tenantId, ShiftNumber = 1, StartTime = TimeSpan.FromHours(9), EndTime = TimeSpan.FromHours(17), SlotDuration = 30 }]
+            },
+            new StudioWorkDay
+            {
+                HallId = hallA.Id, Year = Year, Month = 2, Day = 4, MiladiDate = DateOnly.FromDateTime(G("1405/02/04")), IsOff = true, CreatedById = adminId,
+                Shifts = [new StudioWorkShift { TenantId = tenantId, ShiftNumber = 1, StartTime = TimeSpan.FromHours(9), EndTime = TimeSpan.FromHours(17), SlotDuration = 30 }]
+            });
         await db.SaveChangesAsync();
-        db.Set<TrackDetail>().Add(new TrackDetail { TrackId = t1.Id, Date = "1405/02/12", MiladiDate = G("1405/02/12"), Time = "10:00", Desc = "تماس", CreatedById = adminId });
+
+        var sara = new User { FirstName = "سارا", LastName = "طراح", UserName = "sara", Password = "x", Mobile = "09120000009", Active = true, CreatedById = adminId };
+        db.Set<User>().Add(sara);
+        await db.SaveChangesAsync();
+        var saraRole = new UserRole { UserId = sara.Id, RoleId = (byte)Roles.Photographer, Active = true };
+        db.Set<UserRole>().Add(saraRole);
+        await db.SaveChangesAsync();
 
         // ---- production: one project time per project, with the active photo / video / album part
-        ProjectTime NewTime(Project p, bool photos = false, bool videos = false, bool albums = false) => new()
+        ProjectTime NewTime(Project p, Item at, bool photos = false, bool videos = false, bool albums = false) => new()
         {
             ProjectId = p.Id,
             Date = "1405/02/10",
-            LocationId = location.Id,
+            LocationId = at.Id,
             HallId = hallA.Id,
             CreatedById = adminId,
             PhotosActive = photos,
             VideosActive = videos,
             AlbumActive = albums
         };
-        var time1 = NewTime(p1, photos: true);
-        var time2 = NewTime(p2, videos: true);
-        var time3 = NewTime(p3, albums: true);
+        var time1 = NewTime(p1, studio, photos: true);
+        var time2 = NewTime(p2, location, videos: true);
+        var time3 = NewTime(p3, location, albums: true);
+        time1.StaffsActive = time1.EquipmentsActive = true;
         db.Set<ProjectTime>().AddRange(time1, time2, time3);
         await db.SaveChangesAsync();
-        db.Set<ProjectPhoto>().Add(new ProjectPhoto { ProjectTimeId = time1.Id, DesignerId = adminId, DeliveryDate = "1405/03/15", CreatedById = adminId });
-        db.Set<ProjectVideo>().Add(new ProjectVideo { ProjectTimeId = time2.Id, EditorId = adminId, DeliveryDate = "1405/04/01", Title = "ویدیو", CreatedById = adminId });
-        db.Set<ProjectAlbum>().Add(new ProjectAlbum { ProjectTimeId = time3.Id, DesignerId = adminId, DeliveryDate = "1405/03/20", CreatedById = adminId });
+        db.Set<ProjectPhoto>().Add(new ProjectPhoto { ProjectTimeId = time1.Id, DesignerId = sara.Id, DeliveryDate = "1405/03/15", CreatedById = adminId });
+        db.Set<ProjectVideo>().Add(new ProjectVideo { ProjectTimeId = time2.Id, EditorId = sara.Id, DeliveryDate = "1405/04/01", Title = "ویدیو", CreatedById = adminId });
+        db.Set<ProjectAlbum>().Add(new ProjectAlbum { ProjectTimeId = time3.Id, DesignerId = sara.Id, DeliveryDate = "1405/03/20", CreatedById = adminId });
+        var isToman = await CustomerBalanceReader.IsTomanAsync(new StudioUnitOfWork(db, NullLogger<StudioUnitOfWork>.Instance), tenantId, default);
+        db.Set<ProjectStaff>().Add(new ProjectStaff { ProjectTimeId = time1.Id, StaffUserRoleId = saraRole.Id, Fee = new IranianMoney(200, isToman), CreatedById = adminId });
+        db.Set<ProjectEquipment>().Add(new ProjectEquipment { ProjectTimeId = time1.Id, EquipmentId = crane.Id, Cost = new IranianMoney(50, isToman), Description = "", CreatedById = adminId });
+        // The context records today's day by itself; the test needs its own days, and p4 is an old project without a recorded move.
+        await db.Set<ProductionTransition>().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync();
+        db.Set<ProductionTransition>().AddRange(
+            new ProductionTransition { TenantId = tenantId, ProjectId = p2.Id, Kind = ProductionTransitionKind.VideoStage, ToId = filmEnd.Id, EnteredAtUtc = G("1405/02/20") },
+            new ProductionTransition { TenantId = tenantId, ProjectId = p3.Id, Kind = ProductionTransitionKind.ProjectStatus, ToId = p3.StatusId, EnteredAtUtc = G("1405/02/21") });
+        ProjectReturn NewReturn(string day, bool correction) => new()
+        {
+            ProjectId = p1.Id, Kind = ProductionTransitionKind.PhotoStage, FromId = end.Id, ToId = start.Id, FromTitle = end.Title, ToTitle = start.Title, Reason = "رنگ‌ها",
+            IsCorrection = correction, AtUtc = G(day), CreatedById = adminId
+        };
+        db.Set<ProjectReturn>().AddRange(NewReturn("1405/02/22", true), NewReturn("1405/02/23", false), NewReturn("1405/03/01", true));
         await db.SaveChangesAsync();
 
-        return new Seeded(projectType.Id, card.Id, rent.Id, hallB.Id, call.Id);
+        return new Seeded(rent.Id, studio.Id);
     }
 }

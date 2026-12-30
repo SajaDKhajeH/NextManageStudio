@@ -1,257 +1,179 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Studio.Api.Authorization;
-using Studio.Api.Constants.Authentication;
 using Studio.Api.Controllers;
+using Studio.Api.Filter;
 using Studio.Application.Features.Reports;
-using Studio.Application.Features.Reports.Queries.GetAppointmentsReport;
-using Studio.Application.Features.Reports.Queries.GetChequesReport;
-using Studio.Application.Features.Reports.Queries.GetInvoicesReport;
-using Studio.Application.Features.Reports.Queries.GetProductionReport;
-using Studio.Application.Features.Reports.Queries.GetTrackingReport;
-using Studio.Shared.Extentions;
+using Studio.Application.Features.StaffPay.Engine;
+using Studio.Domain.Enums;
 using System.Reflection;
 
 namespace Studio.UnitTests.Reports;
 
-/// <summary>Management reports: period maths, trend/breakdown folding, validation, filter literals, authorization.</summary>
+/// <summary>Management reports: the period and its comparison, profit of a project, validation, access.</summary>
 public class ReportsTests
 {
     // ---- period ---------------------------------------------------------------------------------------------------
 
-    [Fact]
-    public void Whole_year_covers_first_to_last_day_of_the_jalali_year()
-    {
-        var p = ReportPeriod.Create(1405, null); // 1405 is not a leap year → Esfand has 29 days
-
-        Assert.Equal("1405/01/01", p.FromJalali);
-        Assert.Equal("1405/12/29", p.ToJalali);
-        Assert.False(p.Daily);
-        Assert.Equal("1405/01/01".ToMiladi(), p.FromGregorian);
-        Assert.Equal("1405/12/29".ToMiladi().AddDays(1), p.ToGregorianExclusive);
-        Assert.Equal("1406/01/01".ToMiladi(), p.ToGregorianExclusive); // the exclusive end is exactly the next year's first day
-    }
-
     [Theory]
-    [InlineData(1405, 1, "1405/01/31", 31)]
-    [InlineData(1405, 6, "1405/06/31", 31)]
-    [InlineData(1405, 7, "1405/07/30", 30)]
-    [InlineData(1403, 12, "1403/12/30", 30)] // leap year
-    [InlineData(1404, 12, "1404/12/29", 29)]
-    public void Single_month_ends_on_its_real_last_day(int year, int month, string last, int days)
+    // a finished month against the whole one before it
+    [InlineData("1405/09/01", "1405/09/30", ReportCompare.Previous, "1405/08/01", "1405/08/30")]
+    [InlineData("1405/07/01", "1405/07/30", ReportCompare.Previous, "1405/06/01", "1405/06/31")]
+    // the running month only against the same days
+    [InlineData("1405/10/01", "1405/10/30", ReportCompare.Previous, "1405/09/01", "1405/09/09")]
+    [InlineData("1405/10/01", "1405/10/30", ReportCompare.LastYear, "1404/10/01", "1404/10/09")]
+    // a season, and a year over a leap year
+    [InlineData("1405/07/01", "1405/09/30", ReportCompare.Previous, "1405/04/01", "1405/06/31")]
+    [InlineData("1404/01/01", "1404/12/29", ReportCompare.Previous, "1403/01/01", "1403/12/30")]
+    [InlineData("1405/01/01", "1405/12/29", ReportCompare.Previous, "1404/01/01", "1404/10/09")]
+    // any other range: as many days right before it
+    [InlineData("1405/08/05", "1405/08/14", ReportCompare.Previous, "1405/07/25", "1405/08/04")]
+    [InlineData("1405/08/05", "1405/08/14", ReportCompare.LastYear, "1404/08/05", "1404/08/14")]
+    public void A_period_is_compared_with_a_fair_one(string from, string to, ReportCompare compare, string expectedFrom, string expectedTo)
     {
-        var p = ReportPeriod.Create(year, month);
+        var against = new ReportPeriod(from, to).Comparison(compare, "1405/10/09");
 
-        Assert.True(p.Daily);
-        Assert.Equal($"{year}/{month:00}/01", p.FromJalali);
-        Assert.Equal(last, p.ToJalali);
-        Assert.Equal(days, p.DaysInPeriodMonth);
-        Assert.Equal(last.ToMiladi().AddDays(1), p.ToGregorianExclusive);
+        Assert.Equal((expectedFrom, expectedTo), (against.From, against.To));
     }
 
     [Fact]
-    public void Jalali_strings_compare_like_dates()
-    {
-        // The SQL filters rely on ordinal string comparison of fixed-width yyyy/MM/dd.
-        var p = ReportPeriod.Create(1405, 3);
-        Assert.True(string.CompareOrdinal("1405/03/15", p.FromJalali) >= 0 && string.CompareOrdinal("1405/03/15", p.ToJalali) <= 0);
-        Assert.True(string.CompareOrdinal("1405/04/01", p.ToJalali) > 0);
-        Assert.True(string.CompareOrdinal("1405/02/31", p.FromJalali) < 0);
-    }
-
-    // ---- trend / breakdown ----------------------------------------------------------------------------------------
+    public void Without_a_comparison_there_is_no_second_period()
+        => Assert.Null(new ReportPeriod("1405/09/01", "1405/09/30").Comparison(ReportCompare.None, "1405/10/09"));
 
     [Fact]
-    public void Yearly_trend_has_twelve_points_and_ignores_bad_keys()
+    public void The_part_ahead_is_cut_off()
     {
-        var trend = ReportPeriod.Create(1405, null).BuildTrend([("02", 10m), ("02", 5m), ("12", 1m), ("00", 99m), ("13", 99m), ("xx", 99m)], "unit");
-
-        Assert.Equal(12, trend.Labels.Count);
-        Assert.Equal("اردیبهشت", trend.Labels[1]);
-        Assert.Equal(15, trend.Values[1]);
-        Assert.Equal(1, trend.Values[11]);
-        Assert.Equal(16, trend.Values.Sum());
-        Assert.Equal("unit", trend.Label);
+        Assert.Equal("1405/10/09", new ReportPeriod("1405/10/01", "1405/10/30").UpTo("1405/10/09").To);
+        Assert.Equal("1405/09/30", new ReportPeriod("1405/09/01", "1405/09/30").UpTo("1405/10/09").To);
+        Assert.Null(new ReportPeriod("1405/11/01", "1405/11/30").UpTo("1405/10/09"));
     }
 
     [Fact]
-    public void Monthly_trend_is_a_day_series_of_that_months_length()
-    {
-        var trend = ReportPeriod.Create(1405, 7).BuildTrend([("30", 4m), ("01", 2m)], "x");
+    public void Months_of_the_chart_cross_the_year()
+        => Assert.Equal(["1404/11", "1404/12", "1405/01", "1405/02"], ReportPeriod.MonthsUntil("1405/02/31", 4));
 
-        Assert.Equal(30, trend.Values.Count);
-        Assert.Equal(4, trend.Values[29]);
-        Assert.Equal("1", trend.Labels[0]);
+    [Fact]
+    public void Utc_bounds_follow_the_day_in_iran()
+    {
+        var period = new ReportPeriod("1405/10/09", "1405/10/09");
+        Assert.Equal(1, period.Days);
+        Assert.Equal(period.LocalFrom.AddMinutes(-210), period.UtcFrom);
+        Assert.Equal(TimeSpan.FromDays(1), period.UtcToExclusive - period.UtcFrom);
+    }
+
+    // ---- profit ---------------------------------------------------------------------------------------------------
+
+    private const byte Photographer = (byte)Domain.Enums.Roles.Photographer;
+    private static readonly PayResult NoPay = new([], [], []);
+    private static ProjectProfitCalculator Calculator(string? wagesFrom, PayResult pay) => new(wagesFrom, pay, x => "نفر " + x, _ => "عکاس");
+    private static PayWork Work(StaffPayWork work = StaffPayWork.Time) => new() { ProjectId = 1, RoleId = Photographer, Work = work, Day = "1405/09/05" };
+
+    [Fact]
+    public void Profit_is_the_invoice_less_wages_equipment_and_linked_expenses()
+    {
+        var profit = Calculator(null, NoPay).Calculate(new ProfitFacts
+        {
+            Id = 1, Invoiced = 1000, HasAlbum = true,
+            Team = [new("1405/09/05", Photographer, "عکاس", "سارا", 200, false), new("1405/09/05", Photographer, "عکاس", "رضا", 0, true)],
+            Equipment = [new("کرین", 50)],
+            Expenses = [new("چاپ آلبوم", "1405/09/20", "", 150)]
+        });
+
+        Assert.Equal((200, 50, 150), (profit.Sum(ProjectProfit.Wage), profit.Sum(ProjectProfit.Tool), profit.Sum(ProjectProfit.Expense)));
+        Assert.Equal((400, 600), (profit.Costs, profit.Profit));
+        Assert.Empty(profit.Missing); // «بدون دستمزد» is an answer, not a gap
     }
 
     [Fact]
-    public void Gregorian_days_are_folded_into_jalali_months_and_other_years_dropped()
+    public void A_cost_nobody_entered_is_told_and_not_taken_for_zero()
     {
-        var period = ReportPeriod.Create(1405, null);
-        var inYear = "1405/02/10".ToMiladi();
+        var profit = Calculator(null, NoPay).Calculate(new ProfitFacts
+        {
+            Id = 1, Invoiced = 1000, HasAlbum = true,
+            Team = [new("1405/09/05", Photographer, "عکاس", "سارا", 0, false)],
+            Equipment = [new("کرین", 0)]
+        });
 
-        var trend = period.BuildTrendFromDays([(inYear, 3m), (inYear.AddDays(1), 2m), ("1404/12/29".ToMiladi(), 50m), ("1406/01/01".ToMiladi(), 50m)], "x");
-
-        Assert.Equal(5, trend.Values[1]);
-        Assert.Equal(5, trend.Values.Sum());
-
-        var daily = ReportPeriod.Create(1405, 2).BuildTrendFromDays([(inYear, 3m)], "x");
-        Assert.Equal(3, daily.Values[9]); // day 10
+        Assert.Equal(1000, profit.Profit);
+        Assert.Equal(3, profit.Missing.Count);
     }
 
     [Fact]
-    public void Breakdown_keeps_top_categories_folds_the_rest_and_names_blanks()
+    public void A_project_without_any_cost_is_unfinished_unless_no_pay_was_chosen()
     {
-        var groups = new List<(string, decimal)> { ("a", 70), ("b", 60), ("c", 50), ("d", 40), ("e", 30), ("f", 20), ("g", 10), (null!, 5), ("zero", 0) };
-
-        var breakdown = ReportPeriod.BuildBreakdown(groups);
-
-        Assert.Equal(ReportRules.TopBreakdownItems, breakdown.Count);
-        Assert.Equal(["a", "b", "c", "d", "e", ReportRules.OtherLabel], breakdown.Select(x => x.Label));
-        Assert.Equal(20 + 10 + 5, breakdown.Last().Value);                // f + g + blank
-        Assert.DoesNotContain(breakdown, x => x.Label == "zero");
-        Assert.Equal(groups.Sum(g => g.Item2), breakdown.Sum(x => x.Value)); // nothing lost
+        var empty = new ProfitFacts { Id = 1, Invoiced = 1000 };
+        Assert.Single(Calculator(null, NoPay).Calculate(empty).Missing);
+        Assert.Empty(Calculator(null, NoPay).Calculate(empty with { Team = [new("1405/09/05", Photographer, "عکاس", "سارا", 0, true)] }).Missing);
     }
 
     [Fact]
-    public void Paging_is_clamped_to_the_export_page()
+    public void Staff_pay_replaces_the_typed_amounts_from_its_first_day()
     {
-        Assert.Equal((0, ReportRules.MaxPageSize), ReportRules.NormalizePaging(-1, 100000));
-        Assert.Equal((3, 1), ReportRules.NormalizePaging(3, 0));
+        var pay = new PayResult(
+            [new PayLine { Work = Work(), UserId = 7, Kind = PayLineKind.Percent, Amount = 30 }, new PayLine { Work = Work(), UserId = 7, Kind = PayLineKind.Percent, Amount = 20 }],
+            [new PayPending(Work(), 7, PayPendingReason.CustomerOwes, 50, null)], []);
+        var profit = Calculator("1405/09/01", pay).Calculate(new ProfitFacts
+        {
+            Id = 1, Invoiced = 1000,
+            // The first one is before staff pay began, so the typed amount is all there is.
+            Team = [new("1405/08/20", Photographer, "عکاس", "سارا", 100, false), new("1405/09/05", Photographer, "عکاس", "سارا", 999, false)]
+        });
+
+        Assert.Equal([100, 50, 50], profit.Lines.Select(x => x.Amount));
+        Assert.Equal([false, false, true], profit.Lines.Select(x => x.Expected));
+        Assert.Equal(800, profit.Profit);
     }
 
-    // ---- production / cheque stage rules --------------------------------------------------------------------------
-
     [Fact]
-    public void Stage_and_status_labels_round_trip()
+    public void Work_staff_pay_cannot_calculate_makes_the_project_incomplete()
     {
-        foreach (var label in ReportRules.ProductionStages)
-            Assert.Equal(label, GetProductionReportQueryHandler.StageLabel(GetProductionReportQueryHandler.StageCode(label)!.Value));
-        foreach (var label in ReportRules.ProductionTypes)
-            Assert.Equal(label, GetProductionReportQueryHandler.TypeLabel(GetProductionReportQueryHandler.TypeCode(label)!.Value));
-        foreach (var label in ReportRules.ChequeStatuses)
-            Assert.Equal(label, GetChequesReportQueryHandler.Label(GetChequesReportQueryHandler.Code(label)!.Value));
-        Assert.Null(GetChequesReportQueryHandler.Code("نامعتبر"));
-        Assert.Null(GetProductionReportQueryHandler.StageCode(""));
+        var pay = new PayResult([], [], [new PayIssue(Work(StaffPayWork.Album), PayIssueCode.NoSheetCount), new PayIssue(Work(), PayIssueCode.OtherReserver)]);
+
+        var missing = Calculator("1405/09/01", pay).Calculate(new ProfitFacts { Id = 1, Invoiced = 10 }).Missing;
+
+        Assert.Contains("تعداد برگ", Assert.Single(missing));
     }
 
     // ---- validation -----------------------------------------------------------------------------------------------
 
-    [Fact]
-    public void Shared_rules_reject_bad_year_month_and_paging()
-    {
-        var v = new GetInvoicesReportQueryValidator();
-
-        Assert.True(v.Validate(new GetInvoicesReportQuery { Year = 1405 }).IsValid);
-        Assert.True(v.Validate(new GetInvoicesReportQuery { Year = 1405, Month = 12, PageSize = ReportRules.MaxPageSize }).IsValid);
-        Assert.False(v.Validate(new GetInvoicesReportQuery { Year = 0 }).IsValid);
-        Assert.False(v.Validate(new GetInvoicesReportQuery { Year = 1405, Month = 13 }).IsValid);
-        Assert.False(v.Validate(new GetInvoicesReportQuery { Year = 1405, Month = 0 }).IsValid);
-        Assert.False(v.Validate(new GetInvoicesReportQuery { Year = 1405, PageSize = ReportRules.MaxPageSize + 1 }).IsValid);
-        Assert.False(v.Validate(new GetInvoicesReportQuery { Year = 1405, PageIndex = -1 }).IsValid);
-        Assert.False(v.Validate(new GetInvoicesReportQuery { Year = 1405, SearchText = new string('x', 101) }).IsValid);
-    }
+    [Theory]
+    [InlineData("1405/09/01", "1405/09/30", true)]
+    [InlineData("۱۴۰۵/۹/۱", "۱۴۰۵/۰۹/۳۰", true)]
+    [InlineData("1405/09/30", "1405/09/01", false)]
+    [InlineData("1405/09/01", "1405/09/31", false)] // no such day
+    [InlineData("1400/01/01", "1405/01/01", false)] // too long
+    [InlineData(null, "1405/09/01", false)]
+    public void Only_a_real_period_is_accepted(string? from, string to, bool valid)
+        => Assert.Equal(valid, new GetReportSummaryQueryValidator().Validate(new GetReportSummaryQuery { From = from, To = to }).IsValid);
 
     [Fact]
-    public void Text_filters_must_be_a_known_option()
+    public void A_list_is_read_in_pages()
     {
-        Assert.True(new GetInvoicesReportQueryValidator().Validate(new GetInvoicesReportQuery { Year = 1405, PaymentStatus = ReportRules.Debtor }).IsValid);
-        Assert.False(new GetInvoicesReportQueryValidator().Validate(new GetInvoicesReportQuery { Year = 1405, PaymentStatus = "x" }).IsValid);
-        Assert.False(new GetAppointmentsReportQueryValidator().Validate(new GetAppointmentsReportQuery { Year = 1405, Status = "x" }).IsValid);
-        Assert.False(new GetProductionReportQueryValidator().Validate(new GetProductionReportQuery { Year = 1405, Stage = "x" }).IsValid);
-        Assert.False(new GetChequesReportQueryValidator().Validate(new GetChequesReportQuery { Year = 1405, Status = "x" }).IsValid);
-        Assert.False(new GetTrackingReportQueryValidator().Validate(new GetTrackingReportQuery { Year = 1405, Result = "x" }).IsValid);
-        Assert.True(new GetTrackingReportQueryValidator().Validate(new GetTrackingReportQuery { Year = 1405, Status = ReportRules.TrackClosed, Result = ReportRules.TrackSuccess }).IsValid);
+        var ask = new GetReportRowsQuery { From = "1405/09/01", To = "1405/09/30", List = ReportList.Sales };
+        var validator = new GetReportRowsQueryValidator();
+        Assert.True(validator.Validate(ask).IsValid);
+        Assert.False(validator.Validate(ask with { PageSize = ReportRules.MaxPageSize + 1 }).IsValid);
+        Assert.False(validator.Validate(ask with { Page = 0 }).IsValid);
+        Assert.False(validator.Validate(ask with { List = 0 }).IsValid);
+        Assert.False(validator.Validate(ask with { Search = new string('x', 101) }).IsValid);
     }
 
-    // ---- frontend contract ----------------------------------------------------------------------------------------
-
-    /// <summary>
-    /// The page sends the option TEXTS it shows (Persian, with zero-width non-joiners); the backend compares them as
-    /// literals. This reads the real page script and fails if any literal drifts. Skipped when the frontend folder is not
-    /// next to the backend (e.g. a backend-only checkout).
-    /// </summary>
-    [Fact]
-    public void Filter_literals_match_the_management_reports_page()
-    {
-        var script = FindFrontendFile("assets/js/studio-v3/studio-reports-v1.js");
-        if (script is null) return;
-        var text = File.ReadAllText(script);
-
-        string[][] groups =
-        [
-            ReportRules.PaymentStatuses, ReportRules.AppointmentStatuses, ReportRules.ProductionTypes, ReportRules.ProductionStages,
-            ReportRules.ChequeStatuses, ReportRules.TrackStatuses, ReportRules.TrackResults
-        ];
-        foreach (var literal in groups.SelectMany(g => g))
-            Assert.True(text.Contains($"'{literal}'"), $"the page has no option '{literal}' — backend and frontend literals differ");
-    }
-
-    private static string? FindFrontendFile(string relative)
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-        {
-            var candidate = Path.Combine(dir.FullName, "frontend", relative);
-            if (File.Exists(candidate)) return candidate;
-            var sibling = Path.Combine(dir.FullName, "..", "frontend", relative);
-            if (File.Exists(sibling)) return Path.GetFullPath(sibling);
-        }
-        return null;
-    }
-
-    /// <summary>The page reads these exact camelCase names (kpis[].key, trend.labels, rows[columnKey], total, lookups[filterKey]).</summary>
-    [Fact]
-    public void Payload_serializes_with_the_property_names_the_page_reads()
-    {
-        var payload = new ReportPayloadDto
-        {
-            Total = 7,
-            Kpis = [ReportAggregates.Kpi("invoiceValue", 5)],
-            Trend = new ReportTrendDto { Labels = ["a"], Values = [1], Label = "x" },
-            Breakdown = [new ReportBreakdownDto { Label = "l", Value = 2 }],
-            Rows = [new InvoiceReportRowDto { Code = "1", Customer = "c", InvoiceValue = 9, Balance = 3 }]
-        };
-
-        var json = System.Text.Json.JsonSerializer.Serialize(Studio.Application.Common.Result<ReportPayloadDto>.Ok(payload),
-            new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
-        using var doc = System.Text.Json.JsonDocument.Parse(json);
-        var data = doc.RootElement.GetProperty("data");
-
-        Assert.True(doc.RootElement.GetProperty("success").GetBoolean());
-        Assert.Equal(7, data.GetProperty("total").GetInt32());
-        Assert.Equal("invoiceValue", data.GetProperty("kpis")[0].GetProperty("key").GetString());
-        Assert.Equal(1, data.GetProperty("trend").GetProperty("labels").GetArrayLength());
-        Assert.Equal("l", data.GetProperty("breakdown")[0].GetProperty("label").GetString());
-        var row = data.GetProperty("rows")[0];
-        Assert.Equal(9, row.GetProperty("invoiceValue").GetDecimal());
-        Assert.Equal("c", row.GetProperty("customer").GetString());
-    }
-
-    // ---- authorization --------------------------------------------------------------------------------------------
+    // ---- access ---------------------------------------------------------------------------------------------------
 
     [Fact]
-    public void Reports_are_staff_only_and_the_restricted_ones_admin_only()
+    public void One_page_access_opens_all_of_it_and_nothing_can_be_written()
     {
         var controller = typeof(ReportController);
-        var classRoles = controller.GetCustomAttributes<AuthorizeAttribute>().Single().Roles;
-        Assert.Equal(AuthRolesConstants.CoreStaffs, classRoles);
+        Assert.Equal(StudioPolicies.Staff, controller.GetCustomAttributes<AuthorizeAttribute>().Single().Policy);
+        Assert.Equal(Pages.ManagementReports, controller.GetCustomAttribute<RequirePageAttribute>()!.Page);
 
-        var actions = controller.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Where(m => m.GetCustomAttribute<HttpGetAttribute>() is not null).ToList();
-        Assert.Equal(8, actions.Count); // 7 reports + lookups
-        Assert.All(actions, a => Assert.Null(a.GetCustomAttribute<AllowAnonymousAttribute>()));
-
-        var adminOnly = actions.Where(a => a.GetCustomAttribute<AuthorizeAttribute>()?.Policy == StudioPolicies.Admin).Select(a => a.Name).Order();
-        Assert.Equal(["Cheques", "Expenses"], adminOnly);
-        Assert.True(ReportRules.IsRestricted("expenses") && ReportRules.IsRestricted("cheques"));
-        Assert.False(ReportRules.IsRestricted("invoices"));
-    }
-
-    [Fact]
-    public void Reports_have_no_write_endpoints()
-    {
-        var writes = typeof(ReportController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Where(m => m.GetCustomAttributes().Any(a => a is HttpPostAttribute or HttpPutAttribute or HttpPatchAttribute or HttpDeleteAttribute));
-        Assert.Empty(writes);
+        var actions = controller.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+        Assert.Equal(9, actions.Length);
+        Assert.All(actions, a =>
+        {
+            Assert.NotNull(a.GetCustomAttribute<HttpGetAttribute>());
+            Assert.Null(a.GetCustomAttribute<AllowAnonymousAttribute>());
+            Assert.Null(a.GetCustomAttribute<AuthorizeAttribute>()); // the owner wants no second access inside the page
+        });
     }
 }

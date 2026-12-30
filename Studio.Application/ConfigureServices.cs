@@ -45,6 +45,7 @@ public static class ConfigureServices
         services.AddScoped<Features.Site.Admin.ISiteRequestAccess, Features.Site.Admin.SiteRequestAccess>();
         services.AddScoped<Features.PersonnelProfile.IPersonnelProfileAccess, Features.PersonnelProfile.PersonnelProfileAccess>();
         services.AddScoped<Features.StaffPay.StaffPayWriter>();
+        services.AddScoped<Features.Reports.ReportBuilder>();
         services.AddScoped<Features.Alerts.AlertEvaluationService>();
         services.AddScoped<Features.Alerts.Notifications.AlertSmsDeliveryService>();
         services.AddScoped<Features.Surveys.Runtime.SurveyInvitationBuilder>();

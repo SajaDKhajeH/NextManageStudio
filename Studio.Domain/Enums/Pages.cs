@@ -25,4 +25,6 @@ public enum Pages : short
     InvoiceTemplateEditor = 46,
     SiteRequests = 47,
     SiteSettings = 48,
+    /// <summary>Whoever is granted it sees every report, amounts of people included (owner's decision).</summary>
+    ManagementReports = 49,
 }

@@ -63,5 +63,11 @@ public class CostConfig : IEntityTypeConfiguration<Cost>
             .HasConstraintName("FK_Cost_Person_PayToId")
             .OnDelete(DeleteBehavior.NoAction);
 
+        entity.HasOne(x => x.Project)
+            .WithMany()
+            .HasForeignKey(x => x.ProjectId)
+            .HasConstraintName("FK_Cost_Project_ProjectId")
+            .OnDelete(DeleteBehavior.NoAction);
+
     }
 }
