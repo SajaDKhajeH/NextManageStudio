@@ -32,6 +32,7 @@ public static class ImpersonationAccess
     ExecutionPerformance.Detail ExecutionPerformance.Export ExecutionPerformance.Grid
     Family.FamilyFinancialInfo_For_TrackingModal Family.FamilyInfo_For_TrackingModal Family.GetAllFamilies
     Family.GetEvents Family.GetFamilies Family.GetFamily Family.GetFamilyNotification
+    Flow.History Flow.Workspace
     Finance.AvailableCredit Finance.CustomerStatement Finance.InvoiceStatus Finance.PaymentContext
     Finance.ProjectSummary
     HealthCheck.Check
@@ -46,7 +47,7 @@ public static class ImpersonationAccess
     Notification.GetNotifications
     NotificationSchedule.GetNotificationSchedules NotificationSchedule.GetPreview
     NotificationTemplate.Get NotificationTemplate.GetAllForNotificationSchedule
-    NotificationTemplate.GetProjectTypeTemplates NotificationTemplate.GetStepSms NotificationTemplate.GetTemplates
+    NotificationTemplate.GetProjectTypeTemplates NotificationTemplate.GetTemplates
     Onboarding.Status
     Pay.GetChequeHistory Pay.GetCheques Pay.GetPaymentBreakdown Pay.GetPayments Pay.PaymentsOfProject
     Permission.GetMenus Permission.GetPermissions
@@ -102,6 +103,7 @@ public static class ImpersonationAccess
     Cost.Create Cost.Delete Cost.Update
     CustomerBalance.PreviewDebtSms CustomerBalance.Refund CustomerBalance.SendDebtSms
     Family.CreateFamilyWithDetails Family.Delete Family.UpdateFamilyWithDetails
+    Flow.Delete Flow.Save Flow.SetEnabled
     Finance.ApplyCredit Finance.RefundCredit
     Holiday.Create Holiday.Delete
     Invoice.Create Invoice.Delete Invoice.Update
@@ -109,7 +111,7 @@ public static class ImpersonationAccess
     Loyalty.AdjustBalance Loyalty.CreateCampaign Loyalty.SetCampaignActive Loyalty.Settings
     Notification.Create Notification.CreateGeneral Notification.Delete Notification.RetrySend
     NotificationSchedule.Delete NotificationSchedule.SendNow
-    NotificationTemplate.SaveProjectTypeTemplates NotificationTemplate.SaveStepSms NotificationTemplate.Update NotificationTemplate.UpdateText
+    NotificationTemplate.SaveProjectTypeTemplates NotificationTemplate.Update NotificationTemplate.UpdateText
     Onboarding.StopAutoOpen
     Pay.ChangeChequeStatus Pay.Create Pay.CreateChequeBatch Pay.Delete Pay.DeleteCheque Pay.UpdateCheque
     Product.Create Product.Delete Product.Update

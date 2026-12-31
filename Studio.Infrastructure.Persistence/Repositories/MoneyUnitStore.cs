@@ -11,6 +11,7 @@ using Studio.Application.Features.StaffPay.Engine;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Alerts;
 using Studio.Domain.Entities.Cheques;
+using Studio.Domain.Entities.Flows;
 using Studio.Domain.Entities.Invoices;
 using Studio.Domain.Entities.Loyalty;
 using Studio.Domain.Entities.Permissions;
@@ -67,6 +68,7 @@ public sealed class MoneyUnitStore(StudioDbContext db) : IMoneyUnitStore
         new(typeof(LoyaltyLedgerEntry), null, ["Value"], Where: "[Type] = 1"), // LoyaltyLedgerTypes.Credit; the rest are points and coupons
         new(typeof(SiteProfile), "بیعانه‌ی وب‌سایت", ["DepositAmount"]),
         new(typeof(AlertRule), "حداقل بدهی در قانون‌های هشدار", ["MinDebtAmount"]),
+        new(typeof(Flow), "حداقل بیعانه در روندها", ["MinDeposit"]),
         new(typeof(User), "سقف تخفیف کاربران", ["MaxDiscountPriceAllow"])
     ];
 

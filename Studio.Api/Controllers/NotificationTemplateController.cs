@@ -11,7 +11,6 @@ using Studio.Application.Features.NotificationTemplates.Queries.GetAllTemplates;
 using Studio.Application.Features.NotificationTemplates.Queries.GetProjectTypeTemplates;
 using Studio.Application.Features.NotificationTemplates.Queries.GetTemplate;
 using Studio.Application.Features.NotificationTemplates.Queries.GetTemplates;
-using Studio.Application.Features.ProjectWorker.StepSms;
 using Studio.Domain.Enums;
 using Studio.Shared.Dtos;
 
@@ -48,16 +47,6 @@ public class NotificationTemplateController : BaseController
         query = new GetAllTemplatesQuery(Keys: NotificationScheduleConstants.TemplateKeys);
         return await Mediator.Send(query, ct);
     }
-
-    /// <summary>The customer SMS of one preparation step (photo, film, album).</summary>
-    [HttpGet]
-    public async Task<ActionResult<Result<StepSmsDto>>> GetStepSms([FromQuery] GetStepSmsQuery query, CancellationToken ct)
-        => await Mediator.Send(query, ct);
-
-    [HttpPut]
-    [RequirePage(Pages.BasicData)]
-    public async Task<ActionResult<Result>> SaveStepSms([FromBody] SaveStepSmsCommand command, CancellationToken ct)
-        => await Mediator.Send(command, ct);
 
     /// <summary>
     /// پیامک‌های نوبت‌دهی یک نوع پروژه با مقادیر مؤثر (تنظیم اختصاصی نوع پروژه یا قالب سراسری)

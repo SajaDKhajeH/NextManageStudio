@@ -17,10 +17,10 @@ public class UpdateTemplateCommandHandler(IStudioUnitOfWork uow) : IRequestHandl
         {
             return Result<long>.Failed("Template not found.");
         }
-        // Several steps can share one template; SaveStepSms gives each its own and knows the rules of a step.
+        // The SMS of a preparation step is an action of a flow now; these templates only keep the old texts.
         if (StepSmsRules.TemplateKeys.Contains(tmp.Key))
         {
-            return Result<long>.Invalid("تنظیم پیامک مراحل آماده‌سازی تغییر کرده است. صفحه را یک بار تازه کنید.");
+            return Result<long>.Invalid("پیامک مراحل آماده‌سازی حالا در صفحه «روندها» تنظیم می‌شود.");
         }
         if (OccasionRules.AllowsLeadDays(tmp.Key) && !OccasionRules.IsValidLeadDays(request.SendDaysToEvent))
         {

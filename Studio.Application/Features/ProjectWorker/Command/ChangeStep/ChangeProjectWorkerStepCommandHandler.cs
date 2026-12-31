@@ -3,7 +3,6 @@ using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.ProjectReturns;
 using Studio.Application.Features.Projects.Dtos;
 using Studio.Application.Features.ProjectWorker.Queries.GetWorkerSteps;
-using Studio.Application.Features.ProjectWorker.StepSms;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Enums;
 
@@ -14,8 +13,7 @@ public class ChangeProjectWorkerStepCommandHandler(
     ICurrentUserService currentUserService,
     IProjectActivityLogger activityLogger,
     ISender mediator,
-    ProjectReturnRecorder returns,
-    StepSmsStager stepSms)
+    ProjectReturnRecorder returns)
     : IRequestHandler<ChangeProjectWorkerStepCommand, Result<ChangeProjectWorkerStepResult>>
 {
     private LogTypes _logType;
@@ -161,10 +159,6 @@ public class ChangeProjectWorkerStepCommandHandler(
             //    project.EditorId = currentUserService.UserId;
         }
 
-        // The customer's SMS of the step is queued (or cancelled) in the save of the move.
-        await stepSms.MovedAsync(project, request.Category, request.TargetStepId,
-            forward: currentStep == null || targetStep.Priority > currentStep.Priority, ct);
-
         project.LastStepChangeTime = DateTime.Now;
         var result = await uow.SaveChangesAsync(ct);
 
@@ -252,7 +246,6 @@ public class ChangeProjectWorkerStepCommandHandler(
             project.AlbumDesignerStepId = null;
             //project.AlbumDesignerId = null;
         }
-        await stepSms.MovedAsync(project, request.Category, null, forward: false, ct);
 
         var result = await uow.SaveChangesAsync(ct);
         if (!result.Success)

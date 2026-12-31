@@ -93,6 +93,10 @@ public static class ConfigureServices
         services.AddSingleton<Studio.Application.Features.Alerts.IAlertEvaluationSignal>(
             sp => sp.GetRequiredService<Studio.Infrastructure.BackgroundServices.Alerts.AlertEvaluationSignal>());
         services.AddHostedService<Studio.Infrastructure.BackgroundServices.Alerts.AlertEvaluationWorker>();
+        services.AddSingleton<Studio.Infrastructure.BackgroundServices.Flows.FlowSignal>();
+        services.AddSingleton<Studio.Application.Features.Flows.IFlowSignal>(
+            sp => sp.GetRequiredService<Studio.Infrastructure.BackgroundServices.Flows.FlowSignal>());
+        services.AddHostedService<Studio.Infrastructure.BackgroundServices.Flows.FlowWorker>();
         services.AddOptions<Studio.Application.Features.Surveys.Runtime.SurveyOptions>()
             .BindConfiguration(Studio.Application.Features.Surveys.Runtime.SurveyOptions.SectionName);
         services.AddSingleton<Studio.Application.Features.Surveys.Runtime.ISurveyTokenService, Studio.Infrastructure.Services.Surveys.SurveyTokenService>();

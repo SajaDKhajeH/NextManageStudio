@@ -12,7 +12,8 @@ namespace Studio.Infrastructure.Persistence;
 public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
     ICurrentUserService currentUserService,
     ICurrentTenantService tenantService,
-    Application.Features.Alerts.IAlertEvaluationSignal alertSignal = null)
+    Application.Features.Alerts.IAlertEvaluationSignal alertSignal = null,
+    Application.Features.Flows.FlowScope flowScope = null)
     : DbContext(options), IDataProtectionKeyContext
 {
     /// <summary>
@@ -42,6 +43,8 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
         // Tenant integrity first: it must see the original Added/Modified/Deleted states.
         optionsBuilder.AddInterceptors(TenantIntegrity);
         optionsBuilder.AddInterceptors(new ProductionTransitionInterceptor(currentUserService));
+        if (flowScope != null)
+            optionsBuilder.AddInterceptors(new FlowEventInterceptor(currentUserService, flowScope));
         if (alertSignal != null)
             optionsBuilder.AddInterceptors(new AlertDirtyInterceptor(alertSignal));
         optionsBuilder.AddInterceptors(new SoftDeleteInterceptor(currentUserService));

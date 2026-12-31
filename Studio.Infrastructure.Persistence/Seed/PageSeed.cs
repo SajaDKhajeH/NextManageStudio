@@ -167,6 +167,7 @@ internal static class PageSeed
             CustomerBalancesPage(),
             CustomerProfilePage(),
             ManagementReportsPage(),
+            FlowsPage(),
             .. AlertPages(),
             .. SitePages(),
             .. SurveyPages(),
@@ -233,6 +234,13 @@ internal static class PageSeed
         Priority = 22,
         ShowOnMenu = false,
         Icon = "<span class='menu-icon'><i class='fas fa-id-card'></i></span>"
+    };
+
+    /// <summary>The studio's flows: «وقتی… آن‌وقت…». Admin always; anyone else once the page is granted to them.</summary>
+    private static Page FlowsPage() => new()
+    {
+        Id = (short)Pages.Flows, Title = "روندها", Name = "Flows.aspx", Priority = 57, ShowOnMenu = true,
+        Icon = "<span class='menu-icon'><i class='fas fa-project-diagram'></i></span>"
     };
 
     /// <summary>All management reports. Admin always; anyone else sees all of it once the page is granted to them.</summary>

@@ -2504,6 +2504,257 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("FinancialAuditLog", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Flows.Flow", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreationTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<string>("CurrentStatusIds")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<long?>("DeletedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DeletedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("MinDeposit")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long?>("ModifiedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ModifiedTime")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("ProjectTypeIds")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long?>("StatusId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("StepId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte>("Trigger")
+                        .HasColumnType("tinyint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("TenantId", "Enabled")
+                        .HasFilter("[Deleted] = 0");
+
+                    b.ToTable("Flow", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Flows.FlowAction", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("FlowId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("Kind")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long?>("ReasonId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("Repeat")
+                        .HasColumnType("bit");
+
+                    b.Property<long?>("StatusId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("ToFather")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ToManagers")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ToMother")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ToSecretaries")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ToWorkers")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("UserIds")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FlowId", "Kind")
+                        .IsUnique();
+
+                    b.ToTable("FlowAction", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Flows.FlowEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("ById")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("FromId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("Kind")
+                        .HasColumnType("tinyint");
+
+                    b.Property<DateTime?>("NextAttemptAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("ProjectId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ScheduleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("ToId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte?>("Work")
+                        .HasColumnType("tinyint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("ScheduleId");
+
+                    b.HasIndex("TenantId", "Id");
+
+                    b.ToTable("FlowEvent", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Flows.FlowRun", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("ById")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("CreatedProject")
+                        .HasColumnType("bit");
+
+                    b.Property<long>("FlowId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("FlowTitle")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<long?>("FromStatusId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ProjectId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<long?>("ScheduleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("State")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long?>("StepId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("ToStatusId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("Trigger")
+                        .HasColumnType("tinyint");
+
+                    b.Property<DateTime?>("UndoneAtUtc")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<byte?>("Work")
+                        .HasColumnType("tinyint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ProjectId");
+
+                    b.HasIndex("TenantId", "ScheduleId");
+
+                    b.HasIndex("TenantId", "FlowId", "AtUtc");
+
+                    b.ToTable("FlowRun", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.HallTopic", b =>
                 {
                     b.Property<long>("Id")
@@ -3991,6 +4242,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasDefaultValue(0);
 
+                    b.Property<long?>("FlowActionId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("LastError")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -4036,6 +4290,9 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedById");
 
                     b.HasIndex("TemplateId");
+
+                    b.HasIndex("TenantId", "FlowActionId")
+                        .HasFilter("[FlowActionId] IS NOT NULL");
 
                     b.HasIndex("TenantId", "EntityId", "StepId")
                         .IsUnique()
@@ -4685,6 +4942,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
                             Priority = 56,
                             ShowOnMenu = true,
                             Title = "گزارش‌های مدیریتی"
+                        },
+                        new
+                        {
+                            Id = (short)50,
+                            Icon = "<span class='menu-icon'><i class='fas fa-project-diagram'></i></span>",
+                            Name = "Flows.aspx",
+                            Priority = 57,
+                            ShowOnMenu = true,
+                            Title = "روندها"
                         },
                         new
                         {
@@ -9992,6 +10258,78 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("CreatedBy");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.Flows.Flow", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Flows.FlowAction", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Flows.Flow", "Flow")
+                        .WithMany("Actions")
+                        .HasForeignKey("FlowId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Flow");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Flows.FlowEvent", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Projects.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Studio.Domain.Entities.Schedule", "Schedule")
+                        .WithMany()
+                        .HasForeignKey("ScheduleId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Project");
+
+                    b.Navigation("Schedule");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Flows.FlowRun", b =>
+                {
+                    b.OwnsMany("Studio.Domain.Entities.Flows.FlowRunResult", "Results", b1 =>
+                        {
+                            b1.Property<long>("FlowRunId")
+                                .HasColumnType("bigint");
+
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int");
+
+                            b1.Property<bool>("Done")
+                                .HasColumnType("bit");
+
+                            b1.Property<byte>("Kind")
+                                .HasColumnType("tinyint");
+
+                            b1.Property<string>("Text")
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.HasKey("FlowRunId", "Id");
+
+                            b1.ToTable("FlowRun", "base");
+
+                            b1.ToJson("Results");
+
+                            b1.WithOwner()
+                                .HasForeignKey("FlowRunId");
+                        });
+
+                    b.Navigation("Results");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.HallTopic", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.Item", null)
@@ -11761,6 +12099,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Navigation("Invoices");
 
                     b.Navigation("Transactions");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.Flows.Flow", b =>
+                {
+                    b.Navigation("Actions");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Invoices.Invoice", b =>

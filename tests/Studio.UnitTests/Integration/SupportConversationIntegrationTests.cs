@@ -182,8 +182,10 @@ public class SupportConversationIntegrationTests
 
             // The migration wrote the first questions, readable and in order.
             var list = (await new GetFaqListQueryHandler(setup.Uow).Handle(new(), default)).Data;
-            Assert.Equal(FaqSeed.Items.Select(x => x.Question), list.Items.Select(x => x.Question));
-            Assert.Equal(FaqSeed.Items.Select(x => x.Answer), list.Items.Select(x => x.Answer));
+            // Later migrations add questions of their own.
+            var seeded = list.Items.Where(x => FaqSeed.Items.Any(s => s.Question == x.Question)).ToList();
+            Assert.Equal(FaqSeed.Items.Select(x => x.Question), seeded.Select(x => x.Question));
+            Assert.Equal(FaqSeed.Items.Select(x => x.Answer), seeded.Select(x => x.Answer));
             Assert.Equal(FaqSeed.Categories.Select(x => x.Title), list.Categories.Select(x => x.Title));
             Assert.Equal(31, (await new SearchFaqQueryHandler(setup.Uow).Handle(new("چطور فاکتور بزنم"), default)).Data[0]);
 

@@ -1,8 +1,8 @@
 ﻿using Studio.Application.Common.Abstractions;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Flows;
 using Studio.Application.Features.NotificationTemplates;
 using Studio.Application.Features.Projects.Notifications;
-using Studio.Application.Features.ProjectWorker.StepSms;
 using Studio.Application.Features.Schedules.Notifications;
 using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
@@ -25,7 +25,8 @@ public class GetNotificationSchedulePreviewQueryHandler(
     IStudioUnitOfWork uow,
     ICurrentTenantService currentTenantService,
     IScheduleNotifications schedules,
-    INotificationTemplateRenderer renderer
+    INotificationTemplateRenderer renderer,
+    FlowSmsDelivery flowSms
 ) : IRequestHandler<GetNotificationSchedulePreviewQuery, Result<NotificationSchedulePreviewDto>>
 {
     private const string Father = "پدر";
@@ -75,6 +76,10 @@ public class GetNotificationSchedulePreviewQueryHandler(
         if (n.EntityName == nameof(ProjectTime) && !n.OperationId.HasValue)
             return Done(dto, S.Held, "این ردیف نیاز به بررسی داده دارد و ارسال نمی‌شود.");
 
+        // SMS of a flow: text and people come from the flow itself.
+        if (n.FlowActionId.HasValue)
+            return await FlowAsync(n, dto, ct);
+
         // Appointment messages have no global template: their key and the photo topic's settings decide.
         if (n.EntityName == nameof(Schedule))
         {
@@ -94,8 +99,6 @@ public class GetNotificationSchedulePreviewQueryHandler(
             return await InvoiceAsync(n, template, dto, ct);
         if (n.EntityName == nameof(ProjectTime))
             return await ProjectTimeAsync(n, template, dto, ct);
-        if (n.StepId.HasValue)
-            return await StepAsync(n, dto, ct);
         if (n.EntityName == nameof(Project))
             return await ProjectAsync(n, template, dto, ct);
 
@@ -292,19 +295,19 @@ public class GetNotificationSchedulePreviewQueryHandler(
         return await FinishAsync(n, dto, [.. plan.Persons.Select(x => x.Id)], ct);
     }
 
-    /// <summary>Mirrors the worker's step branch (customer SMS of a preparation step).</summary>
-    private async Task<Result<NotificationSchedulePreviewDto>> StepAsync(NotificationSchedule n, NotificationSchedulePreviewDto dto, CancellationToken ct)
+    /// <summary>The SMS of a flow, exactly as the worker would send it now.</summary>
+    private async Task<Result<NotificationSchedulePreviewDto>> FlowAsync(NotificationSchedule n, NotificationSchedulePreviewDto dto, CancellationToken ct)
     {
-        var (plan, cancelReason) = await StepSmsDelivery.ResolveAsync(uow, n, ct);
+        var (plan, cancelReason) = await flowSms.ResolveAsync(n, ct);
         if (plan == null)
             return Done(dto, S.WillCancel, cancelReason + ".");
-        foreach (var p in plan.Persons)
+        dto.Title = $"روند «{plan.FlowTitle}»";
+        foreach (var p in plan.People)
             dto.Recipients.Add(new NotificationSchedulePreviewRecipientDto
             {
-                PersonTitle = p.Name, Relation = p.IsFather ? Father : Mother, Mobile = p.Person.Mobile,
-                Text = Render(plan.Text, p.Person.FamilyTitle, null)
+                PersonTitle = p.Name, Relation = p.Role, Mobile = p.Person.Mobile, Text = Render(plan.Text, p.Person.FamilyTitle, null)
             });
-        return await FinishAsync(n, dto, [.. plan.Persons.Select(x => x.Person.Id)], ct);
+        return await FinishAsync(n, dto, [.. plan.People.Select(x => x.Person.Id)], ct);
     }
 
     /// <summary>Mirrors the worker's Project branch (project staff reminders).</summary>

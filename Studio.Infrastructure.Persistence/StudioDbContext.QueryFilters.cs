@@ -128,6 +128,10 @@ public partial class StudioDbContext
         modelBuilder.Entity<AlertEvent>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<AlertOutbox>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
         modelBuilder.Entity<ProductionTransition>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Flows.Flow>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
+        modelBuilder.Entity<Domain.Entities.Flows.FlowAction>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Flows.FlowEvent>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Domain.Entities.Flows.FlowRun>().HasQueryFilter(x => x.TenantId == CurrentTenantId);
 
         modelBuilder.Entity<TagGroup>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);
         modelBuilder.Entity<Domain.Entities.Surveys.SurveyTemplate>().HasQueryFilter(x => x.TenantId == CurrentTenantId && x.Deleted == false);

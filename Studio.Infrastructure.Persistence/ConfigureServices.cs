@@ -87,6 +87,7 @@ public static class ConfigureServices
         services.AddScoped<Studio.Application.Features.Alerts.IAlertSourceReader, AlertSourceReader>();
         services.AddScoped<Studio.Application.Features.ProjectReturns.IProjectReturnStore, ProjectReturnStore>();
         services.AddScoped<Studio.Application.Features.Reports.IReportReader, ReportReader>();
+        services.AddScoped<Studio.Application.Features.Flows.IFlowStore, FlowStore>();
         services.AddScoped<Studio.Application.Features.Surveys.Runtime.ISurveyTransitionReader, SurveyTransitionReader>();
         services.AddScoped<IEntityUsageChecker, EntityUsageChecker>(); // APP-403
         services.AddScoped<IFamilyEventsReader, FamilyEventsReader>();
