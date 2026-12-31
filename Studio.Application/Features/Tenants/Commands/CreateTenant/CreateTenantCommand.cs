@@ -12,5 +12,6 @@ public record CreateTenantCommand(
     string State = null,
     string City = null,
     string BookingUrl = null,
-    string BirthDate = null
+    string BirthDate = null,
+    bool IsToman = true
     ) : IRequest<Result<CreateTenantResultDto>>;

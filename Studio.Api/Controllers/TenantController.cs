@@ -13,6 +13,7 @@ using Studio.Application.Features.Tenants.Commands.CreateTenant;
 using Studio.Application.Features.Tenants.Commands.ResetTenantUserTwoFactor;
 using Studio.Application.Features.Tenants.Commands.SetTenantUserPassword;
 using Studio.Application.Features.Tenants.Commands.UpdateTenant;
+using Studio.Application.Features.Tenants.MoneyUnit;
 using Studio.Application.Features.Tenants.Queries.GetLegacyPasswords;
 using Studio.Application.Features.Tenants.Queries.GetTenant;
 using Studio.Application.Features.Tenants.Queries.GetTenantInfoForReport;
@@ -31,6 +32,8 @@ public class TenantController(
     ISettingRepo settingRepo
     ) : BaseController
 {
+    private string PlatformUserName
+        => User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst(JwtRegisteredClaimNames.NameId)?.Value;
 
     [HttpPost]
     [Authorize(Policy = StudioPolicies.PlatformAdmin)]
@@ -53,7 +56,20 @@ public class TenantController(
     [HttpPut]
     [Authorize(Policy = StudioPolicies.PlatformAdmin)]
     public async Task<ActionResult<Result<int>>> Update(UpdateTenantCommand command, CancellationToken ct)
-        => await Mediator.Send(command, ct);
+        => await Mediator.Send(command with { AdminUserName = PlatformUserName }, ct);
+
+
+    /// <summary>What converting the recorded amounts of a studio to the given unit would change; changes nothing.</summary>
+    [HttpGet]
+    [Authorize(Policy = StudioPolicies.PlatformAdmin)]
+    public async Task<ActionResult<Result<MoneyConversionDto>>> GetMoneyConversion([FromQuery] int tenantId, [FromQuery] bool isToman, CancellationToken ct)
+        => await Mediator.Send(new GetMoneyConversionQuery(tenantId, isToman), ct);
+
+
+    [HttpPost]
+    [Authorize(Policy = StudioPolicies.PlatformAdmin)]
+    public async Task<ActionResult<Result<MoneyConversionDto>>> ConvertMoney(ConvertMoneyCommand command, CancellationToken ct)
+        => await Mediator.Send(command with { AdminUserName = PlatformUserName }, ct);
 
 
     [HttpGet]
@@ -75,7 +91,7 @@ public class TenantController(
         => await Mediator.Send(command with
         {
             // Who is asking comes from the token, never from the body.
-            PlatformUserName = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst(JwtRegisteredClaimNames.NameId)?.Value,
+            PlatformUserName = PlatformUserName,
             PlatformMfa = User.HasClaim(c => c.Type == StudioClaimTypes.PlatformMfa)
         }, ct);
 

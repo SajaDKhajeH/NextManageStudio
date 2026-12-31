@@ -1,10 +1,13 @@
+using Microsoft.Extensions.Logging;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Tenants;
+using Studio.Application.Features.Tenants.MoneyUnit;
 using Studio.Shared.Tenancy;
 
 namespace Studio.Application.Features.Tenants.Commands.UpdateTenant;
 
-public class UpdateTenantCommandHandler(IStudioUnitOfWork uow, ICurrentTenantService currentTenant, ITenantDirectory directory)
+public class UpdateTenantCommandHandler(IStudioUnitOfWork uow, ICurrentTenantService currentTenant, ITenantDirectory directory,
+    MoneyUnitChanges money, ILogger<UpdateTenantCommandHandler> logger)
     : IRequestHandler<UpdateTenantCommand, Result<int>>
 {
     public async Task<Result<int>> Handle(UpdateTenantCommand request, CancellationToken cancellationToken)
@@ -14,6 +17,7 @@ public class UpdateTenantCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSer
             return Result<int>.Invalid("دامنه وارد شده معتبر نیست");
 
         string apiKey = null, previousDomain = null, previousWebsite = null, previousBooking = null;
+        var unitChanged = false;
 
         var result = await uow.ExecuteInTransactionAsync(async ct =>
         {
@@ -77,6 +81,9 @@ public class UpdateTenantCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSer
             if (request.BirthDate is not null)
                 tenant.BirthDate = TenantBirthDate.Parse(request.BirthDate);
 
+            if (request.IsToman is { } isToman)
+                unitChanged = await money.SetUnitAsync(tenant.Id, isToman, request.AdminUserName, ct);
+
             var saved = await uow.SaveChangesAsync(ct);
             return saved.Success
                 ? Result<int>.Ok(tenant.Id)
@@ -87,6 +94,13 @@ public class UpdateTenantCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSer
         if (result.Success)
             directory.Evict(apiKey, new[] { previousDomain, request.DomainName, previousWebsite, request.WebsiteUrl, previousBooking, request.BookingUrl }
                 .Where(x => !WebsiteHost.IsNone(x)).ToArray());
+
+        if (result.Success && unitChanged)
+        {
+            money.RefreshAlerts(request.Id);
+            logger.LogWarning("Money unit of tenant {TenantId} was set to {Unit} by {Admin}",
+                request.Id, request.IsToman == true ? "toman" : "rial", request.AdminUserName);
+        }
 
         return result;
     }

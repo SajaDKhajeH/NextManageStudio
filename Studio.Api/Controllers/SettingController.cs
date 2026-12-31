@@ -8,6 +8,7 @@ using Studio.Application.Features.Settings.Commands.SetSetting;
 using Studio.Application.Features.Settings.Queries.GetWorkingHours;
 using Studio.Application.Features.Settings.StudioSettings;
 using Studio.Application.Features.TenantFeatures;
+using Studio.Application.Features.Tenants.MoneyUnit;
 using Studio.Shared.Constants;
 
 namespace Studio.Api.Controllers;
@@ -21,6 +22,13 @@ public class SettingController(ICurrentTenantService tenantService) : BaseContro
         var isToman = await Mediator.Send(new GetSettingQuery(SettingKeys.IsToman), ct);
         return isToman == "1";
     }
+
+    /// <summary>The unit with a version, so a browser can tell that what it kept with amounts is out of date.</summary>
+    [HttpGet]
+    [Authorize]
+    public async Task<ActionResult<MoneyUnitDto>> MoneyUnit(CancellationToken ct)
+        => await Mediator.Send(new GetMoneyUnitQuery(), ct);
+
     [HttpGet]
     [Authorize]
     public async Task<ActionResult<decimal>> DefaultDepositAmount(CancellationToken ct)
