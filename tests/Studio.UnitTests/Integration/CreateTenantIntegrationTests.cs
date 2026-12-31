@@ -4,6 +4,8 @@ using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Onboarding;
 using Studio.Application.Features.Tenants.Commands.CreateTenant;
+using Studio.Application.Features.Tenants.Commands.UpdateTenant;
+using Studio.Application.Features.Tenants.Queries.GetTenant;
 using Studio.Domain.Entities;
 using Studio.Infrastructure.Persistence;
 using Studio.Infrastructure.Persistence.Context;
@@ -75,5 +77,56 @@ public class CreateTenantIntegrationTests
         {
             await outer.RollbackAsync();
         }
+    }
+
+    /// <summary>The unit is a setting of the edited studio, while the request belongs to the studio the admin signed in through.</summary>
+    [Fact]
+    public async Task The_money_unit_of_another_studio_is_read_and_changed_from_the_customer_management()
+    {
+        if (string.IsNullOrWhiteSpace(ConnectionString))
+            return; // not configured → skipped
+
+        StudioUnitOfWork NewUow(ICurrentTenantService tenant) => new(new StudioDbContext(
+            new DbContextOptionsBuilder<StudioDbContext>().UseSqlServer(ConnectionString).Options,
+            TestStudioDbContext.NoUserService, tenant), NullLogger<StudioUnitOfWork>.Instance);
+        async Task<int> CreateAsync(string host, bool isToman)
+        {
+            await using var uow = NewUow(TestStudioDbContext.NoTenantService);
+            var created = await new CreateTenantCommandHandler(uow, new Pbkdf2PasswordHasher())
+                .Handle(new CreateTenantCommand("unit test", "09120000000", host, "unit test", "", IsToman: isToman), default);
+            Assert.True(created.Success, created.Message);
+            return created.Data.TenantId;
+        }
+        async Task<bool> UnitOfAsync(int id, ICurrentTenantService admin)
+        {
+            await using var uow = NewUow(admin);
+            return (await new GetTenantQueryHandler(uow).Handle(new GetTenantQuery(id), default)).Data.IsToman;
+        }
+
+        var host = $"{Guid.NewGuid():N}"[..12] + ".test";
+        var own = await CreateAsync("own-" + host, true);
+        var other = await CreateAsync(host, true);
+        Assert.False(await UnitOfAsync(await CreateAsync("rial-" + host, false), new SeededTenant(own)));
+
+        foreach (var isToman in new[] { false, true })
+        {
+            await using (var uow = NewUow(new SeededTenant(own)))
+            {
+                var saved = await new UpdateTenantCommandHandler(uow, new SeededTenant(own), new NoDirectory()).Handle(
+                    new UpdateTenantCommand(other, "unit test", "09120000000", host, "unit test", "", null!, null!, null!, null!, null!, true, IsToman: isToman), default);
+                Assert.True(saved.Success, saved.Message);
+            }
+            Assert.Equal(isToman, await UnitOfAsync(other, new SeededTenant(own)));
+            Assert.True(await UnitOfAsync(own, new SeededTenant(own)));
+        }
+    }
+
+    private sealed class NoDirectory : ITenantDirectory
+    {
+        public Task<TenantContext?> FindActiveByApiKeyAsync(string apiKey, CancellationToken ct) => throw new NotSupportedException();
+        public Task<TenantContext?> FindActiveByDomainAsync(string domain, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlySet<string>> GetActiveOriginHostsAsync(CancellationToken ct) => throw new NotSupportedException();
+        public Task<TenantContext?> FindActiveByWebsiteAsync(string host, CancellationToken ct) => throw new NotSupportedException();
+        public void Evict(string apiKey, params string[] domainNames) { }
     }
 }

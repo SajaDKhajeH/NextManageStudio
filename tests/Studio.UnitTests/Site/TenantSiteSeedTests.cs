@@ -24,4 +24,16 @@ public class TenantSiteSeedTests
         Assert.Equal((short)Categories.BookingMethod, method.CategoryId);
         Assert.Same(method, profile.WebsiteBookingMethod);
     }
+
+    [Theory]
+    [InlineData(true, "1")]
+    [InlineData(false, "0")]
+    public async Task A_new_studio_counts_in_the_unit_chosen_for_it(bool isToman, string stored)
+    {
+        var (uow, _) = ScheduleNotificationDoubles.Create();
+
+        await new TenantCreatedSeedData(uow, new Pbkdf2PasswordHasher(), 7, isToman).InsertAllAsync(default);
+
+        Assert.Equal(stored, uow.Settings.Single(x => x.Key == Studio.Shared.Constants.SettingKeys.IsToman).Value);
+    }
 }

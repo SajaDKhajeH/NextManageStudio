@@ -65,7 +65,7 @@ public class CreateTenantCommandHandler(IStudioUnitOfWork uow, IPasswordHasher p
 
             // Seed data belongs to the new tenant: scope the unit of work to it (enforced by the tenant integrity interceptor).
             uow.UseTenant(tenant.Id);
-            seed = new TenantCreatedSeedData(uow, passwordHasher, tenant.Id);
+            seed = new TenantCreatedSeedData(uow, passwordHasher, tenant.Id, request.IsToman);
             var seeded = await seed.InsertAllAsync(ct);
             return seeded.Success
                 ? Result<CreateTenantResultDto>.Ok(new CreateTenantResultDto(tenant.Id, TenantCreatedSeedData.AdminUserName, seed.AdminPassword))

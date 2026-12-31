@@ -544,3 +544,9 @@ logging and the login report use the new columns.
 - **Contract (additive):** `Alert/Summary` returns `enabled`; `Alert/*` answers Designer and Editor too, own alerts only; `Permission/GetMenus` gives them `AlertCenter.aspx` while the module is on;
   `Alert/Lookups` conditions carry the new keys. Deploy the backend before the frontend.
 - **Verified:** unit tests; `AlertReadyRulesIntegrationTests`, `AlertCenterIntegrationTests` on SQL Server 2022; the real API and worker in a browser with four roles. Not verified: stage, real data, a real SMS.
+
+## Money unit of a studio in the customer management (2026-12-31)
+- Owner's decision: the unit (`SettingKeys.IsToman`) is chosen by the platform admin only, in the form of the studio; there is no setting for it inside the studio's own panel.
+- Only the unit changes. Invoices, payments and costs keep their numbers, and an online payment of an old debt is sent to the gateway in the new unit; staff pay rates remember their own unit and are converted.
+- **Contract (additive):** `Tenant/GetById` returns `isToman`; `Tenant/Update` takes `isToman` (`null` = leave it), `Tenant/Create` takes `isToman` (default `true`). The change is logged with the tenant id. No migration, no release note (studio staff see no new thing).
+- **Verified:** unit tests; `CreateTenantIntegrationTests` on SQL Server 2022 (another studio's unit changes, the admin's own stays). Not verified: stage.
