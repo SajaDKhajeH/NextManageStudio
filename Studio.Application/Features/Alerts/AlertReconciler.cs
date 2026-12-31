@@ -1,3 +1,4 @@
+using Studio.Application.Features.Flows;
 using Studio.Domain.Entities.Alerts;
 using Studio.Domain.Enums;
 
@@ -70,6 +71,16 @@ public static class AlertReconciler
         var kept = new HashSet<string>();
         foreach (var alert in input.Active.Where(a => a.Status == AlertStatus.Active))
         {
+            // Alerts of the flows come from an event and have no rule: only time or the module being off ends them here.
+            if (FlowAlerts.Is(alert))
+            {
+                if (settings is not { Enabled: true })
+                    Finish(output, alert, AlertStatus.Cancelled, "مرکز هشدارها خاموش است", now);
+                else if (now - alert.CreatedAtUtc >= TimeSpan.FromDays(FlowAlerts.KeepDays))
+                    Finish(output, alert, AlertStatus.Resolved, $"{FlowAlerts.KeepDays} روز از این هشدار گذشت", now);
+                continue;
+            }
+
             var key = AlertFact.Compose(alert.Condition, alert.SourceKind, alert.SourceId, alert.OccurrenceKey);
             var rule = input.Rules.FirstOrDefault(r => r.Id == alert.RuleId);
 

@@ -27,6 +27,8 @@ public class NotificationScheduleConfig : IEntityTypeConfiguration<NotificationS
             .IsUnique()
             .HasFilter("[StepId] IS NOT NULL AND [SentAt] IS NULL AND [Canceled] = 0 AND [Deleted] = 0");
 
+        entity.HasIndex(x => new { x.TenantId, x.FlowActionId }).HasFilter("[FlowActionId] IS NOT NULL");
+
         entity.Property(e => e.SendAt)
             .HasColumnType("datetime2(0)")
             .HasDefaultValueSql("GETDATE()")

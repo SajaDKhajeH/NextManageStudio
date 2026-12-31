@@ -10,6 +10,4 @@ public class ItemDto
     public bool NotificationActive { get; set; }
     public short Priority { get; set; }
     public string Color { get; set; }
-    /// <summary>The first active step of a preparation board: it has no customer SMS.</summary>
-    public bool IsFirstStep { get; set; }
 }

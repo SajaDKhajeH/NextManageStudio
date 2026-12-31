@@ -1,11 +1,12 @@
 using Studio.Application.Common;
 using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Flows;
 using Studio.Domain.Entities.Alerts;
 using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Alerts.Commands;
 
-/// <summary>POST /Alert/Action. Read, accept and snooze are personal acts: none of them resolves the alert or stops escalation.</summary>
+/// <summary>POST /Alert/Action. Read, accept and snooze are personal acts: none of them resolves the alert or stops escalation. Only accepting the alert of a flow closes it: nothing else ever would.</summary>
 public sealed class AlertActionCommand : IRequest<Result>
 {
     public long AlertId { get; set; }
@@ -58,6 +59,8 @@ public sealed class AlertActionCommandHandler(IStudioUnitOfWork uow, IAlertStore
                 alert.UpdatedAtUtc = now;
                 state.ReadAtUtc ??= now;
                 eventType = AlertEventType.Accepted;
+                if (FlowAlerts.Is(alert))
+                    FlowAlerts.Close(alert, AlertStatus.Resolved, now);
                 break;
             default:
                 state.SnoozeUntilUtc = now.AddHours(request.SnoozeHours!.Value);

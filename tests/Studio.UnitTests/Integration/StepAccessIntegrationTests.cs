@@ -7,7 +7,6 @@ using Studio.Application.Common.Interfaces.Logging;
 using Studio.Application.Features.ProjectReturns;
 using Studio.Application.Features.ProjectWorker.Command.ChangeStep;
 using Studio.Application.Features.ProjectWorker.Queries.GetWorkerSteps;
-using Studio.Application.Features.ProjectWorker.StepSms;
 using Studio.Application.Features.Tenants.Commands.CreateTenant;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Permissions;
@@ -113,7 +112,7 @@ public class StepAccessIntegrationTests
             async Task<Result<ChangeProjectWorkerStepResult>> Move(Project project, Item target)
             {
                 db.ChangeTracker.Clear();
-                return await new ChangeProjectWorkerStepCommandHandler(uow, user, new Log(), new Steps(uow, user), recorder, new StepSmsStager(uow))
+                return await new ChangeProjectWorkerStepCommandHandler(uow, user, new Log(), new Steps(uow, user), recorder)
                     .Handle(new() { Id = project.Id, TargetStepId = target.Id, Category = CheckListCategories.ProjectDesignerStep }, default);
             }
             async Task<List<long>> Seen() => (await new GetWorkerStepsQueryHandler(uow, user)

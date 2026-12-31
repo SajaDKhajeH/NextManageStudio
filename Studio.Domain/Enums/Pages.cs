@@ -27,4 +27,6 @@ public enum Pages : short
     SiteSettings = 48,
     /// <summary>Whoever is granted it sees every report, amounts of people included (owner's decision).</summary>
     ManagementReports = 49,
+    /// <summary>Whoever is granted it builds the studio's flows.</summary>
+    Flows = 50,
 }

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Studio.Application.Features.Alerts;
+using Studio.Application.Features.Flows;
 using Studio.Domain.Entities;
 using Studio.Domain.Entities.Alerts;
 using Studio.Domain.Enums;
@@ -100,7 +101,7 @@ public sealed class AlertStore(StudioDbContext db) : IAlertStore
 
     // ---- visibility -------------------------------------------------------------------------------------------------
 
-    /// <summary>Alerts the viewer may see: admin = all; others = rule recipients include Secretary, or Owner when they are the owner (designers and editors: only the latter).</summary>
+    /// <summary>Alerts the viewer may see: admin = all; others = rule recipients include Secretary, or Owner when they are the owner (designers and editors: only the latter); an alert of a flow: exactly the people it names.</summary>
     private IQueryable<Alert> Visible(AlertViewer viewer)
     {
         var alerts = db.Set<Alert>().AsNoTracking();
@@ -112,7 +113,7 @@ public sealed class AlertStore(StudioDbContext db) : IAlertStore
         var uid = viewer.UserId;
         var ownOnly = viewer.OwnOnly;
         var rules = db.Set<AlertRule>();
-        return alerts.Where(a => rules.Any(r => r.Id == a.RuleId
+        return alerts.Where(a => (a.Condition == FlowAlerts.Condition && a.OwnerUserIds.Contains("," + uid + ",")) || rules.Any(r => r.Id == a.RuleId
             && ((!ownOnly && (r.Recipients & AlertRecipients.Secretary) != 0)
                 || ((r.Recipients & AlertRecipients.Owner) != 0 && (a.OwnerUserId == uid || a.OwnerUserIds.Contains("," + uid + ","))))));
     }

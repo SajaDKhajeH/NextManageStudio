@@ -36,6 +36,11 @@ public class NotificationSchedule : BaseEntity
     /// a queue row must not keep a step from being deleted.
     /// </summary>
     public long? StepId { get; set; }
+    /// <summary>
+    /// The SMS action (<see cref="Flows.FlowAction"/>) of the flow this row belongs to. The row's entity is the
+    /// <see cref="Flows.FlowRun"/>, or the project in rows older than the flows. Not a foreign key, like <see cref="StepId"/>.
+    /// </summary>
+    public long? FlowActionId { get; set; }
     public string CustomTemplateText { get; set; }
     public DateTime SendAt { get; set; }
     public DateTime? SentAt { get; set; }

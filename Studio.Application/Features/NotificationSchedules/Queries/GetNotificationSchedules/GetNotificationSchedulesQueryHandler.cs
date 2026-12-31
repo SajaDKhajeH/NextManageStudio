@@ -1,4 +1,6 @@
 ﻿using Studio.Application.Common.Interfaces;
+using Studio.Application.Features.Flows;
+using Studio.Domain.Entities.Flows;
 using Studio.Domain.ValueObjects;
 using Studio.Shared.Dtos;
 using Studio.Shared.Extentions;
@@ -7,7 +9,8 @@ namespace Studio.Application.Features.NotificationSchedules.Queries.GetNotificat
 
 public class GetNotificationSchedulesQueryHandler(
     IStudioUnitOfWork uow,
-    ICurrentTenantService currentTenantService
+    ICurrentTenantService currentTenantService,
+    IFlowStore flows
 ) : IRequestHandler<GetNotificationSchedulesQuery, PaginatedResultDto<GetNotificationSchedulesDto>>
 {
     public async Task<PaginatedResultDto<GetNotificationSchedulesDto>> Handle(GetNotificationSchedulesQuery request,
@@ -55,7 +58,8 @@ public class GetNotificationSchedulesQueryHandler(
                 x.SendAt,
                 x.CreationTime,
                 TemplateTitle = x.Template.Title,
-                x.TemplateKey
+                x.TemplateKey,
+                x.FlowActionId
             }).ToListAsync(ct);
 
         // One query for all project titles on this page (instead of a blocking query per row).
@@ -98,6 +102,15 @@ public class GetNotificationSchedulesQueryHandler(
             .ToDictionaryAsync(x => x.Id,
                 x => $"{x.Project.Family.Title}-{x.Date}-{x.Time.ToTime("")}-{x.Location.Title}-{x.Hall.Title}", ct);
 
+        // SMS of a flow: the flow's title and the family it is about.
+        var runLabels = await flows.RunLabelsAsync(data.Where(x => x.EntityName == nameof(FlowRun)).Select(x => x.EntityId).Distinct().ToList(), ct);
+        var flowTitles = data.Exists(x => x.FlowActionId != null)
+            ? (await flows.ListAsync(enabledOnly: false, ct)).SelectMany(f => f.Actions.Select(a => (a.Id, f.Title))).ToDictionary(x => x.Id, x => x.Title)
+            : [];
+        string TitleOf(string templateKey, string templateTitle, long? flowActionId)
+            => flowActionId is { } action ? $"روند «{flowTitles.GetValueOrDefault(action, "حذف‌شده")}»"
+                : templateKey != null ? Schedules.Notifications.ScheduleMessageCatalog.TitleOf(templateKey) : templateTitle;
+
         // "(label)" suffix; omitted entirely when there is nothing to show.
         string TitleSuffix(string entityName, long entityId)
         {
@@ -105,6 +118,7 @@ public class GetNotificationSchedulesQueryHandler(
                 entityName == "Project" ? projectTitles.GetValueOrDefault(entityId) :
                 entityName == "Schedule" ? scheduleTitles.GetValueOrDefault(entityId) :
                 entityName == "ProjectTime" ? projectTimeTitles.GetValueOrDefault(entityId) :
+                entityName == nameof(FlowRun) ? runLabels.GetValueOrDefault(entityId) :
                 entityName;
             return string.IsNullOrEmpty(label) ? "" : $"[{label}]";
         }
@@ -115,7 +129,7 @@ public class GetNotificationSchedulesQueryHandler(
             SendAtDate = x.SendAt.ToShamsi() +
                          (x.SendAt.TimeOfDay == TimeSpan.Zero ? "" : "-" + x.SendAt.TimeOfDay.ToTime()),
             CreationDate = x.CreationTime.ToShamsi() + "-" + x.CreationTime.TimeOfDay.ToTime(),
-            Title = (x.TemplateKey != null ? Schedules.Notifications.ScheduleMessageCatalog.TitleOf(x.TemplateKey) : x.TemplateTitle) + TitleSuffix(x.EntityName, x.EntityId)
+            Title = TitleOf(x.TemplateKey, x.TemplateTitle, x.FlowActionId) + TitleSuffix(x.EntityName, x.EntityId)
         }).ToList();
 
         return new PaginatedResultDto<GetNotificationSchedulesDto>

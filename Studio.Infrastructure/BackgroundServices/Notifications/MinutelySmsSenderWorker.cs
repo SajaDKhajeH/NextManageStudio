@@ -7,9 +7,9 @@ using Studio.Application.Common.Abstractions;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Constants;
 using Studio.Application.Dtos;
+using Studio.Application.Features.Flows;
 using Studio.Application.Features.Notification;
 using Studio.Application.Features.Projects.Notifications;
-using Studio.Application.Features.ProjectWorker.StepSms;
 using Studio.Application.Features.Schedules.Notifications;
 using Studio.Application.Notifications.Placeholders;
 using Studio.Application.Notifications.Rendering;
@@ -147,6 +147,28 @@ public sealed class MinutelySmsSenderWorker(
                             // Legacy mis-scoped rows (no OperationId) must not be guessed into a Schedule or delivered.
                             // Rows staged by ProjectNotifications carry an OperationId and are delivered below.
                             _logger.LogWarning("ProjectTime queue row {NotificationScheduleId} requires explicit data review", n.Id);
+                            continue;
+                        }
+                        // SMS of a flow: text and people come from the flow itself, never from a template.
+                        if (n.FlowActionId.HasValue)
+                        {
+                            var (flowSms, flowCancelReason) = await rowScope.ServiceProvider.GetRequiredService<FlowSmsDelivery>().ResolveAsync(n, ct);
+                            if (flowSms == null)
+                            {
+                                await SetCanceledAsync(n, flowCancelReason, ct);
+                                continue;
+                            }
+                            await SendNotificationsAsync(
+                                null,
+                                flowSms.Text,
+                                ct,
+                                notificationScheduleId: n.Id,
+                                createdById: n.CreatedById,
+                                projectId: flowSms.ProjectId,
+                                invoiceId: null,
+                                scheduleId: flowSms.ScheduleId,
+                                [.. flowSms.People.Select(x => x.Person)]);
+                            await SetSentAsync(n, ct);
                             continue;
                         }
                         // Appointment messages never use a global NotificationTemplate: the row's TemplateKey plus the
@@ -485,26 +507,6 @@ public sealed class MinutelySmsSenderWorker(
                                 invoiceId: null,
                                 scheduleId: null,
                                 [.. plan.Persons]);
-                        }
-                        else if (n.StepId.HasValue)
-                        {
-                            // Customer SMS of a preparation step staged by StepSmsStager.
-                            var (plan, cancelReason) = await StepSmsDelivery.ResolveAsync(_uow, n, ct);
-                            if (plan == null)
-                            {
-                                await SetCanceledAsync(n, cancelReason, ct);
-                                continue;
-                            }
-                            await SendNotificationsAsync(
-                                plan.TemplateId,
-                                plan.Text,
-                                ct,
-                                notificationScheduleId: n.Id,
-                                createdById: n.CreatedById,
-                                projectId: plan.ProjectId,
-                                invoiceId: null,
-                                scheduleId: null,
-                                [.. plan.Persons.Select(x => x.Person)]);
                         }
                         else if (n.EntityName == nameof(Project))
                         {
@@ -979,6 +981,28 @@ public sealed class MinutelySmsSenderWorker(
                             _logger.LogWarning("ProjectTime queue row {NotificationScheduleId} requires explicit data review", n.Id);
                             continue;
                         }
+                        // SMS of a flow: text and people come from the flow itself, never from a template.
+                        if (n.FlowActionId.HasValue)
+                        {
+                            var (flowSms, flowCancelReason) = await rowScope.ServiceProvider.GetRequiredService<FlowSmsDelivery>().ResolveAsync(n, ct);
+                            if (flowSms == null)
+                            {
+                                await SetCanceledAsync(n, flowCancelReason, ct);
+                                continue;
+                            }
+                            await SendNotificationsAsync(
+                                null,
+                                flowSms.Text,
+                                ct,
+                                notificationScheduleId: n.Id,
+                                createdById: n.CreatedById,
+                                projectId: flowSms.ProjectId,
+                                invoiceId: null,
+                                scheduleId: flowSms.ScheduleId,
+                                [.. flowSms.People.Select(x => x.Person)]);
+                            await SetSentAsync(n, ct);
+                            continue;
+                        }
                         // Appointment messages never use a global NotificationTemplate: the row's TemplateKey plus the
                         // photo topic's settings (ProjectTypeNotificationTemplate) decide everything.
                         if (n.EntityName == nameof(Schedule)
@@ -1315,26 +1339,6 @@ public sealed class MinutelySmsSenderWorker(
                                 invoiceId: null,
                                 scheduleId: null,
                                 [.. plan.Persons]);
-                        }
-                        else if (n.StepId.HasValue)
-                        {
-                            // Customer SMS of a preparation step staged by StepSmsStager.
-                            var (plan, cancelReason) = await StepSmsDelivery.ResolveAsync(_uow, n, ct);
-                            if (plan == null)
-                            {
-                                await SetCanceledAsync(n, cancelReason, ct);
-                                continue;
-                            }
-                            await SendNotificationsAsync(
-                                plan.TemplateId,
-                                plan.Text,
-                                ct,
-                                notificationScheduleId: n.Id,
-                                createdById: n.CreatedById,
-                                projectId: plan.ProjectId,
-                                invoiceId: null,
-                                scheduleId: null,
-                                [.. plan.Persons.Select(x => x.Person)]);
                         }
                         else if (n.EntityName == nameof(Project))
                         {
