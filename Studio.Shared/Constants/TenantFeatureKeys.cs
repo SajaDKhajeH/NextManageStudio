@@ -14,4 +14,11 @@ public static class TenantFeatureKeys
 
     /// <summary>Activation of one staff role; <paramref name="roleName"/> is <c>Role.Name</c>.</summary>
     public static string ForRole(string roleName) => "role." + roleName.ToLowerInvariant();
+
+    /// <summary>
+    /// Start of the keys that say whether a role is a column of the studio's project team. Unlike the others, no row means
+    /// the role's own default (<c>Role.IsTeamColumn</c>), so a row that is off is a choice too.
+    /// </summary>
+    public const string TeamPrefix = "team.";
+    public static string ForTeam(string roleName) => TeamPrefix + roleName.ToLowerInvariant();
 }

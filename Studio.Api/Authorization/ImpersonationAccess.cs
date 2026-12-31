@@ -167,7 +167,7 @@ public static class ImpersonationAccess
     SiteAdmin.SavePaymentMode SiteAdmin.SaveSettings SiteAdmin.Settings SiteAdmin.SetEnabled SiteAdmin.SmsSettings SiteAdmin.SaveSmsSettings
     SiteAdmin.Catalog SiteAdmin.DeleteMedia SiteAdmin.SaveHallTopic SiteAdmin.SaveLocation SiteAdmin.SavePattern SiteAdmin.SaveTopic SiteAdmin.UploadMedia
     SiteRequests.Approve SiteRequests.Reject SiteRequests.Resolve SiteRequests.Receipt
-    Role.Assign PlatformRole.Delete PlatformRole.List PlatformRole.OfTenant PlatformRole.Save PlatformRole.SetForTenant
+    Role.Assign PlatformRole.Delete PlatformRole.List PlatformRole.OfTenant PlatformRole.Save PlatformRole.SetForTenant PlatformRole.SetTeamForTenant
     SupportTicket.Create SupportTicket.Manage SupportTicket.ManageAttachment SupportTicket.ManageGet
     SupportTicket.NotificationSetting SupportTicket.SaveNotificationSetting SupportTicket.SetStatus
     SupportTicket.TestNotification SupportTicket.MarkRead SupportTicket.ManageReply SupportTicket.Reply

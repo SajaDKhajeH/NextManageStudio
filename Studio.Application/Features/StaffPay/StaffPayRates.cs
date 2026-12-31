@@ -42,7 +42,8 @@ public class GetStaffPayRatesQueryHandler(IStudioUnitOfWork uow, IStaffPayStore 
         var rules = await store.RulesAsync(ct);
         var salaries = await store.SalariesAsync(ct);
         var salaryRoles = (await store.SalaryRolesAsync(ct)).Select(x => x.RoleId).ToHashSet();
-        var available = (await RoleActivation.AvailableAsync(uow, ct)).ToDictionary(x => x.Id);
+        var available = (await RoleActivation.AvailableAsync(uow, ct)).Select(x => x.Id).ToHashSet();
+        var team = (await RoleActivation.TeamAsync(uow, ct)).Select(x => x.Id).ToHashSet();
         var catalog = await uow.Roles.AsNoTracking().OrderBy(x => x.Id).ToListAsync(ct);
         var titles = catalog.ToDictionary(x => x.Id, x => x.Title);
         var holders = await uow.UserRoles.AsNoTracking().Select(x => new { x.UserId, x.RoleId, Active = x.Active && x.User.Active }).ToListAsync(ct);
@@ -68,7 +69,7 @@ public class GetStaffPayRatesQueryHandler(IStudioUnitOfWork uow, IStaffPayStore 
             foreach (var userId in roleRules.Where(x => x.UserId != null).Select(x => x.UserId.Value).Concat(salaries.Where(x => x.RoleId == id).Select(x => x.UserId)))
                 people.TryAdd(userId, false);
             // An added role is paid for its rows in a project team, so one without the column has no rates.
-            var offered = available.TryGetValue(id, out var current) && (!role.IsCustom() || current.IsTeamColumn);
+            var offered = (role.IsCustom() ? team : available).Contains(id);
             if (!offered && roleRules.Count == 0 && (people.Count == 0 || role.IsCustom() && salaries.All(x => x.RoleId != id)))
                 continue;
             roles.Add(new StaffPayRoleDto(id, titles.GetValueOrDefault(id), salaryRoles.Contains(id),

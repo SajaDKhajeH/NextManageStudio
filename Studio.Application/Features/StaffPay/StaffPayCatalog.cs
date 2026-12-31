@@ -30,5 +30,14 @@ public static class StaffPayCatalog
         };
     }
 
+    /// <summary>
+    /// On the team of a project time these are paid only the amount typed there. A designer or an editor is paid by the rates for
+    /// the design or the film itself, so standing on the team too (for the SMS of the ceremony) must not pay that work twice.
+    /// </summary>
+    public static bool TeamPayIsTypedOnly(StaffRole role) => role is StaffRole.Designer or StaffRole.Editor or StaffRole.Admin;
+
+    /// <summary>The work a row of a project team stands for; null = a retired role, which is not paid.</summary>
+    public static StaffPayWork? TeamWork(StaffRole role) => TeamPayIsTypedOnly(role) ? StaffPayWork.Time : CardsOf(role).FirstOrDefault()?.Work;
+
     public static Card Find(byte roleId, StaffPayWork work) => CardsOf((StaffRole)roleId).FirstOrDefault(x => x.Work == work);
 }

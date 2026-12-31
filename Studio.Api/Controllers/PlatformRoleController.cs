@@ -28,4 +28,8 @@ public class PlatformRoleController : BaseController
     [HttpPost]
     public async Task<ActionResult<Result>> SetForTenant(SetTenantRoleCommand command, CancellationToken ct)
         => await Mediator.Send(command, ct);
+
+    [HttpPost]
+    public async Task<ActionResult<Result>> SetTeamForTenant(SetTenantTeamRoleCommand command, CancellationToken ct)
+        => await Mediator.Send(command, ct);
 }

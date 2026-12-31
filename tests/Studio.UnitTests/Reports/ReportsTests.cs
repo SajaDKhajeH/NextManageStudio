@@ -96,6 +96,11 @@ public class ReportsTests
 
         Assert.Equal(1000, profit.Profit);
         Assert.Equal(3, profit.Missing.Count);
+
+        // A designer on the team is there for the ceremony: without a typed amount nothing is missing, with one it is a wage.
+        ProfitTeamRow Sara(decimal fee) => new("1405/09/05", (byte)Domain.Enums.Roles.Designer, "طراح", "سارا", fee, false);
+        var team = Calculator(null, NoPay).Calculate(new ProfitFacts { Id = 1, Invoiced = 1000, Team = [Sara(0), Sara(100)] });
+        Assert.Equal((900m, 0), (team.Profit, team.Missing.Count));
     }
 
     [Fact]

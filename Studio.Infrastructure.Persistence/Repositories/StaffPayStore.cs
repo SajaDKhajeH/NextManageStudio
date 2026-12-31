@@ -130,10 +130,11 @@ public sealed class StaffPayStore(StudioDbContext db) : IStaffPayStore
 
         var photosOfTime = photos.ToLookup(x => x.ProjectTimeId, x => x.SelectCount);
         var works = new List<PayWork>();
-        works.AddRange(staffs.Where(x => StaffPayCatalog.CardsOf((Roles)x.RoleId).Count > 0).Select(x =>
+        works.AddRange(staffs.Where(x => StaffPayCatalog.TeamWork((Roles)x.RoleId) != null
+                                          && (x.NoPay || x.Amount > 0 || !StaffPayCatalog.TeamPayIsTypedOnly((Roles)x.RoleId))).Select(x =>
         {
-            var work = StaffPayCatalog.CardsOf((Roles)x.RoleId)[0].Work;
-            return OfTime(x.ProjectTimeId, PaySource.TeamRow, x.Id, work, (Roles)x.RoleId, x.UserId) with
+            var work = StaffPayCatalog.TeamWork((Roles)x.RoleId);
+            return OfTime(x.ProjectTimeId, PaySource.TeamRow, x.Id, work.Value, (Roles)x.RoleId, x.UserId) with
             {
                 TeamRowId = x.Id, NoPay = x.NoPay, Typed = StaffPayText.Money(x.Amount, x.IsToman, isToman),
                 Photos = photosOfTime[x.ProjectTimeId].Any(c => c != null) ? photosOfTime[x.ProjectTimeId].Sum() : null

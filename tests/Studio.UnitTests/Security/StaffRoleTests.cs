@@ -28,10 +28,30 @@ public class StaffRoleTests
     }
 
     [Fact]
-    public void Team_columns_are_the_roles_that_work_on_a_project_time()
-        => Assert.Equal([Roles.Photographer, Roles.Secretary, Roles.Videographer, Roles.Helishot, Roles.Crane,
-                Roles.Reservation, Roles.Reception, Roles.PhotoSelection],
-            RoleSeed.Get().Where(x => x.IsTeamColumn).Select(x => (Roles)x.Id).Order());
+    public void Every_role_is_a_team_column_unless_the_platform_admin_chose_otherwise_for_the_studio()
+    {
+        var seed = RoleSeed.Get();
+        Assert.Equal(seed.Where(x => x.Active), seed.Where(x => x.IsTeamColumn));
+        var designer = seed.Single(x => x.Id == (byte)Roles.Designer);
+        var key = TenantFeatureKeys.ForTeam(designer.Name);
+        Assert.True(RoleActivation.IsInTeam(designer, new Dictionary<string, bool>()));
+        Assert.False(RoleActivation.IsInTeam(designer, new Dictionary<string, bool> { [key] = false }));
+        designer.IsTeamColumn = false; // an added role without a column by default
+        Assert.False(RoleActivation.IsInTeam(designer, new Dictionary<string, bool>()));
+        Assert.True(RoleActivation.IsInTeam(designer, new Dictionary<string, bool> { [key] = true }));
+        Assert.All(seed, x => Assert.True(TenantFeatureKeys.ForTeam(x.Name).Length <= 50)); // the column's length
+    }
+
+    [Fact]
+    public void A_designer_or_editor_on_the_team_is_not_their_design_or_film_work()
+    {
+        Assert.Equal(StaffPayWork.Time, StaffPayCatalog.TeamWork(Roles.Designer));
+        Assert.Equal(StaffPayWork.Time, StaffPayCatalog.TeamWork(Roles.Editor));
+        Assert.Equal(StaffPayWork.Time, StaffPayCatalog.TeamWork(Roles.Photographer));
+        Assert.Equal(StaffPayWork.Appointment, StaffPayCatalog.TeamWork(Roles.Reservation));
+        Assert.Null(StaffPayCatalog.TeamWork(Roles.DesignSupervisor));
+        Assert.Equal([Roles.Admin, Roles.Designer, Roles.Editor], Enum.GetValues<Roles>().Where(StaffPayCatalog.TeamPayIsTypedOnly));
+    }
 
     [Fact]
     public void Every_role_that_needs_activation_can_be_switched_by_the_platform_admin()
