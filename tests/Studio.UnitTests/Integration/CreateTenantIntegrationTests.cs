@@ -5,10 +5,12 @@ using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Onboarding;
 using Studio.Application.Features.Tenants.Commands.CreateTenant;
 using Studio.Application.Features.Tenants.Commands.UpdateTenant;
+using Studio.Application.Features.Tenants.MoneyUnit;
 using Studio.Application.Features.Tenants.Queries.GetTenant;
 using Studio.Domain.Entities;
 using Studio.Infrastructure.Persistence;
 using Studio.Infrastructure.Persistence.Context;
+using Studio.Infrastructure.Persistence.Repositories;
 using Studio.Infrastructure.Services.Security;
 using Studio.Shared.Tenancy;
 using Studio.UnitTests.Tenancy;
@@ -86,9 +88,9 @@ public class CreateTenantIntegrationTests
         if (string.IsNullOrWhiteSpace(ConnectionString))
             return; // not configured → skipped
 
-        StudioUnitOfWork NewUow(ICurrentTenantService tenant) => new(new StudioDbContext(
-            new DbContextOptionsBuilder<StudioDbContext>().UseSqlServer(ConnectionString).Options,
-            TestStudioDbContext.NoUserService, tenant), NullLogger<StudioUnitOfWork>.Instance);
+        StudioDbContext NewDb(ICurrentTenantService tenant) => new(
+            new DbContextOptionsBuilder<StudioDbContext>().UseSqlServer(ConnectionString).Options, TestStudioDbContext.NoUserService, tenant);
+        StudioUnitOfWork NewUow(ICurrentTenantService tenant) => new(NewDb(tenant), NullLogger<StudioUnitOfWork>.Instance);
         async Task<int> CreateAsync(string host, bool isToman)
         {
             await using var uow = NewUow(TestStudioDbContext.NoTenantService);
@@ -110,9 +112,11 @@ public class CreateTenantIntegrationTests
 
         foreach (var isToman in new[] { false, true })
         {
-            await using (var uow = NewUow(new SeededTenant(own)))
+            await using (var db = NewDb(new SeededTenant(own)))
             {
-                var saved = await new UpdateTenantCommandHandler(uow, new SeededTenant(own), new NoDirectory()).Handle(
+                var uow = new StudioUnitOfWork(db, NullLogger<StudioUnitOfWork>.Instance);
+                var saved = await new UpdateTenantCommandHandler(uow, new SeededTenant(own), new NoDirectory(),
+                    new MoneyUnitChanges(uow, new MoneyUnitStore(db), new NoAlertSignal()), NullLogger<UpdateTenantCommandHandler>.Instance).Handle(
                     new UpdateTenantCommand(other, "unit test", "09120000000", host, "unit test", "", null!, null!, null!, null!, null!, true, IsToman: isToman), default);
                 Assert.True(saved.Success, saved.Message);
             }

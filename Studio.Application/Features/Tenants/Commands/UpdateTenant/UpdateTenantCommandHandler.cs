@@ -1,14 +1,13 @@
 using Microsoft.Extensions.Logging;
 using Studio.Application.Common.Interfaces;
 using Studio.Application.Features.Tenants;
-using Studio.Domain.Entities;
-using Studio.Shared.Constants;
+using Studio.Application.Features.Tenants.MoneyUnit;
 using Studio.Shared.Tenancy;
 
 namespace Studio.Application.Features.Tenants.Commands.UpdateTenant;
 
 public class UpdateTenantCommandHandler(IStudioUnitOfWork uow, ICurrentTenantService currentTenant, ITenantDirectory directory,
-    ILogger<UpdateTenantCommandHandler> logger = null)
+    MoneyUnitChanges money, ILogger<UpdateTenantCommandHandler> logger)
     : IRequestHandler<UpdateTenantCommand, Result<int>>
 {
     public async Task<Result<int>> Handle(UpdateTenantCommand request, CancellationToken cancellationToken)
@@ -83,7 +82,7 @@ public class UpdateTenantCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSer
                 tenant.BirthDate = TenantBirthDate.Parse(request.BirthDate);
 
             if (request.IsToman is { } isToman)
-                unitChanged = await SetUnitAsync(tenant.Id, isToman, ct);
+                unitChanged = await money.SetUnitAsync(tenant.Id, isToman, request.AdminUserName, ct);
 
             var saved = await uow.SaveChangesAsync(ct);
             return saved.Success
@@ -97,22 +96,12 @@ public class UpdateTenantCommandHandler(IStudioUnitOfWork uow, ICurrentTenantSer
                 .Where(x => !WebsiteHost.IsNone(x)).ToArray());
 
         if (result.Success && unitChanged)
-            logger?.LogInformation("Money unit of tenant {TenantId} was set to {Unit} by a platform admin",
-                request.Id, request.IsToman == true ? "toman" : "rial");
+        {
+            money.RefreshAlerts(request.Id);
+            logger.LogWarning("Money unit of tenant {TenantId} was set to {Unit} by {Admin}",
+                request.Id, request.IsToman == true ? "toman" : "rial", request.AdminUserName);
+        }
 
         return result;
-    }
-
-    /// <summary>Stages the unit in the settings of that studio, not of the one the admin is signed in through.</summary>
-    private async Task<bool> SetUnitAsync(int tenantId, bool isToman, CancellationToken ct)
-    {
-        uow.UseTenant(tenantId);
-        var setting = await uow.Settings.FirstOrDefaultAsync(x => x.TenantId == tenantId && x.Key == SettingKeys.IsToman, ct);
-        if ((setting?.Value == "1") == isToman)
-            return false; // a missing row already reads as rial everywhere
-        if (setting is null)
-            uow.Settings.Add(setting = new Setting { TenantId = tenantId, Key = SettingKeys.IsToman });
-        setting.Value = isToman ? "1" : "0";
-        return true;
     }
 }

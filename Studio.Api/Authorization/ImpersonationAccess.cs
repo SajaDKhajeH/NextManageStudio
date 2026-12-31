@@ -71,7 +71,7 @@ public static class ImpersonationAccess
     Schedule.SchedulesOfProject
     Session.EndImpersonation Session.List Session.Logout Session.Options Session.RecentSignIns Session.Roles
     Setting.CustomerFastRegisterPriority Setting.DefaultDepositAmount Setting.Enamad Setting.Features
-    Setting.FormDefaults Setting.IsToman Setting.LoyaltyClubEnabled Setting.StudioName Setting.TaxPercent
+    Setting.FormDefaults Setting.IsToman Setting.LoyaltyClubEnabled Setting.MoneyUnit Setting.StudioName Setting.TaxPercent
     ShiftSchedule.GetMonthSchedule
     SurveyRule.GetAll
     SurveySetting.Get
@@ -172,7 +172,7 @@ public static class ImpersonationAccess
     SupportTicket.NotificationSetting SupportTicket.SaveNotificationSetting SupportTicket.SetStatus
     SupportTicket.TestNotification SupportTicket.MarkRead SupportTicket.ManageReply SupportTicket.Reply
     Session.ExchangeImpersonation Session.Refresh Session.Revoke Session.RevokeAll Session.SwitchRole
-    Tenant.Create Tenant.ExportData Tenant.GetById Tenant.GetFeatures Tenant.GetLegacyPasswords Tenant.GetStorage Tenant.SaveStorage Tenant.GetTenants
+    Tenant.ConvertMoney Tenant.Create Tenant.ExportData Tenant.GetById Tenant.GetFeatures Tenant.GetLegacyPasswords Tenant.GetMoneyConversion Tenant.GetStorage Tenant.SaveStorage Tenant.GetTenants
     Tenant.GetUsers Tenant.ResetUserTwoFactor Tenant.SetFeature Tenant.SetUserPassword Tenant.StartImpersonation
     Tenant.Update
     TwoFactor.Confirm TwoFactor.Disable TwoFactor.RegenerateRecoveryCodes TwoFactor.Reset TwoFactor.Setup
