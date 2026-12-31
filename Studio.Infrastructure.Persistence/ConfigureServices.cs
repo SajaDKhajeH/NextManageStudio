@@ -68,6 +68,7 @@ public static class ConfigureServices
         services.AddScoped<ICaptchaStore, CaptchaStore>();
         services.AddScoped<ILoginThrottleStore, LoginThrottleStore>();
         services.AddScoped<IUserSessionStore, UserSessionStore>();
+        services.AddScoped<IMoneyUnitStore, MoneyUnitStore>();
         services.AddScoped<ICustomerSessionStore, CustomerSessionStore>();
         services.AddScoped<Studio.Application.Features.ProjectPhotos.IProjectPhotoStore, ProjectPhotoStore>();
         services.AddScoped<IImpersonationStore, ImpersonationStore>();

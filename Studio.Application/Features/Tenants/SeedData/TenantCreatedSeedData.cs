@@ -5,7 +5,7 @@ using Studio.Domain.NotifyHelper;
 
 namespace Studio.Application.Features.Tenants.SeedData;
 
-public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPasswordHasher _passwordHasher, int tenantId)
+public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPasswordHasher _passwordHasher, int tenantId, bool isToman = true)
 {
     /// <summary>User name of the tenant's first Admin.</summary>
     public const string AdminUserName = "admin";
@@ -268,7 +268,7 @@ public class TenantCreatedSeedData(IStudioUnitOfWork _uow, Common.Interfaces.IPa
             {
                 TenantId = tenantId,
                 Key = Shared.Constants.SettingKeys.IsToman,
-                Value = "1"
+                Value = isToman ? "1" : "0"
             },
             new Setting
             {

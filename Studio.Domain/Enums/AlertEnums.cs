@@ -35,6 +35,7 @@ public enum AlertSourceKind : byte
     Family = 3,
     Installment = 4,
     Schedule = 5,
+    Cheque = 6,
 }
 
 /// <summary>Which scope list of a rule a <see cref="Entities.Alerts.AlertRuleScope"/> row belongs to.</summary>

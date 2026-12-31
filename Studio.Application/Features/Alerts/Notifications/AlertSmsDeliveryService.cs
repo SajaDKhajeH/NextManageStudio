@@ -52,7 +52,7 @@ public sealed class AlertSmsDeliveryService(
                 var digestCount = 0;
                 if (row.Kind == AlertOutboxKind.Digest)
                 {
-                    if (!settings.Enabled || !settings.DigestEnabled || !staff.TryGetValue(row.UserId, out var d) || !d.CanView)
+                    if (!settings.Enabled || !settings.DigestEnabled || !staff.TryGetValue(row.UserId, out var d) || !d.CanView || d.OwnOnly)
                     {
                         Close(row, AlertOutboxStatus.Cancelled, "digest not applicable");
                         skipped++;

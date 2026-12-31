@@ -137,7 +137,7 @@ public partial class GetPersonnelProfileSectionQueryHandler
     /// <summary>Alerts whose owner is the person. Who may see alerts at all, and finance ones, follows the Alert Center.</summary>
     private async Task<List<PersonnelRow>> AlertRowsAsync(CancellationToken ct)
     {
-        var items = await reader.GetOwnedAlertsAsync(_person.UserId, _alertViewer.CanSeeFinance, ct);
+        var items = await reader.GetOwnedAlertsAsync(_person.UserId, _alertViewer.CanSeeFinance, _alertViewer.OwnOnly, ct);
         return items.Select(a =>
         {
             var created = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(a.CreatedAtUtc, DateTimeKind.Utc), AlertTime.Tehran);

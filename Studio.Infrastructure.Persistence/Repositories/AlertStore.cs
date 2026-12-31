@@ -22,17 +22,17 @@ public sealed class AlertStore(StudioDbContext db) : IAlertStore
             return settings;
         settings = new AlertSettings { UpdatedAtUtc = DateTime.UtcNow }; // global switch off, categories on
         db.Add(settings);
-        // Corrections are watched from the start; the studio can change or switch off the rule like any other.
-        // The studios that already had settings got the same rule from the migration ProjectReturns.
-        if (!await db.Set<AlertRule>().AnyAsync(x => x.Condition == "project_correction", ct))
-            db.Add(new AlertRule
-            {
-                Title = "پروژه برگشته برای اصلاح", Condition = "project_correction", Category = AlertCategory.Project, Enabled = true,
-                Priority = AlertPriority.Important, Recipients = AlertRecipients.Admin | AlertRecipients.Secretary,
-                CreatedAtUtc = DateTime.UtcNow, UpdatedAtUtc = DateTime.UtcNow
-            });
         return settings;
     }
+
+    public async Task<bool> HasReadyRulesAsync(CancellationToken ct)
+        => AlertReadyRules.Missing(await ConditionsAsync(ct), false, DateTime.UtcNow).Count == 0;
+
+    public async Task AddReadyRulesAsync(AlertSettings settings, CancellationToken ct)
+        => db.AddRange(AlertReadyRules.Missing(await ConditionsAsync(ct), settings.Enabled, DateTime.UtcNow));
+
+    private Task<List<string>> ConditionsAsync(CancellationToken ct)
+        => db.Set<AlertRule>().AsNoTracking().Select(x => x.Condition).Distinct().ToListAsync(ct);
 
     public Task<List<AlertRule>> GetRulesAsync(CancellationToken ct)
         => db.Set<AlertRule>().Include(x => x.Scopes).OrderBy(x => x.Id).ToListAsync(ct);
@@ -100,7 +100,7 @@ public sealed class AlertStore(StudioDbContext db) : IAlertStore
 
     // ---- visibility -------------------------------------------------------------------------------------------------
 
-    /// <summary>Alerts the viewer may see: admin = all; others = rule recipients include Secretary, or Owner when they are the owner.</summary>
+    /// <summary>Alerts the viewer may see: admin = all; others = rule recipients include Secretary, or Owner when they are the owner (designers and editors: only the latter).</summary>
     private IQueryable<Alert> Visible(AlertViewer viewer)
     {
         var alerts = db.Set<Alert>().AsNoTracking();
@@ -110,9 +110,11 @@ public sealed class AlertStore(StudioDbContext db) : IAlertStore
             return alerts;
 
         var uid = viewer.UserId;
+        var ownOnly = viewer.OwnOnly;
         var rules = db.Set<AlertRule>();
         return alerts.Where(a => rules.Any(r => r.Id == a.RuleId
-            && ((r.Recipients & AlertRecipients.Secretary) != 0 || ((r.Recipients & AlertRecipients.Owner) != 0 && a.OwnerUserId == uid))));
+            && ((!ownOnly && (r.Recipients & AlertRecipients.Secretary) != 0)
+                || ((r.Recipients & AlertRecipients.Owner) != 0 && (a.OwnerUserId == uid || a.OwnerUserIds.Contains("," + uid + ","))))));
     }
 
     public async Task<AlertSummaryDto> GetSummaryAsync(AlertViewer viewer, DateTime now, CancellationToken ct)
@@ -245,7 +247,8 @@ public sealed class AlertStore(StudioDbContext db) : IAlertStore
     public async Task<List<Studio.Application.Features.Alerts.Notifications.AlertStaff>> GetStaffAsync(CancellationToken ct)
     {
         var rows = await db.Set<UserRole>().AsNoTracking()
-            .Where(ur => ur.Active && ur.User.Active && (ur.RoleId == (byte)Roles.Admin || ur.RoleId == (byte)Roles.Secretary))
+            .Where(ur => ur.Active && ur.User.Active && (ur.RoleId == (byte)Roles.Admin || ur.RoleId == (byte)Roles.Secretary
+                                                         || ur.RoleId == (byte)Roles.Designer || ur.RoleId == (byte)Roles.Editor))
             .Select(ur => new { ur.Id, ur.UserId, ur.RoleId, ur.User.Mobile }).ToListAsync(ct);
         if (rows.Count == 0)
             return [];
@@ -258,10 +261,13 @@ public sealed class AlertStore(StudioDbContext db) : IAlertStore
         return rows.GroupBy(r => r.UserId).Select(g =>
         {
             var admin = g.Any(r => r.RoleId == (byte)Roles.Admin);
-            var held = g.SelectMany(r => pages[r.Id]).ToHashSet();
+            // Page permissions count for the secretary role only; a designer or editor sees their own work without any.
+            var held = g.Where(r => r.RoleId == (byte)Roles.Secretary).SelectMany(r => pages[r.Id]).ToHashSet();
+            var office = admin || held.Contains((short)Pages.AlertCenter);
+            var worker = g.Any(r => r.RoleId is (byte)Roles.Designer or (byte)Roles.Editor);
             return new Studio.Application.Features.Alerts.Notifications.AlertStaff(
                 g.Key, admin, g.First().Mobile?.NormalizeMobile(),
-                admin || held.Contains((short)Pages.AlertCenter), admin || held.Contains((short)Pages.CustomerBalances));
+                office || worker, admin || held.Contains((short)Pages.CustomerBalances), OwnOnly: !office);
         }).ToList();
     }
 

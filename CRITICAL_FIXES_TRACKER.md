@@ -535,3 +535,22 @@ logging and the login report use the new columns.
 - The tab «وضعیت پروژه» of the access window is gone, because nothing ever read its ticks. For a later release: remove `User/GetProjectStatuses`, `DataPermission/AssignProjectStatus` and the two fields above.
 - Migration: the release note only.
 - **Verified:** unit tests; `StepAccessIntegrationTests` on SQL Server 2022. Not verified: stage.
+
+## Alert Center for every studio (2026-12-30)
+- Owner's decisions: open to every studio, off until its manager switches it on; every number is the studio's own; no SMS by default; no switch in the tenant management and no `web.config` edit.
+- 17 ready-made rules, new conditions for delivery dates (photo, film, album), missing delivery date, execution team, the ready step and cheques; designers and editors see the alerts of their own work.
+  Rules, defaults and limits: `ALERT_CENTER_V2.md`, "Ready-made rules".
+- Migration `AlertReadyRules`: column `Alert.OwnerUserIds`; the person of the work joins the recipients of untouched `project_correction` rules.
+- **Contract (additive):** `Alert/Summary` returns `enabled`; `Alert/*` answers Designer and Editor too, own alerts only; `Permission/GetMenus` gives them `AlertCenter.aspx` while the module is on;
+  `Alert/Lookups` conditions carry the new keys. Deploy the backend before the frontend.
+- **Verified:** unit tests; `AlertReadyRulesIntegrationTests`, `AlertCenterIntegrationTests` on SQL Server 2022; the real API and worker in a browser with four roles. Not verified: stage, real data, a real SMS.
+
+## Money unit of a studio in the customer management (2026-12-31)
+- Owner's decisions: the unit (`SettingKeys.IsToman`) is chosen by the platform admin only, in the form of the studio. Changing it changes no number at all; converting the amounts is a separate action that first lists what was recorded in the old unit; browsers must not keep the old unit.
+- `Features/Tenants/MoneyUnit/MoneyUnitChanges` holds the rules, `Persistence/Repositories/MoneyUnitStore` the list of amounts and the SQL, table `MoneyUnitChange` (migration `AddMoneyUnitChange`) the history.
+  - **Unit only** (`Tenant/Update`): rows that carry their own unit (staff pay rates, salaries and manual amounts, fees and equipment costs of projects) get the new mark, so they no longer convert by themselves. Payments and links already sent keep their own unit: the customer pays what was asked.
+  - **Conversion** (`Tenant/ConvertMoney`): everything in one transaction under the studio's settings lock. Once per change of the unit. Refused, naming the sections, when something was recorded or edited since the change (checksum per section), or when an amount has no exact value in toman. When the unit was not changed yet, unit and amounts change together.
+  - Both end every staff session of the studio (`MoneyUnitChanged`) and open debt SMS previews.
+- Left as they were: free text, printed contracts, before/after details of the audit logs, gateway fee, SMS cost. A new decimal column has to be added to `MoneyUnitStore.Tables` or `NotConverted`; a unit test fails otherwise. New amounts in JSON, text or whole-number columns are not caught by it.
+- **Contract (additive):** `Tenant/GetById` returns `isToman`; `Tenant/Update` takes `isToman` (`null` = leave it), `Tenant/Create` takes `isToman` (default `true`); new `GET Tenant/GetMoneyConversion?tenantId&isToman` (counts only, no amounts), `POST Tenant/ConvertMoney {tenantId,isToman}`, `GET Setting/MoneyUnit` → `{isToman, version}`. No release note (studio staff see no new thing).
+- **Verified:** unit tests; `MoneyUnitIntegrationTests` on SQL Server 2022 (one row in every table with amounts: unit only, conversion, second run refused, exact way back, edited row and inexact amount refused, neighbour untouched). Not verified: stage, duration on a large studio, sending a payment through a real gateway after a conversion.

@@ -13,10 +13,13 @@ using Studio.Application.Features.Authentication;
 using Studio.Application.Features.Authentication.Queries.Login;
 using Studio.Application.Features.Tenants;
 using Studio.Application.Features.Tenants.Commands.UpdateTenant;
+using Studio.Application.Features.Tenants.MoneyUnit;
+using Studio.Application.Features.Tenants.Queries.GetTenant;
 using Studio.Domain.Entities;
 using Studio.Shared.Constants;
 using Studio.Shared.Tenancy;
 using Studio.UnitTests.Schedules;
+using Studio.UnitTests.Tenancy;
 
 namespace Studio.UnitTests.Security;
 
@@ -122,6 +125,8 @@ public class PlatformAccessTests
         WebsiteUrl = "", Active = true
     };
 
+    private static MoneyUnitChanges Money(IStudioUnitOfWork uow) => new(uow, new FakeMoneyUnitStore(), new NoAlertSignal());
+
     private static UpdateTenantCommand Edit(int id, string domain, bool active = true)
         => new(id, "نام", "09121111111", domain, "آتلیه", null!, "021", "تهران", null!, null!, null!, active);
 
@@ -131,7 +136,7 @@ public class PlatformAccessTests
         uow.Tenants.Add(Row(1, "own.test"));
         uow.Tenants.Add(Row(2, "two.test"));
         var directory = new Directory();
-        var result = await new UpdateTenantCommandHandler(uow, new CurrentTenant(1), directory).Handle(command, default);
+        var result = await new UpdateTenantCommandHandler(uow, new CurrentTenant(1), directory, Money(uow), NullLogger<UpdateTenantCommandHandler>.Instance).Handle(command, default);
         return (result, uow.Tenants.FirstOrDefault(x => x.Id == command.Id)!, directory);
     }
 
@@ -167,7 +172,7 @@ public class PlatformAccessTests
         uow.Tenants.Add(two);
         var directory = new Directory();
         var command = new UpdateTenantCommand(id, "نام", "09121111111", domain, "آتلیه", website, "021", "تهران", null!, null!, null!, true, booking);
-        var result = await new UpdateTenantCommandHandler(uow, new CurrentTenant(1), directory).Handle(command, default);
+        var result = await new UpdateTenantCommandHandler(uow, new CurrentTenant(1), directory, Money(uow), NullLogger<UpdateTenantCommandHandler>.Instance).Handle(command, default);
         return (result, uow.Tenants.First(x => x.Id == id), directory);
     }
 
@@ -217,11 +222,35 @@ public class PlatformAccessTests
         var row = Row(1, "own.test"); row.BirthDate = TenantBirthDate.Parse("1365/04/21");
         uow.Tenants.Add(row);
 
-        var result = await new UpdateTenantCommandHandler(uow, new CurrentTenant(1), new Directory())
+        var result = await new UpdateTenantCommandHandler(uow, new CurrentTenant(1), new Directory(), Money(uow), NullLogger<UpdateTenantCommandHandler>.Instance)
             .Handle(Edit(1, "own.test") with { BirthDate = sent! }, default);
 
         Assert.True(result.Success);
         Assert.Equal(expected, TenantBirthDate.Format(uow.Tenants.First(x => x.Id == 1).BirthDate));
+    }
+
+    [Theory]
+    [InlineData("1", false, "0")]
+    [InlineData("0", true, "1")]
+    [InlineData("0", null, "0")]    // a form that does not know the field
+    [InlineData(null, true, "1")]   // a studio without the row counts in rial
+    [InlineData(null, false, null)]
+    public async Task The_unit_of_the_edited_studio_changes_and_no_other_one(string? stored, bool? sent, string? expected)
+    {
+        var (uow, _) = ScheduleNotificationDoubles.Create();
+        uow.Tenants.Add(Row(1, "own.test"));
+        uow.Tenants.Add(Row(2, "two.test"));
+        uow.Settings.Add(new Setting { TenantId = 1, Key = SettingKeys.IsToman, Value = "own" });
+        if (stored is not null)
+            uow.Settings.Add(new Setting { TenantId = 2, Key = SettingKeys.IsToman, Value = stored });
+
+        var result = await new UpdateTenantCommandHandler(uow, new CurrentTenant(1), new Directory(), Money(uow), NullLogger<UpdateTenantCommandHandler>.Instance)
+            .Handle(Edit(2, "two.test") with { IsToman = sent }, default);
+
+        Assert.True(result.Success);
+        Assert.Equal(expected, uow.Settings.SingleOrDefault(x => x.TenantId == 2)?.Value);
+        Assert.Equal("own", uow.Settings.Single(x => x.TenantId == 1).Value);
+        Assert.Equal(expected == "1", (await new GetTenantQueryHandler(uow).Handle(new GetTenantQuery(2), default)).Data.IsToman);
     }
 
     [Fact]

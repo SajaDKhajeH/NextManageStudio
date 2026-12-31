@@ -1,4 +1,5 @@
 using Studio.Application.Common;
+using Studio.Application.Common.Interfaces;
 using Studio.Domain.Enums;
 
 namespace Studio.Application.Features.Alerts.Queries;
@@ -13,7 +14,9 @@ public sealed class GetAlertSummaryQueryHandler(IAlertStore store, IAlertAccess 
         var viewer = await access.GetViewerAsync(ct);
         if (viewer is null)
             return Result<AlertSummaryDto>.Failed(ErrorType.Forbidden, "شما اجازه استفاده از مرکز هشدار را ندارید");
-        return Result<AlertSummaryDto>.Ok(await store.GetSummaryAsync(viewer, DateTime.UtcNow, ct));
+        var summary = await store.GetSummaryAsync(viewer, DateTime.UtcNow, ct);
+        summary.Enabled = (await store.PeekSettingsAsync(ct))?.Enabled == true;
+        return Result<AlertSummaryDto>.Ok(summary);
     }
 }
 
@@ -45,7 +48,7 @@ public sealed class GetAlertWorkspaceQuery : IRequest<Result<AlertWorkspaceDto>>
     public int PageSize { get; set; } = 30;
 }
 
-public sealed class GetAlertWorkspaceQueryHandler(IAlertStore store, IAlertAccess access)
+public sealed class GetAlertWorkspaceQueryHandler(IStudioUnitOfWork uow, IAlertStore store, IAlertAccess access, ICurrentTenantService tenant)
     : IRequestHandler<GetAlertWorkspaceQuery, Result<AlertWorkspaceDto>>
 {
     public const int MaxPageSize = 100;
@@ -66,6 +69,13 @@ public sealed class GetAlertWorkspaceQueryHandler(IAlertStore store, IAlertAcces
         if (r.SchemaVersion != 2 || !Tabs.Contains(tab) || !Priorities.Contains(priority) || !Reads.Contains(read)
             || (category != "all" && !AlertCatalog.TryParseCategory(category, out _)))
             return Result<AlertWorkspaceDto>.Invalid("پارامترهای درخواست معتبر نیست");
+
+        if (tab == "rules" && viewer.CanManage && !await store.HasReadyRulesAsync(ct))
+        {
+            var added = await AddReadyRulesAsync(ct);
+            if (!added.Success)
+                return Result<AlertWorkspaceDto>.Failed(added.ErrorType, added.Message);
+        }
 
         var now = DateTime.UtcNow;
         var settings = await store.GetSettingsAsync(ct);
@@ -94,4 +104,17 @@ public sealed class GetAlertWorkspaceQueryHandler(IAlertStore store, IAlertAcces
         }
         return Result<AlertWorkspaceDto>.Ok(dto);
     }
+
+    /// <summary>
+    /// The first look at the rules gives the studio its ready-made ones, so the manager can read and change them before
+    /// switching anything on. They are inert until then.
+    /// </summary>
+    private Task<Result<bool>> AddReadyRulesAsync(CancellationToken ct)
+        => uow.ExecuteInTransactionAsync(async token =>
+        {
+            await uow.AcquireExclusiveLockAsync(AlertLocks.For(tenant.CurrentTenant.TenantId), token);
+            await store.AddReadyRulesAsync(await store.GetOrCreateSettingsAsync(token), token);
+            var save = await uow.SaveChangesAsync(token);
+            return save.Success ? Result<bool>.Ok(true) : Result<bool>.Failed(save.ErrorType, save.Message);
+        }, ct);
 }

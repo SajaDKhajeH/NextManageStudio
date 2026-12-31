@@ -71,7 +71,8 @@ public class AlertConfig : IEntityTypeConfiguration<Alert>
         e.Property(x => x.OwnerName).HasMaxLength(200);
         e.Property(x => x.AcceptedByName).HasMaxLength(200);
         e.Property(x => x.Detail).HasMaxLength(Alert.DetailMaxLength);
-        e.Property(x => x.RuleFingerprint).HasMaxLength(200).IsUnicode(false);
+        e.Property(x => x.RuleFingerprint).HasMaxLength(Alert.FingerprintMaxLength).IsUnicode(false);
+        e.Property(x => x.OwnerUserIds).HasMaxLength(Alert.OwnerIdsMaxLength).IsUnicode(false);
         foreach (var p in new[] { nameof(Alert.CreatedAtUtc), nameof(Alert.UpdatedAtUtc), nameof(Alert.ResolvedAtUtc),
                      nameof(Alert.AcceptedAtUtc), nameof(Alert.EscalatedAtUtc), nameof(Alert.LastReminderAtUtc) })
             e.Property(p).HasColumnType("datetime2(0)");

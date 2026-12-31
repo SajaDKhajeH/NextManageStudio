@@ -129,6 +129,7 @@ public static class AlertReconciler
                 Title = rule.Title,
                 CustomerName = Trim(fact.Customer, 200),
                 OwnerUserId = fact.OwnerId,
+                OwnerUserIds = OwnerList(fact),
                 OwnerName = Trim(fact.OwnerName, 200),
                 Priority = rule.Priority,
                 Status = AlertStatus.Active,
@@ -163,7 +164,14 @@ public static class AlertReconciler
         var detail = AlertEvaluator.BuildDetail(rule, fact, now, currency);
         if (alert.Detail != detail) { alert.Detail = detail; changed = true; }
         var owner = Trim(fact.OwnerName, 200);
-        if (alert.OwnerUserId != fact.OwnerId || alert.OwnerName != owner) { alert.OwnerUserId = fact.OwnerId; alert.OwnerName = owner; changed = true; }
+        var owners = OwnerList(fact);
+        if (alert.OwnerUserId != fact.OwnerId || alert.OwnerUserIds != owners || alert.OwnerName != owner)
+        {
+            alert.OwnerUserId = fact.OwnerId;
+            alert.OwnerUserIds = owners;
+            alert.OwnerName = owner;
+            changed = true;
+        }
         var customer = Trim(fact.Customer, 200);
         if (alert.CustomerName != customer) { alert.CustomerName = customer; changed = true; }
         if (alert.Title != rule.Title) { alert.Title = rule.Title; changed = true; }
@@ -199,6 +207,21 @@ public static class AlertReconciler
 
     private static void Add(Output output, Alert alert, AlertEventType type, DateTime now)
         => output.Events.Add(new AlertEvent { AlertId = alert.Id, RuleId = alert.RuleId, AtUtc = now, Type = type });
+
+    /// <summary>Ids that do not fit are left out whole, never cut: half an id would be somebody else's.</summary>
+    private static string OwnerList(AlertFact fact)
+    {
+        if (fact.OwnerIds.Count == 0)
+            return null;
+        var text = ",";
+        foreach (var id in fact.OwnerIds.Distinct().OrderBy(x => x))
+        {
+            if (text.Length + id.ToString().Length + 1 > Alert.OwnerIdsMaxLength)
+                break;
+            text += id + ",";
+        }
+        return text;
+    }
 
     private static string Trim(string text, int max) => text is null || text.Length <= max ? text : text[..max];
 }

@@ -98,6 +98,8 @@ public class Alert : ITenantOwned
 {
     public const int DetailMaxLength = 600;
     public const int OccurrenceMaxLength = 64;
+    public const int FingerprintMaxLength = 200;
+    public const int OwnerIdsMaxLength = 200;
 
     public long Id { get; set; }
     public int TenantId { get; set; }
@@ -116,7 +118,10 @@ public class Alert : ITenantOwned
 
     public string Title { get; set; }
     public string CustomerName { get; set; }
+    /// <summary>The one person the source belongs to.</summary>
     public long? OwnerUserId { get; set; }
+    /// <summary>Several people share the source (a correction of a project with two designers): <c>,12,15,</c>. Null otherwise.</summary>
+    public string OwnerUserIds { get; set; }
     public string OwnerName { get; set; }
     public AlertPriority Priority { get; set; }
     public AlertStatus Status { get; set; } = AlertStatus.Active;

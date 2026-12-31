@@ -124,6 +124,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.Property<long?>("OwnerUserId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("OwnerUserIds")
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
+
                     b.Property<byte>("Priority")
                         .HasColumnType("tinyint");
 
@@ -3746,6 +3751,50 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("UX_LoyaltySettings_Tenant");
 
                     b.ToTable("LoyaltySettings", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.MoneyUnitChange", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("ChangedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ConvertedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("ConvertedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ConvertedJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FingerprintJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("ToToman")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("UndoneAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Id");
+
+                    b.ToTable("MoneyUnitChange", "base");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Notification", b =>
@@ -10229,6 +10278,15 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.MoneyUnitChange", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Notification", b =>

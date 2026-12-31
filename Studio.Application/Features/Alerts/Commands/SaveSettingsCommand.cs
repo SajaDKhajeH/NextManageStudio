@@ -9,7 +9,8 @@ namespace Studio.Application.Features.Alerts.Commands;
 /// <summary>PUT /Alert/SaveSettings. Other server-side settings (quiet hours, SMS cap) are never touched by this call.</summary>
 public sealed class SaveSettingsCommand : AlertSettingsDto, IRequest<Result<AlertSettingsDto>>;
 
-public sealed class SaveSettingsCommandHandler(IStudioUnitOfWork uow, IAlertStore store, IAlertAccess access, ICurrentTenantService tenant)
+public sealed class SaveSettingsCommandHandler(
+    IStudioUnitOfWork uow, IAlertStore store, IAlertAccess access, ICurrentTenantService tenant, IAlertEvaluationSignal signal)
     : IRequestHandler<SaveSettingsCommand, Result<AlertSettingsDto>>
 {
     public async Task<Result<AlertSettingsDto>> Handle(SaveSettingsCommand request, CancellationToken ct)
@@ -25,12 +26,14 @@ public sealed class SaveSettingsCommandHandler(IStudioUnitOfWork uow, IAlertStor
         if (!TimeOnly.TryParseExact(request.DigestTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var digestTime))
             return Invalid("ساعت خلاصه روزانه باید به شکل HH:mm باشد");
 
-        return await uow.ExecuteInTransactionAsync(async token =>
+        var result = await uow.ExecuteInTransactionAsync(async token =>
         {
             await uow.AcquireExclusiveLockAsync(AlertLocks.For(tenant.CurrentTenant.TenantId), token);
             var settings = await store.GetOrCreateSettingsAsync(token);
             if (!string.IsNullOrEmpty(request.Version) && !store.TrySetExpectedVersion(settings, request.Version))
                 return Result<AlertSettingsDto>.Failed(ErrorType.Conflict, "نسخه تنظیمات معتبر نیست؛ صفحه را بارگذاری مجدد کنید");
+
+            await store.AddReadyRulesAsync(settings, token); // before the switch changes: see AlertReadyRules
 
             var wasEnabled = settings.Enabled;
             var before = categories.Where(settings.IsCategoryEnabled).ToHashSet();
@@ -66,6 +69,9 @@ public sealed class SaveSettingsCommandHandler(IStudioUnitOfWork uow, IAlertStor
                 return Result<AlertSettingsDto>.Failed(save.ErrorType, save.Message);
             return Result<AlertSettingsDto>.Ok(AlertMapper.ToDto(settings, store));
         }, ct);
+        if (result.Success)
+            signal.MarkDirty(tenant.CurrentTenant.TenantId); // the manager sees the effect in seconds, not at the next sweep
+        return result;
     }
 
     private static Result<AlertSettingsDto> Invalid(string message)
