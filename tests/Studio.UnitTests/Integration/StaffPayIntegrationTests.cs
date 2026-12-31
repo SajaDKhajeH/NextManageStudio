@@ -274,6 +274,41 @@ public class StaffPayIntegrationTests
     });
 
     [Fact]
+    public Task A_designer_on_the_team_is_paid_the_typed_amount_only_and_never_twice_for_the_design() => RunAsync(async s =>
+    {
+        var today = StaffPayText.Today();
+        var month = ExecutionRules.Day(DateTime.UtcNow.AddDays(-int.Parse(today[8..]) - 5))[..7];
+        await s.Ok(s.Do(() => new SaveStaffPaySettingsCommandHandler(s.Uow, s.Store, s.Writer, s.Me).Handle(new($"{month}/01", null, null, null), default)));
+        await s.Ok(s.Rule(s.Designer, StaffPayWork.Photo, x => (x.Method, x.Unit, x.Rate) = (StaffPayMethod.PerUnit, StaffPayUnit.SelectedPhoto, 5), $"{month}/01"));
+        var row = new ProjectStaff { StaffUserRoleId = s.Designer.Id, Fee = new IranianMoney(0) };
+        s.Db.Add(new Project
+        {
+            Title = "p", Code = "P-2", Description = "", StatusId = s.StatusId, FamilyId = s.FamilyId, ProjectProjectTypes = [new() { ProjectTypeId = s.TypeId }],
+            ProjectTimes =
+            [
+                new()
+                {
+                    Date = $"{month}/05", Time = TimeSpan.FromHours(10), Duration = 60, LocationId = s.LocationId, HallId = s.HallId, StaffsActive = true, PhotosActive = true,
+                    Staffs = [row], Photos = [new() { DesignerId = s.Designer.UserId, SelectCount = 10, DoneAtUtc = DateTime.UtcNow.AddDays(-int.Parse(today[8..]) - 1) }]
+                }
+            ]
+        });
+        await s.Db.SaveChangesAsync();
+
+        // Only there for the SMS of the ceremony: the design is paid once, and nobody is asked for a rate of being there.
+        var sara = await s.Month(month);
+        Assert.Equal((StaffPayWork.Photo, 50m), sara.People.Single().Lines.Select(x => (x.Work, x.Amount)).Single());
+        Assert.Empty(sara.Issues);
+
+        // An amount typed in the project is paid besides the design.
+        s.Db.ChangeTracker.Clear();
+        (await s.Db.Set<ProjectStaff>().SingleAsync(x => x.Id == row.Id)).Fee = new IranianMoney(300);
+        await s.Db.SaveChangesAsync();
+        Assert.Equal([(StaffPayWork.Time, 300m), (StaffPayWork.Photo, 50m)],
+            (await s.Month(month)).People.Single().Lines.OrderBy(x => x.Work).Select(x => (x.Work, x.Amount)));
+    });
+
+    [Fact]
     public Task A_designer_saves_a_project_without_seeing_or_changing_the_fees() => RunAsync(async s =>
     {
         var notifications = new ProjectNotifications(s.Uow);

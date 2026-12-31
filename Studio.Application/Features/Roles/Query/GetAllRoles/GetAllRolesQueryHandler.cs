@@ -12,7 +12,6 @@ public class GetAllRolesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
                 Id = x.Id,
                 Name = x.Name,
                 Title = x.Title,
-                IsTeamColumn = x.IsTeamColumn,
                 IsCustom = x.Id >= Domain.Extentions.RoleExtentions.FirstCustomId,
                 HasRole = userId == 0 ? false : x.RoleUsers.Any(y => y.Active && y.UserId == userId),
             }).ToListAsync(ct);
@@ -20,7 +19,8 @@ public class GetAllRolesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler<Ge
         // A role that was taken away from the studio, or an added one that was retired, stays listed for the people who
         // have it, so that saving keeps it.
         var available = (await RoleActivation.AvailableAsync(uow, ct)).Select(x => x.Id).ToHashSet();
-        roles.ForEach(x => x.Available = available.Contains(x.Id));
+        var team = (await RoleActivation.TeamAsync(uow, ct)).Select(x => x.Id).ToHashSet();
+        roles.ForEach(x => (x.Available, x.IsTeamColumn) = (available.Contains(x.Id), team.Contains(x.Id)));
         return roles.Where(x => x.Available || x.HasRole).ToList();
     }
 }

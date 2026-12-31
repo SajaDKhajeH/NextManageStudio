@@ -11,7 +11,8 @@ public static class RoleSeed
         {
             Id = ((byte)Roles.Admin),
             Name = Roles.Admin.ToString(),
-            Title = "مدیر"
+            Title = "مدیر",
+            IsTeamColumn = true
         };
     }
     public static Role GetSecretaryRole()
@@ -40,7 +41,8 @@ public static class RoleSeed
             {
                 Id = ((byte)Roles.Designer),
                 Name = Roles.Designer.ToString(),
-                Title = "طراح"
+                Title = "طراح",
+                IsTeamColumn = true
             },
             new Role
             {
@@ -60,7 +62,8 @@ public static class RoleSeed
             {
                 Id = ((byte)Roles.Editor),
                 Name = Roles.Editor.ToString(),
-                Title = "تدوینگر"
+                Title = "تدوینگر",
+                IsTeamColumn = true
             },
             new Role
             {
@@ -90,7 +93,8 @@ public static class RoleSeed
                 Id = ((byte)Roles.PhotographerInHospital),
                 RequiresActivation = true,
                 Name = Roles.PhotographerInHospital.ToString(),
-                Title = "عکاس بیمارستان"
+                Title = "عکاس بیمارستان",
+                IsTeamColumn = true
             },
             new Role
             {

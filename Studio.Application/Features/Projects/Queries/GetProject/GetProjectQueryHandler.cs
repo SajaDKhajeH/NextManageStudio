@@ -27,6 +27,7 @@ public class GetProjectQueryHandler(
             .Include(x => x.ProjectTimes).ThenInclude(t => t.Albums).ThenInclude(a => a.Type)
             .Include(x => x.ProjectTimes).ThenInclude(t => t.Equipments).ThenInclude(a => a.Equipment)
             .Include(x => x.ProjectTimes).ThenInclude(t => t.Staffs).ThenInclude(a => a.StaffUserRole).ThenInclude(u => u.User)
+            .Include(x => x.ProjectTimes).ThenInclude(t => t.Staffs).ThenInclude(a => a.StaffUserRole).ThenInclude(u => u.Role)
             .Include(x => x.ProjectTimes).ThenInclude(t => t.Photos).ThenInclude(a => a.Designer)
             .Include(x => x.ProjectTimes).ThenInclude(t => t.Videos).ThenInclude(a => a.Editor)
             .Include(x => x.ProjectTimes).ThenInclude(t => t.Location)
@@ -90,7 +91,7 @@ public class GetProjectQueryHandler(
                         Role = new ItemComboBoxDto
                         {
                             Id = uow.UserRoles.FirstOrDefault(y => y.Id == bn.StaffUserRoleId).RoleId,
-                            Title = $"{bn.StaffUserRole.User.FirstName} {bn.StaffUserRole.User.LastName}"
+                            Title = bn.StaffUserRole.Role?.Title
                         },
                     }).ToList(),
                 PhotosActive = t.PhotosActive,

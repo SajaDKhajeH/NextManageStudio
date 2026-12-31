@@ -23,4 +23,18 @@ public static class RoleActivation
         return (await uow.Roles.AsNoTracking().Where(x => x.Active).OrderBy(x => x.Id).ToListAsync(ct))
             .Where(x => IsAvailable(x, enabled)).ToList();
     }
+
+    /// <summary>What the platform admin chose for the current studio's project team; a role without a choice is not in it.</summary>
+    public static Task<Dictionary<string, bool>> TeamChoicesAsync(IStudioUnitOfWork uow, CancellationToken ct)
+        => uow.TenantFeatures.AsNoTracking().Where(x => x.Key.StartsWith(TenantFeatureKeys.TeamPrefix)).ToDictionaryAsync(x => x.Key, x => x.Enabled, ct);
+
+    public static bool IsInTeam(Role role, IReadOnlyDictionary<string, bool> choices)
+        => choices.TryGetValue(TenantFeatureKeys.ForTeam(role.Name), out var shown) ? shown : role.IsTeamColumn;
+
+    /// <summary>The columns of the project team in the current studio, in the order of the role ids.</summary>
+    public static async Task<List<Role>> TeamAsync(IStudioUnitOfWork uow, CancellationToken ct)
+    {
+        var choices = await TeamChoicesAsync(uow, ct);
+        return (await AvailableAsync(uow, ct)).Where(x => IsInTeam(x, choices)).ToList();
+    }
 }

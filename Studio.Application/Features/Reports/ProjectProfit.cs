@@ -70,7 +70,7 @@ public sealed class ProjectProfitCalculator
                 continue;
             if (row.Fee > 0)
                 lines.Add(Wage(row.RoleTitle, row.Person, "نوشته‌شده در پروژه", row.Fee));
-            else
+            else if (!StaffPayCatalog.TeamPayIsTypedOnly((StaffRole)row.RoleId))
                 missing.Add($"برای {row.RoleTitle} دستمزدی نوشته نشده است.");
         }
         foreach (var group in _lines[project.Id].Where(x => x.Amount != 0).GroupBy(x => (x.UserId, x.Work.RoleId, x.Work.Work, Typed: x.Kind == PayLineKind.Typed)))
@@ -102,7 +102,7 @@ public sealed class ProjectProfitCalculator
 
     /// <summary>Staff pay already speaks for this row, typed amounts included.</summary>
     private bool ByRates(ProfitTeamRow row)
-        => _wagesFrom != null && string.CompareOrdinal(row.Day, _wagesFrom) >= 0 && StaffPayCatalog.CardsOf((StaffRole)row.RoleId).Count > 0;
+        => _wagesFrom != null && string.CompareOrdinal(row.Day, _wagesFrom) >= 0 && StaffPayCatalog.TeamWork((StaffRole)row.RoleId) != null;
 
     private static ReportCostLineDto Wage(string title, string person, string source, decimal amount, bool expected = false)
         => new(ProjectProfit.Wage, title, string.IsNullOrWhiteSpace(person) ? source : $"{person}، {source}", amount, expected);

@@ -14,6 +14,7 @@ using Studio.Domain.Entities.Permissions;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Entities.ShiftSchedules;
 using Studio.Domain.Enums;
+using Studio.Domain.Extentions;
 using Studio.Domain.ValueObjects;
 using Studio.Infrastructure.Persistence;
 using Studio.Infrastructure.Persistence.Context;
@@ -273,6 +274,46 @@ public class StaffRolesIntegrationTests
         var unused = (await Save(null, false, true, other, studio)).Data;
         Assert.True((await Delete(unused)).Success);
         Assert.False(await db.Set<TenantFeature>().IgnoreQueryFilters().AnyAsync(x => x.Key == $"role.custom{unused}"));
+    });
+
+    [Fact]
+    public Task The_platform_admin_chooses_the_team_columns_of_each_studio() => RunAsync(async (db, uow, _) =>
+    {
+        var studio = db.CurrentTenantId;
+        async Task<Result> Show(Roles role, bool shown)
+        {
+            db.ChangeTracker.Clear();
+            return await new SetTenantTeamRoleCommandHandler(uow, NullLogger<SetTenantTeamRoleCommandHandler>.Instance).Handle(new(studio, (byte)role, shown), default);
+        }
+        async Task<Roles[]> Columns() => (await new GetAllRolesQueryHandler(uow).Handle(new GetAllRolesQuery(null), default))
+            .Where(x => x.IsTeamColumn).Select(x => (Roles)x.Id).Order().ToArray();
+        async Task<TenantRoleDto> InWindow(Roles role)
+            => (await new GetTenantRolesQueryHandler(uow).Handle(new(studio), default)).Data.Single(x => x.Id == (byte)role);
+
+        // A new studio: every role it has.
+        Roles[] all = [Roles.Admin, Roles.Designer, Roles.Photographer, Roles.Secretary, Roles.Editor, Roles.Videographer];
+        Assert.Equal(all, (await Columns()).Where(x => !x.IsCustom()));
+        Assert.True((await InWindow(Roles.Designer)).InTeam);
+
+        Assert.True((await Show(Roles.Secretary, false)).Success);
+        Assert.Equal(all.Where(x => x != Roles.Secretary), (await Columns()).Where(x => !x.IsCustom()));
+        Assert.True(await InWindow(Roles.Secretary) is { Enabled: true, InTeam: false });
+        Assert.DoesNotContain(await Studio.Application.Features.Execution.ExecutionOrder.ItemsAsync(uow, default), x => x.Key == $"legacy:{(byte)Roles.Secretary}");
+        Assert.True((await Show(Roles.Secretary, true)).Success);
+        Assert.Equal(all, (await Columns()).Where(x => !x.IsCustom()));
+
+        // A role the studio does not have is not a choice; once it is given it is a column by itself.
+        Assert.Equal(ErrorType.Validation, (await Show(Roles.Crane, true)).ErrorType);
+        db.ChangeTracker.Clear();
+        Assert.True((await new SetTenantRoleCommandHandler(uow, NullLogger<SetTenantRoleCommandHandler>.Instance).Handle(new(studio, (byte)Roles.Crane, true), default)).Success);
+        Assert.Contains(Roles.Crane, await Columns());
+
+        // Another studio is not touched.
+        var other = (await new CreateTenantCommandHandler(uow, new Pbkdf2PasswordHasher()).Handle(
+            new CreateTenantCommand("role test 3", "09120000002", $"rol-{Guid.NewGuid():N}"[..20] + ".test", "role test 3", ""), default)).Data.TenantId;
+        Assert.True((await Show(Roles.Editor, false)).Success);
+        uow.UseTenant(other);
+        Assert.Contains(Roles.Editor, await Columns());
     });
 
     private sealed class UsersOnly(GetAllUsersQueryHandler handler) : MediatR.ISender

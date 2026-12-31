@@ -136,12 +136,12 @@ public class DeletePlatformRoleCommandHandler(IStudioUnitOfWork uow, IStaffPaySt
         if (await uow.UserRoles.IgnoreQueryFilters().AnyAsync(x => x.RoleId == role.Id, ct) || await pay.IsRoleUsedInAnyStudioAsync(role.Id, ct))
             return Result.Conflict("این نقش استفاده شده است و حذف نمی‌شود؛ می‌توانید آن را کنار بگذارید");
 
-        // Its activation rows go too, in every studio: the id may be given to another role later.
-        var key = TenantFeatureKeys.ForRole(role.Name);
-        foreach (var tenantId in await uow.TenantFeatures.IgnoreQueryFilters().Where(x => x.Key == key).Select(x => x.TenantId).ToListAsync(ct))
+        // The studios' choices about it go too: the id may be given to another role later.
+        string[] keys = [TenantFeatureKeys.ForRole(role.Name), TenantFeatureKeys.ForTeam(role.Name)];
+        foreach (var tenantId in await uow.TenantFeatures.IgnoreQueryFilters().Where(x => keys.Contains(x.Key)).Select(x => x.TenantId).Distinct().ToListAsync(ct))
         {
             uow.UseTenant(tenantId);
-            uow.TenantFeatures.Remove(await uow.TenantFeatures.SingleAsync(x => x.Key == key, ct));
+            uow.TenantFeatures.RemoveRange(await uow.TenantFeatures.Where(x => keys.Contains(x.Key)).ToListAsync(ct));
             var cleared = await uow.SaveChangesAsync(ct);
             if (!cleared.Success)
                 return cleared;
@@ -155,7 +155,8 @@ public class DeletePlatformRoleCommandHandler(IStudioUnitOfWork uow, IStaffPaySt
 }
 
 /// <param name="ForAll">Not a choice for this studio: every studio has it.</param>
-public sealed record TenantRoleDto(byte Id, string Title, bool IsCustom, bool ForAll, bool Enabled, int People);
+/// <param name="InTeam">A column of the project team here, as long as the studio has the role.</param>
+public sealed record TenantRoleDto(byte Id, string Title, bool IsCustom, bool ForAll, bool Enabled, int People, bool InTeam);
 
 /// <summary>The roles of one studio, for its own window.</summary>
 public record GetTenantRolesQuery(int TenantId) : IRequest<Result<List<TenantRoleDto>>>;
@@ -170,11 +171,12 @@ public class GetTenantRolesQueryHandler(IStudioUnitOfWork uow) : IRequestHandler
         // The request runs on the platform admin's own domain: switch to the chosen tenant.
         uow.UseTenant(request.TenantId);
         var enabled = await TenantFeatures.TenantFeatureStore.EnabledKeysAsync(uow, ct);
+        var team = await RoleActivation.TeamChoicesAsync(uow, ct);
         var people = await uow.UserRoles.AsNoTracking().Where(x => x.Active && x.User.Active).GroupBy(x => x.RoleId)
             .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
         var roles = PlatformRoleRules.Listed(await uow.Roles.AsNoTracking().Where(x => x.Active).OrderBy(x => x.Id).ToListAsync(ct));
         return Result<List<TenantRoleDto>>.Ok(roles.Select(x => new TenantRoleDto(x.Id, x.Title, PlatformRoleRules.IsCustom(x), !x.RequiresActivation,
-            RoleActivation.IsAvailable(x, enabled), people.GetValueOrDefault(x.Id))).ToList());
+            RoleActivation.IsAvailable(x, enabled), people.GetValueOrDefault(x.Id), RoleActivation.IsInTeam(x, team))).ToList());
     }
 }
 
@@ -196,6 +198,28 @@ public class SetTenantRoleCommandHandler(IStudioUnitOfWork uow, ILogger<SetTenan
         var saved = await PlatformRoleRules.SetAsync(uow, request.TenantId, TenantFeatureKeys.ForRole(role.Name), request.Enabled, ct);
         if (saved.Success)
             logger.LogInformation("Staff role {RoleId} of tenant {TenantId} was set to {Enabled} by a platform admin", role.Id, request.TenantId, request.Enabled);
+        return saved;
+    }, cancellationToken);
+}
+
+/// <summary>Shows or hides a role's column in the project team of one studio. People who are on a team already stay there.</summary>
+public record SetTenantTeamRoleCommand(int TenantId, byte RoleId, bool Shown) : IRequest<Result>;
+
+public class SetTenantTeamRoleCommandHandler(IStudioUnitOfWork uow, ILogger<SetTenantTeamRoleCommandHandler> logger) : IRequestHandler<SetTenantTeamRoleCommand, Result>
+{
+    public Task<Result> Handle(SetTenantTeamRoleCommand request, CancellationToken cancellationToken) => uow.ExecuteInTransactionAsync(async ct =>
+    {
+        await uow.AcquireExclusiveLockAsync(PlatformRoleRules.Lock, ct);
+        if (!await uow.Tenants.AnyAsync(x => x.Id == request.TenantId, ct))
+            return Result.NotFound("مشتری یافت نشد");
+        uow.UseTenant(request.TenantId);
+        var role = (await RoleActivation.AvailableAsync(uow, ct)).FirstOrDefault(x => x.Id == request.RoleId);
+        if (role == null)
+            return Result.Invalid("این مشتری این نقش را ندارد؛ اول خود نقش را برایش روشن کنید");
+
+        var saved = await PlatformRoleRules.SetAsync(uow, request.TenantId, TenantFeatureKeys.ForTeam(role.Name), request.Shown, ct);
+        if (saved.Success)
+            logger.LogInformation("Team column of role {RoleId} of tenant {TenantId} was set to {Shown} by a platform admin", role.Id, request.TenantId, request.Shown);
         return saved;
     }, cancellationToken);
 }

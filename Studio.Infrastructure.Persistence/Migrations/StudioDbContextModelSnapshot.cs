@@ -6433,7 +6433,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (byte)1,
                             Active = true,
-                            IsTeamColumn = false,
+                            IsTeamColumn = true,
                             Name = "Admin",
                             RequiresActivation = false,
                             Title = "مدیر"
@@ -6451,7 +6451,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (byte)3,
                             Active = true,
-                            IsTeamColumn = false,
+                            IsTeamColumn = true,
                             Name = "Designer",
                             RequiresActivation = false,
                             Title = "طراح"
@@ -6478,7 +6478,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (byte)7,
                             Active = true,
-                            IsTeamColumn = false,
+                            IsTeamColumn = true,
                             Name = "Editor",
                             RequiresActivation = false,
                             Title = "تدوینگر"
@@ -6514,7 +6514,7 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         {
                             Id = (byte)6,
                             Active = true,
-                            IsTeamColumn = false,
+                            IsTeamColumn = true,
                             Name = "PhotographerInHospital",
                             RequiresActivation = true,
                             Title = "عکاس بیمارستان"
