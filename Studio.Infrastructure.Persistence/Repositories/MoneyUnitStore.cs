@@ -17,6 +17,7 @@ using Studio.Domain.Entities.Loyalty;
 using Studio.Domain.Entities.Permissions;
 using Studio.Domain.Entities.Projects;
 using Studio.Domain.Entities.StaffPay;
+using Studio.Domain.Entities.StaffWork;
 using Studio.Domain.Entities.Surveys;
 using Studio.Domain.Enums;
 using Studio.Shared.Constants;
@@ -52,6 +53,7 @@ public sealed class MoneyUnitStore(StudioDbContext db) : IMoneyUnitStore
         new(typeof(Transaction), "دریافت‌ها، پرداخت‌ها و بدهی‌ها", ["BedPrice", "BesPrice"], Unit: "PriceUnit"),
         new(typeof(PaymentAllocation), null, ["Amount"]),
         new(typeof(FinancialAuditLog), null, ["Amount"]),
+        new(typeof(StaffEditField), null, ["FromAmount", "ToAmount"]),
         new(typeof(Cheque), "چک‌ها", ["Amount"]),
         new(typeof(Cost), "هزینه‌ها", ["Price"]),
         new(typeof(OnlinePayment), OnlineTitle, ["Price"], Flag: "IsToman", Unit: "PriceUnit", AlwaysOwnUnit: true),

@@ -10,7 +10,7 @@ public static class ImpersonationAccess
     /// <summary>Allowed in both modes.</summary>
     public static readonly IReadOnlySet<string> Read = Set("""
     Alert.Lookups Alert.Summary Alert.Workspace
-    StaffPay.Export StaffPay.Month StaffPay.Rates
+    StaffDay.Get StaffPay.Export StaffPay.Month StaffPay.Rates
     SurveyInvitation.GetLink SurveyPublic.Get
     SiteStatus.Get
     SiteCatalog.Bootstrap SiteCatalog.Brand SiteCatalog.Calendar SiteCatalog.Halls SiteCatalog.Media SiteCatalog.Slots

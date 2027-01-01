@@ -47,6 +47,8 @@ public partial class StudioDbContext(DbContextOptions<StudioDbContext> options,
             optionsBuilder.AddInterceptors(new FlowEventInterceptor(currentUserService, flowScope));
         if (alertSignal != null)
             optionsBuilder.AddInterceptors(new AlertDirtyInterceptor(alertSignal));
+        // Before the soft delete: it must still see which rows are being deleted.
+        optionsBuilder.AddInterceptors(new StaffEditInterceptor(currentUserService, flowScope));
         optionsBuilder.AddInterceptors(new SoftDeleteInterceptor(currentUserService));
         optionsBuilder.AddInterceptors(new CreationInfoInterceptor(currentUserService));
         optionsBuilder.AddInterceptors(new ModifyInfoInterceptor(currentUserService));
