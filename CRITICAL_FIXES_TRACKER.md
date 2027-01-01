@@ -580,3 +580,10 @@ logging and the login report use the new columns.
 - Reported by the owner as "editing the calendar of one hall edits all halls". The stored calendars were right: `SaveMonthSchedule` writes one hall only. `Dashboard/DayCounts` took `IsOff` from the work days of **any** hall, so a day closed in one hall was shown as closed, and refused new appointments, for every hall of the studio.
 - `GetDayCountsQuery` now filters the closed days by the hall it was asked about. No contract change. The frontend part (the calendar window) is in its own tracker.
 - **Verified:** `HallCalendarIntegrationTests` on SQL Server 2022 (fails without the fix); unit tests. Not verified: stage.
+
+## Project type filter of the preparation boards and customer name links (2027-01-01)
+
+- **Filter:** the three `ProjectWorker/GetAllProjectsWithDetailFor*` take `projectTypeId` (a project matches when one of its types is that type). The list of types is `BasicData/ProjectTypes`, which already returns only what the user may see.
+- **Links:** the manager and the secretary open the customer's file from the customer's name. New `GET CustomerProfile/Access` (Admin and Secretary only) says whether the pages may draw the link. The rule itself is the old one (`CustomerProfileAccess`): Admin always, Secretary with page 40, nobody else. The preparation boards return `familyId` and `canViewCustomerProfile` only to who may open the file; designers and editors get null and false.
+- **Contract (additive):** `familyId` in the payments and their details, website requests, open corrections, flow history, survey workspace and management reports (rows, debtors, returns, late work, profit detail). No migration besides the release note.
+- **Verified:** all unit tests; `WorkerBoard`, `ProjectReturn`, `Reports`, `Flow`, `SiteRequestAdmin`, `PaymentList`, `CustomerProfile` and `StepAccess` integration tests on SQL Server 2022; new assertions for the filter and for every role, also a designer with a `Permission` row for page 40. Not verified: stage.
