@@ -29,7 +29,8 @@ public class GetDayCountsQueryHandler(IStudioUnitOfWork uow)
 
         var miladiDatesOnly = persianDates.Select(x => x.MiladiDateOnly).ToList();
         var shiftsOff = await uow.StudioWorkDays
-            .Where(x => miladiDatesOnly.Contains(x.MiladiDate))
+            // A day closed in one hall is closed for that hall only.
+            .Where(x => x.HallId == request.HallId && miladiDatesOnly.Contains(x.MiladiDate))
             .Where(x => x.IsOff)
             .Select(x => x.MiladiDate)
             .ToListAsync(ct);
