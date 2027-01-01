@@ -65,6 +65,7 @@ public class GetPaymentsQueryHandler(IStudioUnitOfWork uow, ICurrentTenantServic
             .Select(x => new
             {
                 x.Id,
+                x.FamilyId,
                 FamilyTitle = x.Family.Title,
                 Price = x.BedPrice == 0 ? x.BesPrice : x.BedPrice,
                 PayTypeTitle = x.PayType == null ? "آنلاین" : x.PayType.Title,
@@ -101,6 +102,7 @@ public class GetPaymentsQueryHandler(IStudioUnitOfWork uow, ICurrentTenantServic
             return new PayDto
             {
                 Id = x.Id,
+                FamilyId = x.FamilyId,
                 Family = x.FamilyTitle,
                 Price = x.Price,
                 // A refund has no payment method; the «online» fallback applies to receipts only.

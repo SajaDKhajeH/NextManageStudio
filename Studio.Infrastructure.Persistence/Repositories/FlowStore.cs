@@ -71,7 +71,7 @@ public sealed class FlowStore(StudioDbContext db) : IFlowStore
                    from project in projects.DefaultIfEmpty()
                    join s in db.Set<Schedule>().IgnoreQueryFilters().Where(x => x.TenantId == db.CurrentTenantId) on run.ScheduleId equals s.Id into schedules
                    from schedule in schedules.DefaultIfEmpty()
-                   select new { run, Code = project.Code, Family = project.Family.Title ?? schedule.Family.Title, schedule.Date };
+                   select new { run, Code = project.Code, Family = project.Family.Title ?? schedule.Family.Title, FamilyId = (long?)project.FamilyId ?? (long?)schedule.FamilyId, schedule.Date };
         if (query.FlowId != null)
             rows = rows.Where(x => x.run.FlowId == query.FlowId);
         if (query.State != null)
@@ -91,7 +91,7 @@ public sealed class FlowStore(StudioDbContext db) : IFlowStore
         {
             Id = x.run.Id, FlowTitle = x.run.FlowTitle, Reason = x.run.Reason, State = x.run.State, AtUtc = DateTime.SpecifyKind(x.run.AtUtc, DateTimeKind.Utc),
             UndoneAtUtc = x.run.UndoneAtUtc is { } undone ? DateTime.SpecifyKind(undone, DateTimeKind.Utc) : null,
-            By = x.run.ById is { } by ? names.GetValueOrDefault(by) : null, Family = x.Family, ProjectId = x.run.ProjectId, ProjectCode = x.Code, ScheduleDate = x.Date,
+            By = x.run.ById is { } by ? names.GetValueOrDefault(by) : null, Family = x.Family, FamilyId = x.FamilyId, ProjectId = x.run.ProjectId, ProjectCode = x.Code, ScheduleDate = x.Date,
             Results = x.run.Results.Select(r => new FlowRunResultDto(r.Kind, r.Done, r.Text)).ToList()
         }).ToList(), total);
     }

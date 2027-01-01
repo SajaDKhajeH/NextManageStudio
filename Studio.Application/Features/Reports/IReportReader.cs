@@ -10,18 +10,18 @@ public sealed record MoneyFacts(decimal Sales, int SalesCount, decimal Tax, deci
 public sealed record ProjectCounts(int New, int Finished, int Failed);
 
 /// <summary>Photo, album or film work of a project time. <paramref name="Day"/> = when it was due, or was done.</summary>
-public sealed record WorkFact(ProjectWorkKind Kind, long Id, long ProjectId, string Customer, string Code, long? UserId, string Day, int Photos);
+public sealed record WorkFact(ProjectWorkKind Kind, long Id, long ProjectId, string Customer, string Code, long? UserId, string Day, int Photos, long FamilyId);
 
 public sealed record ReturnFact(long Id, ProjectWorkKind Kind, long ProjectId, string Customer, string Code, string From, string To, string Reason,
-    bool IsCorrection, string Day, long ById, IReadOnlyList<long> WorkerIds);
+    bool IsCorrection, string Day, long ById, IReadOnlyList<long> WorkerIds, long FamilyId);
 
 public sealed record AppointmentTotals(int Done, int BusyMinutes, int Remaining, int Canceled);
 
 /// <summary>One person on the team of one project time.</summary>
-public sealed record TeamFact(long UserId, long TimeId, long ProjectId, string Customer, string Code, string Day, string RoleTitle);
+public sealed record TeamFact(long UserId, long TimeId, long ProjectId, string Customer, string Code, string Day, string RoleTitle, long FamilyId);
 
 /// <summary>An appointment somebody booked.</summary>
-public sealed record BookingFact(long UserId, long Id, string Customer, long? ProjectId, string Day, string BookedOn);
+public sealed record BookingFact(long UserId, long Id, string Customer, long? ProjectId, string Day, string BookedOn, long FamilyId);
 
 /// <summary>Lists that are read a page at a time. The others come from the figures themselves.</summary>
 public enum ReportList : byte

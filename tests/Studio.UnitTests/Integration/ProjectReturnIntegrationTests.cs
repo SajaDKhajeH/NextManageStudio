@@ -175,7 +175,7 @@ public class ProjectReturnIntegrationTests
             async Task<List<GetAllProjectsWithDetailForWorkerVM>> Board(CheckListCategories category = CheckListCategories.ProjectDesignerStep, int? take = null)
             {
                 db.ChangeTracker.Clear();
-                var result = await new GetAllProjectsWithDetailForWorkerQueryHandler(uow, user, store).Handle(new() { Category = category, TakePerStep = take }, default);
+                var result = await new GetAllProjectsWithDetailForWorkerQueryHandler(uow, user, store, new Studio.Application.Features.CustomerProfile.CustomerProfileAccess(uow, user)).Handle(new() { Category = category, TakePerStep = take }, default);
                 Assert.True(result.Success, result.Message);
                 return result.Data;
             }

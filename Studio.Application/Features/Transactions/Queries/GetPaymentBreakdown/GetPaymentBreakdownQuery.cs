@@ -11,6 +11,7 @@ public record GetPaymentBreakdownQuery(long PaymentId) : IRequest<Result<Payment
 public class PaymentBreakdownDto
 {
     public long PaymentId { get; set; }
+    public long FamilyId { get; set; }
     public string Family { get; set; }
     public decimal Price { get; set; }
     public string ProjectTitle { get; set; }
@@ -64,6 +65,7 @@ public class GetPaymentBreakdownQueryHandler(IStudioUnitOfWork uow)
             .Select(x => new
             {
                 x.Id,
+                x.FamilyId,
                 Family = x.Family.Title,
                 Price = x.BedPrice == 0 ? x.BesPrice : x.BedPrice,
                 x.RemainderToCredit,
@@ -89,6 +91,7 @@ public class GetPaymentBreakdownQueryHandler(IStudioUnitOfWork uow)
             return Result<PaymentBreakdownDto>.Ok(new PaymentBreakdownDto
             {
                 PaymentId = payment.Id,
+                FamilyId = payment.FamilyId,
                 Family = payment.Family,
                 Price = payment.Price,
                 IsVoided = payment.IsVoided,
@@ -118,6 +121,7 @@ public class GetPaymentBreakdownQueryHandler(IStudioUnitOfWork uow)
         var dto = new PaymentBreakdownDto
         {
             PaymentId = payment.Id,
+            FamilyId = payment.FamilyId,
             Family = payment.Family,
             Price = payment.Price,
             ProjectTitle = payment.ProjectTitle

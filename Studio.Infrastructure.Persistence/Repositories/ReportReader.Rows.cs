@@ -16,6 +16,7 @@ public sealed partial class ReportReader
     {
         public long Id { get; set; }
         public string Name { get; set; }
+        public long? FamilyId { get; set; }
         public string Detail { get; set; }
         public List<string> More { get; set; }
         public string Date { get; set; }
@@ -41,7 +42,7 @@ public sealed partial class ReportReader
                 var rows = Invoices(scope).Where(x => (search == null || x.Family.Title.Contains(search) || x.InvoiceNumber == invoiceNumber) && (!none || x.ProjectId == null));
                 return await PageAsync(request, rows, rows.OrderByDescending(x => x.Date).ThenByDescending(x => x.Id), x => x.SumPrice - x.SumDiscount, x => new Row
                 {
-                    Id = x.Id, Name = x.Family.Title, Detail = "فاکتور " + x.InvoiceNumber, More = x.Project.ProjectProjectTypes.Select(t => t.ProjectType.Title).ToList(), Date = x.Date,
+                    Id = x.Id, Name = x.Family.Title, FamilyId = x.FamilyId, Detail = "فاکتور " + x.InvoiceNumber, More = x.Project.ProjectProjectTypes.Select(t => t.ProjectType.Title).ToList(), Date = x.Date,
                     Amount = x.SumPrice - x.SumDiscount, ProjectId = x.ProjectId
                 }, ct);
             }
@@ -51,7 +52,7 @@ public sealed partial class ReportReader
                     && (id == null || x.PayTypeId == id) && (key != Online || x.OnlinePaymentId != null && x.PayTypeId == null) && (!none || x.PayTypeId == null && x.OnlinePaymentId == null));
                 return await PageAsync(request, rows, rows.OrderByDescending(x => x.Date).ThenByDescending(x => x.Id), x => x.BesPrice - x.BedPrice, x => new Row
                 {
-                    Id = x.Id, Name = x.Family.Title, Detail = x.PayType.Title ?? (x.OnlinePaymentId != null ? "آنلاین" : ReportRules.NotSet), Date = x.Date,
+                    Id = x.Id, Name = x.Family.Title, FamilyId = x.FamilyId, Detail = x.PayType.Title ?? (x.OnlinePaymentId != null ? "آنلاین" : ReportRules.NotSet), Date = x.Date,
                     PersonId = x.OnlinePaymentId != null ? null : x.CreatedById, Amount = x.BesPrice - x.BedPrice, ProjectId = x.ProjectId
                 }, ct);
             }
@@ -60,7 +61,7 @@ public sealed partial class ReportReader
                 var rows = Refunds(scope).Where(x => search == null || x.Family.Title.Contains(search));
                 return await PageAsync(request, rows, rows.OrderByDescending(x => x.Date).ThenByDescending(x => x.Id), x => x.BedPrice - x.BesPrice, x => new Row
                 {
-                    Id = x.Id, Name = x.Family.Title, Detail = x.Description, Date = x.Date, PersonId = x.CreatedById, Amount = x.BedPrice - x.BesPrice, ProjectId = x.ProjectId
+                    Id = x.Id, Name = x.Family.Title, FamilyId = x.FamilyId, Detail = x.Description, Date = x.Date, PersonId = x.CreatedById, Amount = x.BedPrice - x.BesPrice, ProjectId = x.ProjectId
                 }, ct);
             }
             case ReportList.Expenses:
@@ -78,7 +79,7 @@ public sealed partial class ReportReader
                 var rows = Debtors().Join(db.Set<Family>(), x => x.FamilyId, f => f.Id, (x, f) => new { x.FamilyId, x.Debt, f.Title }).Where(x => search == null || x.Title.Contains(search));
                 return await PageAsync(request, rows, rows.OrderByDescending(x => x.Debt).ThenBy(x => x.FamilyId), x => x.Debt, x => new Row
                 {
-                    Id = x.FamilyId, Name = x.Title, Date = db.Set<Invoice>().Where(i => i.FamilyId == x.FamilyId).Max(i => i.Date), Amount = x.Debt
+                    Id = x.FamilyId, Name = x.Title, FamilyId = x.FamilyId, Date = db.Set<Invoice>().Where(i => i.FamilyId == x.FamilyId).Max(i => i.Date), Amount = x.Debt
                 }, ct);
             }
             case ReportList.Cheques:
@@ -86,7 +87,7 @@ public sealed partial class ReportReader
                 var rows = Cheques(scope, key, today).Where(x => search == null || x.Family.Title.Contains(search) || x.CheckNumber.Contains(search));
                 return await PageAsync(request, rows, rows.OrderBy(x => x.DueDate).ThenBy(x => x.Id), x => x.Amount, x => new Row
                 {
-                    Id = x.Id, Name = x.Family.Title, Detail = "چک " + x.CheckNumber + "، " + x.BankName, Date = x.DueDate, Amount = x.Amount, ProjectId = x.ProjectId
+                    Id = x.Id, Name = x.Family.Title, FamilyId = x.FamilyId, Detail = "چک " + x.CheckNumber + "، " + x.BankName, Date = x.DueDate, Amount = x.Amount, ProjectId = x.ProjectId
                 }, ct);
             }
             case ReportList.NewProjects:
@@ -111,7 +112,7 @@ public sealed partial class ReportReader
                     : rows.Where(x => (id == null || x.HallId == id) && (!none || x.HallId == null) && (method == null || x.BookingMethodId == method) && (key != "m" + None || x.BookingMethodId == null));
                 return await PageAsync(request, rows, rows.OrderByDescending(x => x.Date).ThenByDescending(x => x.Time).ThenByDescending(x => x.Id), null, x => new Row
                 {
-                    Id = x.Id, Name = x.Family.Title, Detail = canceled ? x.CancelCause.Title ?? "علت ثبت نشده" : x.Hall.Title ?? "بدون سالن", More = new List<string> { x.PhotoTopic.Title },
+                    Id = x.Id, Name = x.Family.Title, FamilyId = x.FamilyId, Detail = canceled ? x.CancelCause.Title ?? "علت ثبت نشده" : x.Hall.Title ?? "بدون سالن", More = new List<string> { x.PhotoTopic.Title },
                     Date = x.Date, Time = x.Time, PersonId = canceled ? x.CanceledById : x.ReservationPersonnelId ?? x.SchedulerId ?? x.CreatedById, ProjectId = x.ProjectId
                 }, ct);
             }
@@ -120,7 +121,7 @@ public sealed partial class ReportReader
                 var rows = NewFamilies(scope).Where(x => (search == null || x.Title.Contains(search)) && (id == null || x.DiscoveryMethodId == id) && (!none || x.DiscoveryMethodId == null));
                 return await PageAsync(request, rows, rows.OrderByDescending(x => x.CreationTime).ThenByDescending(x => x.Id), null, x => new Row
                 {
-                    Id = x.Id, Name = x.Title, Detail = db.Set<Item>().Where(i => i.Id == x.DiscoveryMethodId).Select(i => i.Title).FirstOrDefault() ?? "نحوهٔ آشنایی ثبت نشده", At = x.CreationTime, PersonId = x.CreatedById
+                    Id = x.Id, Name = x.Title, FamilyId = x.Id, Detail = db.Set<Item>().Where(i => i.Id == x.DiscoveryMethodId).Select(i => i.Title).FirstOrDefault() ?? "نحوهٔ آشنایی ثبت نشده", At = x.CreationTime, PersonId = x.CreatedById
                 }, ct);
             }
             default:
@@ -133,7 +134,7 @@ public sealed partial class ReportReader
         var rows = projects.Where(x => search == null || x.Family.Title.Contains(search) || x.Code.Contains(search));
         return PageAsync(request, rows, rows.OrderByDescending(x => x.Id), null, x => new Row
         {
-            Id = x.Id, Name = x.Family.Title, Code = x.Code, Detail = failed ? x.FailedReason.Title ?? "دلیل ثبت نشده" : x.Status.Title, More = x.ProjectProjectTypes.Select(t => t.ProjectType.Title).ToList(),
+            Id = x.Id, Name = x.Family.Title, FamilyId = x.FamilyId, Code = x.Code, Detail = failed ? x.FailedReason.Title ?? "دلیل ثبت نشده" : x.Status.Title, More = x.ProjectProjectTypes.Select(t => t.ProjectType.Title).ToList(),
             At = x.CreationTime, ProjectId = x.Id
         }, ct);
     }
@@ -147,7 +148,7 @@ public sealed partial class ReportReader
         var people = await PeopleAsync([.. rows.Where(x => x.PersonId != null).Select(x => x.PersonId.Value).Distinct()], ct);
         return new ReportRowsDto([.. rows.Select(x => new ReportRowDto
         {
-            Id = x.Id, Name = x.Name, Amount = x.Amount, ProjectId = x.ProjectId, Person = x.PersonId == null ? null : people.GetValueOrDefault(x.PersonId.Value).Name,
+            Id = x.Id, Name = x.Name, FamilyId = x.FamilyId, Amount = x.Amount, ProjectId = x.ProjectId, Person = x.PersonId == null ? null : people.GetValueOrDefault(x.PersonId.Value).Name,
             Detail = string.Join("، ", new[] { x.Detail, string.IsNullOrWhiteSpace(x.Code) ? null : $"کد {x.Code}" }.Concat(x.More ?? []).Where(d => !string.IsNullOrWhiteSpace(d))),
             Date = (x.Date ?? x.At?.ToShamsi()) + (x.Time == null ? "" : $" {x.Time.Value:hh\\:mm}")
         })], total, sum);

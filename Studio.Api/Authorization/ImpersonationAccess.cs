@@ -26,7 +26,7 @@ public static class ImpersonationAccess
     CustomerBalance.Customers CustomerBalance.Get CustomerBalance.Search
     CustomerBalance.Select
     CustomerPanel.Overview CustomerPanel.Photo CustomerPanel.Photos
-    CustomerProfile.Get CustomerProfile.Section
+    CustomerProfile.Access CustomerProfile.Get CustomerProfile.Section
     Dashboard.DayCounts Dashboard.DaySchedules Dashboard.GetScheduleFamilyInfo Dashboard.Halls
     Dashboard.Locations
     ExecutionPerformance.Detail ExecutionPerformance.Export ExecutionPerformance.Grid

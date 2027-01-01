@@ -177,7 +177,8 @@ public sealed class ReportBuilder(IReportReader reader, IStaffPayStore staffPay,
         if (facts == null)
             return null;
         var profit = (await CalculatorAsync(ct)).Calculator.Calculate(facts);
-        return new ReportProfitDetailDto(facts.Id, facts.Customer, facts.Code, facts.Type, facts.Day, facts.Invoiced, profit.Lines, profit.Costs, profit.Profit, profit.Missing, await CurrencyAsync(ct));
+        return new ReportProfitDetailDto(facts.Id, facts.Customer, facts.Code, facts.Type, facts.Day, facts.Invoiced, profit.Lines, profit.Costs, profit.Profit, profit.Missing, await CurrencyAsync(ct),
+            facts.FamilyId);
     }
 
     private static ReportTypeProfitDto Total(string title, List<ProjectProfit> rows)
@@ -185,7 +186,7 @@ public sealed class ReportBuilder(IReportReader reader, IStaffPayStore staffPay,
             rows.Sum(x => x.Profit));
 
     private static ReportProjectProfitDto ToDto(ProjectProfit x)
-        => new(x.Facts.Id, x.Facts.Customer, x.Facts.Code, x.Facts.Type, x.Facts.Day, x.Facts.Invoiced, x.Costs, x.Profit, x.Missing.Count == 0);
+        => new(x.Facts.Id, x.Facts.Customer, x.Facts.Code, x.Facts.Type, x.Facts.Day, x.Facts.Invoiced, x.Costs, x.Profit, x.Missing.Count == 0, x.Facts.FamilyId);
 
     #endregion
 
@@ -218,7 +219,7 @@ public sealed class ReportBuilder(IReportReader reader, IStaffPayStore staffPay,
             case ReportList.IncompleteProjects:
                 return Page(request, [.. (await ProfitsAsync(new ReportAsk(request.Scope, null), ct)).Now.Where(x => x.Missing.Count > 0).Select(x => new ReportRowDto
                 {
-                    Id = x.Facts.Id, ProjectId = x.Facts.Id, Name = x.Facts.Customer, Detail = string.Join(" ", x.Missing), Date = x.Facts.Day, Amount = x.Profit, Flag = true
+                    Id = x.Facts.Id, ProjectId = x.Facts.Id, Name = x.Facts.Customer, FamilyId = x.Facts.FamilyId, Detail = string.Join(" ", x.Missing), Date = x.Facts.Day, Amount = x.Profit, Flag = true
                 })]);
             default:
                 return await reader.RowsAsync(request, _today, ct);
@@ -228,17 +229,17 @@ public sealed class ReportBuilder(IReportReader reader, IStaffPayStore staffPay,
     private static List<ReportRowDto> PersonWorks(StaffFacts facts, long person)
         => [.. facts.Team.Where(x => x.UserId == person).DistinctBy(x => x.TimeId).Select(x => new ReportRowDto
             {
-                Id = x.TimeId, ProjectId = x.ProjectId, Name = x.Customer, Detail = WithCode($"حضور در مراسم یا آتلیه، {x.RoleTitle}", x.Code), Date = x.Day
+                Id = x.TimeId, ProjectId = x.ProjectId, Name = x.Customer, FamilyId = x.FamilyId, Detail = WithCode($"حضور در مراسم یا آتلیه، {x.RoleTitle}", x.Code), Date = x.Day
             })
             .Concat(facts.Done.Where(x => x.UserId == person).Select(x => new ReportRowDto
             {
-                Id = x.Id, ProjectId = x.ProjectId, Name = x.Customer, Date = x.Day,
+                Id = x.Id, ProjectId = x.ProjectId, Name = x.Customer, FamilyId = x.FamilyId, Date = x.Day,
                 Detail = WithCode(x.Kind == ProjectWorkKind.Photo && x.Photos > 0 ? $"طراحی عکس، {x.Photos} عکس انتخابی" : x.Kind == ProjectWorkKind.Photo ? "طراحی عکس"
                     : x.Kind == ProjectWorkKind.Album ? "طراحی آلبوم" : "تدوین فیلم", x.Code)
             }))
             .Concat(facts.Bookings.Where(x => x.UserId == person).Select(x => new ReportRowDto
             {
-                Id = x.Id, ProjectId = x.ProjectId, Name = x.Customer, Detail = $"ثبت نوبت برای {x.Day}", Date = x.BookedOn
+                Id = x.Id, ProjectId = x.ProjectId, Name = x.Customer, FamilyId = x.FamilyId, Detail = $"ثبت نوبت برای {x.Day}", Date = x.BookedOn
             }))
             .OrderByDescending(x => x.Date, StringComparer.Ordinal).ThenByDescending(x => x.Id)];
 
@@ -248,7 +249,7 @@ public sealed class ReportBuilder(IReportReader reader, IStaffPayStore staffPay,
         var people = await reader.PeopleAsync([.. rows.Where(x => x.UserId != null).Select(x => x.UserId.Value).Distinct()], ct);
         return [.. rows.Select(x => new ReportRowDto
         {
-            Id = x.Id, ProjectId = x.ProjectId, Name = x.Customer, Detail = WithCode(KindTitle(x.Kind), x.Code), Date = x.Day,
+            Id = x.Id, ProjectId = x.ProjectId, Name = x.Customer, FamilyId = x.FamilyId, Detail = WithCode(KindTitle(x.Kind), x.Code), Date = x.Day,
             Person = x.UserId == null ? "بدون مسئول" : people.GetValueOrDefault(x.UserId.Value).Name
         })];
     }
@@ -259,7 +260,7 @@ public sealed class ReportBuilder(IReportReader reader, IStaffPayStore staffPay,
         var people = await reader.PeopleAsync([.. rows.SelectMany(x => x.WorkerIds.Append(x.ById)).Distinct()], ct);
         return [.. rows.Select(x => new ReportRowDto
         {
-            Id = x.Id, ProjectId = x.ProjectId, Name = x.Customer, Date = x.Day, Flag = x.IsCorrection,
+            Id = x.Id, ProjectId = x.ProjectId, Name = x.Customer, FamilyId = x.FamilyId, Date = x.Day, Flag = x.IsCorrection,
             Detail = $"{KindTitle(x.Kind)}، از «{x.From}» به «{x.To}»" + (string.IsNullOrWhiteSpace(x.Reason) ? "" : $": {x.Reason}"),
             Person = string.Join("، ", x.WorkerIds.Select(id => people.GetValueOrDefault(id).Name).Where(n => !string.IsNullOrWhiteSpace(n)))
         })];

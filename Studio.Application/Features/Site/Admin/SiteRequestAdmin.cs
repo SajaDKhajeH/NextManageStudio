@@ -75,7 +75,7 @@ internal static class SiteRequestMessages
 public sealed record SiteRequestListItemDto(
     long Id, string Code, string Status, string PaymentMethod, string Date, string Start, string Topic, string Hall,
     string FamilyTitle, string Mobile, decimal DepositAmount, bool HasReceipt, bool NewCustomer, DateTime? SubmittedUtc, long? ScheduleId,
-    bool HasSample);
+    bool HasSample, long? FamilyId);
 
 public sealed record SiteRequestListDto(List<SiteRequestListItemDto> Items, int TotalCount, bool HasNextPage, int Unreviewed);
 
@@ -100,7 +100,7 @@ public class GetSiteRequestsQueryHandler(IStudioUnitOfWork uow, ISiteRequestAcce
                           select new
                           {
                               r.Id, r.PublicCode, r.Status, r.PaymentMethod, r.Date, r.Time, r.Mobile, r.DepositAmount, r.FamilyCreated,
-                              r.SubmittedUtc, r.ScheduleId, Hall = hall.Title, Topic = topic.Title, Family = fam.Title,
+                              r.SubmittedUtc, r.ScheduleId, Hall = hall.Title, Topic = topic.Title, FamilyId = (long?)fam.Id, Family = fam.Title,
                               HasReceipt = uow.BookingReceipts.Any(b => b.BookingRequestId == r.Id), r.SampleMediaId
                           }).ToListAsync(ct);
         var unreviewed = await uow.BookingRequests.AsNoTracking().CountAsync(
@@ -108,7 +108,7 @@ public class GetSiteRequestsQueryHandler(IStudioUnitOfWork uow, ISiteRequestAcce
         return Result<SiteRequestListDto>.Ok(new SiteRequestListDto(
             rows.Select(r => new SiteRequestListItemDto(r.Id, r.PublicCode, SiteRequestRules.Key(r.Status), SiteRequestRules.MethodKey(r.PaymentMethod),
                 r.Date, r.Time.ToString(@"hh\:mm"), r.Topic, r.Hall, r.Family ?? "", r.Mobile, r.DepositAmount, r.HasReceipt, r.FamilyCreated,
-                r.SubmittedUtc, r.ScheduleId, r.SampleMediaId != null)).ToList(),
+                r.SubmittedUtc, r.ScheduleId, r.SampleMediaId != null, r.FamilyId)).ToList(),
             total, (index + 1) * size < total, unreviewed));
     }
 }
@@ -169,7 +169,7 @@ public class GetSiteRequestQueryHandler(IStudioUnitOfWork uow, ISiteRequestAcces
         var receipt = await uow.BookingReceipts.AsNoTracking().Where(x => x.BookingRequestId == r.Id).Select(x => new { x.ContentType, x.Size }).FirstOrDefaultAsync(ct);
         var item = new SiteRequestListItemDto(r.Id, r.PublicCode, SiteRequestRules.Key(r.Status), SiteRequestRules.MethodKey(r.PaymentMethod), r.Date,
             r.Time.ToString(@"hh\:mm"), topic ?? "", hall?.Title ?? "", family?.Title ?? "", r.Mobile, r.DepositAmount, receipt is not null,
-            r.FamilyCreated, r.SubmittedUtc, r.ScheduleId, r.SampleMediaId != null);
+            r.FamilyCreated, r.SubmittedUtc, r.ScheduleId, r.SampleMediaId != null, family == null ? null : r.FamilyId);
         return Result<SiteRequestDetailDto>.Ok(new SiteRequestDetailDto(item, people?.Child, people?.Parent, existingName, differs, branch ?? "", cancelled,
             SiteRequestRules.CanApprove(r.Status), SiteRequestRules.CanReject(r.Status), SiteRequestRules.CanResolve(r.Status),
             receipt?.ContentType, receipt?.Size ?? 0));

@@ -289,11 +289,11 @@ public sealed partial class ReportReader(StudioDbContext db) : IReportReader
             var rows = await Works(kind).Where(x => x.DoneAtUtc == null && x.Due != null && x.Due != "" && x.Due.CompareTo(today) < 0 && (locationId == null || x.LocationId == locationId))
                 .Join(ActiveProjects(null), x => x.ProjectId, p => p.Id, (x, p) => new
                 {
-                    x.Id, x.ProjectId, x.UserId, x.Due, x.Photos, Customer = p.Family.Title, p.Code,
+                    x.Id, x.ProjectId, x.UserId, x.Due, x.Photos, Customer = p.Family.Title, p.FamilyId, p.Code,
                     Step = kind == ProjectWorkKind.Photo ? p.DesignerStepId : kind == ProjectWorkKind.Album ? p.AlbumDesignerStepId : p.EditorStepId
                 })
                 .Where(x => x.Step == null || !done.Contains(x.Step.Value)).ToListAsync(ct);
-            result.AddRange(rows.Select(x => new WorkFact(kind, x.Id, x.ProjectId, x.Customer, x.Code, x.UserId, x.Due.Trim(), x.Photos ?? 0)));
+            result.AddRange(rows.Select(x => new WorkFact(kind, x.Id, x.ProjectId, x.Customer, x.Code, x.UserId, x.Due.Trim(), x.Photos ?? 0, x.FamilyId)));
         }
         return [.. result.OrderBy(x => x.Day, StringComparer.Ordinal).ThenBy(x => x.ProjectId).ThenBy(x => x.Kind)];
     }
@@ -311,7 +311,7 @@ public sealed partial class ReportReader(StudioDbContext db) : IReportReader
                 .Join(db.Set<Project>(), x => x.ProjectId, p => p.Id, (x, p) => new { x, p, Step = kind == ProjectWorkKind.Photo ? p.DesignerStepId : kind == ProjectWorkKind.Album ? p.AlbumDesignerStepId : p.EditorStepId })
                 .Select(v => new
                 {
-                    v.x.Id, v.x.ProjectId, v.x.UserId, v.x.Photos, Customer = v.p.Family.Title, v.p.Code,
+                    v.x.Id, v.x.ProjectId, v.x.UserId, v.x.Photos, Customer = v.p.Family.Title, v.p.FamilyId, v.p.Code,
                     // The work's own mark; else when the project came to the end of that board; else when it was finished.
                     At = v.x.DoneAtUtc
                         ?? (v.Step != null && done.Contains(v.Step.Value)
@@ -320,7 +320,7 @@ public sealed partial class ReportReader(StudioDbContext db) : IReportReader
                             ? moves.Where(t => t.ProjectId == v.p.Id && t.Kind == ProductionTransitionKind.ProjectStatus && t.ToId == v.p.StatusId).Max(t => (DateTime?)t.EnteredAtUtc) : null)
                 })
                 .Where(x => x.At >= from && x.At < to).ToListAsync(ct);
-            result.AddRange(rows.Select(x => new WorkFact(kind, x.Id, x.ProjectId, x.Customer, x.Code, x.UserId, ExecutionRules.Day(x.At.Value), x.Photos ?? 0)));
+            result.AddRange(rows.Select(x => new WorkFact(kind, x.Id, x.ProjectId, x.Customer, x.Code, x.UserId, ExecutionRules.Day(x.At.Value), x.Photos ?? 0, x.FamilyId)));
         }
         return [.. result.OrderByDescending(x => x.Day, StringComparer.Ordinal).ThenByDescending(x => x.ProjectId).ThenBy(x => x.Kind)];
     }
@@ -332,7 +332,7 @@ public sealed partial class ReportReader(StudioDbContext db) : IReportReader
         var rows = await db.Set<ProjectReturn>().AsNoTracking()
             .Where(x => x.AtUtc >= from && x.AtUtc < to && boards.Contains(x.Kind) && (at == null || x.Project.ProjectTimes.Any(t => t.LocationId == at)))
             .OrderByDescending(x => x.AtUtc).ThenByDescending(x => x.Id)
-            .Select(x => new { x.Id, x.Kind, x.ProjectId, Customer = x.Project.Family.Title, x.Project.Code, x.FromTitle, x.ToTitle, x.Reason, x.IsCorrection, x.AtUtc, x.CreatedById })
+            .Select(x => new { x.Id, x.Kind, x.ProjectId, Customer = x.Project.Family.Title, x.Project.FamilyId, x.Project.Code, x.FromTitle, x.ToTitle, x.Reason, x.IsCorrection, x.AtUtc, x.CreatedById })
             .ToListAsync(ct);
         var workers = new Dictionary<(ProductionTransitionKind, long), List<long>>();
         foreach (var kind in Kinds)
@@ -344,7 +344,7 @@ public sealed partial class ReportReader(StudioDbContext db) : IReportReader
                 workers[(Board(kind), group.Key)] = [.. group.Select(x => x.UserId.Value)];
         }
         return [.. rows.Select(x => new ReturnFact(x.Id, Kinds.Single(k => Board(k) == x.Kind), x.ProjectId, x.Customer, x.Code, x.FromTitle, x.ToTitle, x.Reason, x.IsCorrection,
-            ExecutionRules.Day(x.AtUtc), x.CreatedById, workers.GetValueOrDefault((x.Kind, x.ProjectId)) ?? []))];
+            ExecutionRules.Day(x.AtUtc), x.CreatedById, workers.GetValueOrDefault((x.Kind, x.ProjectId)) ?? [], x.FamilyId))];
     }
 
     #endregion
@@ -372,7 +372,7 @@ public sealed partial class ReportReader(StudioDbContext db) : IReportReader
     {
         if (ids.Count == 0)
             return [];
-        var projects = await db.Set<Project>().AsNoTracking().Where(x => ids.Contains(x.Id)).Select(x => new { x.Id, Customer = x.Family.Title, x.Code }).ToListAsync(ct);
+        var projects = await db.Set<Project>().AsNoTracking().Where(x => ids.Contains(x.Id)).Select(x => new { x.Id, Customer = x.Family.Title, x.FamilyId, x.Code }).ToListAsync(ct);
         var invoices = await db.Set<Invoice>().AsNoTracking().Where(x => !x.IsArchive && x.ProjectId != null && ids.Contains(x.ProjectId.Value)).GroupBy(x => x.ProjectId.Value)
             .Select(g => new { Id = g.Key, Day = g.Min(x => x.Date), Sum = g.Sum(x => x.SumPrice - x.SumDiscount) }).ToDictionaryAsync(x => x.Id, ct);
         var types = (await db.Set<ProjectProjectType>().AsNoTracking().Where(x => ids.Contains(x.ProjectId))
@@ -393,7 +393,7 @@ public sealed partial class ReportReader(StudioDbContext db) : IReportReader
         var (teamOf, equipmentOf, expensesOf) = (team.ToLookup(x => x.ProjectId), equipment.ToLookup(x => x.ProjectId), expenses.ToLookup(x => x.ProjectId));
         return [.. projects.Select(x => new ProfitFacts
         {
-            Id = x.Id, Customer = x.Customer, Code = x.Code, Type = types[x.Id].FirstOrDefault(), Day = invoices.GetValueOrDefault(x.Id)?.Day, Invoiced = invoices.GetValueOrDefault(x.Id)?.Sum ?? 0,
+            Id = x.Id, Customer = x.Customer, FamilyId = x.FamilyId, Code = x.Code, Type = types[x.Id].FirstOrDefault(), Day = invoices.GetValueOrDefault(x.Id)?.Day, Invoiced = invoices.GetValueOrDefault(x.Id)?.Sum ?? 0,
             Team = [.. teamOf[x.Id].OrderBy(t => t.Date, StringComparer.Ordinal).ThenBy(t => t.Id).Select(t => new ProfitTeamRow(ExecutionRules.Normalize(t.Date), t.RoleId, t.Role,
                 people.GetValueOrDefault(t.UserId).Name, StaffPayText.Money(t.Amount, t.IsToman, isToman), t.NoPay))],
             Equipment = [.. equipmentOf[x.Id].Select(e => new ProfitEquipment(e.Title, StaffPayText.Money(e.Amount, e.IsToman, isToman)))],
@@ -459,7 +459,7 @@ public sealed partial class ReportReader(StudioDbContext db) : IReportReader
         const byte reservation = (byte)Roles.Reservation;
         var rows = await db.Set<ProjectStaff>().AsNoTracking()
             .Where(x => x.ProjectTime.StaffsActive && x.ProjectTime.Date.CompareTo(from) >= 0 && x.ProjectTime.Date.CompareTo(to) <= 0 && (at == null || x.ProjectTime.LocationId == at))
-            .Select(x => new { x.StaffUserRoleId, x.ProjectTimeId, x.ProjectTime.ProjectId, Customer = x.ProjectTime.Project.Family.Title, x.ProjectTime.Project.Code, x.ProjectTime.Date,
+            .Select(x => new { x.StaffUserRoleId, x.ProjectTimeId, x.ProjectTime.ProjectId, Customer = x.ProjectTime.Project.Family.Title, x.ProjectTime.Project.FamilyId, x.ProjectTime.Project.Code, x.ProjectTime.Date,
                 x.ProjectTime.Project.IsFailed, FailedAt = x.ProjectTime.Project.LastStepChangeTime })
             .ToListAsync(ct);
         var roleIds = rows.Select(x => x.StaffUserRoleId).Distinct().ToList();
@@ -469,7 +469,7 @@ public sealed partial class ReportReader(StudioDbContext db) : IReportReader
             // The project ended before that day: the session was never held.
             .Where(x => !x.IsFailed || x.FailedAt == null || string.CompareOrdinal(x.FailedAt.Value.ToShamsi(), x.Date) >= 0)
             .Where(x => roles.TryGetValue(x.StaffUserRoleId, out var role) && role.RoleId != reservation)
-            .Select(x => new TeamFact(roles[x.StaffUserRoleId].UserId, x.ProjectTimeId, x.ProjectId, x.Customer, x.Code, x.Date, roles[x.StaffUserRoleId].Title))];
+            .Select(x => new TeamFact(roles[x.StaffUserRoleId].UserId, x.ProjectTimeId, x.ProjectId, x.Customer, x.Code, x.Date, roles[x.StaffUserRoleId].Title, x.FamilyId))];
     }
 
     public async Task<List<BookingFact>> BookingsAsync(ReportScope scope, CancellationToken ct)
@@ -478,8 +478,8 @@ public sealed partial class ReportReader(StudioDbContext db) : IReportReader
         // Booked by the customer on the website, and nobody of the studio named for it: nobody's work.
         var rows = await db.Set<Schedule>().AsNoTracking().Where(x => !x.IsCanceled && x.CreationTime >= from && x.CreationTime < to && (at == null || x.LocationId == at))
             .Where(x => x.ReservationPersonnelId != null || !db.Set<BookingRequest>().Any(b => b.ScheduleId == x.Id))
-            .Select(x => new { UserId = x.ReservationPersonnelId ?? x.SchedulerId ?? x.CreatedById, x.Id, Customer = x.Family.Title, x.ProjectId, x.Date, x.CreationTime }).ToListAsync(ct);
-        return [.. rows.Select(x => new BookingFact(x.UserId, x.Id, x.Customer, x.ProjectId, x.Date, x.CreationTime.ToShamsi()))];
+            .Select(x => new { UserId = x.ReservationPersonnelId ?? x.SchedulerId ?? x.CreatedById, x.Id, Customer = x.Family.Title, x.FamilyId, x.ProjectId, x.Date, x.CreationTime }).ToListAsync(ct);
+        return [.. rows.Select(x => new BookingFact(x.UserId, x.Id, x.Customer, x.ProjectId, x.Date, x.CreationTime.ToShamsi(), x.FamilyId))];
     }
 
     /// <summary>People who left are named too; the tenant is restated because the filter is off.</summary>

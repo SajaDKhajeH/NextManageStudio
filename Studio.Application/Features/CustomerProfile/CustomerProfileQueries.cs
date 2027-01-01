@@ -11,6 +11,15 @@ namespace Studio.Application.Features.CustomerProfile;
 
 using ProjectStatuses = Studio.Domain.Enums.ProjectStatuses;
 
+/// <summary>Whether the user may open the customer's file, so that the pages know where a customer's name is a link.</summary>
+public record GetCustomerProfileAccessQuery : IRequest<Result<bool>>;
+
+public class GetCustomerProfileAccessQueryHandler(ICustomerProfileAccess access) : IRequestHandler<GetCustomerProfileAccessQuery, Result<bool>>
+{
+    public async Task<Result<bool>> Handle(GetCustomerProfileAccessQuery request, CancellationToken ct)
+        => Result<bool>.Ok(await access.CanViewAsync(ct));
+}
+
 public record GetCustomerProfileQuery(long FamilyId) : IRequest<Result<ProfileHeaderDto>>;
 
 public class GetCustomerProfileSectionQuery : IRequest<Result<object>>

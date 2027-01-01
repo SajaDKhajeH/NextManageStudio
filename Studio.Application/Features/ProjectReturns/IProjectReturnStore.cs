@@ -55,6 +55,7 @@ public sealed class ProjectCorrectionDto
     public long ProjectId { get; set; }
     public string Code { get; set; }
     public string Family { get; set; }
+    public long FamilyId { get; set; }
     public ProjectWorkKind Work { get; set; }
     public string From { get; set; }
     public string To { get; set; }

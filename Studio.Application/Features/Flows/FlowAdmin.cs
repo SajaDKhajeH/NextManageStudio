@@ -119,6 +119,7 @@ public sealed class FlowRunDto
     public DateTime? UndoneAtUtc { get; set; }
     public string By { get; set; }
     public string Family { get; set; }
+    public long? FamilyId { get; set; }
     public long? ProjectId { get; set; }
     public string ProjectCode { get; set; }
     public string ScheduleDate { get; set; }

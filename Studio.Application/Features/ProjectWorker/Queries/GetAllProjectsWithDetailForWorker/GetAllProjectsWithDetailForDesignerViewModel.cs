@@ -14,7 +14,9 @@ public class GetAllProjectsWithDetailForWorkerVM
     public string FatherMobile { get; set; }
     public string MotherMobile { get; set; }
     public List<ItemComboBoxDto> Types { get; set; }
-    public long FamilyId { get; set; }
+    /// <summary>Only for who may open the customer's file (<see cref="CanViewCustomerProfile"/>); null for everybody else.</summary>
+    public long? FamilyId { get; set; }
+    public bool CanViewCustomerProfile { get; set; }
     public bool Urgent { get; set; }
     public decimal DebtAmount { get; set; }
     public bool Debt => DebtAmount > 0;

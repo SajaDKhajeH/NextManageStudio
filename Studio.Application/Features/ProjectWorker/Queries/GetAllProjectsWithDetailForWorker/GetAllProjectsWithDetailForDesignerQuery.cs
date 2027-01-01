@@ -8,6 +8,7 @@ public class GetAllProjectsWithDetailForWorkerQuery : IRequest<Result<List<GetAl
     public string SearchText { get; set; }
     public long? FamilyId { get; set; }
     public long? CreatorId { get; set; }
+    public long? ProjectTypeId { get; set; }
     public long? DesignerId { get; set; }
     public long? EditorId { get; set; }
     public int LastStepChangeDaysGone { get; set; }

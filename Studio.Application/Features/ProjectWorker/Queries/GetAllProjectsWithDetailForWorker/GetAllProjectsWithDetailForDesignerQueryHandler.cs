@@ -12,7 +12,8 @@ namespace Studio.Application.Features.Projects.Queries.GetAllProjectsWithDetailF
 public class GetAllProjectsWithDetailForWorkerQueryHandler(
     IStudioUnitOfWork uow,
     ICurrentUserService currentUserService,
-    IProjectReturnStore returns)
+    IProjectReturnStore returns,
+    CustomerProfile.ICustomerProfileAccess profileAccess)
     : IRequestHandler<GetAllProjectsWithDetailForWorkerQuery, Result<List<GetAllProjectsWithDetailForWorkerVM>>>
 {
     public async Task<Result<List<GetAllProjectsWithDetailForWorkerVM>>> Handle(
@@ -120,6 +121,11 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
         if (request.CreatorId.HasValue)
         {
             projectsQuery = projectsQuery.Where(x => x.CreatedById == request.CreatorId.Value);
+        }
+
+        if (request.ProjectTypeId.HasValue)
+        {
+            projectsQuery = projectsQuery.Where(x => x.ProjectProjectTypes.Any(pt => pt.ProjectTypeId == request.ProjectTypeId.Value));
         }
 
         if (request.DesignerId.HasValue)
@@ -289,7 +295,7 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
 
         var details = await uow.Projects.AsNoTracking()
             .Where(p => ids.Contains(p.Id))
-            .Select(p => new { p.Id, p.TenantId, p.CreatedById, p.IsForce, FamilyTitle = p.Family.Title })
+            .Select(p => new { p.Id, p.TenantId, p.CreatedById, p.IsForce, p.FamilyId, FamilyTitle = p.Family.Title })
             .ToDictionaryAsync(x => x.Id, ct);
 
         // Creators are read without the soft-delete filter (their name stays on the projects they registered), with the
@@ -327,6 +333,8 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
         var marks = await returns.MarksAsync(ids, ProjectWorkKinds.Of(category).Value, ct);
         var timesOf = await WorkerTimesReader.ReadAsync(uow, currentUserService, category, ids, ct);
 
+        var canViewProfile = await profileAccess.CanViewAsync(ct);
+
         return page.Where(x => details.ContainsKey(x.Row.Id)).Select(entry =>
         {
             var row = entry.Row;
@@ -341,6 +349,8 @@ public class GetAllProjectsWithDetailForWorkerQueryHandler(
                 Types = types[row.Id].ToList(),
                 Code = row.Code,
                 Family = x.FamilyTitle,
+                FamilyId = canViewProfile ? x.FamilyId : null,
+                CanViewCustomerProfile = canViewProfile,
                 Urgent = x.IsForce,
                 DebtAmount = debts.GetValueOrDefault(row.Id),
                 Date = firstDates.GetValueOrDefault(row.Id),

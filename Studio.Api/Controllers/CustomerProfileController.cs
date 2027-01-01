@@ -13,6 +13,10 @@ namespace Studio.Api.Controllers;
 public class CustomerProfileController : BaseController
 {
     [HttpGet]
+    public async Task<ActionResult<Result<bool>>> Access(CancellationToken ct)
+        => await Mediator.Send(new GetCustomerProfileAccessQuery(), ct);
+
+    [HttpGet]
     public async Task<ActionResult<Result<ProfileHeaderDto>>> Get([FromQuery] long familyId, CancellationToken ct)
         => await Mediator.Send(new GetCustomerProfileQuery(familyId), ct);
 
