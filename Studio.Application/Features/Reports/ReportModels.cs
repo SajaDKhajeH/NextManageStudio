@@ -25,6 +25,8 @@ public sealed class ReportRowDto
 {
     public long Id { get; set; }
     public string Name { get; set; }
+    /// <summary>Set where <see cref="Name"/> is a customer.</summary>
+    public long? FamilyId { get; set; }
     public string Detail { get; set; }
     public string Date { get; set; }
     public string Person { get; set; }
@@ -50,7 +52,8 @@ public sealed record ReportFinanceDto(ReportHeaderDto Header, ReportMoneyDto Mon
 public sealed record ReportTypeProfitDto(string Title, int Count, decimal Invoiced, decimal Wages, decimal Equipment, decimal Expenses, decimal Profit);
 
 /// <param name="Complete">False = a cost is known to be missing, so the real profit is lower.</param>
-public sealed record ReportProjectProfitDto(long Id, string Customer, string Code, string Type, string Date, decimal Invoiced, decimal Costs, decimal Profit, bool Complete);
+public sealed record ReportProjectProfitDto(long Id, string Customer, string Code, string Type, string Date, decimal Invoiced, decimal Costs, decimal Profit, bool Complete,
+    long FamilyId);
 
 public sealed record ReportReturnsDto(string Key, string Label, int Returns, int Corrections);
 
@@ -66,7 +69,7 @@ public sealed record ReportCostLineDto(string Kind, string Title, string Detail,
 
 /// <param name="Missing">What is not entered yet, in words.</param>
 public sealed record ReportProfitDetailDto(long Id, string Customer, string Code, string Type, string Date, decimal Invoiced, List<ReportCostLineDto> Lines,
-    decimal Costs, decimal Profit, List<string> Missing, string Currency);
+    decimal Costs, decimal Profit, List<string> Missing, string Currency, long FamilyId);
 
 /// <param name="WorkMinutes">Working time of the hall by its shifts; 0 = no shift was entered.</param>
 public sealed record ReportHallDto(string Key, string Title, int Count, int BusyMinutes, int WorkMinutes);

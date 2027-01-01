@@ -3,6 +3,7 @@
 public class PayDto
 {
     public long Id { get; set; }
+    public long FamilyId { get; set; }
     public string Family { get; set; }
     public decimal Price { get; set; }
     public string PayType { get; set; }

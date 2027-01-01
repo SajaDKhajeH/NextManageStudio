@@ -17,6 +17,7 @@ using Studio.Infrastructure.Persistence;
 using Studio.Infrastructure.Persistence.Context;
 using Studio.Infrastructure.Persistence.Repositories;
 using Studio.Infrastructure.Services.Security;
+using Studio.Application.Features.CustomerProfile;
 using Studio.UnitTests.Tenancy;
 
 namespace Studio.UnitTests.Integration;
@@ -147,9 +148,10 @@ public class WorkerBoardIntegrationTests
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
 
-            var handler = new GetAllProjectsWithDetailForWorkerQueryHandler(uow, user, new ProjectReturnStore(db));
             async Task<List<GetAllProjectsWithDetailForWorkerVM>> Run(GetAllProjectsWithDetailForWorkerQuery query)
             {
+                // The access is kept for one request, so each run has its own.
+                var handler = new GetAllProjectsWithDetailForWorkerQueryHandler(uow, user, new ProjectReturnStore(db), new CustomerProfileAccess(uow, user));
                 var result = await handler.Handle(query, default);
                 Assert.True(result.Success, result.Message);
                 return result.Data;
@@ -182,6 +184,33 @@ public class WorkerBoardIntegrationTests
             Assert.Equal("4,3,2", await Column("newest", -1));
 
             Assert.Equal("10", Codes(await Run(new() { Category = CheckListCategories.ProjectDesignerStep, SearchText = "10" }))); // search by code
+
+            // By project type: a project of two types is found by either, and the step totals follow.
+            async Task<string> OfType(long typeId, CheckListCategories category = CheckListCategories.ProjectDesignerStep)
+                => Codes((await Run(new() { Category = category, ProjectTypeId = typeId })).OrderBy(x => x.StatusId));
+            Assert.Equal("2", await OfType(typeB.Id));
+            Assert.Equal("4,3,2,10", await OfType(typeA.Id));
+            Assert.Equal("2", await OfType(typeB.Id, CheckListCategories.ProjectEditorStep));
+            Assert.Equal("", await OfType(typeB.Id, CheckListCategories.ProjectAlbumStep));
+            Assert.Equal("5", await OfType(typeA.Id, CheckListCategories.ProjectAlbumStep));
+            Assert.Equal(1, Assert.Single(await Run(new() { Category = CheckListCategories.ProjectDesignerStep, ProjectTypeId = typeB.Id })).StepTotal);
+
+            // The customer's file opens for the manager, and for a secretary with that page. Nobody else ever gets the link, whatever was granted.
+            async Task<(bool, long?)> Link() => (await Run(Designer())).Select(x => (x.CanViewCustomerProfile, x.FamilyId)).Distinct().Single();
+            Assert.Equal((true, family.Id), await Link());
+            (user.Role, user.IsStaffTeam, user.UserId, user.UserRoleId) = (Roles.Secretary, true, worker.Id, workerRole.Id);
+            Assert.Equal((false, null), await Link());
+            db.Add(new Permission { UserRoleId = workerRole.Id, PageId = (short)Pages.CustomerProfile, CreatedById = admin.Id });
+            await db.SaveChangesAsync();
+            Assert.Equal((true, family.Id), await Link());
+            foreach (var role in Enum.GetValues<Roles>().Where(x => x is not (Roles.Admin or Roles.Secretary)))
+            {
+                (user.Role, user.IsStaffTeam) = (role, false);
+                Assert.False(await new CustomerProfileAccess(uow, user).CanViewAsync(default));
+            }
+            user.Role = Roles.Designer;
+            Assert.Equal((false, null), await Link());
+            (user.Role, user.IsStaffTeam, user.UserId, user.UserRoleId) = (Roles.Admin, true, admin.Id, adminRole.Id);
 
             // Two designers, each with a time of one project.
             var p6 = NewProject("6", working, 6, admin.Id, Time("1405/03/02", worker.Id), Time("1405/03/01", admin.Id));

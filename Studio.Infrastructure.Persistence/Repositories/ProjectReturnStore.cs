@@ -95,7 +95,7 @@ public sealed class ProjectReturnStore(StudioDbContext db) : IProjectReturnStore
                         && !x.ProjectReturn.Project.ProjectProjectTypes.Any(t => deniedProjectTypeIds.Contains(t.ProjectTypeId)))
             .Select(x => new
             {
-                x.Work, Return = x.ProjectReturn.Id, x.ProjectReturn.ProjectId, x.ProjectReturn.Project.Code, Family = x.ProjectReturn.Project.Family.Title,
+                x.Work, Return = x.ProjectReturn.Id, x.ProjectReturn.ProjectId, x.ProjectReturn.Project.Code, Family = x.ProjectReturn.Project.Family.Title, x.ProjectReturn.Project.FamilyId,
                 x.ProjectReturn.FromTitle, x.ProjectReturn.ToTitle, x.ProjectReturn.Reason, x.ProjectReturn.AtUtc, x.ProjectReturn.CreatedById
             }).ToListAsync(ct);
         var people = (await PeopleAsync(rows.Select(x => x.ProjectId).Distinct().ToList(), ct)).ToLookup(x => (x.ProjectId, x.Work));
@@ -108,7 +108,7 @@ public sealed class ProjectReturnStore(StudioDbContext db) : IProjectReturnStore
         var names = await NamesAsync(latest.Select(x => x.CreatedById), ct);
         return latest.Select(x => new ProjectCorrectionDto
         {
-            ProjectId = x.ProjectId, Code = x.Code, Family = x.Family, Work = x.Work, From = x.FromTitle, To = x.ToTitle, Reason = x.Reason,
+            ProjectId = x.ProjectId, Code = x.Code, Family = x.Family, FamilyId = x.FamilyId, Work = x.Work, From = x.FromTitle, To = x.ToTitle, Reason = x.Reason,
             On = ExecutionRules.Moment(x.AtUtc), By = names.GetValueOrDefault(x.CreatedById), Workers = Join(people[(x.ProjectId, x.Work)])
         }).ToList();
     }

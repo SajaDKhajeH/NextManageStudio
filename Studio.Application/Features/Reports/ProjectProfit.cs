@@ -15,6 +15,7 @@ public sealed record ProfitFacts
 {
     public long Id { get; init; }
     public string Customer { get; init; }
+    public long FamilyId { get; init; }
     public string Code { get; init; }
     /// <summary>The leading project type; null = none.</summary>
     public string Type { get; init; }

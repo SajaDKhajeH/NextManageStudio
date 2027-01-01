@@ -19,6 +19,7 @@ public class SurveyWorkspaceProjectDto
 {
     public long Id { get; set; }
     public string Title { get; set; }
+    public long FamilyId { get; set; }
     public string Kind { get; set; }
     public string Location { get; set; }
     public string Photographer { get; set; }
@@ -140,6 +141,7 @@ public class GetSurveyWorkspaceQueryHandler(IStudioUnitOfWork uow, ISender media
             {
                 p.Id,
                 p.Title,
+                p.FamilyId,
                 FamilyTitle = p.Family.Title,
                 Types = p.ProjectProjectTypes.Select(t => t.ProjectType.Title).ToList(),
                 Location = p.ProjectTimes.Select(t => t.Location.Title).FirstOrDefault()
@@ -148,6 +150,7 @@ public class GetSurveyWorkspaceQueryHandler(IStudioUnitOfWork uow, ISender media
         {
             Id = p.Id,
             Title = string.IsNullOrWhiteSpace(p.FamilyTitle) ? p.Title : p.FamilyTitle,
+            FamilyId = p.FamilyId,
             Kind = p.Types.Count > 0 ? string.Join("، ", p.Types) : "—",
             Location = p.Location ?? "—",
             Photographer = "—"
