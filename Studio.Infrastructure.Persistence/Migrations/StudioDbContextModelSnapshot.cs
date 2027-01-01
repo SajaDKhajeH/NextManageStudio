@@ -7698,6 +7698,92 @@ namespace Studio.Infrastructure.Persistence.Migrations
                     b.ToTable("StaffPaySettings", "base");
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.StaffWork.StaffEdit", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<bool>("BySupport")
+                        .HasColumnType("bit");
+
+                    b.Property<long?>("FamilyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("Kind")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long?>("ProjectId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("Subject")
+                        .HasColumnType("tinyint");
+
+                    b.Property<long>("SubjectId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "AtUtc");
+
+                    b.ToTable("StaffEdit", "base");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.StaffWork.StaffEditField", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal?>("FromAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("FromText")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<long>("StaffEditId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("ToAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ToText")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StaffEditId");
+
+                    b.ToTable("StaffEditField", "base");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Support.SupportNotificationSetting", b =>
                 {
                     b.Property<int>("Id")
@@ -11656,6 +11742,17 @@ namespace Studio.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Studio.Domain.Entities.StaffWork.StaffEditField", b =>
+                {
+                    b.HasOne("Studio.Domain.Entities.StaffWork.StaffEdit", "StaffEdit")
+                        .WithMany("Fields")
+                        .HasForeignKey("StaffEditId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("StaffEdit");
+                });
+
             modelBuilder.Entity("Studio.Domain.Entities.Support.SupportTicket", b =>
                 {
                     b.HasOne("Studio.Domain.Entities.User", "CreatedBy")
@@ -12182,6 +12279,11 @@ namespace Studio.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Studio.Domain.Entities.ShiftSchedules.StudioWorkShift", b =>
                 {
                     b.Navigation("Staffs");
+                });
+
+            modelBuilder.Entity("Studio.Domain.Entities.StaffWork.StaffEdit", b =>
+                {
+                    b.Navigation("Fields");
                 });
 
             modelBuilder.Entity("Studio.Domain.Entities.Support.SupportTicket", b =>
